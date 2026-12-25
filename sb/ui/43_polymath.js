@@ -48,18 +48,22 @@ function pmTimed(id, n, now) { var t = pmTimer(id); if (!t || !(n > 0)) return 0
 /* what the day still asks of this track, for the planner: pages at your own pace, questions due, and practice in a deep field.
    Study in a skill a field is linked to (Swedish) already counts as practice, so the planner is told which skills those are */
 function pmRecallEach() { return PM_RECALL_MIN * paceFactor(HUB.pace, "polymath:recall"); }
-function pmDemand(k) {
-  var D = pmDay(PM, k), b = pmActive(PM), per = pmReadPace(PM, b && b.id).per, R = pmRecall(PM, k), due = D.busy ? [] : R.due;
-  var we = PM.set.blockMin > 0 ? pmWeekend(k) : null, fs = pmFields("deep"), left = 0;
+function pmReadOn(k) { var b = pmActive(PM), D = pmDay(PM, k); return b ? { goal: D.goal, keep: D.min, busy: D.busy, per: pmReadPace(PM, b.id).per, title: b.title, href: "#/polymath/today" } : null; }
+function pmPractice(k, planned) {
+  var D = pmDay(PM, k), we = PM.set.blockMin > 0 ? pmWeekend(k) : null, fs = pmFields("deep"), left = 0;
   if (!D.busy && fs.length) {
-    if (we) { var got = we.reduce(function (a, x) { return a + pmDeepOn(PM, x) + pmLinked(x); }, 0); left = (k === we[0] ? Math.ceil(PM.set.blockMin / 2) : PM.set.blockMin) - got; }   /* the weekend block, half of it on each day */
+    if (we) { var got = (planned || 0) + we.reduce(function (a, x) { return a + pmDeepOn(PM, x) + pmLinked(x); }, 0); left = (k === we[0] ? Math.ceil(PM.set.blockMin / 2) : PM.set.blockMin) - got; }   /* the weekend block, half of it on each day */
     else left = D.deepNeed - D.deep - pmLinked(k);
   }
+  return { left: Math.max(0, Math.round(left)), by: fs.map(function (f) { return f.link; }).filter(Boolean), label: (we ? "Weekend block: " : "Practice: ") + fs.map(function (f) { return f.name; }).join(" or "), href: "#/polymath/today" };
+}
+function pmDemand(k) {
+  var D = pmDay(PM, k), b = pmActive(PM), per = pmReadPace(PM, b && b.id).per, R = pmRecall(PM, k), due = D.busy ? [] : R.due;
   return { name: "Polymath", due: due.length, dueMin: due.length * pmRecallEach(), word: "recall question", dueHref: "#/polymath/today/recall",
     overdue: due.reduce(function (a, c) { return Math.max(a, Math.round((plKeyDate(k) - plKeyDate(R.all[c.id].due)) / SRS_DAY)); }, 0),
     lesson: null, drill: null, apply: null, level: 0, minutes: pmDayMinutes(PM, k, per, pmRecallEach()),
-    read: b ? { left: Math.max(0, D.goal - D.read), keep: Math.max(0, D.min - D.read), goal: D.goal, done: D.read, per: per, title: b.title, href: "#/polymath/today" } : null,
-    field: { left: Math.max(0, Math.round(left)), by: fs.map(function (f) { return f.link; }).filter(Boolean), label: (we ? "Weekend block: " : "Practice: ") + fs.map(function (f) { return f.name; }).join(" or "), href: "#/polymath/today" } };
+    read: b ? { left: Math.max(0, D.goal - D.read), keep: Math.max(0, D.min - D.read), goal: D.goal, done: D.read, per: per, title: b.title, href: "#/polymath/today", bank: pmBank(PM, k) } : null,
+    field: pmPractice(k) };
 }
 function pmRemove(e) { e = PM.log[e.id] || e; e.del = true; e.at = Date.now(); }
 /* 15 minutes of field practice: what was logged here, plus time in a skill track a field is linked to (Swedish) */

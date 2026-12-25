@@ -205,12 +205,13 @@ function plPlace(S, wins, blocks, from) {
    demand: { skillId: { name, due, dueMin, overdue (days), lesson: {id, title, min (reading) or full (everything), href} | null,
                         drill: {href, label} | null, apply: {href, label, min} | null, level,
                         reviewed: minutes of reviews done today, learned: lessons passed today, applied: an applied session done today,
-                        read:  { left, keep, goal, done (pages), per (minutes a page), title, href }        reading (Polymath)
+                        read:  { left, keep, goal, done (pages), per (minutes a page), title, href,         reading (Polymath)
+                                 ahead, aheadFor, bank }                                    pages to read ahead if there is room, the short day they are for, pages ahead already
                         field: { left (minutes), by: [skills whose study counts toward it], label, href } } }
    done: { skillId: minutes already studied today }  (they come off the budget)
    dayKey: "2026-10-06" (for the rotation memory in S.lastNew / S.lastApply, and that date's imported events)
    opts: { fixed: blocks that are on the day whatever the budget says (school, assignments), spent: minutes of school work done today,
-           from: minutes into the day it is now, marked: function (block) } */
+           from: minutes into the day it is now, marked: function (block), today: the real today when dayKey is a later day } */
 var PL_SIT = 25;   /* minutes of reviews in one skill in one day; the rest of a backlog waits */
 function plOutside(b) { return b.kind === "homework" || b.kind === "assignment"; }   /* reserved on top of the budget */
 function plPlan(S, wd, demand, done, dayKey, opts) {
@@ -219,7 +220,7 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   fixed.forEach(function (b) { if (!b.done && marked(b)) b.done = b.marked = true; });
   function live(b) { return !b.deferred && !b.done; }
   function sum(list) { return list.reduce(function (a, b) { return a + b.min; }, 0); }
-  var B = plBudget(S, wd, dayKey, null, sum(fixed.filter(function (b) { return b.kind === "homework" && !b.done; }))), budget = B.minutes, small = S.minBlock || 8;
+  var B = plBudget(S, wd, dayKey, opts.today, sum(fixed.filter(function (b) { return b.kind === "homework" && !b.done; }))), budget = B.minutes, small = S.minBlock || 8;
   /* a block ticked by hand still took its time; one finished in the app is already in the minutes done */
   var taken = (opts.spent || 0) + sum(fixed.filter(function (b) { return !plOutside(b) && (live(b) || b.marked); }));
   var pr = function (id) { return plPriority(S, id); };   /* a track missing from the map is normal (2), not paused */
@@ -279,8 +280,8 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
     if (newN >= maxNew) return;
     var L = demand[id].lesson, m = Math.max(small, L.full || (L.min || 5) + 5), part = "", room = left - reserve - used - readUsed();
     if (m > room && !newN && R && pr(rid) < 3) {   /* the day's first lesson can take room back from reading, down to its minimum */
-      var short = pagesIn(readUsed() + room - m);
-      if (readUsed() + room - readMin(R.keep) >= m) { pages = Math.max(R.keep, Math.min(pages, short)); room = left - reserve - used - readUsed(); }
+      var least = readUsed() + room - readMin(R.keep), take = least >= m ? m : room < 15 && least >= 15 ? 15 : 0, short = pagesIn(readUsed() + room - take);   /* all of it, or enough to start it */
+      if (take) { pages = Math.max(R.keep, Math.min(pages, short)); room = left - reserve - used - readUsed(); }
     }
     if (m > room) {
       /* a lesson longer than the day can hold is started rather than skipped every busy day */
@@ -316,20 +317,23 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   if (F && F.left > 0) {
     var linked = blocks.filter(function (b) { return live(b) && (F.by || []).indexOf(b.skill) >= 0; }), rest = Math.round(F.left - sum(linked));
     if (linked.length) linked[0].why += " It also counts as today's field practice.";
-    if (rest > 0) {
+    if (rest >= Math.min(5, F.left)) {   /* a minute or two over is covered */
       var fm = Math.min(rest, Math.floor(left - used - readUsed())), late = fm < Math.min(small, rest);
       add({ skill: rid, kind: "field", min: late ? rest : fm, label: F.label, href: F.href, deferred: late, why: late ? "No room in today's budget." : "One small piece of work in one of your two fields." });
     }
   }
 
-  /* 6. what is left goes back to reading, up to the goal */
-  if (R && R.left > 0) {
-    if (pr(rid) > 1) pages = Math.min(R.left, Math.max(pages, pagesIn(left - used)));
+  /* 6. what is left goes back to reading, up to the goal, then ahead for a day this week that cannot hold its pages */
+  var extra = R && pr(rid) > 1 ? R.ahead || 0 : 0;
+  if (extra && R.left <= 0) pages = Math.min(extra, pagesIn(left - used));
+  if (R && (R.left > 0 || pages > 0)) {
+    if (pr(rid) > 1) pages = Math.min(R.left + extra, Math.max(pages, pagesIn(left - used)));
     rb = { skill: rid, kind: "read", href: R.href, deferred: !pages };
     var say = function () {
       var n = rb.pages, more = R.done > 0 ? " more" : "";
       rb.min = readMin(n); rb.label = (R.title ? R.title + ", " : "") + n + more + (n === 1 ? " page" : " pages");
-      rb.why = rb.deferred ? "Your streak is safe for today. The rest of the goal does not fit the budget." : n < R.left ? "The goal is " + R.goal + ", and " + (R.done + n) + " fit today." + (R.keep ? " " + R.keep + (R.keep === 1 ? " keeps" : " keep") + " the streak." : "") : "That is the whole goal for today.";
+      rb.why = rb.deferred ? "Your streak is safe for today. The rest of the goal does not fit the budget." : n > R.left ? (R.left > 0 ? "The whole goal, and " : "") + (n - R.left) + (n - R.left === 1 ? " page" : " pages") + " ahead" + (R.aheadFor ? ", because " + PL_DAYS[plKeyDate(R.aheadFor).getDay()] + " is short." : ".")
+        : n < R.left ? "The goal is " + R.goal + ", and " + (R.done + n) + " fit today." + (R.bank > 0 ? " You are " + R.bank + " ahead already." : "") + (R.keep ? " " + R.keep + (R.keep === 1 ? " keeps" : " keep") + " the streak." : "") : "That is the whole goal for today.";
     };
     rb.pages = pages || R.left; say();
     rb.shrink = function (most) { var n = Math.min(rb.pages, pagesIn(most)); if (n < 1) return false; rb.pages = n; say(); return true; };
@@ -405,5 +409,5 @@ function plWeekLines(S) {
 if (typeof module !== "undefined") module.exports = {
   PL_DAYS: PL_DAYS, PL_DAYS_SHORT: PL_DAYS_SHORT, PL_KINDS: PL_KINDS, PL_TRACKS: PL_TRACKS, plDefault: plDefault, plPriority: plPriority, plMins: plMins, plFmt: plFmt, plFmt24: plFmt24,
   plBusy: plBusy, plBusyRaw: plBusyRaw, plSleepMins: plSleepMins, plHas: plHas, plFree: plFree, plFreeMinutes: plFreeMinutes, plBudget: plBudget, plPlan: plPlan, plPlace: plPlace, plNote: plNote, plForecast: plForecast, plWeekLines: plWeekLines,
-  plBusyMinutes: plBusyMinutes, plDueAll: plDueAll, plDueWork: plDueWork, plKeyAdd: plKeyAdd
+  plBusyMinutes: plBusyMinutes, plDueAll: plDueAll, plDueWork: plDueWork, plKeyAdd: plKeyAdd, plKeyDate: plKeyDate, plHours: plHours
 };
