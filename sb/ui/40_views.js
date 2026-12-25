@@ -59,11 +59,11 @@ function route() {
 function go(h) { location.hash = h; }
 
 /* ============================================================ TODAY ============================================================ */
-var TRACK_COLOR = { poker: "var(--gold)", chess: "var(--green)", sv: "var(--blue)", he: "var(--accent)", es: "var(--red)", quant: "var(--purple)", polymath: "var(--gold)", math250: "var(--purple)" };
-function trackColor(k) { return k.indexOf("school:") === 0 || k.indexOf("due:") === 0 ? "var(--purple)" : TRACK_COLOR[k] || "var(--ink3)"; }
-function trackName(k) { if (k === "poker") return "Poker"; if (k === "polymath") return "Polymath"; if (k.indexOf("due:") === 0) return "Assignment"; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.code : k; } return COURSES[k] ? COURSES[k].name : k; }
+var TRACK_COLOR = { poker: "var(--gold)", chess: "var(--green)", sv: "var(--blue)", he: "var(--accent)", es: "var(--red)", quant: "var(--purple)", polymath: "var(--gold)", math250: "var(--purple)", stat455: "var(--blue)" };
+function trackColor(k) { return k.indexOf("school:") === 0 || k.indexOf("due:") === 0 || k.indexOf("project:") === 0 ? "var(--purple)" : TRACK_COLOR[k] || "var(--ink3)"; }
+function trackName(k) { if (k === "poker") return "Poker"; if (k === "polymath") return "Polymath"; if (k.indexOf("due:") === 0) return "Assignment"; if (k.indexOf("project:") === 0) return (HUB.plan.projects.filter(function (p) { return "project:" + p.id === k; })[0] || { n: "Project" }).n; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.code : k; } return COURSES[k] ? COURSES[k].name : k; }
 function blockLabel(b) { return b.school || b.label.indexOf(":") > 0 && b.label.indexOf(trackName(b.skill)) === 0 ? b.label : trackName(b.skill) + ": " + b.label; }
-function trackHref(k) { if (k === "poker" || k === "polymath") return "#/" + k; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
+function trackHref(k) { if (k.indexOf("project:") === 0) return "#/school"; if (k === "poker" || k === "polymath") return "#/" + k; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
 /* a review block longer than one sitting starts a session of exactly its minutes; reading starts its clock */
 function blockSitting(b) { return b.kind === "review" && !b.done && COURSES[b.skill] && b.skill !== "poker" && (b.again || b.total > b.min + 2); }
 function startBlock(b) {
@@ -228,11 +228,11 @@ function drawPath(box, c) {
 }
 
 /* ---- the reader ---- */
-var SEC_NAME = { proof: "Proof", fig: "Picture", idea: "The idea", formula: "Formula", ex: "Worked examples", warn: "Watch out", key: "Remember", how: "In the drill", tbl: "Reference", board: "Position", verse: "The text", try: "Try one", fx: "Reference cards" };
+var SEC_NAME = { proof: "Proof", fig: "Picture", code: "In R", idea: "The idea", formula: "Formula", ex: "Worked examples", warn: "Watch out", key: "Remember", how: "In the drill", tbl: "Reference", board: "Position", verse: "The text", try: "Try one", fx: "Reference cards" };
 function drawReader(box, c, L) {
   var r = el("article", "reader"), S = c.stages[L.layer], ids = lessonSkillIds(c, L), isPassed = passed(c.id, L.id);
   var h = el("div", "rhead");
-  h.innerHTML = '<nav class="crumbs">' + homeCrumb(c) + '<span>›</span><a href="#/c/' + c.id + '">' + esc(c.name) + '</a><span>›</span><a href="#/c/' + c.id + '" data-stage="' + S.n + '">Stage ' + S.n + ' · ' + esc(S.title) + '</a><span>›</span>Lesson ' + (L.idx + 1) + ' of ' + L.of_n + '</nav><h1>' + esc(L.title) + '</h1><p class="rsub">' + esc(L.sub || "") + '</p><p class="rgist">' + esc(L.gist) + '</p><div class="rmeta">' + (L.due ? '<span>For class ' + schLocalDate(L.due).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + '</span><span>Goes with: ' + esc(L.sec) + (L.pages ? ', book pp. ' + L.pages : '') + '</span>' : '') + '<span>' + 'About ' + lessonTime(L) + ' min' + (passable(L) ? ' with the checkpoint' : '') + '</span>' + (passable(L) ? '<span>Checkpoint: ' + L.pass + ' of ' + L.of + '</span><span>' + plural(ids.length, "skill") + ' on the schedule when passed</span>' : '<span>No checkpoint: read and use</span>') + (isPassed ? '<span class="ok">✓ Passed</span>' : "") + '</div>';
+  h.innerHTML = '<nav class="crumbs">' + homeCrumb(c) + '<span>›</span><a href="#/c/' + c.id + '">' + esc(c.name) + '</a><span>›</span><a href="#/c/' + c.id + '" data-stage="' + S.n + '">Stage ' + S.n + ' · ' + esc(S.title) + '</a><span>›</span>Lesson ' + (L.idx + 1) + ' of ' + L.of_n + '</nav><h1>' + esc(L.title) + '</h1><p class="rsub">' + esc(L.sub || "") + '</p><p class="rgist">' + esc(L.gist) + '</p><div class="rmeta">' + (L.due ? '<span>' + (c.classes ? "For class " : "Suggested by ") + schLocalDate(L.due).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + '</span><span>Goes with: ' + esc(L.sec) + (L.pages ? ', book pp. ' + L.pages : '') + '</span>' : '') + '<span>' + 'About ' + lessonTime(L) + ' min' + (passable(L) ? ' with the checkpoint' : '') + '</span>' + (passable(L) ? '<span>Checkpoint: ' + L.pass + ' of ' + L.of + '</span><span>' + plural(ids.length, "skill") + ' on the schedule when passed</span>' : '<span>No checkpoint: read and use</span>') + (isPassed ? '<span class="ok">✓ Passed</span>' : "") + '</div>';
   h.querySelector("[data-stage]").onclick = function () { openLayer[c.id] = S.n; };
   r.appendChild(h);
   var body = el("div", "rbody"), secs = [], first = {};
@@ -268,6 +268,7 @@ function drawBlock(b, c) {
   if (b.t === "key") { var k = el("div", "keybox"); k.innerHTML = "<b>Commit this</b><span>" + b.x + "</span>"; return k; }
   if (b.t === "proof") return proofBlock(b);
   if (b.t === "fig") return figBlock(b);
+  if (b.t === "code") return codeBlock(b);
   if (b.t === "rule" && c.math) return el("div", "rule math", "<div>" + b.x + "</div>" + (b.note ? "<small>" + b.note + "</small>" : ""));
   if (b.t === "rule") { var r = el("div", "rule"); r.innerHTML = "<pre>" + esc(b.x) + "</pre>" + (b.note ? "<small>" + b.note + "</small>" : ""); return r; }
   if (b.t === "tbl") { var w = el("div"), t = el("table", "tbl" + (b.rtl ? " rtl" : "")); t.innerHTML = "<thead><tr>" + b.head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + b.rows.map(function (row) { return "<tr>" + row.map(function (cell, i) { return "<td" + (b.rtl && i === 0 ? " class='rtl'" : "") + ">" + cell + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody>"; var sc = el("div", "tbl-scroll" + (b.rtl ? " rtl" : "")); sc.appendChild(t); w.appendChild(sc); if (b.caption) w.appendChild(el("div", "cap", b.caption)); return w; }
@@ -288,7 +289,7 @@ function glossify(root, c, lessonId) {
   terms.sort(function (a, b) { return b.t.length - a.t.length; });
   var re = new RegExp("\\b(" + terms.map(function (x) { return x.t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")\\b", "i");
   var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), nodes = [], seen = {};
-  while (walker.nextNode()) { var nd = walker.currentNode; if (nd.parentNode.closest(".rule,.keybox,.fx,.how,.board,.verse,table,.trycard,.katex,.proof,svg,h4") || nd.nodeValue.indexOf("\\(") >= 0 || nd.nodeValue.indexOf("\\[") >= 0) continue; nodes.push(nd); }
+  while (walker.nextNode()) { var nd = walker.currentNode; if (nd.parentNode.closest(".rule,.keybox,.fx,.how,.board,.verse,table,.trycard,.katex,.proof,svg,h4,code,pre") || nd.nodeValue.indexOf("\\(") >= 0 || nd.nodeValue.indexOf("\\[") >= 0) continue; nodes.push(nd); }
   nodes.forEach(function (nd) {
     var m = re.exec(nd.nodeValue); if (!m) return;
     var term = terms.filter(function (x) { return x.t.toLowerCase() === m[1].toLowerCase(); })[0]; if (!term || seen[term.g[0]] || term.g[3] === lessonId) return;
@@ -378,7 +379,7 @@ function drawLevel(box, c) {
   box.appendChild(hero);
   var g = el("div", "grid2");
   var d = el("div", "panel"); d.innerHTML = '<div class="ph"><h3>What the level is made of</h3></div><div class="clist">' + lv.detail.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b>" + esc(String(x[1])) + "</b></div>"; }).join("") + '</div>' +
-    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and proofs given cleanly at the whiteboard 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : "");
+    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and ' + (c.boards ? "proofs given cleanly at the whiteboard" : "your best timed set") + ' 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : "");
   g.appendChild(d);
   var lad = el("div", "panel"); var L = c.kind === "lang" ? LG_CEFR : c.kind === "chess" ? CHL_LEVELS : c.kind === "school" ? c.stages.map(function (S) { return { name: S.title, about: S.blurb }; }) : [];
   lad.innerHTML = '<div class="ph"><h3>The ladder</h3></div><div class="ladder">' + L.map(function (x, i) { return '<div class="' + (i === lv.index ? "cur" : i < lv.index ? "done" : "") + '"><b>' + esc(x.name) + '</b><span>' + esc(x.about) + '</span></div>'; }).join("") + '</div>';

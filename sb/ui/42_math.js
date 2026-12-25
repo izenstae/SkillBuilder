@@ -28,6 +28,7 @@ function proofBlock(b) {
   }
   draw(); return d;
 }
+function codeBlock(b) { var d = el("figure", "rcode"); d.appendChild(el("pre", null, esc(b.x))); d.firstChild.tabIndex = 0; if (b.caption) d.appendChild(el("figcaption", "cap", b.caption)); return d; }
 function figBlock(b) { var d = el("figure", "lafig", b.svg); if (b.caption) d.appendChild(el("figcaption", "cap", b.caption)); return d; }
 
 /* ---- the course as the School tab and the planner see it ---- */
@@ -49,10 +50,10 @@ function mathLevel(c) {
   var i = 0; while (i < S.length && full(S[i])) i++;
   var cur = S[Math.min(i, S.length - 1)], ls = cur.lessons.filter(passable), frac = ls.filter(function (L) { return passed(c.id, L.id); }).length / ls.length;
   var drills = Object.keys(c.drills), solid = drills.filter(function (d) { var s = skills[c.id + ":" + d]; return s && s.box >= 3; }).length;
-  var bd = ((HUB.apply || {})[c.id + ":board"] || {}).done || {}, clean = c.boards.filter(function (b) { return bd[b.id] >= 1; }).length, tm = (HUB.apply || {})[c.id + ":timed"];
-  var all = i >= S.length, score = 100 * (0.4 * courseLessonsPassed(c) / courseLessonsTotal(c) + 0.35 * solid / drills.length + 0.25 * clean / c.boards.length);
+  var boards = c.boards || [], bd = ((HUB.apply || {})[c.id + ":board"] || {}).done || {}, clean = boards.filter(function (b) { return bd[b.id] >= 1; }).length, tm = (HUB.apply || {})[c.id + ":timed"];
+  var all = i >= S.length, score = 100 * (0.4 * courseLessonsPassed(c) / courseLessonsTotal(c) + 0.35 * solid / drills.length + (boards.length ? 0.25 * clean / boards.length : 0.25 * (tm ? tm.best : 0)));
   return { name: all ? "Course complete" : "Stage " + cur.n + ": " + cur.title, about: all ? "Every stage passed. Keep the reviews going until the final." : cur.blurb, index: all ? S.length - 1 : i, count: S.length, score: score, toNext: all ? 1 : frac, next: all ? null : S[i + 1] ? { name: S[i + 1].title } : { name: "the end of the course" },
-    detail: [["Lessons passed", courseLessonsPassed(c) + " of " + courseLessonsTotal(c)], ["Problem types solid (box 3+)", solid + " of " + drills.length], ["Proofs given cleanly at the whiteboard", clean + " of " + c.boards.length], ["Best timed set", tm ? pct(tm.best) : "–"], ["Hours studied here", (minutesOf(plog, c.id) / 60).toFixed(1)]] };
+    detail: [["Lessons passed", courseLessonsPassed(c) + " of " + courseLessonsTotal(c)], ["Problem types solid (box 3+)", solid + " of " + drills.length]].concat(boards.length ? [["Proofs given cleanly at the whiteboard", clean + " of " + boards.length]] : [], [["Best timed set", tm ? pct(tm.best) : "–"], ["Hours studied here", (minutesOf(plog, c.id) / 60).toFixed(1)]]) };
 }
 
 /* ============================================================ SYLLABUS ============================================================ */
@@ -83,7 +84,7 @@ function drawSyllabus(box, c) {
 /* the proof on the board now: { id, hints, shown, t0 } */
 var wb = null;
 function drawMathApply(box, c, arg) {
-  var sub = arg === "timed" ? "timed" : "board", id = arg === "board" ? curHash.split("/")[5] : null;
+  var sub = arg === "timed" || !c.boards ? "timed" : "board", id = arg === "board" ? curHash.split("/")[5] : null;
   var nav = el("nav", "subnav"); nav.innerHTML = c.apply.map(function (a) { return '<a href="#/c/' + c.id + '/apply/' + a.id + '"' + (sub === a.id ? ' aria-current="page"' : '') + '>' + esc(a.label) + '</a>'; }).join(""); box.appendChild(nav);
   if (sub === "timed") { drawTimedSet(box, c); return; }
   var B = c.boards.filter(function (b) { return b.id === id; })[0];
@@ -135,14 +136,15 @@ function drawBoardProof(box, c, B) {
 /* ============================================================ TIMED SET ============================================================ */
 function drawTimedSet(box, c) {
   var A = (HUB.apply || {})[c.id + ":timed"], p = el("div", "panel"), stage = function (a, b) { return function (L) { return L.layer >= a && L.layer <= b; }; };
-  p.innerHTML = '<div class="ph"><h3>Timed set</h3><span>twelve mixed problems</span></div><p class="pnote">Problem types drawn from the whole range and shuffled, so you have to recognise what each one is. The exams will mostly ask for proofs, so finish by giving the two proofs below without hints.</p>' + (A && A.n ? '<p class="pnote">So far: <b>' + plural(A.n, "set") + '</b>, average ' + pct(A.sum / A.n) + ', best ' + pct(A.best) + '.</p>' : "");
+  p.innerHTML = '<div class="ph"><h3>Timed set</h3><span>twelve mixed problems</span></div><p class="pnote">Problem types drawn from the whole range and shuffled, so you have to recognise what each one is. ' + (c.boards ? "The exams will mostly ask for proofs, so finish by giving the two proofs below without hints." : "Say why each answer is right before you look at the explanation.") + '</p>' + (A && A.n ? '<p class="pnote">So far: <b>' + plural(A.n, "set") + '</b>, average ' + pct(A.sum / A.n) + ', best ' + pct(A.best) + '.</p>' : "");
   var row = el("div", "row");
-  [["What I have passed", function (L) { return passed(c.id, L.id); }], ["Midterm: stages 1 to 3", stage(1, 3)], ["Final: stages 1 to 6", stage(1, 6)]].forEach(function (r, i) {
+  [["What I have passed", function (L) { return passed(c.id, L.id); }]].concat((c.ranges || [["Midterm: stages 1 to 3", 1, 3], ["Final: stages 1 to 6", 1, 6]]).map(function (x) { return [x[0], stage(x[1], x[2])]; })).forEach(function (r, i) {
     var modes = c.lessonList.filter(function (L) { return c.drills[L.mode] && r[1](L); }).map(function (L) { return c.id + ":" + L.mode; });
     if (modes.length < 3) return;
     row.appendChild(btn(r[0], i ? "ghost" : "go", function () { startTimedSet(c, modes); }));
   });
   p.appendChild(row); box.appendChild(p);
+  if (!c.boards) return;
   var day = Math.floor(schNoon(new Date()) / SRS_DAY), can = c.boards.filter(function (b) { return passed(c.id, b.lesson); }); if (can.length < 2) can = c.boards;
   var two = [can[day % can.length], can[(day + 1 + (day * 7) % (can.length - 1)) % can.length]];
   var q2 = el("div", "scen"); two.forEach(function (b) { var a = el("a"); a.href = "#/c/" + c.id + "/apply/board/" + b.id; a.innerHTML = "<b>" + esc(b.title) + "</b><span>" + b.claim + '</span><div class="sc">today\'s proof</div>'; q2.appendChild(a); });

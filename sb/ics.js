@@ -81,6 +81,16 @@ function icsEventKind(name, calKind) {
 
 /* Parse a file into calendars: [{ name, ev: [{ n, uid, key, min, dur, r, x, rid }] }]
    today (a "YYYY-MM-DD" key) trims what can no longer matter: events that ended before it. */
+/* a file made for Skill Builder can carry week settings too: "season=1 wake=04:45". Only these few, only with sensible values */
+var ICS_SETUP = {
+  season: [/^[01]$/, function (v) { return v === "1"; }], wake: [/^([01]\d|2[0-3]):[0-5]\d$/, String], sleep: [/^([01]\d|2[0-3]):[0-5]\d$/, String],
+  rest: [/^([5-9]|10|11)(\.5)?$/, Number], big: [/^[0-6]$/, Number]
+};
+function icsSetup(text) {
+  var out = {};
+  String(text).split(/\s+/).forEach(function (p) { var i = p.indexOf("="), k = p.slice(0, i), v = p.slice(i + 1), r = Object.prototype.hasOwnProperty.call(ICS_SETUP, k) && ICS_SETUP[k]; if (r && r[0].test(v)) out[k] = r[1](v); });
+  return out;
+}
 function icsParse(text, fallbackName, today) {
   var lines = icsLines(text), cals = [], cal = null, ev = null, depth = [];
   lines.forEach(function (L) {
@@ -98,6 +108,7 @@ function icsParse(text, fallbackName, today) {
     var inner = depth[depth.length - 1];
     if (ev && inner === "VEVENT") { if (L.name === "EXDATE") ev.ex.push(L); else if (!ev.props[L.name]) ev.props[L.name] = L; }
     else if (cal && inner === "VCALENDAR" && L.name === "X-WR-CALNAME" && !cal.name) cal.name = icsText(L.value);
+    else if (cal && inner === "VCALENDAR" && L.name === "X-SKILLBUILDER-SETUP") cal.setup = icsSetup(icsText(L.value));
   });
   var multi = cals.length > 1;
   return cals.map(function (c, ci) {
@@ -129,7 +140,9 @@ function icsParse(text, fallbackName, today) {
       if (today && item.rid && item.rid < icsAddDays(today, -2) && item.key < icsAddDays(today, -2)) return;
       out.push(item);
     });
-    return { name: c.name || (multi ? (fallbackName || "Calendar") + " " + (ci + 1) : fallbackName || "Calendar"), ev: out };
+    var res = { name: c.name || (multi ? (fallbackName || "Calendar") + " " + (ci + 1) : fallbackName || "Calendar"), ev: out };
+    if (c.setup) res.setup = c.setup;
+    return res;
   });
 }
 
@@ -294,5 +307,5 @@ function icsMerge(stored, parsed, now) {
 }
 
 if (typeof module !== "undefined") module.exports = {
-  ICS_KINDS: ICS_KINDS, ICS_KIND_NAMES: ICS_KIND_NAMES, icsDueType: icsDueType, icsDeadlines: icsDeadlines, icsDue: icsDue, icsLines: icsLines, icsParse: icsParse, icsWhen: icsWhen, icsDur: icsDur, icsOccurs: icsOccurs, icsBusy: icsBusy, icsDay: icsDay, icsMerge: icsMerge, icsGuessKind: icsGuessKind, icsAddDays: icsAddDays
+  ICS_KINDS: ICS_KINDS, ICS_KIND_NAMES: ICS_KIND_NAMES, icsDueType: icsDueType, icsDeadlines: icsDeadlines, icsDue: icsDue, icsLines: icsLines, icsParse: icsParse, icsSetup: icsSetup, icsWhen: icsWhen, icsDur: icsDur, icsOccurs: icsOccurs, icsBusy: icsBusy, icsDay: icsDay, icsMerge: icsMerge, icsGuessKind: icsGuessKind, icsAddDays: icsAddDays
 };

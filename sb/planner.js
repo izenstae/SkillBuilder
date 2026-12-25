@@ -55,6 +55,8 @@ function plDefault() {
     week: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
     priority: pr,
     lastNew: {}, lastApply: {},
+    big: null,                               /* the day of the week that takes the most, 0 (Sunday) to 6 */
+    projects: [],                            /* work with a weekly goal and no deadline of its own: [{ id, n, h (hours a week), from, to }] */
     dueEst: {}, dueDone: {}                  /* per deadline id: minutes of work it needs (when changed), finished */
   };
 }
@@ -204,6 +206,57 @@ function plDueWork(S, dk, today) {
   return out;
 }
 
+/* a project with a weekly goal: S.projects = [{ id, n, h (hours a week), from, to }].
+   A week runs Sunday to Saturday. What is left of its goal goes into a few long sessions on the days with the most free time,
+   the big day first and with a double share, never on a game or travel day, and never over PL_PROJ_SHARE of a day. A missed session moves to the days left.
+   plWorked: { projectId: { day: minutes ticked } }, set by the hub. Today's own ticks do not shrink today's session, so it stays put.
+   from: the first day that can still hold work (the real today). [{ id, n, min, goal, done, days: { day: min }, short }] for the week of dk */
+var plWorked = {};
+/* the day of the week that takes the most: S.big = 0 to 6, or null for none. It gets the longest project session, school lessons
+   that could go on any day, one more new lesson and half a goal more reading. Its night is as protected as any other */
+function plBig(S, wd) { return S.big != null && S.big !== "" && +S.big === wd; }
+var PL_PROJ_MIN = 45, PL_PROJ_SIT = 90, PL_PROJ_MAX = 180, PL_PROJ_SHARE = 0.6;
+function plProjectWeek(S, dk, today) {
+  if (!dk || !S.projects || !S.projects.length) return [];
+  var sun = plKeyAdd(dk, -plKeyDate(dk).getDay()), week = [], room = null, k, i;
+  for (i = 0; i < 7; i++) week.push(plKeyAdd(sun, i));
+  today = today || dk;
+  function share(k) { return plBig(S, plKeyDate(k).getDay()) ? 2 : 1; }
+  function sum(ks) { return ks.reduce(function (a, k) { return a + share(k); }, 0); }
+  return S.projects.filter(function (p) { return p.h > 0; }).map(function (p) {
+    var on = week.filter(function (k) { return (!p.from || k >= p.from) && (!p.to || k <= p.to); }), did = plWorked[p.id] || {}, before = 0, all = 0;
+    if (!on.length) return null;
+    week.forEach(function (k) { var m = did[k] || 0; all += m; if (k < today) before += m; });
+    var goal = Math.round(p.h * 60 * on.length / 7 / 5) * 5, need = goal - before, out = { id: p.id, n: p.n, goal: goal, done: all, days: {}, short: 0 };
+    if (need < 15) return out;
+    if (!room) {
+      var due = {}; plDueAll(S, today).forEach(function (d) { d.days.forEach(function (x) { due[x.key] = (due[x.key] || 0) + x.min; }); });
+      room = {};
+      week.forEach(function (k) {
+        var wd = plKeyDate(k).getDay(), low = plReady[k] != null && plReady[k] < 34, wins = k < today || low || plGameDay(S, wd, k) ? [] : plFree(S, wd, k);
+        var free = wins.reduce(function (a, w) { return a + w.t - w.f; }, 0) - (due[k] || 0), long = wins.reduce(function (a, w) { return Math.max(a, w.t - w.f); }, 0);
+        room[k] = { free: free, cap: Math.floor(Math.max(0, Math.min(PL_PROJ_MAX, free * PL_PROJ_SHARE, long)) / 5) * 5 };
+      });
+    }
+    var best = on.filter(function (k) { return room[k].cap >= Math.min(PL_PROJ_MIN, need); }).sort(function (a, b) { return share(b) - share(a) || room[b].free - room[a].free || (a < b ? -1 : 1); });
+    for (var n = 1; n <= best.length; n++) {
+      if (n < best.length && sum(best.slice(0, n)) < Math.round(need / PL_PROJ_SIT)) continue;
+      var left = need, days = {}, pick = best.slice(0, n).sort(function (a, b) { return room[a].cap - room[b].cap; });
+      pick.forEach(function (k, j) { var m = Math.min(room[k].cap, left, Math.ceil(left * share(k) / sum(pick.slice(j)) / 5) * 5); days[k] = m; left -= m; });
+      out.days = days; out.short = left;
+      if (left < 5) break;
+    }
+    if (!best.length) out.short = need;
+    Object.keys(out.days).forEach(function (k) { room[k].cap -= out.days[k]; room[k].free -= out.days[k]; });
+    return out;
+  }).filter(Boolean);
+}
+/* the project sessions of one day: [{ id, n, min, goal, done }] */
+function plProjectWork(S, dk, today) {
+  if (!dk || today && dk < today) return [];
+  return plProjectWeek(S, dk, today || dk).filter(function (p) { return p.days[dk] > 0; }).map(function (p) { return { id: p.id, n: p.n, min: p.days[dk], goal: p.goal, done: p.done }; });
+}
+
 /* how much study the day can take: a share of the free time left after assignment work, never more than the cap,
    lowered on a hockey day or a heavy day. today: the real today, so later days' assignment work is spread from it.
    more: other reserved work that day (homework from a school course) */
@@ -218,15 +271,15 @@ function plBudget(S, wd, dk, today, more) {
   var ready = dk && plReady[dk];
   if (ready != null && ready < 34) { light = true; cap = Math.min(cap, S.gameCap == null ? 25 : S.gameCap); why = (why ? why + ", " : "") + "low recovery"; }
   else if (night.short && !(ready >= 67)) { cap = Math.min(cap, S.hockeyCap || cap); why = (why ? why + ", " : "") + "short night"; }
-  var free = plFreeMinutes(S, wd, dk), due = plDueWork(S, dk, today).reduce(function (a, d) { return a + d.min; }, more || 0), avail = Math.max(0, free - due);
+  var free = plFreeMinutes(S, wd, dk), due = plDueWork(S, dk, today).reduce(function (a, d) { return a + d.min; }, more || 0), proj = plProjectWork(S, dk, today).reduce(function (a, p) { return a + p.min; }, 0), avail = Math.max(0, free - due - proj);
   var share = S.share == null ? 15 : +S.share;
   if (S.season) { cap = avail; why = [light ? (plGameDay(S, wd, dk) ? "game or travel day" : "low recovery") : "", "in season"].filter(Boolean).join(", "); }
   else if (share > 0) {
     var dyn = Math.round(avail * share / 100 / 5) * 5;
-    if (dyn < cap) { cap = dyn; why = (why ? why + ", " : "") + (due ? Math.round(due) + " min of assignments" : "busy day") + ": " + share + "% of " + plHours(avail) + " free"; }
+    if (dyn < cap) { cap = dyn; why = (why ? why + ", " : "") + (due || proj ? [due ? Math.round(due) + " min of assignments" : "", proj ? proj + " min of project work" : ""].filter(Boolean).join(", ") : "busy day") + ": " + share + "% of " + plHours(avail) + " free"; }
   }
   if (avail < cap) { cap = avail; why = why ? why + ", little free time" : "little free time"; }
-  return { minutes: Math.max(0, cap), why: why, free: free, due: due, light: light, night: night };
+  return { minutes: Math.max(0, cap), why: why, free: free, due: due, project: proj, light: light, night: night };
 }
 function plHours(m) { return m >= 60 ? (Math.round(m / 6) / 10) + " h" : m + " min"; }
 
@@ -270,7 +323,7 @@ function plHeld(S, D, small) {
   return (D.dueMin || D.due * 0.5) + (D.mixed ? Math.min(PL_SIT, sat) : sat) > PL_SIT + small;
 }
 var PL_LIGHT = 12;  /* the sitting on a game or travel day */
-function plOutside(b) { return b.kind === "homework" || b.kind === "assignment"; }   /* reserved on top of the budget */
+function plOutside(b) { return b.kind === "homework" || b.kind === "assignment" || b.kind === "project"; }   /* reserved on top of the budget */
 function plPlan(S, wd, demand, done, dayKey, opts) {
   demand = demand || {}; done = done || {}; opts = opts || {};
   var fixed = opts.fixed || [], marked = opts.marked || function () { return false; };
@@ -333,7 +386,7 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
     if (pr(a) !== pr(b)) return pr(b) - pr(a);
     return la < lb ? -1 : la > lb ? 1 : 0;
   });
-  var newN = ids.reduce(function (a, id) { return a + (demand[id].learned || 0); }, 0), maxNew = S.newPerDay == null ? 2 : S.newPerDay, slots = newN, full = [];
+  var newN = ids.reduce(function (a, id) { return a + (demand[id].learned || 0); }, 0), maxNew = (S.newPerDay == null ? 2 : +S.newPerDay) + (+S.newPerDay !== 0 && plBig(S, wd) ? 1 : 0), slots = newN, full = [];
   /* the week after a pile is cleared starts again with one lesson a day */
   if (S.hold !== false && S.lastHold && S.lastHold < dayKey && plKeyAdd(S.lastHold, 7) >= dayKey) maxNew = Math.min(maxNew, 1);
   newCands.forEach(function (id) {
@@ -397,7 +450,7 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   }
 
   /* 6. what is left goes back to reading, up to the goal, then ahead for a day this week that cannot hold its pages */
-  var extra = R && pr(rid) > 1 && !B.light ? R.ahead || 0 : 0;
+  var extra = R && pr(rid) > 1 && !B.light ? Math.max(R.ahead || 0, plBig(S, wd) ? Math.ceil(R.goal * 1.5) - Math.max(R.goal, R.done || 0) : 0) : 0;
   if (extra && R.left <= 0) pages = Math.min(extra, pagesIn(left - used));
   if (R && (R.left > 0 || pages > 0)) {
     if (pr(rid) > 1 && !B.light) pages = Math.min(R.left + extra, Math.max(pages, pagesIn(left - used)));
@@ -480,7 +533,7 @@ function plWeekLines(S) {
   });
 }
 
-if (typeof module !== "undefined") module.exports = {
+if (typeof module !== "undefined") module.exports = { plProjectWeek: plProjectWeek, plProjectWork: plProjectWork, plWorked: plWorked, plBig: plBig,
   plNight: plNight, plIsGame: plIsGame, plGameDay: plGameDay, plReady: plReady,
   PL_DAYS: PL_DAYS, PL_DAYS_SHORT: PL_DAYS_SHORT, PL_KINDS: PL_KINDS, PL_TRACKS: PL_TRACKS, plDefault: plDefault, plPriority: plPriority, plMins: plMins, plFmt: plFmt, plFmt24: plFmt24,
   plBusy: plBusy, plBusyRaw: plBusyRaw, plSleepMins: plSleepMins, plHas: plHas, plFree: plFree, plFreeMinutes: plFreeMinutes, plBudget: plBudget, plPlan: plPlan, plPlace: plPlace, plNote: plNote, plForecast: plForecast, plWeekLines: plWeekLines,

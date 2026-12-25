@@ -26,6 +26,10 @@ There is a lighter path, and it is the one MATH 250 takes: write the course in t
 - `kind: "school"` puts it under School; `math: true` typesets LaTeX in it: `\( \)` and `\[ \]`, in `String.raw` strings, with `\lt` for `<`. Two extra blocks: `proof` (`{ title, claim, steps: [[line, why]] }`, opened a line at a time) and `fig` (`{ svg, caption }`).
 - each lesson carries `due` (the class it prepares for) and `sec` (the reading); `classes` is the syllabus, one row per class `{ date, topic, lessons, hw }`; `boards` are the whiteboard proofs `{ id, title, claim, hints, proof, ask, lesson }`; `syllabus` holds the instructor, times and rules.
 - its `SCHOOL_COURSES` entry has `native: "<course id>"` in place of `href` and `storeKey`. The planner then paces the lessons to the class dates (`schPace`), and the School page and Calendar read the same entry.
+- a course can start before its syllabus exists, as STAT 455 did (`sb/st_course.js`): leave out `classes` and `boards`, give each lesson a suggested `due`, and set `ranges` (`[[label, first stage, last stage]]`) for its timed sets. Lessons then read "Suggested by". When the syllabus arrives, move the dates and add `classes`.
+- software goes in a `{ t: "code", x: "...", caption: "..." }` block.
+- a class with nothing to study but hours to protect is a project, not a course: an entry in `SCHOOL_PROJECTS` (`{ id, n, h, from, to }`, `h` hours a week), editable under Calendar, Week & settings. The planner puts the hours into sessions, the longest on the biggest day of the week.
+- a calendar file can bring settings along: a line such as `X-SKILLBUILDER-SETUP:season=1 wake=06:00 rest=8.5 big=0` inside its `VCALENDAR` is applied on import (`icsSetup` lists the keys).
 - a new MATH 250 problem set: put its numbers in that class's `hw` in `la_course2.js`, then add the shapes it uses, not its numbers, to the matching drill in `la_drills.js` or as a new board.
 
 ## Adding a skill track

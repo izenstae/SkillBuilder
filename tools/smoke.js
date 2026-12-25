@@ -29,6 +29,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     "#/school/math340", "#/school/math340/flashcards", "#/school/math340/practice", "#/school/math340/exam", "#/school/math340/reference", "#/school/math340/schedule", "#/school/math340/progress", "#/library/all", "#/library/glossary", "#/library/reading", "#/library/method", "#/sync", "#/method",
     "#/c/chess", "#/c/chess/practice", "#/c/chess/apply", "#/c/chess/apply/rush", "#/c/chess/level", "#/c/chess/library", "#/c/chess/library/glossary", "#/c/chess/library/reading",
     "#/c/sv", "#/c/sv/practice", "#/c/sv/apply", "#/c/sv/apply/listen", "#/c/sv/apply/write", "#/c/sv/apply/log", "#/c/sv/level", "#/c/sv/library",
+    "#/c/stat455", "#/c/stat455/learn/st_logistic", "#/c/stat455/practice", "#/c/stat455/apply/timed", "#/c/stat455/level", "#/c/stat455/library", "#/c/stat455/library/glossary",
     "#/c/math250", "#/c/math250/syllabus", "#/c/math250/practice", "#/c/math250/apply/board", "#/c/math250/apply/timed", "#/c/math250/level", "#/c/math250/library", "#/c/math250/library/glossary",
     "#/c/he", "#/c/he/apply", "#/c/he/level", "#/c/es", "#/c/es/apply", "#/c/es/level"];
   for (const r of routes) { await go(r); const t = await text(); ok(t.length > 50 && t.indexOf("Something went wrong") < 0, "route " + r + " draws (" + t.slice(0, 60).replace(/\s+/g, " ") + ")"); }
@@ -111,6 +112,15 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   /* MATH 250: KaTeX typesets the hub's own lessons, proofs open a line at a time, the whiteboard and the timed set record, the School tab leads to it */
   await go("#/school/math250"); await page.waitForTimeout(150);
   ok(await page.evaluate(() => location.hash === "#/c/math250/learn" && document.getElementById("nav_school").getAttribute("aria-current") === "page"), "the School address of a native course opens it, under School");
+  /* a course without a syllabus or a whiteboard, a project, and a calendar file that brings settings */
+  await go("#/c/stat455/learn/st_logistic"); ok(/Suggested by/.test(await text()) && await page.evaluate(() => !!document.querySelector(".rcode pre") && !!document.querySelector(".lafig svg") && !document.querySelector(".katex-error")), "a statistics lesson shows its code, its picture and a suggested pace");
+  await go("#/c/stat455/apply/timed"); ok(/Generalized linear models/.test(await text()) && !/Midterm/.test(await text()), "its timed sets are its own");
+  await page.evaluate(() => { window.__plan = JSON.stringify(HUB.plan); HUB.plan.projects = [{ id: "p", n: "Thesis", h: 5, from: "2020-01-01", to: "2090-01-01" }]; });
+  await go("#/school"); ok(/Thesis/.test(await text()) && /Goal for the week/i.test(await text()) && !/undefined|NaN/.test(await text()), "a project has its card on School");
+  await go("#/calendar/settings"); ok(await page.evaluate(() => !!document.getElementById("bigday") && Array.from(document.querySelectorAll("input")).some(i => i.value === "Thesis")), "and its row in settings, next to the biggest day");
+  await page.setInputFiles('input[type="file"]', { name: "t.ics", mimeType: "text/calendar", buffer: Buffer.from("BEGIN:VCALENDAR\r\nX-WR-CALNAME:Term\r\nX-SKILLBUILDER-SETUP:season=1 wake=05:30\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20990105T090000\r\nDTEND:20990105T100000\r\nSUMMARY:Class\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n") }); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => HUB.plan.season === true && HUB.plan.wake === "05:30" && HUB.plan.cals.some(c => c.name === "Term") && /no daily limit/.test(document.body.innerText)), "one import sets the calendar and the week's settings, and says so");
+  await page.evaluate(() => { HUB.plan = JSON.parse(window.__plan); });
   await go("#/c/math250/learn/la_ftlm"); await page.waitForTimeout(150);
   ok(await page.evaluate(() => document.querySelectorAll("#main .katex").length > 10 && !document.querySelector("#main .katex-error") && document.querySelector("#main").innerText.indexOf("\\(") < 0), "a lesson is typeset with no LaTeX left over");
   await page.click("text=Show the first line"); ok(await page.evaluate(() => document.querySelectorAll(".proof")[0].querySelectorAll("li").length === 1), "a proof opens one line at a time");

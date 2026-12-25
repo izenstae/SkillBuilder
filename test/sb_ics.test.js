@@ -122,5 +122,10 @@ D.dueEst = {}; D.dueEst[mt.id] = 600;
 eq(P.plDueAll(D, "2026-10-07").filter(function (d) { return d.type === "exam"; })[0].days.reduce(function (a, x) { return a + x.min; }, 0), 600, "an edited estimate is used");
 var Z = P.plDefault(); Z.share = 0; eq(P.plBudget(Z, 0).minutes, 60, "share 0: every day gets the cap");
 
+/* week settings carried by a file: only known keys with sensible values */
+var SU = I.icsParse(["BEGIN:VCALENDAR", "X-WR-CALNAME:Term", "X-SKILLBUILDER-SETUP:season=1 wake=05:30 rest=8.5 big=0 cap=9999 sleep=99:00 __proto__=1", "BEGIN:VEVENT", "UID:a", "DTSTART:20261005T090000", "DTEND:20261005T100000", "SUMMARY:Class", "END:VEVENT", "END:VCALENDAR"].join("\r\n"), "f", "2026-10-01")[0];
+eq(JSON.stringify(SU.setup), JSON.stringify({ season: true, wake: "05:30", rest: 8.5, big: 0 }), "known settings are read, anything else is ignored");
+ok(!("setup" in I.icsParse("BEGIN:VCALENDAR\r\nX-WR-CALNAME:Plain\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20261005T090000\r\nDTEND:20261005T100000\r\nSUMMARY:x\r\nEND:VEVENT\r\nEND:VCALENDAR", "f", "2026-10-01")[0]), "an ordinary calendar changes no settings");
+
 console.log((fails ? "FAIL " : "ok   ") + "sb_ics: " + (n - fails) + "/" + n + " checks");
 if (fails) process.exit(1);

@@ -270,5 +270,25 @@ I.season = false; eq(P.plBudget(I, 1).minutes, 40, "off, the limits are back");
 var badN = 0; for (var e1 = 0; e1 < 30; e1++) for (var m1 = 0; m1 < 14; m1++) { var Q = withSleep(), en = 1200 + e1 * 15; Q.week[1] = [{ n: "x", k: "hockey", f: "18:00", t: hm(en % 1440) }]; Q.week[2] = [{ n: "y", k: "class", f: hm(300 + m1 * 30), t: hm(360 + m1 * 30) }]; [1, 2, 3].forEach(function (d) { var x = P.plNight(Q, d); if (!(x.start >= 420 && x.bed <= 1380 && x.end === x.bed - 45 && x.short >= 0 && x.short < 8.6) || P.plFree(Q, d).some(function (w) { return w.f < x.start || w.t > x.end; })) badN++; }); }
 eq(badN, 0, "nights stay in order for 420 pairs of evening and morning");
 
+/* a project with weekly hours, and the big day */
+function proj(o) { var S = withSleep(); S.season = true; S.projects = [Object.assign({ id: "p", n: "Thesis", h: 6, from: "2026-10-04", to: "2026-12-12" }, o)]; return S; }
+function week(S, dk, today) { return P.plProjectWeek(S, dk, today)[0]; }
+function total(w) { return Object.keys(w.days).reduce(function (a, k) { return a + w.days[k]; }, 0); }
+var J = proj(), w0 = week(J, "2026-10-04", "2026-10-04");
+eq(w0.goal, 360, "six hours is the goal"); eq(total(w0), 360, "and all of it gets a day"); eq(Object.keys(w0.days).length, 4, "in four sessions of 90 minutes");
+J.big = 0; w0 = week(J, "2026-10-07", "2026-10-04");
+eq(w0.days["2026-10-04"], 180, "the big day takes a double share"); eq(total(w0), 360, "the rest is spread over the others");
+eq(total(week(J, "2026-10-05", "2026-10-05")), 360, "a missed Sunday moves to the days left"); ok(!week(J, "2026-10-05", "2026-10-05").days["2026-10-04"], "never into the past");
+P.plWorked.p = { "2026-10-04": 180 };
+eq(total(week(J, "2026-10-06", "2026-10-06")), 180, "ticked time comes off the week"); eq(week(J, "2026-10-04", "2026-10-04").days["2026-10-04"], 180, "today's session stays put once it is ticked");
+P.plWorked.p = { "2026-10-04": 360 }; eq(total(week(J, "2026-10-06", "2026-10-06")), 0, "a finished week asks for nothing"); eq(total(week(J, "2026-10-11", "2026-10-06")), 360, "the next one starts over");
+delete P.plWorked.p;
+J.week[6] = [{ n: "Game vs Tigers", k: "hockey", f: "15:00", t: "18:00" }]; ok(!week(J, "2026-10-04", "2026-10-04").days["2026-10-10"], "nothing on a game day");
+eq(P.plProjectWeek(J, "2026-12-13", "2026-12-13").length, 0, "nothing after its last day"); eq(week(proj({ from: "2026-10-08" }), "2026-10-04", "2026-10-04").goal, Math.round(360 * 3 / 7 / 5) * 5, "a part week asks for its part");
+var K = proj({ h: 40 }); [0, 1, 2, 3, 4, 5, 6].forEach(function (d) { K.week[d] = [{ n: "x", k: "class", f: "08:00", t: "20:00" }]; }); ok(week(K, "2026-10-04", "2026-10-04").short > 0, "hours with nowhere to go are reported, not forced");
+var bp = P.plBudget(proj({ h: 6 }), 0, "2026-10-04", "2026-10-04"); eq(bp.minutes + bp.project, bp.free, "its time comes off the day before anything else");
+var N1 = withSleep(), DM = {}; ["a", "b", "c", "d"].forEach(function (id) { DM[id] = { name: id, due: 0, dueMin: 0, level: 0, lesson: { id: "1", title: "t", full: 10, href: "" }, drill: null, apply: null }; }); N1.season = true;
+var less = function () { return P.plPlan(N1, 0, DM, {}, "2026-10-04").newN; }; eq(less(), 2, "two new lessons on a usual day"); N1.big = 0; eq(less(), 3, "three on the big day");
+
 console.log("planner: " + (n - fails) + "/" + n + " passed");
 if (fails) process.exit(1);
