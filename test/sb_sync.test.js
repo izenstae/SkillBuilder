@@ -40,6 +40,14 @@ var TM = ctx.hsMergeAll(T1, T2);
 ok(TM.hub.gstate.seen.a === 300 && TM.hub.gstate.seen.b === 100 && TM.hub.gstate.seen.c === 900, "trophy seen: the earliest time, union of keys");
 ok(same(TM, ctx.hsMergeAll(T2, T1)), "and commutes");
 
+/* what each day planned: the day's own plan beats an estimate, first opening wins, ticks are a union */
+var PA = { "2026-10-05": { p: 60, by: { sv: 60 }, at: 10, t: { "sv:review": { s: "sv", m: 20 } } }, "2026-10-06": { p: 50, by: {}, at: 10, e: 1 }, "2026-10-07": { p: 40, by: {}, at: 10, e: 1 }, bad: 3 };
+var PB = { "2026-10-05": { p: 80, by: { sv: 80 }, at: 20, t: { "he:lesson": { s: "he", m: 9 }, "sv:review": { s: "sv", m: 25 } } }, "2026-10-06": { p: 55, by: {}, at: 30 }, "2026-10-07": { p: 45, by: {}, at: 20, e: 1 }, "2026-10-08": { p: 5, by: {}, at: 20, e: 1 } };
+var PM1 = ctx.hsMergePlanLog(PA, PB), PM2 = ctx.hsMergePlanLog(PB, PA); ok(ctx.hsCanon(PM1) === ctx.hsCanon(PM2), "plan log commutes"); ok(ctx.hsCanon(ctx.hsMergePlanLog(PM1, PB)) === ctx.hsCanon(PM1) && ctx.hsCanon(ctx.hsMergePlanLog(PM1, PA)) === ctx.hsCanon(PM1), "and is idempotent");
+ok(PM1["2026-10-05"].p === 60 && PM1["2026-10-05"].t["sv:review"].m === 25 && PM1["2026-10-05"].t["he:lesson"].m === 9, "the first opening's plan, both devices' ticks"); ok(PM1["2026-10-06"].p === 55 && PM1["2026-10-07"].p === 45 && PM1["2026-10-08"].p === 5 && !PM1.bad, "a real plan over an estimate, then the later estimate");
+var PT = ctx.hsMergePlanLog({ d: { p: 1, by: { a: 1 }, at: 5 } }, { d: { p: 2, by: { b: 2 }, at: 5 } }), PU = ctx.hsMergePlanLog({ d: { p: 2, by: { b: 2 }, at: 5 } }, { d: { p: 1, by: { a: 1 }, at: 5 } }); ok(ctx.hsCanon(PT) === ctx.hsCanon(PU), "a tie gives one answer");
+ok(same(ctx.hsMergeAll(hub({ gstate: { planLog: PA } }), hub({ gstate: { planLog: PB } })), ctx.hsMergeAll(hub({ gstate: { planLog: PB } }), hub({ gstate: { planLog: PA } }))), "through the whole merge too"); ok(ctx.hsMergeAll(hub({ gstate: { planLog: PA } }), hub({})).hub.gstate.planLog["2026-10-05"].p === 60, "and a device without one loses nothing");
+
 /* the plan ticks of today survive a sync with a device that has none, in either order */
 var local = hub({ gstate: { planDone: { "2026-10-06": { "sv:review": true, "poker:lesson": true }, "2026-10-05": { "he:review": true } }, planLast: "2026-10-06", conf: false, primed: true, planStreak: 3 } });
 var remote = hub({ gstate: { planDone: { "2026-10-06": { "chess:apply": true }, "2026-09-20": { "sv:review": true } }, planLast: "2026-10-05", conf: true, planStreak: 2 } });

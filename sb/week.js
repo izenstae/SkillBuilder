@@ -160,4 +160,36 @@ function plWeekNotes(W, extra) {
   return out;
 }
 
-if (typeof module !== "undefined") module.exports = { PL_WEEK: PL_WEEK, plQuota: plQuota, plSpread: plSpread, plWeek: plWeek, plBacklog: plBacklog, plWeekSum: plWeekSum, plWeekNotes: plWeekNotes };
+/* what one day's plan asks for, to compare with what was done. Homework and assignments are left out: nothing times them */
+function plAsk(plan) {
+  var by = {}, p = 0, add = function (k, m) { if (m > 0) { by[k] = (by[k] || 0) + m; p += m; } };
+  Object.keys(plan.done || {}).forEach(function (k) { if ((plan.demand || {})[k]) add(k, plan.done[k]); });
+  plan.blocks.forEach(function (b) { if (plLive(b) && !plOutside(b)) add(b.skill, b.min); });
+  Object.keys(by).forEach(function (k) { by[k] = Math.round(by[k]); });
+  return { p: Math.round(p), by: by };
+}
+/* planned against done, by week (Sunday first), newest first, up to yesterday: today is not over yet.
+   log: { day: { p, by } }, did(day): { track: minutes }. Days with no record are left out of both sides.
+   { weeks: [{ start, days, plan, real, by: { track: [planned, done] } }], days: the last 14 on record, plan, real: their minutes } */
+function plReview(log, did, today, max) {
+  var weeks = {}, all = Object.keys(log || {}).filter(function (k) { return k < today && log[k] && log[k].p >= 0; }).sort(), last = { days: 0, plan: 0, real: 0 };
+  all.forEach(function (k, i) {
+    var start = plKeyAdd(k, -plKeyDate(k).getDay()), w = weeks[start] || (weeks[start] = { start: start, days: 0, plan: 0, real: 0, by: {} }), d = did(k), real = 0;
+    Object.keys(log[k].by || {}).forEach(function (t) { (w.by[t] = w.by[t] || [0, 0])[0] += log[k].by[t]; });
+    Object.keys(d).forEach(function (t) { if (!(d[t] > 0)) return; real += d[t]; (w.by[t] = w.by[t] || [0, 0])[1] += d[t]; });
+    w.days++; w.plan += log[k].p; w.real += real;
+    if (i >= all.length - 14) { last.days++; last.plan += log[k].p; last.real += real; }
+  });
+  last.weeks = Object.keys(weeks).sort().reverse().slice(0, max || 6).map(function (k) { return weeks[k]; });
+  return last;
+}
+/* what to change when the two keep missing each other: needs a week on record. cap: the study limit now. null when they agree */
+function plReviewNote(R, cap) {
+  if (R.days < 7 || R.plan < 60) return null;
+  var r = R.real / R.plan, a = R.plan / R.days, b = R.real / R.days, to = Math.max(15, Math.round(cap * r / 5) * 5);
+  if (r >= 0.8 && r <= 1.2) return "The plan and your days agree.";
+  var limit = a >= cap * 0.6 && to !== cap ? " A study limit of " + to + " min would plan for the days you have." : "";
+  return "A day plans about " + plHours(Math.round(a)) + " and holds about " + plHours(Math.round(b)) + "." + limit;
+}
+
+if (typeof module !== "undefined") module.exports = { PL_WEEK: PL_WEEK, plQuota: plQuota, plSpread: plSpread, plWeek: plWeek, plBacklog: plBacklog, plWeekSum: plWeekSum, plWeekNotes: plWeekNotes, plAsk: plAsk, plReview: plReview, plReviewNote: plReviewNote };

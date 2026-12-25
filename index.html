@@ -233,8 +233,11 @@ label.f{display:block; font:11px var(--mono); letter-spacing:.08em; text-transfo
 .evt.study.next{opacity:.7; border-style:dotted}
 .wday{border-bottom:1px solid var(--rule)} .wday:last-child{border-bottom:0} .wday summary{display:grid; grid-template-columns:92px minmax(0,1fr) auto; gap:4px 14px; align-items:center; padding:11px 0; min-height:44px; cursor:pointer; list-style:none; font-size:14px} .wday summary::-webkit-details-marker{display:none} .wday summary:hover b:first-child{color:var(--accent)}
 .wday .wbar{display:block; height:8px; background:var(--rule); border-radius:4px; overflow:hidden} .wday .wbar i{display:block; height:100%; background:var(--green)} .wday.over .wbar i{background:var(--red)} .wday .wt{font:13px var(--mono); color:var(--ink2); white-space:nowrap; font-variant-numeric:tabular-nums} .wday small{grid-column:2 / -1; color:var(--ink2); font-size:12.5px; line-height:1.45} .wday .clist{padding:0 0 10px} .wday .clist > div > b{white-space:nowrap; flex:none}
+.wday .wbar.pva{position:relative; overflow:visible} .wbar.pva i{border-radius:4px} .wbar.pva u{position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--ink)}
+#planreview .wt{min-width:124px; text-align:right}
+.wrev{display:grid; grid-template-columns:92px minmax(0,1fr) auto; gap:4px 14px; align-items:center; padding:9px 0; font-size:14px}
 .wnotes{margin:0 0 10px; padding:0; list-style:none; font-size:14px; line-height:1.5} .wnotes li{padding:6px 0 6px 12px; border-left:3px solid var(--rule); margin-bottom:6px} .wnotes li.bad{border-left-color:var(--accent)}
-@media(max-width:560px){ .wday summary{grid-template-columns:78px minmax(0,1fr) auto; gap:4px 10px} }
+@media(max-width:560px){ .wday summary, .wrev{grid-template-columns:78px minmax(0,1fr) auto; gap:4px 10px} }
 .evt b{display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .fc{display:grid; grid-template-columns:repeat(7,1fr); gap:8px} .fc > div{border:1px solid var(--rule); border-radius:4px; padding:10px; background:var(--paper); min-height:80px; font-size:12px}
 .fc b{display:block; color:var(--ink3); font:10.5px var(--mono); letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px} .fc .n{font-family:var(--serif); font-size:26px; line-height:1.1; font-variant-numeric:tabular-nums} .fc .by{display:flex; flex-wrap:wrap; gap:3px; margin-top:6px} .fc .by i{font:10px var(--mono); font-style:normal; padding:1px 5px; border-radius:3px; background:var(--paper2)}
@@ -2822,6 +2825,38 @@ function plWeekNotes(W, extra) {
   return out;
 }
 
+/* what one day's plan asks for, to compare with what was done. Homework and assignments are left out: nothing times them */
+function plAsk(plan) {
+  var by = {}, p = 0, add = function (k, m) { if (m > 0) { by[k] = (by[k] || 0) + m; p += m; } };
+  Object.keys(plan.done || {}).forEach(function (k) { if ((plan.demand || {})[k]) add(k, plan.done[k]); });
+  plan.blocks.forEach(function (b) { if (plLive(b) && !plOutside(b)) add(b.skill, b.min); });
+  Object.keys(by).forEach(function (k) { by[k] = Math.round(by[k]); });
+  return { p: Math.round(p), by: by };
+}
+/* planned against done, by week (Sunday first), newest first, up to yesterday: today is not over yet.
+   log: { day: { p, by } }, did(day): { track: minutes }. Days with no record are left out of both sides.
+   { weeks: [{ start, days, plan, real, by: { track: [planned, done] } }], days: the last 14 on record, plan, real: their minutes } */
+function plReview(log, did, today, max) {
+  var weeks = {}, all = Object.keys(log || {}).filter(function (k) { return k < today && log[k] && log[k].p >= 0; }).sort(), last = { days: 0, plan: 0, real: 0 };
+  all.forEach(function (k, i) {
+    var start = plKeyAdd(k, -plKeyDate(k).getDay()), w = weeks[start] || (weeks[start] = { start: start, days: 0, plan: 0, real: 0, by: {} }), d = did(k), real = 0;
+    Object.keys(log[k].by || {}).forEach(function (t) { (w.by[t] = w.by[t] || [0, 0])[0] += log[k].by[t]; });
+    Object.keys(d).forEach(function (t) { if (!(d[t] > 0)) return; real += d[t]; (w.by[t] = w.by[t] || [0, 0])[1] += d[t]; });
+    w.days++; w.plan += log[k].p; w.real += real;
+    if (i >= all.length - 14) { last.days++; last.plan += log[k].p; last.real += real; }
+  });
+  last.weeks = Object.keys(weeks).sort().reverse().slice(0, max || 6).map(function (k) { return weeks[k]; });
+  return last;
+}
+/* what to change when the two keep missing each other: needs a week on record. cap: the study limit now. null when they agree */
+function plReviewNote(R, cap) {
+  if (R.days < 7 || R.plan < 60) return null;
+  var r = R.real / R.plan, a = R.plan / R.days, b = R.real / R.days, to = Math.max(15, Math.round(cap * r / 5) * 5);
+  if (r >= 0.8 && r <= 1.2) return "The plan and your days agree.";
+  var limit = a >= cap * 0.6 && to !== cap ? " A study limit of " + to + " min would plan for the days you have." : "";
+  return "A day plans about " + plHours(Math.round(a)) + " and holds about " + plHours(Math.round(b)) + "." + limit;
+}
+
 /* ============================================================
    SCHOOL: your courses, prioritised
    A school course is either a full app of its own in a subfolder
@@ -3596,6 +3631,26 @@ function hsUnionBy(a, b, keyOf, cap, timeOf) {
 }
 /* the plan ticks: { dayKey: { "skill:kind": true } }; the union of the ticks per day, the newest days kept */
 var HS_PLAN_DAYS = 8;
+/* what each day planned: { p: minutes, by: { track: minutes }, at, e: an estimate made on an earlier day, t: { block ticked by hand: { s, m } } }.
+   The day's own plan beats an estimate; of two, the first opening of the day, or the later estimate. Ticks are a union, as in planDone */
+var HS_PLOG_DAYS = 80;
+function hsMergePlanLog(a, b) {
+  a = hsObj(a); b = hsObj(b);
+  var out = {}, keys = {};
+  Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (hsIsObj(a[k]) || hsIsObj(b[k])) keys[k] = 1; });
+  Object.keys(keys).sort().slice(-HS_PLOG_DAYS).forEach(function (k) {
+    var x = hsIsObj(a[k]) ? a[k] : null, y = hsIsObj(b[k]) ? b[k] : null, w;
+    if (!x || !y) { out[k] = x || y; return; }
+    if (!!x.e !== !!y.e) w = x.e ? y : x;
+    else if (hsNum(x.at) !== hsNum(y.at)) w = (hsNum(x.at) < hsNum(y.at)) === !x.e ? x : y;
+    else w = hsCanon(Object.assign({}, x, { t: 0 })) >= hsCanon(Object.assign({}, y, { t: 0 })) ? x : y;
+    var m = Object.assign({}, w), tx = hsObj(x.t), ty = hsObj(y.t), t = {};
+    Object.keys(tx).concat(Object.keys(ty)).forEach(function (f) { var p = tx[f], q = ty[f]; t[f] = !hsIsObj(p) ? q : !hsIsObj(q) ? p : hsNum(q.m) > hsNum(p.m) ? q : p; });
+    delete m.t; if (Object.keys(t).length) m.t = t;
+    out[k] = m;
+  });
+  return out;
+}
 function hsMergePlanDone(a, b) {
   a = hsObj(a); b = hsObj(b);
   var out = {}, keys = {};
@@ -3640,6 +3695,7 @@ function hsNormHub(h) {
   if (out.gstate.seen != null) out.gstate.seen = hsNumsOf(out.gstate.seen);
   if (out.gstate.calib != null && !hsIsObj(out.gstate.calib)) delete out.gstate.calib;
   if (out.gstate.planDone != null && !hsIsObj(out.gstate.planDone)) delete out.gstate.planDone;
+  if (out.gstate.planLog != null && !hsIsObj(out.gstate.planLog)) delete out.gstate.planLog;
   out.apply = hsObjOf(out.apply);
   out.logs = hsArr(out.logs).filter(hsIsObj);
   out.plan = hsIsObj(out.plan) ? out.plan : null;
@@ -3673,6 +3729,7 @@ function hsMergeHub(a, b) {
   Object.keys(seenA).concat(Object.keys(seenB)).forEach(function (k) { m.gstate.seen[k] = hsMinNum(seenA[k], seenB[k]); });
   if (ga.calib || gb.calib) { m.gstate.calib = {}; ["g", "f", "s"].forEach(function (k) { var p = hsArr(hsObj(ga.calib)[k]), q = hsArr(hsObj(gb.calib)[k]); m.gstate.calib[k] = [hsMaxNum(p[0], q[0]), hsMaxNum(p[1], q[1])]; }); }
   if (ga.planDone || gb.planDone) m.gstate.planDone = hsMergePlanDone(ga.planDone, gb.planDone);
+  if (ga.planLog || gb.planLog) m.gstate.planLog = hsMergePlanLog(ga.planLog, gb.planLog);
   if (ga.planLast != null || gb.planLast != null) { var pa = String(ga.planLast || ""), pb = String(gb.planLast || ""); m.gstate.planLast = pb > pa ? pb : pa; }
   if (ga.primed != null || gb.primed != null) m.gstate.primed = !!(ga.primed || gb.primed);
   if (ga.conf != null || gb.conf != null) {
@@ -22330,7 +22387,7 @@ function assignBlocks(S, dk, today) {
 }
 /* today's plan: school blocks come first and are built from the course's own list, not the generic rule. Everything is what is
    left of the day from now, and a block that is finished shows as done. The week (sb/week.js) may ask for pages ahead */
-function planBuild(now, D, ahead, aheadFor) {
+function planBuild(now, D, ahead, aheadFor, whole) {   /* whole: the day from its start, whatever the time */
   var S = HUB.plan, d = new Date(now), key = dayKey(now), by = (plog[key] || {}).by || {};
   var done = {}; Object.keys(by).forEach(function (c) { done[c] = by[c].s / 60; });
   done.poker = pokerRead().minutesToday;
@@ -22345,7 +22402,7 @@ function planBuild(now, D, ahead, aheadFor) {
     school = school.concat(schoolBlocks(k, D[k].name, D[k].items, sat, R.lastExam && dayKey(R.lastExam.at) === key, R.native));
   });
   var marks = (HUB.gstate.planDone && HUB.gstate.planDone[key]) || {};
-  var plan = plPlan(S, d.getDay(), general, done, key, { fixed: assignBlocks(S, key, key).concat(school), spent: spent, from: d.getHours() * 60 + d.getMinutes(), marked: function (b) { return !!marks[planMarkKey(b)]; } });
+  var plan = plPlan(S, d.getDay(), general, done, key, { fixed: assignBlocks(S, key, key).concat(school), spent: spent, from: whole ? 0 : d.getHours() * 60 + d.getMinutes(), marked: function (b) { return !!marks[planMarkKey(b)]; } });
   plan.demand = D; plan.done = done;
   plan.blocks.forEach(function (b, i) { b.i = i; });
   return plan;
@@ -22367,6 +22424,8 @@ function planMarkKey(b) { return b.skill + ":" + b.kind + (b.again ? ":again" : 
 function planMark(b) {
   var key = todayKey(), PD = HUB.gstate.planDone || (HUB.gstate.planDone = {}), m = PD[key] || (PD[key] = {});
   m[planMarkKey(b)] = !m[planMarkKey(b)];
+  var L = (HUB.gstate.planLog || {})[key];   /* a block ticked by hand counts as its minutes done */
+  if (L && !plOutside(b)) { L.t = L.t || {}; if (m[planMarkKey(b)]) L.t[planMarkKey(b)] = { s: b.skill, m: b.min }; else delete L.t[planMarkKey(b)]; }
   Object.keys(PD).forEach(function (k) { if (k < dayKey(Date.now() - 7 * SRS_DAY)) delete PD[k]; });
   saveSoon();
 }
@@ -22988,7 +23047,7 @@ function startBlock(b) {
 }
 function drawHome(box) {
   var now = Date.now(), hr = new Date(now).getHours(), W = weekPlan(now), plan = W.rows[0].plan;
-  planRemember(plan);
+  planRemember(plan); planLog(W, now);
   box.appendChild(el("div", "hgreet", "<h1>" + (hr < 5 ? "Late night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + "</h1><p>" + new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + (plan.why ? " · " + plan.why : "") + "</p>"));
   var hero = el("div", "hero");
   var live = plan.blocks.filter(function (b) { return !b.deferred; }), todo = live.filter(function (b) { return !b.done; });
@@ -23016,7 +23075,7 @@ function drawHome(box) {
   });
   P.appendChild(list);
   drawBacklog(P, W, now);
-  P.appendChild(el("p", "pnote wkline", weekLine(W) + ' <a href="#/calendar/week">See the week</a>'));
+  P.appendChild(el("p", "pnote wkline", weekLine(W) + reviewLine() + ' <a href="#/calendar/week">See the week</a>'));
   P.appendChild(el("p", "pnote", (plan.over ? "<b>This day asks for about " + fmtMin(plan.over) + " more than your limit</b>, because schoolwork always stays on. " : "") + (plan.waiting >= 5 && !P.querySelector(".backlog") ? "About <b>" + fmtMin(plan.waiting) + "</b> of due reviews wait for another day. " : "") + "Study limit today: <b>" + plan.budget + " min</b> (" + (plan.why || "your normal cap") + ")" + (plan.due ? ", after " + Math.round(plan.due) + " min of assignment work" : "") + (plan.outside ? ". Homework and assignments come on top: " + fmtMin(plan.outside) + " today" : "") + ". Times are learned from how long your own sessions take. Schoolwork goes first, then reviews by how overdue they are, new lessons, reading, and one applied session. Edit the week, the cap and the priorities in <a href='#/calendar/settings'>Calendar › Settings</a>."));
   box.appendChild(P);
 
@@ -24234,6 +24293,57 @@ function drawBacklog(box, W, now) {
   box.appendChild(d);
 }
 
+/* ---- planned and done ---- */
+/* keep what the day asks for the first time it is opened, and an estimate for the days after it in case they are not */
+function planLog(W, now) {
+  var key = W.key, L = HUB.gstate.planLog || (HUB.gstate.planLog = {});
+  if (L[key] && !L[key].e) return;
+  var P = W.rows[0].plan, full = planBuild(now, P.demand, W.ahead[0], ((P.demand.polymath || {}).read || {}).aheadFor, true);
+  W.rows.forEach(function (x) { L[x.key] = Object.assign(plAsk(x.i ? x.plan : full), { at: now }, x.i ? { e: 1 } : {}); });
+  Object.keys(L).sort().slice(0, -HS_PLOG_DAYS).forEach(function (k) { delete L[k]; });
+  saveSoon();
+}
+/* minutes done on a day, by track: the study clocks, and blocks ticked by hand */
+function dayDid() {
+  var native = {}, pk = pokerRead().plog, each = pmRecallEach(), b = pmActive(PM), per = b ? pmReadPace(PM, b.id).per : PM_PER_PAGE;
+  SCHOOL_COURSES.forEach(function (sc) { if (sc.native) native[sc.native] = "school:" + sc.id; });
+  return function (k) {
+    var out = {}, by = (plog[k] || {}).by || {}, t = ((HUB.gstate.planLog || {})[k] || {}).t || {}, add = function (s, m) { if (m > 0) out[s] = (out[s] || 0) + m; };
+    Object.keys(by).forEach(function (c) { if (COURSES[c]) add(native[c] || c, by[c].s / 60); });
+    if (pk[k]) add("poker", pk[k].s / 60);
+    add("polymath", pmDayMinutes(PM, k, per, each));
+    Object.keys(t).forEach(function (f) { if (t[f] && t[f].s) add(t[f].s, +t[f].m || 0); });
+    return out;
+  };
+}
+function weekReview() { return plReview(HUB.gstate.planLog, dayDid(), todayKey(), 6); }
+function weekName(w, short) {
+  var gap = Math.round((plKeyDate(todayKey()) - plKeyDate(w.start)) / SRS_DAY) - new Date(Date.now()).getDay();
+  return gap === 0 ? "This week" : gap === 7 ? "Last week" : (short ? "" : "Week of ") + plKeyDate(w.start).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+/* for Today: the latest week, once a day of it is over */
+function reviewLine() {
+  var w = weekReview().weeks[0]; if (!w || w.plan < 1 || !/week/.test(weekName(w, true))) return "";
+  return " <b>" + weekName(w) + (weekName(w) === "This week" ? " so far" : "") + ":</b> " + (w.real >= 1 ? fmtMin(w.real) : "0 min") + " done of " + fmtMin(w.plan) + " planned.";
+}
+function drawReview(box) {
+  var R = weekReview(), p = el("div", "panel"), W = R.weeks, zero = function (m) { return m >= 1 ? fmtMin(m) : "0 min"; }; p.id = "planreview"; p.style.marginBottom = "16px";
+  p.innerHTML = '<div class="ph"><h3>Planned and done</h3><span>' + (W.length ? "through yesterday" : "starts today") + "</span></div>";
+  if (!W.length) { p.appendChild(el("p", "pnote", "From today the app keeps what each day planned. Tomorrow this shows it beside the time you gave it, week by week.")); box.appendChild(p); return; }
+  var note = plReviewNote(R, HUB.plan.cap || 60); if (note) p.appendChild(el("ul", "wnotes", "<li>" + esc(note) + "</li>"));
+  var bar = function (plan, real, top) { return '<span class="wbar pva" aria-hidden="true"><i style="width:' + Math.round(100 * real / top) + '%"></i><u style="left:calc(' + Math.min(100, Math.round(100 * plan / top)) + '% - 1px)"></u></span>'; };
+  var top = Math.max.apply(null, W.map(function (w) { return Math.max(w.plan, w.real); }).concat([1]));
+  W.forEach(function (w, i) {
+    var d = el("details", "wday"), ks = Object.keys(w.by).filter(function (k) { return w.by[k][0] >= 1 || w.by[k][1] >= 1; }).sort(function (a, b) { return w.by[b][0] - w.by[a][0]; }), most = Math.max.apply(null, ks.map(function (k) { return Math.max(w.by[k][0], w.by[k][1]); }).concat([1]));
+    if (!i) d.open = true;
+    d.innerHTML = "<summary><b>" + weekName(w, true) + "</b>" + bar(w.plan, w.real, top) + '<span class="wt">' + zero(w.real) + "</span><small>" + zero(w.real) + " done of " + zero(w.plan) + " planned, " + plural(w.days, "day") + '</small></summary><div style="padding-bottom:10px">' +
+      ks.map(function (k) { return '<div class="wrev"><span>' + esc(trackName(k)) + "</span>" + bar(w.by[k][0], w.by[k][1], most) + '<span class="wt">' + zero(w.by[k][1]) + " of " + zero(w.by[k][0]) + "</span></div>"; }).join("") + "</div>";
+    p.appendChild(d);
+  });
+  p.appendChild(el("p", "pnote", "The bar is time done and the line is what was planned. Done counts study here, Polymath logs and blocks you ticked. Homework and assignments are left out of both, because nothing times them. A day you did not open uses the estimate from the last day you did."));
+  box.appendChild(p);
+}
+
 /* ============================================================
    UI 6: the Calendar, the Poker and School hubs, the quant games,
    the Library and Method pages, Sync, and boot.
@@ -24248,7 +24358,9 @@ function drawCalendar(box, sub) {
 function drawWeek(box) {
   var S = HUB.plan, now = new Date(Date.now()), wd = now.getDay(), startH = Math.max(5, Math.floor(plMins(S.wake) / 60) - 1), endH = Math.min(24, Math.ceil(plMins(S.sleep) / 60) + 1), hourPx = 34;
   var W = weekPlan(now.getTime()), plan = W.rows[0].plan, planned = {}; W.rows.forEach(function (x) { planned[x.key] = x.plan; });
+  planLog(W, now.getTime());
   drawWeekAhead(box, W);
+  drawReview(box);
   var w = el("div", "week"); w.style.setProperty("--hour", hourPx + "px");
   w.appendChild(el("div", "hd", ""));
   var sunday = new Date(now); sunday.setDate(now.getDate() - wd);

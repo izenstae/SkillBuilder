@@ -12,7 +12,9 @@ function drawCalendar(box, sub) {
 function drawWeek(box) {
   var S = HUB.plan, now = new Date(Date.now()), wd = now.getDay(), startH = Math.max(5, Math.floor(plMins(S.wake) / 60) - 1), endH = Math.min(24, Math.ceil(plMins(S.sleep) / 60) + 1), hourPx = 34;
   var W = weekPlan(now.getTime()), plan = W.rows[0].plan, planned = {}; W.rows.forEach(function (x) { planned[x.key] = x.plan; });
+  planLog(W, now.getTime());
   drawWeekAhead(box, W);
+  drawReview(box);
   var w = el("div", "week"); w.style.setProperty("--hour", hourPx + "px");
   w.appendChild(el("div", "hd", ""));
   var sunday = new Date(now); sunday.setDate(now.getDate() - wd);
