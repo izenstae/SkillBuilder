@@ -320,6 +320,22 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await page.evaluate(() => { const b = planToday().blocks.filter(b => b.kind === "review" && b.skill === "sv" && !b.done)[0]; startBlock(b); }); ok(await page.evaluate(() => typeof sess !== "undefined" && !!sess), "a sitting starts a session"); await page.evaluate(() => { sess = null; });
     await page.clock.setFixedTime(at(23)); await go("#/home"); const z = await plan(); ok(z.used === 0 && z.ends === null && z.b.every(b => !b.at), "at eleven no skill asks for more: " + JSON.stringify(z.b.map(b => [b.s, b.k, b.d, b.w])));
     ok(errors.length === 0, "no console errors in the plan: " + errors.slice(0, 4).join(" | ")); }
+  /* sleep and recovery, on a phone, in a page of its own */
+  { const ph = await browser.newPage({ viewport: { width: 390, height: 844 } }); ph.on("pageerror", e => errors.push("sleep: " + e.message));
+    await ph.clock.setFixedTime(new Date(2027, 0, 12, 10, 0)); await ph.goto(base + "#/home", { waitUntil: "load" }); await ph.waitForTimeout(300);
+    const hero = () => ph.textContent("#main"), redraw = () => ph.evaluate(() => route());
+    await ph.evaluate(() => { HUB.plan = plDefault(); HUB.plan.week[1] = [{ n: "Hockey", k: "hockey", f: "19:00", t: "23:30" }]; route(); });
+    ok(/bed by 10:30pm for 8.5 h/.test(await hero()) && /ran late, so today starts at 9am/.test(await hero()), "Today gives tonight's bedtime and why the morning moved");
+    await ph.fill("#readyin", "20"); await ph.click(".ready button"); ok(/Recovery 20%: a light day/.test(await hero()), "a low score makes a light day");
+    ok(await ph.evaluate(() => planToday().light && !planToday().blocks.some(b => b.kind === "lesson" && !b.school)), "with nothing new in it");
+    ok(await ph.evaluate(() => { saveNow(); return JSON.stringify(syncLocal()).indexOf("sb-ready") < 0 && !JSON.stringify(Object.keys(HUB.plan)).match(/ready/); }), "the score stays out of the sync and the backup");
+    await ph.reload({ waitUntil: "load" }); await ph.waitForTimeout(300); ok(/Recovery 20%/.test(await hero()), "and is there after a reload");
+    await ph.click(".ready button"); ok(await ph.isVisible("#readyin"), "and can be changed");
+    ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off a phone screen");
+    await ph.clock.setFixedTime(new Date(2027, 0, 12, 22, 0)); await redraw(); ok(/Time to wind down/.test(await hero()) && !(await ph.$("#readyin")), "in the evening Today says to wind down");
+    await ph.evaluate(() => { location.hash = "#/calendar/week"; }); await ph.waitForTimeout(200); ok(await ph.evaluate(() => document.querySelectorAll(".evt.rest").length >= 14), "the week shows sleep and wind-down");
+    await ph.evaluate(() => { HUB.plan.rest = 0; route(); }); ok(await ph.evaluate(() => !document.querySelector(".evt.rest")), "and neither when it is turned off");
+    await ph.close(); }
   ok(cspHits.length === 0, "no Content-Security-Policy violations: " + cspHits.slice(0, 3).join(" | "));
   console.log("smoke: " + (n - fails) + "/" + n + " passed" + (errors.length ? "\n" + errors.join("\n") : ""));
   await browser.close(); server.close();

@@ -39,6 +39,7 @@ function hubHydrate(st) {
   HUB = Object.assign(hsEmptyHub(), st);
   HUB.gstate = Object.assign(gstateDefault(), st.gstate || {});
   HUB.plan = Object.assign(plDefault(), st.plan || {});
+  readyLoad();
   HUB.plan.week = Object.assign(plDefault().week, (st.plan || {}).week || {});
   HUB.plan.priority = Object.assign(plDefault().priority, (st.plan || {}).priority || {});
   HUB.pace = Object.assign({}, st.pace || {});

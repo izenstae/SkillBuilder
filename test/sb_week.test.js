@@ -1,6 +1,7 @@
 /* The week ahead: lessons and pages move to the days with room, reviews stay on theirs, and the rehearsal agrees with the planner. */
 process.env.TZ = "America/Chicago";
 var P = require("../sb/planner.js"), fs = require("fs"), path = require("path"), vm = require("vm");
+var withSleep = P.plDefault; P = Object.assign({}, P, { plDefault: function () { var S = withSleep(); S.rest = 0; return S; } });   /* these cases set their own days; sleep is checked on its own */
 var ctx = Object.assign({ console: console, module: undefined }, P); vm.createContext(ctx);
 ["../sb/ics.js", "../sb/planner.js", "../sb/week.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f }); });
 var n = 0, fails = 0; function ok(c, m) { n++; if (!c) { fails++; console.log("  FAIL " + m); } }

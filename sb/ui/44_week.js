@@ -260,3 +260,27 @@ function paceLine(plan) {
   var d = plan.fullOn, when = d < 2 ? "the next days" : "the days from " + plKeyDate(plKeyAdd(todayKey(), d)).toLocaleDateString(undefined, { month: "long", day: "numeric" });
   return "<b>No new lesson today:</b> " + when + " are already full of reviews" + (SCHOOL_COURSES.length ? " and schoolwork" : "") + ". ";
 }
+
+/* ---- sleep and recovery ---- */
+/* the morning's recovery score. Health data: it stays in this browser, out of the sync and the backup file */
+var READY_KEY = "sb-ready-v1";
+function readyLoad() { var r = {}; try { r = JSON.parse(STORE.get(READY_KEY) || "{}") || {}; } catch (e) {} Object.keys(plReady).forEach(function (k) { delete plReady[k]; }); Object.keys(r).forEach(function (k) { if (r[k] >= 0 && r[k] <= 100 && r[k] !== null) plReady[k] = +r[k]; }); }
+function readySet(key, v) { if (v == null) delete plReady[key]; else plReady[key] = v; Object.keys(plReady).sort().slice(0, -30).forEach(function (k) { delete plReady[k]; }); STORE.set(READY_KEY, JSON.stringify(plReady)); }
+function readySay(v) { return v < 34 ? "a light day: short reviews and school only" : v < 67 ? "the usual plan" : "the full plan"; }
+/* under the plan's headline: enter it, or see what it did */
+function drawReady(box) {
+  var key = todayKey(), v = plReady[key], d = el("div", "ready");
+  if (v != null) { d.innerHTML = "<span>Recovery <b>" + v + "%</b>: " + readySay(v) + ".</span>"; d.appendChild(btn("Change", "ghost sm", function () { readySet(key, null); route(); })); box.appendChild(d); return; }
+  var f = el("form", "ready"); f.style.marginTop = "0"; f.innerHTML = '<label for="readyin">WHOOP recovery today, %</label><input id="readyin" type="number" inputmode="numeric" min="0" max="100" step="1" required>';
+  var b = btn("Save", "ghost sm", function () {}); b.type = "submit"; b.onclick = null; f.appendChild(b);
+  f.onsubmit = function (e) { e.preventDefault(); var n = Math.round(+f.querySelector("input").value); if (!(n >= 0 && n <= 100)) return; readySet(key, n); route(); };
+  d.appendChild(f); box.appendChild(d);
+}
+/* tonight, in a line */
+function nightLine(plan) {
+  if (HUB.plan.rest === 0 || !plan.night) return "";
+  var n = plan.night;
+  return "<b>Tonight:</b> study ends by " + plFmt(n.end) + ", bed by " + plFmt(n.bed) + " for " + (HUB.plan.rest == null ? 8.5 : HUB.plan.rest) + " h of sleep." + (n.short ? " Last night was about " + n.short + " h short, so today is smaller." : n.late ? " Last night ran late, so today starts at " + plFmt(n.start) + "." : "") + " ";
+}
+/* past the end of the study day */
+function windingDown(plan, now) { var d = new Date(now), m = d.getHours() * 60 + d.getMinutes(); return HUB.plan.rest !== 0 && !!plan.night && m >= plan.night.end; }
