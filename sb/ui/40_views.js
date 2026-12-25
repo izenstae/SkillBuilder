@@ -78,14 +78,15 @@ function drawHome(box) {
   var hero = el("div", "hero");
   var live = plan.blocks.filter(function (b) { return !b.deferred; }), todo = live.filter(function (b) { return !b.done; });
   var nextB = todo[0];
+  var down = windingDown(plan, now);
   hero.innerHTML = '<div class="kick">Today\'s plan · ' + planLine(plan) + '</div>' +
-    (nextB ? '<h2>Next: ' + esc(blockLabel(nextB)) + '</h2><p>' + esc(nextB.why) + (nextB.at ? ' <span style="color:var(--faint)">Suggested ' + plFmt(nextB.at.f) + '–' + plFmt(nextB.at.t) + '.</span>' : '') + '</p>'
+    (down ? '<h2>Time to wind down</h2><p>' + (!todo.length ? '' : todo.some(function (b) { return b.school; }) ? 'Finish only what is due tomorrow. The rest can wait. ' : 'What is left can wait for tomorrow. ') + 'Sleep is when today\'s study settles in. Bed by ' + plFmt(plan.night.bed) + '.</p>' : nextB ? '<h2>Next: ' + esc(blockLabel(nextB)) + '</h2><p>' + esc(nextB.why) + (nextB.at ? ' <span style="color:var(--faint)">Suggested ' + plFmt(nextB.at.f) + '–' + plFmt(nextB.at.t) + '.</span>' : '') + '</p>'
       : live.length ? '<h2>Plan done for today</h2><p>Everything the day asked for is finished. Anything more is a bonus; the gap before tomorrow is part of the method.</p>' : '<h2>Nothing scheduled yet</h2><p>Set your week in the Calendar and start a skill from the Skills tab; the plan fills itself from what is due.</p>');
   var row = el("div", "row");
-  if (nextB) row.appendChild(btn("Start: " + blockLabel(nextB).split(":")[0], "go", function () { startBlock(nextB); }));
+  if (nextB && !down) row.appendChild(btn("Start: " + blockLabel(nextB).split(":")[0], "go", function () { startBlock(nextB); }));
   row.appendChild(btn("Calendar", "ghost", function () { go("#/calendar"); }));
   var allDue = dueIds(null).length; if (allDue) { var allMin = dueMinutes(dueIds(null)); row.appendChild(btn("All reviews (" + allDue + ", " + fmtMin(allMin) + ")", "ghost", function () { startSession("due", null); })); if (allMin > 12) row.appendChild(btn("10 min of reviews", "ghost", function () { startSession("due", null, null, 10); })); }
-  hero.appendChild(row); box.appendChild(hero);
+  hero.appendChild(row); if (!down) drawReady(hero); box.appendChild(hero);
 
   /* the plan, block by block */
   var P = el("div", "panel");
@@ -101,7 +102,7 @@ function drawHome(box) {
   });
   P.appendChild(list);
   drawBacklog(P, W, now);
-  P.appendChild(el("p", "pnote wkline", weekLine(W) + reviewLine() + ' <a href="#/calendar/week">See the week</a>'));
+  P.appendChild(el("p", "pnote wkline", nightLine(plan) + paceLine(plan) + weekLine(W) + reviewLine() + ' <a href="#/calendar/week">See the week</a>'));
   P.appendChild(el("p", "pnote", (plan.over ? "<b>This day asks for about " + fmtMin(plan.over) + " more than your limit</b>, because schoolwork always stays on. " : "") + (plan.waiting >= 5 && !P.querySelector(".backlog") ? "About <b>" + fmtMin(plan.waiting) + "</b> of due reviews wait for another day. " : "") + "Study limit today: <b>" + plan.budget + " min</b> (" + (plan.why || "your normal cap") + ")" + (plan.due ? ", after " + Math.round(plan.due) + " min of assignment work" : "") + (plan.outside ? ". Homework and assignments come on top: " + fmtMin(plan.outside) + " today" : "") + ". Times are learned from how long your own sessions take. Schoolwork goes first, then reviews by how overdue they are, new lessons, reading, and one applied session. Edit the week, the cap and the priorities in <a href='#/calendar/settings'>Calendar › Settings</a>."));
   box.appendChild(P);
 

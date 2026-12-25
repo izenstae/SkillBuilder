@@ -21,8 +21,8 @@
    call them with hand-made files.
    ============================================================ */
 
-var ICS_KINDS = ["class", "hockey", "work", "other", "due"];
-var ICS_KIND_NAMES = { class: "Class", hockey: "Hockey", work: "Work", other: "Busy", due: "Deadlines" };
+var ICS_KINDS = ["class", "hockey", "game", "work", "other", "due"];
+var ICS_KIND_NAMES = { class: "Class", hockey: "Hockey", game: "Game or travel", work: "Work", other: "Busy", due: "Deadlines" };
 
 /* lines: unfold continuation lines, then split NAME;PARAMS:VALUE */
 function icsLines(text) {

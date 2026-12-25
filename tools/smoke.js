@@ -293,10 +293,22 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     const pr = await page.evaluate(() => { const k = todayKey(), L = HUB.gstate.planLog, a = JSON.stringify(L[k]); planLog(weekPlan(), Date.now()); return { p: L[k].p, e: !!L[k].e, n: Object.keys(L).length, est: Object.keys(L).filter(x => L[x].e).length, same: JSON.stringify(L[k]) === a }; });
     ok(pr.p > 0 && !pr.e && pr.n === 7 && pr.est === 6 && pr.same, "a day's plan is kept once, with estimates for the six after: " + JSON.stringify(pr));
     const tk = await page.evaluate(() => { const k = todayKey(), b = planToday().blocks.filter(b => !b.done && !b.deferred)[0], was = dayDid()(k)[b.skill] || 0; planMark(b); const on = dayDid()(k)[b.skill] || 0; planMark(b); return [Math.round(on - was), b.min, Math.round((dayDid()(k)[b.skill] || 0) - was)]; }); ok(tk[0] === tk[1] && tk[2] === 0, "a ticked block counts as done, unticked it does not: " + tk);
+    const dbl = await page.evaluate(() => { const k = todayKey(), L = HUB.gstate.planLog[k], keep = L.t, by = (plog[k] = plog[k] || { s: 0, n: 0, ok: 0, x: 0, by: {} }).by, was = by.sv; const o = [], D = () => Math.round(dayDid()(k).sv || 0);
+      by.sv = { s: 600, n: 1, ok: 1, x: 0, r: 600 }; L.t = { "sv:review": { s: "sv", m: 25, k: "review", w: 10 } }; o.push(D()); by.sv.s = by.sv.r = 1500; o.push(D()); by.sv.s = by.sv.r = 2400; o.push(D()); by.sv.s += 900; o.push(D()); L.t = keep; if (was) by.sv = was; else delete by.sv; return o.join(); });
+    ok(dbl === "35,35,40,55", "a block ticked and then logged counts once, other work on top: " + dbl);
     await page.evaluate(() => { const L = HUB.gstate.planLog; for (let i = 1; i <= 20; i++) { const k = plKeyAdd(todayKey(), -i); L[k] = { p: 90, by: { sv: 60, polymath: 30 }, at: 1 }; plog[k] = { s: 2700, n: 1, ok: 1, x: 0, by: { sv: { s: 2700, n: 1, ok: 1, x: 0 } } }; } });
     await go("#/home"); await go("#/calendar/week"); const rv = await page.evaluate(() => { const p = document.getElementById("planreview"); return { t: p.innerText, rows: p.querySelectorAll("details").length, open: p.querySelectorAll("details[open] .wrev").length, fits: document.documentElement.scrollWidth <= window.innerWidth }; });
     ok(rv.rows >= 3 && rv.open >= 2 && /done of/.test(rv.t) && rv.fits && !/undefined|NaN/.test(rv.t), "weeks side by side with their tracks: " + rv.rows + " " + rv.open); ok(/A day plans about/.test(rv.t), "and what to change when they differ");
     await go("#/home"); ok(/(This week so far|Last week):.* done of .* planned/.test(await text()), "one line on Today");
+    /* pacing: with the weeks ahead full a lesson waits and Today says why; school courses share the week */
+    const pc = await page.evaluate(() => { const c = COURSES.sv, keepS = JSON.stringify(skills), pl = HUB.plan; HUB.plan = plDefault(); HUB.plan.cap = 240; HUB.plan.share = 0; Object.keys(skills).forEach(k => delete skills[k]); const keepP = JSON.stringify(progress); Object.keys(progress).forEach(k => { progress[k] = 1; }); ["poker", "chess"].forEach(k => { HUB.plan.priority[k] = 0; });
+      const free = weekPlan().rows[0].plan; c.lessonList.filter(passable).slice(0, 14).forEach(L => lessonSkillIds(c, L).forEach((id, j) => { const s = skillOf(id); srsGraduate(s, Date.now()); s.due = Date.now() + (8 + j % 5) * 864e5; }));
+      const p = weekPlan().rows[0].plan, o = { free: free.newN, now: p.newN, full: p.full.length, line: paceLine(p) }; HUB.plan.hold = false; o.off = weekPlan().rows[0].plan.newN; Object.keys(skills).forEach(k => delete skills[k]); Object.assign(skills, JSON.parse(keepS)); Object.assign(progress, JSON.parse(keepP)); HUB.plan = pl; return o; });
+    ok(pc.free > 0 && pc.now === 0 && pc.full > 0 && /No new lesson today:.*full/.test(pc.line) && pc.off > 0, "a lesson waits for the weeks ahead: " + JSON.stringify(pc));
+    const four = await page.evaluate(() => { const m = SCHOOL_COURSES.filter(x => x.native)[0], pl = HUB.plan, add = ["t1", "t2", "t3"]; HUB.plan = plDefault(); HUB.plan.cap = 180; HUB.plan.share = 0; schWeek = {};
+      const one = (weekPlan(), schWeek[m.id].n.slice()); add.forEach(id => { COURSES[id] = Object.assign({}, COURSES[m.native], { id: id }); SCHOOL_COURSES.push(Object.assign({}, m, { id: id, native: id, code: id })); }); schWeek = {};
+      const W = weekPlan(), days = [0, 1, 2, 3, 4, 5, 6].map(d => [m.id].concat(add).reduce((a, id) => a + schWeek[id].n[d], 0)); const o = { one: one, days: days, rows: W.rows.length }; add.forEach(id => { delete COURSES[id]; SCHOOL_COURSES.pop(); }); schWeek = {}; HUB.plan = pl; return o; });
+    ok(four.rows === 7 && Math.max(...four.days) - Math.min(...four.days) <= 3 && four.days.reduce((a, b) => a + b, 0) >= four.one.reduce((a, b) => a + b, 0) * 2, "four classes spread over the week: " + JSON.stringify(four));
     /* a pile of reviews: lessons wait, a second sitting takes their place, and the day it is cleared is shown */
     ok(!(await page.$(".backlog")), "no backlog, no panel"); await page.clock.setFixedTime(at(9));
     await page.evaluate(() => { const c = COURSES.sv; HUB.plan = plDefault(); HUB.plan.cap = 120; HUB.plan.share = 0; ["he", "es", "chess", "poker"].forEach(k => { HUB.plan.priority[k] = 0; }); const by = (plog[todayKey()] || {}).by || {}; if (by.sv) by.sv.r = 0; HUB.gstate.planDone = {}; c.lessonList.filter(passable).slice(0, 4).forEach(L => { progress["sv:" + L.id] = progress["sv:" + L.id] || { t: Date.now() - 9 * 864e5 }; lessonSkillIds(c, L).forEach((id, j) => { const s = skillOf(id); srsGraduate(s, Date.now()); s.due = Date.now() - (j % 6) * 864e5; }); }); });
@@ -308,6 +320,22 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await page.evaluate(() => { const b = planToday().blocks.filter(b => b.kind === "review" && b.skill === "sv" && !b.done)[0]; startBlock(b); }); ok(await page.evaluate(() => typeof sess !== "undefined" && !!sess), "a sitting starts a session"); await page.evaluate(() => { sess = null; });
     await page.clock.setFixedTime(at(23)); await go("#/home"); const z = await plan(); ok(z.used === 0 && z.ends === null && z.b.every(b => !b.at), "at eleven no skill asks for more: " + JSON.stringify(z.b.map(b => [b.s, b.k, b.d, b.w])));
     ok(errors.length === 0, "no console errors in the plan: " + errors.slice(0, 4).join(" | ")); }
+  /* sleep and recovery, on a phone, in a page of its own */
+  { const ph = await browser.newPage({ viewport: { width: 390, height: 844 } }); ph.on("pageerror", e => errors.push("sleep: " + e.message));
+    await ph.clock.setFixedTime(new Date(2027, 0, 12, 10, 0)); await ph.goto(base + "#/home", { waitUntil: "load" }); await ph.waitForTimeout(300);
+    const hero = () => ph.textContent("#main"), redraw = () => ph.evaluate(() => route());
+    await ph.evaluate(() => { HUB.plan = plDefault(); HUB.plan.week[1] = [{ n: "Hockey", k: "hockey", f: "19:00", t: "23:30" }]; route(); });
+    ok(/bed by 10:30pm for 8.5 h/.test(await hero()) && /ran late, so today starts at 9am/.test(await hero()), "Today gives tonight's bedtime and why the morning moved");
+    await ph.fill("#readyin", "20"); await ph.click(".ready button"); ok(/Recovery 20%: a light day/.test(await hero()), "a low score makes a light day");
+    ok(await ph.evaluate(() => planToday().light && !planToday().blocks.some(b => b.kind === "lesson" && !b.school)), "with nothing new in it");
+    ok(await ph.evaluate(() => { saveNow(); return JSON.stringify(syncLocal()).indexOf("sb-ready") < 0 && !JSON.stringify(Object.keys(HUB.plan)).match(/ready/); }), "the score stays out of the sync and the backup");
+    await ph.reload({ waitUntil: "load" }); await ph.waitForTimeout(300); ok(/Recovery 20%/.test(await hero()), "and is there after a reload");
+    await ph.click(".ready button"); ok(await ph.isVisible("#readyin"), "and can be changed");
+    ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off a phone screen");
+    await ph.clock.setFixedTime(new Date(2027, 0, 12, 22, 0)); await redraw(); ok(/Time to wind down/.test(await hero()) && !(await ph.$("#readyin")), "in the evening Today says to wind down");
+    await ph.evaluate(() => { location.hash = "#/calendar/week"; }); await ph.waitForTimeout(200); ok(await ph.evaluate(() => document.querySelectorAll(".evt.rest").length >= 14), "the week shows sleep and wind-down");
+    await ph.evaluate(() => { HUB.plan.rest = 0; route(); }); ok(await ph.evaluate(() => !document.querySelector(".evt.rest")), "and neither when it is turned off");
+    await ph.close(); }
   ok(cspHits.length === 0, "no Content-Security-Policy violations: " + cspHits.slice(0, 3).join(" | "));
   console.log("smoke: " + (n - fails) + "/" + n + " passed" + (errors.length ? "\n" + errors.join("\n") : ""));
   await browser.close(); server.close();

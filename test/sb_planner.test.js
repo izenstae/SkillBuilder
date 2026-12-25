@@ -1,6 +1,7 @@
 /* The planner: free windows around classes and hockey, the daily budget, and a plan that never overloads a day. */
 process.env.TZ = "America/Chicago";   /* before any Date use: the forecast is checked across the Nov 1 2026 fall-back */
 var P = require("../sb/planner.js");
+var withSleep = P.plDefault; P = Object.assign({}, P, { plDefault: function () { var S = withSleep(); S.rest = 0; return S; } });   /* these cases set their own days; sleep is checked on its own */
 var n = 0, fails = 0;
 function ok(cond, msg) { n++; if (!cond) { fails++; console.log("  FAIL " + msg); } }
 function eq(a, b, msg) { ok(a === b, msg + " (got " + a + ", want " + b + ")"); }
@@ -149,6 +150,13 @@ ok(merged.es === 3 && merged.poker === 1 && merged.sv === 3, "Object.assign(plDe
   eq(say(day({ due: 5, dueMin: 14, reviewed: 60, mixed: true }, {}, {}, { sv: 60 })).indexOf("again"), -1, "an hour of play is not an hour of reviews");
   eq(P.plPlan(S, 0, { sv: { name: "S", due: 90, dueMin: 200, word: "recall question", lesson: null, level: 0 } }, {}, "2026-10-04").held.length, 0, "recall questions hold nothing");
 })();
+/* the weeks ahead can say no to a lesson, and the week after a pile takes one a day */
+(function () {
+  var S = P.plDefault(); S.cap = 200; S.share = 0; var D = function () { var o = {}; ["sv", "he", "es"].forEach(function (k) { o[k] = { name: k, due: 0, lesson: { id: k, title: k, full: 10, href: "#" }, drill: { href: "#" }, level: 0 }; }); return o; };
+  var go = function (set, fits) { return P.plPlan(Object.assign({}, S, set), 0, D(), {}, "2026-10-14", { fits: fits }); }, took = [], fits = { ok: function (id) { return id !== "sv"; }, take: function (id) { took.push(id); } };
+  var a = go({}, fits); eq(a.newN + ":" + a.full.join() + ":" + took.length, "2:sv:2", "the skill that does not fit waits, the others go on"); eq(go({ hold: false }, fits).full.length, 0, "unless pacing is off");
+  eq(go({ lastHold: "2026-10-08" }).newN, 1, "one lesson a day in the week after a pile"); eq(go({ lastHold: "2026-10-06" }).newN, 2, "then two again"); eq(go({ lastHold: "2026-10-08", hold: false }).newN, 2, "or at once with pacing off");
+})();
 /* reviews are ordered by how overdue they are, then priority, then count (the README's promise) */
 var OD = P.plDefault();
 var odDemand = {
@@ -218,6 +226,40 @@ var less = P.plPlan(P.plDefault(), 0, pmD({}, { left: 0 }), {}, "2026-10-04", { 
 var lo = { he: { name: "Hebrew", due: 0, lesson: { id: "l", title: "Long", full: 40, href: "#l" }, drill: { href: "#h" }, apply: null, level: 0 } };
 var lp = P.plPlan(P.plDefault(), 0, Object.assign(pmD({}, { left: 0 }), lo), {}, "2026-10-04"); eq(get(lp, "lesson").min, 40, "the day's first lesson fits whole by taking room back from reading"); ok(get(lp, "read").pages >= 2 && lp.used <= 60, "and reading keeps the rest: " + get(lp, "read").pages);
 eq(P.plPlan(P.plDefault(), 0, pmD({ left: 2, keep: 2, goal: 2 }, { left: 0 }), {}, "2026-10-04").todo, 4, "Busy Mode is two pages and nothing else");
+
+/* sleep and recovery */
+var Z = withSleep(), hm = P.plFmt24;
+function nights(S, wd, dk) { var x = P.plNight(S, wd, dk); return hm(x.start) + " " + hm(x.end) + " " + hm(x.bed) + " " + x.short + " " + x.late; }
+eq(nights(Z, 1), "07:00 21:45 22:30 0 false", "an open day: up at 7, wind down at 21:45, bed at 22:30");
+Z.week[1] = [{ n: "Hockey", k: "hockey", f: "19:00", t: "23:30" }];
+eq(nights(Z, 2), "09:00 21:45 22:30 0 true", "a game until 23:30 moves the next morning to a full night after it");
+ok(P.plFree(Z, 2)[0].f === 540, "no study at 7 after a late game");
+eq(P.plBudget(Z, 2).why, "", "a late night slept in full is not a short one");
+Z.week[2] = [{ n: "Lecture", k: "class", f: "08:00", t: "09:00" }];
+var zn = P.plNight(Z, 2);
+eq(zn.short, 1.8, "an 8:00 lecture after it makes a short night");
+eq(P.plBudget(Z, 2).minutes, 40, "a short night makes a small day"); ok(/short night/.test(P.plBudget(Z, 2).why), "and says so");
+ok(P.plNight(withSleep(), 0).short === 0, "no commitments, no short night");
+var E = withSleep(); E.week[3] = [{ n: "Lift", k: "hockey", f: "06:00", t: "07:30" }];
+eq(nights(E, 2), "07:00 20:00 20:45 0 false", "an early lift brings the bedtime before it forward");
+eq(nights(E, 3), "07:00 21:45 22:30 0 false", "and that night is not short");
+eq(P.plFree(E, 3)[0].f, 7 * 60 + 30 + 45, "training is followed by recovery");
+var X = withSleep(); X.week[5] = [{ n: "Bus home", k: "other", f: "22:00", t: "02:00" }];
+eq(hm(P.plNight(X, 6).start), "11:30", "a trip past midnight moves the morning too");
+["Game vs Tigers", "Hockey @ State", "Away game"].forEach(function (n) { ok(P.plIsGame({ n: n, k: "hockey" }), n + " is a game"); });
+ok(P.plIsGame({ n: "Flight to Denver", k: "other" }), "a flight is travel");
+ok(!P.plIsGame({ n: "Game theory", k: "class" }) && !P.plIsGame({ n: "Hockey", k: "hockey" }) && !P.plIsGame({ n: "Business dinner", k: "other" }), "a class on games, a practice and a business dinner are not");
+var G = withSleep(); G.week[4] = [{ n: "Away", k: "game", f: "15:00", t: "20:00" }];
+eq(P.plBudget(G, 4).minutes, 25, "game day cap"); ok(P.plBudget(G, 4).light, "a game day is a light one");
+P.plReady["2026-10-05"] = 20; P.plReady["2026-10-06"] = 80;
+var R0 = withSleep();
+eq(P.plBudget(R0, 1, "2026-10-05").minutes, 25, "low recovery makes a small day");
+eq(P.plBudget(Z, 2, "2026-10-06").minutes, 60, "a high score outranks a night that looked short");
+eq(P.plBudget(R0, 3, "2026-10-07").minutes, 60, "a day without a score is unchanged");
+delete P.plReady["2026-10-05"]; delete P.plReady["2026-10-06"];
+/* every mix of late nights and early mornings keeps its order */
+var badN = 0; for (var e1 = 0; e1 < 30; e1++) for (var m1 = 0; m1 < 14; m1++) { var Q = withSleep(), en = 1200 + e1 * 15; Q.week[1] = [{ n: "x", k: "hockey", f: "18:00", t: hm(en % 1440) }]; Q.week[2] = [{ n: "y", k: "class", f: hm(300 + m1 * 30), t: hm(360 + m1 * 30) }]; [1, 2, 3].forEach(function (d) { var x = P.plNight(Q, d); if (!(x.start >= 420 && x.bed <= 1380 && x.end === x.bed - 45 && x.short >= 0 && x.short < 8.6) || P.plFree(Q, d).some(function (w) { return w.f < x.start || w.t > x.end; })) badN++; }); }
+eq(badN, 0, "nights stay in order for 420 pairs of evening and morning");
 
 console.log("planner: " + (n - fails) + "/" + n + " passed");
 if (fails) process.exit(1);

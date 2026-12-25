@@ -38,10 +38,40 @@ function plSpread(rooms, lessons, max, had) {
   return { n: n, late: late };
 }
 
+/* the weeks ahead: would the reviews a new lesson brings have somewhere to go?
+   Every review already coming, each returning on its own schedule, queues for the minutes a day has for reviews.
+   A day or two over is normal after any lesson. A pile that stays is what the pacing prevents. */
+var PL_LOOK = 35, PL_PILE = 30, PL_STAYS = 5;   /* days looked at; minutes that count as a pile; days in a row it may last */
+/* an item's returns: [[days after it is first done, minutes]] */
+function plChain(x) {
+  if (x.chain) return x.chain;
+  var out = [], at = 0, y = x;
+  while (y.next && (y = y.next()) && (at += y.after) <= PL_LOOK) out.push([at, y.min]);
+  return x.chain = out;
+}
+function plQueue(arr, item, day) {
+  if (day < arr.length) arr[day] += item.min;
+  plChain(item).forEach(function (c) { if (day + c[0] < arr.length) arr[day + c[0]] += c[1]; });
+}
+/* the first day of a pile that stays, or -1. arr: minutes arriving, room: minutes a day can give them */
+function plPile(arr, room) {
+  for (var d = 0, left = 0, run = 0; d < arr.length; d++) { left = Math.max(0, left + arr[d] - (room[d] || 0)); run = left > PL_PILE ? run + 1 : 0; if (run >= PL_STAYS) return d - run + 1; }
+  return -1;
+}
+/* for one day of the plan. items: reviews coming ({ day, min, next }, day counted from this one), room: from this day on, lesson(skill): the reviews its next lesson brings */
+function plFits(items, room, lesson) {
+  var arr = null, F = { full: null };
+  function load() { if (!arr) { arr = []; for (var d = 0; d < PL_LOOK; d++) arr.push(0); items().forEach(function (x) { plQueue(arr, x, Math.max(0, x.day)); }); } return arr; }
+  function plus(a, id) { lesson(id).forEach(function (x) { plQueue(a, x, 1); }); return a; }
+  F.ok = function (id) { var at = plPile(plus(load().slice(), id), room); if (at >= 0 && F.full == null) F.full = at; return at < 0; };
+  F.take = function (id) { plus(load(), id); };
+  return F;
+}
+
 function plLive(b) { return !b.deferred && (!b.done || b.marked); }
 /* src: {
      S, key (today),
-     today(ahead, aheadFor): today's plan, with plan.demand,
+     today(ahead, aheadFor, fits): today's plan, with plan.demand,
      items: [{ skill, day (0 = today, less = overdue), min, next(): { after (days), min, next } | null }]   every review due in the week
      lessons: { skill: [{ id, title, full, href, items(): [item without a day] }] }                          what comes next in each skill
      base: { skill: the unchanging part of its demand },
@@ -49,6 +79,7 @@ function plLive(b) { return !b.deferred && (!b.done || b.marked); }
      fixed(i, state): school and assignment blocks of day i; state = { due(skill): { n, min }, left(skill): ids of lessons the day before had no window for }
      reviewsOf(skill, lesson id): the reviews a school lesson brings,
      bank: pages already read ahead,
+     room: minutes each day from today has for the skills' reviews, school taken out (none: lessons are not checked),
      days: how far to look (a week); quick: one pass, moving no pages } */
 function plWeek(src) {
   var S = src.S, n = src.days || PL_WEEK, reads = [], prio = plPriority(S, "polymath");
@@ -60,9 +91,13 @@ function plWeek(src) {
     function due(skill, i) { return pool.filter(function (x) { return x.skill === skill && x.day <= i; }).sort(function (a, b) { return a.day - b.day; }); }
     function mins(list) { return list.reduce(function (a, x) { return a + x.min; }, 0); }
     function bring(skill, list, day) { list.forEach(function (x) { pool.push({ skill: skill, day: day, min: x.min, next: x.next }); }); }
+    function fitsOn(i) {
+      return plFits(function () { return pool.filter(function (x) { return src.base[x.skill] && !src.base[x.skill].word; }).map(function (x) { return { day: x.day - i, min: x.min, next: x.next, chain: plChain(x) }; }); }, src.room.slice(i),
+        function (id) { var L = (queue[id] || [])[0]; return L && L.items ? L.brings || (L.brings = L.items()) : []; });
+    }
     for (var i = 0; i < n; i++) {
-      var key = plKeyAdd(src.key, i), wd = plKeyDate(key).getDay(), plan;
-      if (!i) plan = src.today(ahead[0], forDay[0]);
+      var key = plKeyAdd(src.key, i), wd = plKeyDate(key).getDay(), plan, fits = src.room ? fitsOn(i) : null;
+      if (!i) plan = src.today(ahead[0], forDay[0], fits);
       else {
         var D = {};
         Object.keys(src.base).forEach(function (k) {
@@ -75,7 +110,7 @@ function plWeek(src) {
           D.polymath.field = src.field(i, prev);
           if (reads[i] && reads[i].busy) { D.polymath.due = 0; D.polymath.dueMin = 0; }
         }
-        plan = plPlan(S2, wd, D, {}, key, { today: src.key, fixed: src.fixed(i, { due: function (k) { var l = due(k, i); return { n: l.length, min: mins(l) }; }, left: function (k) { return carry[k] || []; } }) });
+        plan = plPlan(S2, wd, D, {}, key, { today: src.key, fits: fits, fixed: src.fixed(i, { due: function (k) { var l = due(k, i); return { n: l.length, min: mins(l) }; }, left: function (k) { return carry[k] || []; } }) });
         plan.demand = D;
       }
       plNote(S2, key, plan.blocks.filter(plLive));
@@ -100,6 +135,7 @@ function plWeek(src) {
       var pages = (i ? 0 : (((plan.demand || {}).polymath || {}).read || {}).done || 0), idle = 0;
       plan.blocks.forEach(function (b) { if (b.kind === "read" && plLive(b)) pages += b.pages || 0; if (b.kind === "practice" && plLive(b)) idle += b.min; });
       var goal = reads[i] ? (prio > 1 ? reads[i].goal : Math.min(reads[i].goal, reads[i].keep)) : 0;
+      if (fits) plan.fullOn = fits.full;
       rows.push({ i: i, key: key, wd: wd, plan: plan, goal: goal, pages: pages, short: Math.max(0, goal - pages), per: reads[i] ? reads[i].per : 0,
         spare: Math.max(0, plan.budget - plan.doneTotal - (plan.todo - plan.outside) + idle), waiting: mins(pool.filter(function (x) { return x.day <= i; })),
         behind: mins(pool.filter(function (x) { return x.day <= i && src.base[x.skill] && !src.base[x.skill].word; })) });   /* of those, the skills' own: what the backlog is */
@@ -192,4 +228,4 @@ function plReviewNote(R, cap) {
   return "A day plans about " + plHours(Math.round(a)) + " and holds about " + plHours(Math.round(b)) + "." + limit;
 }
 
-if (typeof module !== "undefined") module.exports = { PL_WEEK: PL_WEEK, plQuota: plQuota, plSpread: plSpread, plWeek: plWeek, plBacklog: plBacklog, plWeekSum: plWeekSum, plWeekNotes: plWeekNotes, plAsk: plAsk, plReview: plReview, plReviewNote: plReviewNote };
+if (typeof module !== "undefined") module.exports = { PL_WEEK: PL_WEEK, plQuota: plQuota, plSpread: plSpread, plFits: plFits, plPile: plPile, plWeek: plWeek, plBacklog: plBacklog, plWeekSum: plWeekSum, plWeekNotes: plWeekNotes, plAsk: plAsk, plReview: plReview, plReviewNote: plReviewNote };
