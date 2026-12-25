@@ -81,7 +81,7 @@ function drawPlay(host) {
     var col = el("div", "chips"); ["White", "Black"].forEach(function (nm, i) { var b = el("button", "chip" + (i === 0 ? " on" : ""), nm); b.type = "button"; b.onclick = function () { chosen.color = i === 0 ? 1 : -1; col.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); }; col.appendChild(b); });
     p.appendChild(col);
     var row = el("div", "row"); row.style.marginTop = "14px";
-    row.appendChild(btn("Start the game", "go", function () { HUB.gstate.chessLevel = chosen.level; game = chPlayNew(chosen.level, chosen.color); saveSoon(); drawPlay(host); }));
+    row.appendChild(btn("Start the game", "go", function () { HUB.gstate.chessLevel = chosen.level; clockTouch(); CLOCK.s.game = 0; game = chPlayNew(chosen.level, chosen.color); saveSoon(); drawPlay(host); }));
     p.appendChild(row);
     host.appendChild(p);
     var S = HUB.chess ? chlSummary(HUB.chess) : null;
@@ -150,7 +150,10 @@ function finishGame() {
   chlAddGame(HUB.chess, game, Date.now());
   var acc = chAccuracy(game), xp = Math.round((acc ? acc.accuracy : 50) / 5) + (game.result === "win" ? 30 : game.result === "draw" ? 10 : 0);
   gmGain("chess", xp, game.result === "win" ? "Won the game" : game.result === "draw" ? "A draw" : "Game played");
-  logDay("chess", Math.max(60, game.n * 20), 0, 0);
+  /* a game cut short says nothing about how long a game takes */
+  var secs = clockApply("chess", "play", "game", game.n >= 10 ? applyBase("chess", "play") : 0);
+  logDay("chess", secs || Math.max(60, game.n * 20), 0, 0);
+  if (game.n >= 5) applyRecord("chess", "play", acc ? acc.accuracy / 100 : 0.5);
   saveSoon(); gmCheckTrophies(); drawPlaySide();
   toast("<b>Game over.</b> " + (game.result === "win" ? "You won." : game.result === "loss" ? "You lost." : "A draw.") + " Accuracy " + (acc ? Math.round(acc.accuracy) + "%" : "–") + ". Your level is updated.", "goal");
 }

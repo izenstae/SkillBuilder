@@ -127,6 +127,23 @@ eq(M.pmReviewDue(P, "2026-12-24").open, false, "not yet"); ok(M.pmReviewDue(P, "
 A = JSON.parse(JSON.stringify(P)); B = JSON.parse(JSON.stringify(P)); A.essays.z = { id: "z", m: "2027-01", f: ["phys", "read:music"], title: "Z", body: words(160), url: "", k: null, at: 9 }; M.pmEssayDone(A, "z", "2027-01-06", 10); B.reviews["2026-Q4"].change = "new"; B.reviews["2026-Q4"].at = 11; AB = M.pmMerge(A, B); eq(M.pmCanon(AB), M.pmCanon(M.pmMerge(B, A)), "essays and reviews merge the same both ways"); ok(AB.reviews["2026-Q4"].change === "new" && M.pmLinks(AB).length === 1, "and both arrive"); eq(M.pmCanon(M.pmMerge(AB, A)), M.pmCanon(AB), "once");
 junk = M.pmNorm({ essays: { a: { f: "x", k: "now" }, b: 4 }, reviews: { "2026-Q9": {}, "2026-Q4": { stuck: 5 } }, notes: { q: { draft: false, a: null } }, books: { z: { field: 7 } } }); M.pmNodes(junk); M.pmLinks(junk); M.pmPairs(junk, "2026-12"); M.pmQuarterStats(junk, M.pmQuarter("2026-12-01")); ok(Object.keys(junk.reviews).length === 1 && junk.essays.a.k === null, "damaged essays and reviews are harmless");
 
+/* reading speed: a guess until sittings are timed, then yours */
+P = seed(); eq(M.pmReadPace(P).per, 2, "two minutes a page before anything is timed"); eq(M.pmReadPace(P).n, 0, "nothing timed");
+read(P, "2026-12-20", 20); eq(M.pmReadPace(P).per, 2, "untimed pages teach nothing");
+function sitting(day, pages, min, b) { var e = read(P, day, pages, b); e.t = Date.parse(day + "T12:00:00Z"); e.m = min; return e; }
+sitting("2026-12-21", 20, 60); var p1 = M.pmReadPace(P, "mastery").per; ok(p1 > 2.5 && p1 < 3, "one sitting at three minutes a page moves it most of the way: " + p1);
+["22", "23", "24"].forEach(function (d) { sitting("2026-12-" + d, 20, 60); }); ok(Math.abs(M.pmReadPace(P, "mastery").per - 3) < 0.2, "four settle it: " + M.pmReadPace(P, "mastery").per);
+ok(M.pmReadPace(P, "geb").per < M.pmReadPace(P, "mastery").per, "another book leans on it less");
+var more = read(P, "2026-12-24", 10); more.t = Date.parse("2026-12-24T12:01:00Z"); eq(M.pmSittings(P).pop().n, 30, "two taps after one sitting are one sitting");
+var far = read(P, "2026-12-24", 10); far.t = Date.parse("2026-12-24T13:00:00Z"); eq(M.pmSittings(P).pop().n, 30, "pages an hour later are not");
+sitting("2026-12-25", 2, 170); eq(M.pmSittings(P).filter(function (x) { return x.k === "2026-12-25"; }).length, 0, "a clock left running is not a sitting");
+eq(M.pmDayMinutes(P, "2026-12-21", 3), 60, "timed minutes count as they were"); eq(M.pmDayMinutes(P, "2026-12-20", 3), 60, "untimed pages at your pace"); eq(M.pmDayMinutes(P, "2026-12-24", 3), 90, "a mixed day adds both");
+P.log.d1 = { id: "d1", t: 1, k: "2026-12-19", kind: "deep", f: "phys", n: 15, at: 1 }; rev(P, "mastery:0", "2026-12-19", "got"); eq(M.pmDayMinutes(P, "2026-12-19", 3), 16.5, "practice and recall count too");
+eq(M.pmReadPace(M.pmMerge(P, seed()), "mastery").per, M.pmReadPace(P, "mastery").per, "the pace travels with the log through sync");
+
 /* no em-dashes on any screen of the track */
 ["../sb/polymath.js", "../sb/polymath_seed.js", "../sb/ui/43_polymath.js", "../sb/pace.js"].forEach(function (x) { ok(!/\u2014|&mdash;|\\u2014/.test(fs.readFileSync(path.join(__dirname, x), "utf8")), "no em-dash in " + x); });
+/* the page is one script: a second function of the same name would silently replace the first */
+var seen = {}, twice = []; ["../sb", "../sb/ui"].forEach(function (d) { fs.readdirSync(path.join(__dirname, d)).filter(function (f) { return /\.js$/.test(f); }).forEach(function (f) { (fs.readFileSync(path.join(__dirname, d, f), "utf8").match(/^function [A-Za-z0-9_$]+/gm) || []).forEach(function (x) { if (seen[x]) twice.push(x + " in " + seen[x] + " and " + f); seen[x] = f; }); }); });
+eq(twice.join("; "), "", "no function is defined twice across the hub's files");
 console.log("polymath: " + (n - fails) + "/" + n + " passed"); if (fails) process.exit(1);

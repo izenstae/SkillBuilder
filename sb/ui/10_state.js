@@ -115,11 +115,14 @@ function fmtMin(m) { m = Math.max(1, Math.round(m)); return m < 90 ? m + " min" 
 
 /* ---- the study clock: active seconds in a review session or a lesson, from touches, keys and scrolling.
    A pause counts for at most two minutes, and nothing counts while the page is hidden. ---- */
-var CLOCK = { last: 0, key: null, s: {} };
+var CLOCK = { last: 0, key: null, s: {}, logged: {} }, POKER_CLOCKS = { practice: "poker", learn: "pokerlearn", play: "pokerplay" };
 function clockKey() {
   if (typeof sess !== "undefined" && sess) return "sess";
   if (typeof cp !== "undefined" && cp) return cp.placement ? null : cp.course + ":" + cp.id;
-  if (typeof view !== "undefined" && view === "poker") return /^#\/poker\/practice/.test(curHash) ? "poker" : null;
+  if (typeof view !== "undefined" && view === "poker") { var pk = /^#\/poker\/(practice|learn|play)/.exec(curHash); return pk ? POKER_CLOCKS[pk[1]] : null; }
+  if (typeof view !== "undefined" && view === "polymath") return curHash.indexOf("#/polymath/today/recall") === 0 ? "recall" : null;
+  if (typeof view !== "undefined" && view === "c" && typeof conv !== "undefined" && conv && conv.i < conv.d.turns.length && curHash.indexOf("#/c/" + conv.course + "/apply") === 0) return "conv";
+  if (typeof view !== "undefined" && view === "c" && typeof game !== "undefined" && game && !game.over && /^#\/c\/chess\/apply(\/play)?$/.test(curHash)) return "game";
   var p = typeof view !== "undefined" && view === "c" ? curHash.split("/") : [];
   return p[3] === "learn" && p[4] ? p[2] + ":" + p[4] : null;
 }
@@ -135,6 +138,11 @@ function rawByCourse(ids) { var by = {}; ids.forEach(function (id) { var c = skI
 function clockSession(S) {
   clockTouch();
   var act = (CLOCK.s.sess || 0) / 60; CLOCK.s.sess = 0;
+  /* time between the answers (reading, thinking past the limit) belongs to the day too */
+  if (S.course && S.n && act * 60 > S.secs) logDay(S.course, act * 60 - S.secs, 0, 0);
+  /* a dictation, a writing session, a timed set or a tactics rush: its length is learned like a review's */
+  var ap = S.kind === "rush" ? "rush" : S.kind === "apply" ? S.applyKind : null;
+  if (ap && S.cap && S.n >= S.cap * 0.75) { paceLearn(HUB.pace, S.course + ":" + ap, applyBase(S.course, ap) * S.n / S.cap, act, Date.now()); saveSoon(); }
   if (S.kind !== "due" || S.n < 5 || !S.raw) return;
   var left = rawByCourse(srsDueList(S.pool, skills, Date.now())), done = {}, tot = 0;
   Object.keys(S.raw).forEach(function (c) { var d = Math.max(0, S.raw[c] - (left[c] || 0)); if (d) { done[c] = d; tot += d; } });
@@ -144,6 +152,7 @@ function clockSession(S) {
 /* PokerPro keeps its own store, so its reviews are measured from outside: what was due when practice opened, what is left when it closes */
 var pokerClock = null;
 function clockPoker() {
+  clockPokerApply();
   var on = clockKey() === "poker";
   if (on && !pokerClock) { pokerClock = { raw: pokerRead().rawMin }; CLOCK.s.poker = 0; }
   else if (!on && pokerClock) {
@@ -152,10 +161,39 @@ function clockPoker() {
     setTimeout(function () { var done = was - pokerRead().rawMin; if (done > 0.5) { paceLearn(HUB.pace, "poker:review", done, act, Date.now()); saveSoon(); } }, 1500);
   }
 }
+/* its lessons and its table: a lesson's length is learned when one is passed, and ten minutes at the table is the day's session */
+var pokerSeen = null;
+function clockPokerApply() {
+  var k = clockKey();
+  if ((CLOCK.s.pokerplay || 0) >= 600) { CLOCK.s.pokerplay = 0; applyRecord("poker", "play", 1); }
+  if (k === "pokerlearn") { if (pokerSeen == null) pokerSeen = pokerRead().lessons; return; }
+  if (pokerSeen == null) return;
+  setTimeout(function () {
+    if (pokerSeen == null) return;
+    var d = pokerRead().lessons - pokerSeen, act = (CLOCK.s.pokerlearn || 0) / 60; if (d <= 0) return;   /* not passed yet: the minutes so far are kept for when it is */
+    pokerSeen = null; CLOCK.s.pokerlearn = 0; applyRecord("poker", "lesson", 1);
+    if (d <= 3) paceLearn(HUB.pace, "poker:lesson", POKER_LESSON_MIN * d, act, Date.now());
+    saveSoon();
+  }, 1500);
+}
 function clockLesson(c, L) {
   clockTouch();
-  var k = c.id + ":" + L.id; paceLearn(HUB.pace, c.id + ":lesson", lessonFull(L), (CLOCK.s[k] || 0) / 60, Date.now()); CLOCK.s[k] = 0;
+  var k = c.id + ":" + L.id, act = CLOCK.s[k] || 0; paceLearn(HUB.pace, c.id + ":lesson", lessonFull(L), act / 60, Date.now());
+  if (act > (CLOCK.logged[k] || 0)) logDay(c.id, act - (CLOCK.logged[k] || 0), 0, 0);   /* the answers logged themselves; the reading did not */
+  CLOCK.s[k] = 0; CLOCK.logged[k] = 0;
 }
+/* a conversation or a game is over: the seconds it took, and its length learned (est: minutes expected of this much of it) */
+function clockApply(cid, kind, key, est) {
+  clockTouch(); var s = CLOCK.s[key] || 0; CLOCK.s[key] = 0;
+  if (est) { paceLearn(HUB.pace, cid + ":" + kind, est, s / 60, Date.now()); saveSoon(); }
+  return s;
+}
+/* minutes of an applied session: the course's own figure, then what yours have taken */
+var POKER_LESSON_MIN = 18;
+function applyBase(cid, kind) { if (kind === "timed") return 25; var a = ((COURSES[cid] || {}).apply || []).filter(function (x) { return x.id === kind; })[0]; return a && a.min || 15; }
+function applyTime(cid, kind) { return Math.max(3, Math.round(applyBase(cid, kind) * paceFactor(HUB.pace, cid + ":" + kind))); }
+/* the day (key) an applied session of a track was last finished; a lesson in PokerPro is kept the same way */
+function appliedOn(cid, key, lesson) { var A = HUB.apply || {}; return Object.keys(A).some(function (k) { return k.indexOf(cid + ":") === 0 && (k === cid + ":lesson") === !!lesson && A[k].last && dayKey(A[k].last) === key; }); }
 /* Math 340's flashcards report each card here: seconds on it, and whether it is now right */
 var cardAcc = { s: 0, n: 0 };
 function hubCardTime(secs, cleared) {
@@ -185,7 +223,8 @@ function courseLessonsTotal(c) { return c.lessonList.filter(passable).length; }
 function logDay(cid, secs, n, ok) {
   var k = todayKey(), d = plog[k] || (plog[k] = { s: 0, n: 0, ok: 0, x: 0, by: {} });
   d.s += secs; d.n += n; d.ok += ok;
-  if (cid) { d.by = d.by || {}; var b = d.by[cid] || (d.by[cid] = { s: 0, n: 0, ok: 0, x: 0 }); b.s += secs; b.n += n; b.ok += ok; }
+  if (cid) { d.by = d.by || {}; var b = d.by[cid] || (d.by[cid] = { s: 0, n: 0, ok: 0, x: 0 }); b.s += secs; b.n += n; b.ok += ok; if (typeof sess !== "undefined" && sess && sess.kind === "due") b.r = (b.r || 0) + secs; }
+  if (typeof cp !== "undefined" && cp && !cp.placement) { var lk = cp.course + ":" + cp.id; CLOCK.logged[lk] = (CLOCK.logged[lk] || 0) + secs; }
   if (typeof sess !== "undefined" && sess) sess.secs += secs;
 }
 function gmToday() { var k = todayKey(); return plog[k] || (plog[k] = { s: 0, n: 0, ok: 0, x: 0, by: {} }); }
@@ -357,71 +396,76 @@ function applyRecord(cid, kind, score, extra) {
 }
 function loggedHours(cid) { return (HUB.logs || []).filter(function (l) { return l.c === cid; }).reduce(function (a, l) { return a + (l.min || 0); }, 0) / 60; }
 
+/* lessons passed on a day. A placement test passes a whole stage in one moment: that is not a day's new material */
+function learnedOn(c, key) {
+  var at = {}; c.lessonList.forEach(function (L) { var t = progress[c.id + ":" + L.id]; if (t > 1 && dayKey(t) === key) at[t] = (at[t] || 0) + 1; });
+  return Object.keys(at).filter(function (t) { return at[t] === 1; }).length;
+}
 /* ---- what every track needs today, for the planner ---- */
 function buildDemand() {
-  var D = {}, now = Date.now();
+  var D = {}, now = Date.now(), key = todayKey(), by = (plog[key] || {}).by || {};
   hubSkills().forEach(function (cid) {
     var c = COURSES[cid], due = dueIds(cid), nx = nextLesson(c), lv = courseLevel(cid);
     var ap = c.apply && c.apply[0];
     D[cid] = { name: c.name, due: due.length, dueMin: dueMinutes(due), overdue: overdueDays(due), level: lv.index,
       lesson: nx ? { id: nx.id, title: nx.title, full: lessonTime(nx), href: "#/c/" + cid + "/learn/" + nx.id } : null,
       drill: { href: "#/c/" + cid + "/practice", label: "Practice" },
-      apply: ap ? { href: "#/c/" + cid + "/apply", label: c.name + ": " + ap.label, min: ap.min || 15 } : null };
+      apply: ap ? { href: "#/c/" + cid + "/apply", label: c.name + ": " + ap.label, min: applyTime(cid, ap.id) } : null,
+      reviewed: ((by[cid] || {}).r || 0) / 60, applied: appliedOn(cid, key), learned: learnedOn(c, key) };
   });
   var P = pokerRead();
   D.poker = { name: "Poker", due: P.due, dueMin: P.dueMin, overdue: P.overdue, level: P.level && P.level.placed ? P.level.level.index : 0,
-    lesson: P.lessons < POKER_TOTAL_LESSONS ? { id: "next", title: "Next poker lesson", full: 18, href: "#/poker/learn" } : null,
-    drill: { href: "#/poker/practice/review", label: "Reviews" }, apply: { href: "#/poker/play", label: "Poker: play graded hands", min: 15 } };
+    lesson: P.lessons < POKER_TOTAL_LESSONS ? { id: "next", title: "Next poker lesson", full: Math.round(POKER_LESSON_MIN * paceFactor(HUB.pace, "poker:lesson")), href: "#/poker/learn" } : null,
+    drill: { href: "#/poker/practice/review", label: "Reviews" }, apply: { href: "#/poker/play", label: "Poker: play graded hands", min: 15 },
+    reviewed: P.minutesToday, applied: appliedOn("poker", key), learned: appliedOn("poker", key, true) ? 1 : 0 };
+  if (typeof PM !== "undefined" && PM) D.polymath = pmDemand(key);
   schOrder(now).forEach(function (sc) {
     var R = schoolRead(sc), dm = schDemand(sc, R, now);
     D["school:" + sc.id] = { name: sc.code, school: true, due: R.due + R.misses, dueMin: dm.items.filter(function (i) { return i.kind === "review"; }).reduce(function (a, i) { return a + i.min; }, 0), overdue: 0, level: 0, lesson: null, drill: { href: schLink(sc, "practice"), label: "Practice" }, apply: null, items: dm.items, meta: dm };
   });
   return D;
 }
-/* school blocks come first and are built from the course's own list, not the generic rule */
+/* today's plan: school blocks come first and are built from the course's own list, not the generic rule. Everything is what is
+   left of the day from now, and a block that is finished shows as done */
 function planToday(now) {
   now = now || Date.now();
-  var S = HUB.plan, wd = new Date(now).getDay(), key = dayKey(now), D = buildDemand();
-  var done = {}; var tk = plog[key]; if (tk && tk.by) Object.keys(tk.by).forEach(function (c) { done[c] = tk.by[c].s / 60; });
-  var spent = 0;   /* minutes already given to hub-native school courses today: they come out of the same budget. Their blocks go away as the work is done, so minutes do not tick them off */
-  SCHOOL_COURSES.forEach(function (sc) { var R = schoolRead(sc); if (R.native) spent += R.minutes; else done["school:" + sc.id] = (R.today || 0) * schCardMin(); });
-  var P = pokerRead(); done.poker = P.minutesToday;
-  var general = {}; Object.keys(D).forEach(function (k) { if (!D[k].school) general[k] = D[k]; });
-  var plan = plPlan(S, wd, general, done, key);
-  /* school first: its own items, at full priority, inside the same budget */
-  var school = [];
+  var S = HUB.plan, d = new Date(now), key = dayKey(now), D = buildDemand(), by = (plog[key] || {}).by || {};
+  var done = {}; Object.keys(by).forEach(function (c) { done[c] = by[c].s / 60; });
+  done.poker = pokerRead().minutesToday;
+  if (D.polymath) done.polymath = D.polymath.minutes;
+  /* minutes given to school courses today come out of the same budget */
+  var spent = 0, general = {}, school = [];
   Object.keys(D).forEach(function (k) {
-    if (!D[k].school) return;
+    if (!D[k].school) { general[k] = D[k]; return; }
+    var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0], R = schoolRead(sc), mins = R.native ? R.minutes : (R.today || 0) * schCardMin(), sat = Math.round(R.native ? ((by[sc.native] || {}).r || 0) / 60 : mins);
+    spent += mins; done[k] = mins; if (R.native) delete done[sc.native];
     var pr = S.priority[k] == null ? 4 : S.priority[k]; if (!pr) return;
-    D[k].items.forEach(function (it) { school.push({ skill: k, kind: it.kind, min: it.min, label: D[k].name + ": " + it.label, href: it.href, why: it.why, id: it.id, school: true }); });
+    var sat340 = R.lastExam && dayKey(R.lastExam.at) === key;
+    D[k].items.forEach(function (it) {
+      var b = { skill: k, kind: it.kind, min: it.min, label: D[k].name + ": " + it.label, href: it.href, why: it.why, id: it.id, school: true };
+      if (it.kind === "review" && it.total) {   /* one sitting a day, counting what is already done of it */
+        if (sat && PL_SIT - sat < 8) { b.done = true; b.min = sat; } else b.min = Math.max(3, Math.min(PL_SIT - sat, it.total));
+        b.total = it.total;
+      }
+      if (it.kind === "apply" && (R.native ? it.id === "timed" && sat340 : sat340)) b.done = true;
+      school.push(b);
+    });
   });
-  var schoolMin = school.reduce(function (a, b) { return a + (b.kind === "homework" ? 0 : b.min); }, 0);
-  /* make room: push the generic blocks down until the school work fits the budget */
-  plan.doneTotal += spent;
-  var left = plan.left - spent - schoolMin, kept = [], deferred = [];
-  plan.blocks.forEach(function (b) { if (b.deferred) { deferred.push(b); return; } if (b.min <= left) { kept.push(b); left -= b.min; } else { b.deferred = true; b.why = "Schoolwork took today's budget; it waits for tomorrow."; deferred.push(b); } });
   /* assignments and exams from the imported calendars: today's share of their work, reserved on top of the skills' budget (which already shrank for it) */
   var assign = plDueWork(S, key, key).map(function (d) {
     return { skill: "due:" + d.id, kind: "assignment", min: d.min, label: d.n.replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "") + " · " + dueWhen(d, key), href: "#/calendar/forecast", school: true,
       why: (d.type === "exam" || d.type === "quiz" ? "Study for it: " : "Work on it: ") + "about " + plHours(d.est) + " in all, spread over " + plural(d.left, "day") + (d.left > 1 ? " left" : "") + " by how much free time each has. Mark it finished in Calendar › Forecast." };
   });
-  var blocks = assign.concat(school).concat(kept).concat(deferred);
-  /* place the blocks into the free windows again, school first */
-  var wins = plFree(S, wd, key).map(function (w) { return { f: w.f, t: w.t }; }), wi = 0, cur = wins.length ? wins[0].f : 0;
-  var nowMin = new Date(now).getHours() * 60 + new Date(now).getMinutes();
-  while (wi < wins.length && wins[wi].t <= nowMin) wi++;
-  if (wi < wins.length) cur = Math.max(wins[wi].f, nowMin);
-  blocks.forEach(function (b) {
-    if (b.deferred) { b.at = null; return; }
-    while (wi < wins.length && cur + b.min > wins[wi].t) { wi++; if (wi < wins.length) cur = wins[wi].f; }
-    if (wi >= wins.length) { b.at = null; return; }
-    b.at = { f: cur, t: cur + b.min }; cur += b.min;
-  });
-  plan.blocks = blocks; plan.used = schoolMin + kept.reduce(function (a, b) { return a + b.min; }, 0); plan.demand = D; plan.done = done;
-  /* a block is done when its track has logged at least its minutes today, or was marked */
   var marks = (HUB.gstate.planDone && HUB.gstate.planDone[key]) || {};
-  blocks.forEach(function (b, i) { b.i = i; b.done = !!marks[planMarkKey(b)] || ((done[b.skill] || 0) >= b.min && b.kind !== "homework" && b.kind !== "lesson"); if (b.kind === "lesson" && b.id && D[b.skill] && D[b.skill].lesson && D[b.skill].lesson.id !== b.id) b.done = true; });
+  var plan = plPlan(S, d.getDay(), general, done, key, { fixed: assign.concat(school), spent: spent, from: d.getHours() * 60 + d.getMinutes(), marked: function (b) { return !!marks[planMarkKey(b)]; } });
+  plan.demand = D; plan.done = done;
+  plan.blocks.forEach(function (b, i) { b.i = i; });
   return plan;
+}
+/* the plan in one line: what is done, what is left with its breaks, and when that ends */
+function planLine(plan) {
+  var n = plan.blocks.filter(function (b) { return !b.deferred && !b.done; }).length;
+  return (plan.doneTotal >= 1 ? fmtMin(plan.doneTotal) + " done · " : "") + (n ? fmtMin(plan.todo) + " left" + (plan.ends != null ? ", finished by " + plFmt(plan.ends) : "") : "nothing left");
 }
 /* "due today 11:59pm", "due tomorrow", "due Fri 2pm" */
 function dueWhen(d, today) {

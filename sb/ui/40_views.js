@@ -63,38 +63,44 @@ var TRACK_COLOR = { poker: "var(--gold)", chess: "var(--green)", sv: "var(--blue
 function trackColor(k) { return k.indexOf("school:") === 0 || k.indexOf("due:") === 0 ? "var(--purple)" : TRACK_COLOR[k] || "var(--ink3)"; }
 function trackName(k) { if (k === "poker") return "Poker"; if (k === "polymath") return "Polymath"; if (k.indexOf("due:") === 0) return "Assignment"; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.code : k; } return COURSES[k] ? COURSES[k].name : k; }
 function blockLabel(b) { return b.school || b.label.indexOf(":") > 0 && b.label.indexOf(trackName(b.skill)) === 0 ? b.label : trackName(b.skill) + ": " + b.label; }
-function trackHref(k) { if (k === "poker") return "#/poker"; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
+function trackHref(k) { if (k === "poker" || k === "polymath") return "#/" + k; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
+/* a review block longer than one sitting starts a session of exactly its minutes; reading starts its clock */
+function blockSitting(b) { return b.kind === "review" && !b.done && COURSES[b.skill] && b.skill !== "poker" && b.total > b.min + 2; }
+function startBlock(b) {
+  if (blockSitting(b)) { startSession("due", b.skill, null, b.min); return; }
+  if (b.kind === "read" && !b.done) { var bk = pmActive(PM); if (bk && !pmTimer(bk.id)) pmTimerSet(bk.id); }
+  if (b.href.indexOf("#") === 0) go(b.href); else location.href = b.href;
+}
 function drawHome(box) {
   var now = Date.now(), hr = new Date(now).getHours(), plan = planToday(now);
   planRemember(plan);
   box.appendChild(el("div", "hgreet", "<h1>" + (hr < 5 ? "Late night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + "</h1><p>" + new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + (plan.why ? " · " + plan.why : "") + "</p>"));
   var hero = el("div", "hero");
   var live = plan.blocks.filter(function (b) { return !b.deferred; }), todo = live.filter(function (b) { return !b.done; });
-  var mins = live.reduce(function (a, b) { return a + (b.kind === "homework" ? 0 : b.min); }, 0);
   var nextB = todo[0];
-  hero.innerHTML = '<div class="kick">Today\'s plan · ' + Math.round(plan.doneTotal) + ' of ' + plan.budget + ' minutes used</div>' +
+  hero.innerHTML = '<div class="kick">Today\'s plan · ' + planLine(plan) + '</div>' +
     (nextB ? '<h2>Next: ' + esc(blockLabel(nextB)) + '</h2><p>' + esc(nextB.why) + (nextB.at ? ' <span style="color:var(--faint)">Suggested ' + plFmt(nextB.at.f) + '–' + plFmt(nextB.at.t) + '.</span>' : '') + '</p>'
       : live.length ? '<h2>Plan done for today</h2><p>Everything the day asked for is finished. Anything more is a bonus; the gap before tomorrow is part of the method.</p>' : '<h2>Nothing scheduled yet</h2><p>Set your week in the Calendar and start a skill from the Skills tab; the plan fills itself from what is due.</p>');
   var row = el("div", "row");
-  if (nextB) row.appendChild(btn("Start: " + blockLabel(nextB).split(":")[0], "go", function () { if (nextB.href.indexOf("#/") === 0 || nextB.href.indexOf("#") === 0) go(nextB.href); else location.href = nextB.href; }));
+  if (nextB) row.appendChild(btn("Start: " + blockLabel(nextB).split(":")[0], "go", function () { startBlock(nextB); }));
   row.appendChild(btn("Calendar", "ghost", function () { go("#/calendar"); }));
   var allDue = dueIds(null).length; if (allDue) { var allMin = dueMinutes(dueIds(null)); row.appendChild(btn("All reviews (" + allDue + ", " + fmtMin(allMin) + ")", "ghost", function () { startSession("due", null); })); if (allMin > 12) row.appendChild(btn("10 min of reviews", "ghost", function () { startSession("due", null, null, 10); })); }
   hero.appendChild(row); box.appendChild(hero);
 
   /* the plan, block by block */
   var P = el("div", "panel");
-  P.innerHTML = '<div class="ph"><h3>The day, in order</h3><span>' + plural(live.length, "block") + ' · ' + mins + ' min · schoolwork first, reviews before new material</span></div>';
+  P.innerHTML = '<div class="ph"><h3>The day, in order</h3><span>' + plural(todo.length, "block") + ' left' + (todo.length ? ' · ' + fmtMin(plan.todo) + (todo.length > 1 && HUB.plan.gap ? ' plus ' + HUB.plan.gap + ' min breaks' : '') : '') + '</span></div>';
   var list = el("div", "plan");
   if (!plan.blocks.length) list.appendChild(el("div", "empty", "No blocks today. Either nothing is due and every path is finished, or the calendar has no free time today."));
   plan.blocks.forEach(function (b) {
-    var a = el("a", "pblock" + (b.done ? " done" : "") + (b.deferred ? " deferred" : "")); a.href = b.href || "#/home";
-    a.innerHTML = '<div class="pbm"><b>' + b.min + '</b><i>min</i></div><div class="pbt"><b><span class="dot" style="background:' + trackColor(b.skill) + '"></span>' + esc(blockLabel(b)) + (b.school ? ' <span class="tag school">school</span>' : '') + '</b><span class="why">' + esc(b.why) + '</span></div><div class="pbat">' + (b.at ? '<span><b>' + plFmt(b.at.f) + '</b>–' + plFmt(b.at.t) + '</span>' : b.deferred ? "<span>later</span>" : "<span>any time</span>") + '</div>';
+    var a = el("a", "pblock" + (b.done ? " done" : "") + (b.deferred ? " deferred" : "")); a.href = b.href || "#/home"; if (blockSitting(b)) a.onclick = function (e) { e.preventDefault(); startBlock(b); };
+    a.innerHTML = '<div class="pbm"><b>' + b.min + '</b><i>min</i></div><div class="pbt"><b><span class="dot" style="background:' + trackColor(b.skill) + '"></span>' + esc(blockLabel(b)) + (b.school ? ' <span class="tag school">school</span>' : '') + '</b><span class="why">' + esc(b.why) + '</span></div><div class="pbat">' + (b.at ? '<span><b>' + plFmt(b.at.f) + '</b>–' + plFmt(b.at.t) + '</span>' : b.deferred ? "<span>later</span>" : b.done ? "<span></span>" : "<span>no window left</span>") + '</div>';
     var mk = el("button", "chip", b.done ? "✓ done" : "mark done"); mk.type = "button"; mk.style.cssText = "font-size:11px"; mk.onclick = function (e) { e.preventDefault(); planMark(b); route(); };
-    a.querySelector(".pbat").appendChild(mk);
+    if (!b.done || b.marked) a.querySelector(".pbat").appendChild(mk);
     list.appendChild(a);
   });
   P.appendChild(list);
-  P.appendChild(el("p", "pnote", "Budget today: <b>" + plan.budget + " min</b> for the skills (" + (plan.why || "your normal cap") + ")" + (plan.due ? ", after " + Math.round(plan.due) + " min of assignment work" : "") + ". The planner puts assignments and school items first, then reviews by how overdue they are, then at most two new lessons, then one applied session. Edit the week, the cap and the priorities in <a href='#/calendar/settings'>Calendar › Settings</a>."));
+  P.appendChild(el("p", "pnote", (plan.over ? "<b>This day asks for about " + fmtMin(plan.over) + " more than your limit</b>, because schoolwork always stays on. " : "") + (plan.waiting >= 5 ? "About <b>" + fmtMin(plan.waiting) + "</b> of due reviews wait for another day. " : "") + "Study limit today: <b>" + plan.budget + " min</b> (" + (plan.why || "your normal cap") + ")" + (plan.due ? ", after " + Math.round(plan.due) + " min of assignment work" : "") + (plan.outside ? ". Homework and assignments come on top: " + fmtMin(plan.outside) + " today" : "") + ". Times are learned from how long your own sessions take. Schoolwork goes first, then reviews by how overdue they are, new lessons, reading, and one applied session. Edit the week, the cap and the priorities in <a href='#/calendar/settings'>Calendar › Settings</a>."));
   box.appendChild(P);
 
   /* every track at a glance */

@@ -21,13 +21,14 @@ function drawApply(box, c, arg) {
 
 /* ---- the conversation simulator ---- */
 var conv = null;
+function startConv(c, d) { clockTouch(); CLOCK.s.conv = 0; conv = { course: c.id, d: d, i: 0, replies: [], ok: 0, hint: false }; route(); }
 function drawConv(box, c) {
   var A = HUB.apply || {}, done = (A[c.id + ":conv"] || {}).done || {};
   if (!conv || conv.course !== c.id) {
     var intro = el("div", "panel"); intro.innerHTML = '<div class="ph"><h3>Conversation</h3><span>' + c.dialogues.length + ' scenarios</span></div><p class="pnote">Your partner speaks (text, and voice if the device has one). You answer by typing, or by speaking if the browser can listen. Each reply is graded on whether it does the job the turn asks for, lenient on wording; then the model answer appears for you to say aloud. Finish a scenario at 80% or better and it counts toward your level. Repeat until you can run it without the hints.</p>';
     box.appendChild(intro);
     var grid = el("div", "scen"); grid.style.marginTop = "14px";
-    c.dialogues.forEach(function (d) { var a = el("a", ""); a.href = "javascript:void 0"; a.innerHTML = '<b>' + esc(d.title) + ' <span class="tag">' + d.level + '</span></b><span>' + esc(d.setting) + '</span>' + (done[d.id] != null ? '<div class="sc">best ' + pct(done[d.id]) + (done[d.id] >= 0.8 ? " ✓" : "") + '</div>' : '<div class="sc">not yet tried</div>'); a.onclick = function () { conv = { course: c.id, d: d, i: 0, replies: [], ok: 0, hint: false }; route(); }; grid.appendChild(a); });
+    c.dialogues.forEach(function (d) { var a = el("a", ""); a.href = "javascript:void 0"; a.innerHTML = '<b>' + esc(d.title) + ' <span class="tag">' + d.level + '</span></b><span>' + esc(d.setting) + '</span>' + (done[d.id] != null ? '<div class="sc">best ' + pct(done[d.id]) + (done[d.id] >= 0.8 ? " ✓" : "") + '</div>' : '<div class="sc">not yet tried</div>'); a.onclick = function () { startConv(c, d); }; grid.appendChild(a); });
     box.appendChild(grid);
     return;
   }
@@ -56,7 +57,7 @@ function drawConv(box, c) {
   } else {
     var sc = lgDialogueScore(d, conv.replies, c.lang);
     p.appendChild(el("div", "cpdone", '<h3 class="' + (sc.score >= 0.8 ? "pass" : "fail") + '">' + sc.ok + ' of ' + sc.n + ' turns did the job</h3><p>' + (sc.score >= 0.8 ? "That counts toward your level. Now run it again without the hints, then say every model answer aloud three times." : "Read the model answers, say them aloud, and run it again. The second attempt is where the learning happens.") + '</p>'));
-    var r = el("div", "row"); r.style.justifyContent = "center"; r.appendChild(btn("Run it again", "go", function () { conv = { course: c.id, d: d, i: 0, replies: [], ok: 0, hint: false }; route(); })); r.appendChild(btn("All scenarios", "ghost", function () { conv = null; route(); })); p.appendChild(r);
+    var r = el("div", "row"); r.style.justifyContent = "center"; r.appendChild(btn("Run it again", "go", function () { startConv(c, d); })); r.appendChild(btn("All scenarios", "ghost", function () { conv = null; route(); })); p.appendChild(r);
   }
   box.appendChild(p);
 }
@@ -65,7 +66,8 @@ function finishConv(c) {
   applyRecord(c.id, "conv", sc.score, { id: conv.d.id });
   var xp = Math.round(30 * sc.score) + (sc.score >= 0.8 ? 20 : 0);
   gmGain(c.id, xp, "Conversation: " + Math.round(100 * sc.score) + "%");
-  logDay(c.id, 60 * 6, 0, 0);
+  var typed = conv.replies.filter(function (r) { return String(r || "").trim(); }).length;   /* skipped through: its time says nothing */
+  logDay(c.id, clockApply(c.id, "conv", "conv", typed >= conv.d.turns.length * 0.75 ? applyBase(c.id, "conv") : 0), 0, 0);
   if (sc.score >= 0.8) HUB.gstate.convs = (HUB.gstate.convs || 0) + 1;
   saveSoon(); gmCheckTrophies();
 }
@@ -86,6 +88,7 @@ function startApplySession(c, kind, mode) {
 var _endSession = endSession;
 endSession = function () {
   if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, score); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
+  if (sess && sess.kind === "rush" && sess.n >= 5) applyRecord("chess", "rush", sess.ok / sess.n);
   _endSession();
 };
 

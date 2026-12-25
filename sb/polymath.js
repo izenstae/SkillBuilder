@@ -93,6 +93,31 @@ function pmPagesByDay(P) {
   Object.keys(out).forEach(function (k) { out[k] = Math.max(0, out[k]); });
   return out;
 }
+/* Minutes a page, from reading you timed: the clock's minutes sit on the entry that stopped it (m), and pages of the same
+   book logged within five minutes after it belong to the same sitting. The last eight sittings count, newer ones more,
+   another book's less than half; a typical 2 minutes a page is worth ten pages of evidence until then. */
+var PM_PER_PAGE = 2, PM_TIMER_MAX = 180;
+function pmSittings(P) {
+  var out = [], cur = null;
+  pmLog(P).forEach(function (e) {
+    if (e.kind !== "read" || (P.books[e.b] || {}).unit === "minutes") return;
+    if (e.m > 0) { cur = { b: e.b, k: e.k, t: e.t, m: e.m, n: e.n }; out.push(cur); }
+    else if (cur && cur.b === e.b && e.t - cur.t < 3e5) cur.n += e.n;
+  });
+  return out.filter(function (s) { var r = s.m / s.n; return s.n > 0 && s.m <= PM_TIMER_MAX && r >= 0.3 && r <= 10; });
+}
+function pmReadPace(P, book) {
+  var S = pmSittings(P).reverse().slice(0, 8), m = 10 * PM_PER_PAGE, n = 10;
+  S.forEach(function (s, i) { var w = Math.pow(0.85, i) * (!book || s.b === book ? 1 : 0.4); m += s.m * w; n += s.n * w; });
+  return { per: m / n, n: pmSittings(P).length };
+}
+/* minutes given to the track on a day: reading (timed, or pages at your pace), logged practice, and recall */
+var PM_RECALL_MIN = 1.5;
+function pmDayMinutes(P, key, per, each) {
+  var S = pmSittings(P).filter(function (s) { return s.k === key; }), timed = S.reduce(function (a, s) { return a + s.n; }, 0);
+  return S.reduce(function (a, s) { return a + s.m; }, 0) + Math.max(0, (pmPagesByDay(P)[key] || 0) - timed) * per + pmDeepOn(P, key) +
+    pmRevs(P).filter(function (r) { return r.k === key; }).reduce(function (a, r) { return a + (r.m > 0 ? r.m : each || PM_RECALL_MIN); }, 0);
+}
 function pmDeepOn(P, key) { return pmLog(P).filter(function (e) { return e.kind === "deep" && e.k === key; }).reduce(function (a, e) { return a + e.n; }, 0); }
 function pmBusy(P, key) { return !!(P.days[key] && P.days[key].busy); }
 /* the plain goal for a date, before Busy Mode: the first goal whose last day has not passed */
@@ -396,4 +421,4 @@ function pmReviewDue(P, today) {
   return { q: Q, open: today >= pmStep(Q.to, -6) && !done(Q) && pmQuarterStats(P, Q).any };
 }
 
-if (typeof module !== "undefined") module.exports = { pmNodeKey: pmNodeKey, pmDetect: pmDetect, pmNoteTo: pmNoteTo, pmLinks: pmLinks, pmNodes: pmNodes, pmPairs: pmPairs, pmEssays: pmEssays, pmEssayMissing: pmEssayMissing, pmEssayDone: pmEssayDone, pmEssayWork: pmEssayWork, pmQuarter: pmQuarter, pmQuarterOf: pmQuarterOf, pmActivity: pmActivity, pmQuarterStats: pmQuarterStats, pmReviewDue: pmReviewDue, pmReadKey: pmReadKey, pmMakeCards: pmMakeCards, pmGapCard: pmGapCard, pmBookCards: pmBookCards, pmAnswer: pmAnswer, pmSchedule: pmSchedule, pmRecall: pmRecall, pmAccuracy: pmAccuracy, pmDeep: pmDeep, pmWork: pmWork, pmIsDone: pmIsDone, pmLevel: pmLevel, pmAdvance: pmAdvance, pmFieldOn: pmFieldOn, pmWeekend: pmWeekend, PM_KEY: PM_KEY, PM_QUESTIONS: PM_QUESTIONS, PM_UNITS: PM_UNITS, pmEmpty: pmEmpty, pmNorm: pmNorm, pmMerge: pmMerge, pmCanon: pmCanon, pmStep: pmStep, pmLog: pmLog, pmPagesByDay: pmPagesByDay, pmDeepOn: pmDeepOn, pmGoalOn: pmGoalOn, pmDay: pmDay, pmStreak: pmStreak, pmBooks: pmBooks, pmActive: pmActive, pmQueue: pmQueue, pmPos: pmPos, pmLeft: pmLeft, pmPart: pmPart, pmMove: pmMove, pmActivate: pmActivate, pmClashes: pmClashes, pmProject: pmProject, pmPace: pmPace, pmSideFinish: pmSideFinish, pmNoteReady: pmNoteReady, pmWords: pmWords, pmFinish: pmFinish };
+if (typeof module !== "undefined") module.exports = { pmReadPace: pmReadPace, pmSittings: pmSittings, pmDayMinutes: pmDayMinutes, pmNodeKey: pmNodeKey, pmDetect: pmDetect, pmNoteTo: pmNoteTo, pmLinks: pmLinks, pmNodes: pmNodes, pmPairs: pmPairs, pmEssays: pmEssays, pmEssayMissing: pmEssayMissing, pmEssayDone: pmEssayDone, pmEssayWork: pmEssayWork, pmQuarter: pmQuarter, pmQuarterOf: pmQuarterOf, pmActivity: pmActivity, pmQuarterStats: pmQuarterStats, pmReviewDue: pmReviewDue, pmReadKey: pmReadKey, pmMakeCards: pmMakeCards, pmGapCard: pmGapCard, pmBookCards: pmBookCards, pmAnswer: pmAnswer, pmSchedule: pmSchedule, pmRecall: pmRecall, pmAccuracy: pmAccuracy, pmDeep: pmDeep, pmWork: pmWork, pmIsDone: pmIsDone, pmLevel: pmLevel, pmAdvance: pmAdvance, pmFieldOn: pmFieldOn, pmWeekend: pmWeekend, PM_KEY: PM_KEY, PM_QUESTIONS: PM_QUESTIONS, PM_UNITS: PM_UNITS, pmEmpty: pmEmpty, pmNorm: pmNorm, pmMerge: pmMerge, pmCanon: pmCanon, pmStep: pmStep, pmLog: pmLog, pmPagesByDay: pmPagesByDay, pmDeepOn: pmDeepOn, pmGoalOn: pmGoalOn, pmDay: pmDay, pmStreak: pmStreak, pmBooks: pmBooks, pmActive: pmActive, pmQueue: pmQueue, pmPos: pmPos, pmLeft: pmLeft, pmPart: pmPart, pmMove: pmMove, pmActivate: pmActivate, pmClashes: pmClashes, pmProject: pmProject, pmPace: pmPace, pmSideFinish: pmSideFinish, pmNoteReady: pmNoteReady, pmWords: pmWords, pmFinish: pmFinish };

@@ -211,6 +211,15 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     }
   }
   await page.evaluate(() => { pmWeekend = window._we; pmPagesByDay = window._pd; document.documentElement.style.removeProperty("--sans"); }); await page.setViewportSize({ width: 390, height: 844 });
+  /* the reading clock, in its two longest lines */
+  await page.setViewportSize({ width: 375, height: 667 }); await page.evaluate(() => document.documentElement.style.setProperty("--sans", '"DejaVu Sans"'));
+  const foot = () => page.evaluate(() => Math.round(document.querySelector(".pmfoot").getBoundingClientRect().bottom - document.getElementById("nav").getBoundingClientRect().top));
+  await go("#/polymath/today"); await page.click("#pmtime"); ok(await page.evaluate(() => !!pmTimer(pmActive(PM).id)) && (await text()).indexOf("Reading since") >= 0, "the reading clock starts"); ok(await foot() <= 0, "and its line fits a small phone: " + await foot());
+  await page.evaluate(() => STORE.set(PM_TIMER, JSON.stringify({ b: pmActive(PM).id, t: Date.now() - 60 * 6e4 }))); await go("#/polymath/fields"); await go("#/polymath/today"); await page.click("#pmtadd20"); await page.waitForTimeout(60);
+  ok(await page.evaluate(() => !pmTimer(pmActive(PM).id) && pmSittings(PM).length === 1 && pmReadPace(PM, pmActive(PM).id).per > 2.5) && (await text()).indexOf("20 pages in 60 min") >= 0, "twenty pages in an hour teach it three minutes a page"); ok(await foot() <= 0, "and that line fits: " + await foot());
+  await page.click(".pmcard >> text=Undo"); ok(await page.evaluate(() => pmReadPace(PM).per === 2), "undoing the pages undoes the lesson");
+  await page.click("#pmtadd20"); await page.waitForTimeout(60); ok(await foot() <= 0, "an untimed entry fits too: " + await foot()); await page.click(".pmcard >> text=Undo");
+  await page.evaluate(() => document.documentElement.style.removeProperty("--sans")); await page.setViewportSize({ width: 390, height: 844 });
   await page.click("#pmrecall"); await page.waitForTimeout(80); await page.fill("#pmtyped", "Ten years of practice"); await page.click("#pmshow"); await page.waitForTimeout(60);
   ok((await text()).indexOf("Ten years of practice") >= 0 && (await text()).indexOf("Mastery is made.") >= 0, "your answer is shown beside the note");
   await page.keyboard.press("1"); await page.waitForTimeout(60); ok(await page.evaluate(() => pmRecall(PM, todayKey()).due.length === 3 && pmSchedule(PM)["mastery:0"].due === pmStep(todayKey(), 7) && document.activeElement.id === "pmtyped"), "Got it by key: back in a week, next question ready");
@@ -245,6 +254,32 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
   ok(!wide, "no horizontal overflow at phone width");
   for (const r of ["#/quant", "#/c/chess/apply", "#/library/all", "#/calendar/week", "#/school/math340/practice", "#/poker"]) { await go(r); await page.waitForTimeout(100); const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]); ok(w[0] <= w[1] + 2, "no horizontal overflow at 390px on " + r + " (" + w.join("/") + ")"); }
+  /* the daily plan, at two in the afternoon and again late in the evening */
+  { const at = h => { const d = new Date(); d.setHours(h, 0, 0, 0); return d; };
+    await page.clock.setFixedTime(at(14)); await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => { HUB.plan = plDefault(); HUB.pace = {}; HUB.apply = {}; HUB.gstate.planDone = {}; HUB.gstate.planLast = ""; delete plog[todayKey()]; PM = pmSeed(); pmWeekend = () => null; saveNow(); STORE.set(PM_KEY, JSON.stringify(PM)); });
+    const plan = () => page.evaluate(() => { const p = planToday(); return { todo: p.todo, left: p.left, used: p.used, budget: p.budget, ends: p.ends, over: p.over, done: p.doneTotal, b: p.blocks.map(b => ({ s: b.skill, k: b.kind, m: b.min, at: b.at, d: !!b.done, w: !!b.deferred, l: b.label, p: b.pages })) }; });
+    await go("#/skills"); await go("#/home"); const a = await plan(), t = await text(), live = a.b.filter(b => !b.d && !b.w);
+    ok(a.todo === live.reduce((x, b) => x + b.m, 0) && live.every(b => b.at && b.at.f >= 840), "the plan's total is the sum of its blocks, all from now on");
+    ok(a.used <= a.budget && live.some(b => b.s === "polymath" && b.k === "read" && b.m === Math.round(b.p * 2)), "Polymath reading is on the plan inside the budget: " + JSON.stringify(live.map(b => [b.s, b.k, b.m])));
+    ok(/left, finished by/.test(t) && t.indexOf("Polymath: ") >= 0, "Today says how long is left and when it ends");
+    await go("#/skills"); await go("#/home"); ok(JSON.stringify((await plan()).b) === JSON.stringify(a.b), "opening Today again shows the same plan");
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "the plan fits a phone");
+    await page.click('.pblock[href="#/polymath/today"]'); await page.waitForTimeout(80); await page.click("#pmtadd20"); await page.waitForTimeout(60); await go("#/home"); const r = await plan();
+    ok(r.b.some(b => b.k === "read" && b.d) && Math.round(r.done - a.done) === 40, "twenty pages logged tick the reading off and count forty minutes: " + r.done);
+    /* a conversation is timed, start to finish */
+    await go("#/c/sv/apply/conv"); await page.click(".scen a"); await page.waitForTimeout(60);
+    for (let i = 0; i < 40 && await page.evaluate(() => conv.i < conv.d.turns.length); i++) { await page.evaluate(() => { CLOCK.last -= 60000; }); await page.fill(".convin input", "ja tack"); await page.click(".convin >> text=Send"); await page.waitForTimeout(30); }
+    const cv = await page.evaluate(() => ({ p: HUB.pace["sv:conv"], n: conv.d.turns.length, s: plog[todayKey()].by.sv.s / 60 }));
+    ok(cv.p && cv.p.n === 1 && Math.abs(cv.s - cv.n) < 0.5, "a conversation logs the minutes it took and moves its estimate: " + JSON.stringify(cv));
+    /* and so is a game */
+    await page.evaluate(() => { conv = null; }); await go("#/c/chess/apply/play"); await page.click("text=Start the game"); await page.waitForTimeout(60);
+    await page.evaluate(() => { clockTouch(); CLOCK.s.game = 1500; game.n = 25; game.over = "resigned"; game.result = "loss"; finishGame(); });
+    ok(await page.evaluate(() => HUB.pace["chess:play"].n === 1 && applyTime("chess", "play") > 19 && Math.abs(plog[todayKey()].by.chess.s - 1500) < 5), "a 25-minute game logs 25 minutes and lengthens the next");
+    await go("#/home"); ok((await plan()).b.filter(b => b.k === "apply" && !b.d).length === 0, "one applied session a day is enough");
+    await go("#/calendar/settings"); const set = await text(); ok(set.indexOf("min a page") >= 0 && set.indexOf("conversations") >= 0 && set.indexOf("Break between blocks") >= 0 && set.indexOf("Polymath") >= 0, "the settings show the measured paces, the break and Polymath's priority");
+    await page.clock.setFixedTime(at(23)); await go("#/home"); const z = await plan(); ok(z.used === 0 && z.ends === null && z.b.every(b => !b.at), "at eleven no skill asks for more: " + JSON.stringify(z.b.map(b => [b.s, b.k, b.d, b.w])));
+    ok(errors.length === 0, "no console errors in the plan: " + errors.slice(0, 4).join(" | ")); }
   ok(cspHits.length === 0, "no Content-Security-Policy violations: " + cspHits.slice(0, 3).join(" | "));
   console.log("smoke: " + (n - fails) + "/" + n + " passed" + (errors.length ? "\n" + errors.join("\n") : ""));
   await browser.close(); server.close();

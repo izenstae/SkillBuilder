@@ -134,5 +134,9 @@ var RN = ctx.hsMergeAll(ctx.hsMergeAll(RM, R2), R0);
 ok(RN.hub.progress["chess:ch_fork"] === 2000 && RN.hub.skills["chess:chfork"].at === 2000 && !RN.hub.progress["chess:ch_pin"], "a lesson re-passed after the reset survives it");
 ok(ctx.hsNewerSkill({ box: 1, last: 0 }, { box: 1, last: 0, at: 5 }).at === 5 && ctx.hsNewerSkill({ box: 1, last: 0, at: 5 }, { box: 1, last: 0 }).at === 5, "a tie between graduated copies goes to the later-made one");
 
+/* seconds of reviews (by.r) are what the daily plan counts a sitting with: they survive a merge, and are not invented */
+var rd = ctx.hsDayMerge({ "2026-12-25": { s: 90, by: { sv: { s: 90, n: 3, ok: 3, x: 1, r: 60 } } } }, { "2026-12-25": { s: 50, by: { sv: { s: 50, n: 2, ok: 2, x: 1 }, he: { s: 5, n: 1, ok: 1, x: 0 } } } })["2026-12-25"].by;
+ok(rd.sv.r === 60 && !("r" in rd.he), "review seconds merge by the larger, and only where there are any");
+
 console.log("sync: " + (n - fails) + "/" + n + " passed");
 if (fails) process.exit(1);

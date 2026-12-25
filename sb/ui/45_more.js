@@ -157,12 +157,13 @@ function drawCalSettings(box) {
   function num(label, key, min, max, step, help) { var w = el("div", "field"); w.innerHTML = '<label class="f">' + label + '</label>'; var i = el("input"); i.type = "number"; i.min = min; i.max = max; i.step = step || 1; i.value = S[key]; i.onchange = function () { S[key] = +i.value; S.at = Date.now(); saveSoon(); }; w.appendChild(i); if (help) w.appendChild(el("div", "hint", help)); return w; }
   function time(label, key, help) { var w = el("div", "field"); w.innerHTML = '<label class="f">' + label + '</label>'; var i = el("input"); i.type = "time"; i.value = S[key]; i.onchange = function () { S[key] = i.value; S.at = Date.now(); saveSoon(); }; w.appendChild(i); if (help) w.appendChild(el("div", "hint", help)); return w; }
   g.appendChild(num("Share of free time for the skills, %", "share", 0, 100, 5, "Each day's budget is this share of its free time, after classes, hockey, everything on your calendars and assignment work. 0 turns it off and every day gets the cap."));
-  g.appendChild(num("Most study minutes on a day", "cap", 10, 300, 5, "The ceiling on an open day. Reviews, lessons and applied sessions in the hub; school blocks count inside it, homework and assignment blocks are reserved on top."));
+  g.appendChild(num("Most study minutes on a day", "cap", 10, 300, 5, "The ceiling on an open day. Reviews, lessons, applied sessions, Polymath and school blocks all count inside it; homework and assignment blocks are reserved on top."));
   g.appendChild(num("Cap on hockey days", "hockeyCap", 5, 300, 5, "Lower, because you are tired and the day is short."));
   g.appendChild(num("Cap on heavy days (5+ busy hours)", "heavyCap", 5, 300, 5, ""));
   g.appendChild(num("New lessons a day, at most", "newPerDay", 0, 6, 1, "Across every skill, never two in one skill. Two is a cautious default: no study fixes the number, but it keeps the reviews from piling up."));
   g.appendChild(num("Smallest block, minutes", "minBlock", 5, 30, 1, ""));
   g.appendChild(num("Buffer around commitments, minutes", "buffer", 0, 60, 5, "Getting there and back."));
+  g.appendChild(num("Break between blocks, minutes", "gap", 0, 30, 5, "Counted in the time the plan says you will finish."));
   g.appendChild(time("Day starts", "wake", "No block before this."));
   g.appendChild(time("Sleep cutoff", "sleep", "Nothing after this: consolidation needs sleep."));
   var gw = el("div", "field"); gw.innerHTML = '<label class="f">XP goal a day</label>';
@@ -171,14 +172,16 @@ function drawCalSettings(box) {
   gw.appendChild(gi); g.appendChild(gw);
   st.appendChild(g);
   box.appendChild(st);
-  var pr = el("div", "panel"); pr.style.marginTop = "16px"; pr.innerHTML = '<div class="ph"><h3>Priorities</h3><span>who gets the budget first</span></div><p class="pnote">School is always first and always on. For the rest: 3 = focus (first pick for new lessons), 2 = normal, 1 = light (reviews mostly), 0 = paused (nothing scheduled; reviews still wait).</p>';
+  var pr = el("div", "panel"); pr.style.marginTop = "16px"; pr.innerHTML = '<div class="ph"><h3>Priorities</h3><span>who gets the budget first</span></div><p class="pnote">School is always first and always on. For the rest: 3 = focus (first pick for new lessons), 2 = normal, 1 = light (reviews mostly), 0 = paused (nothing scheduled; reviews still wait). For Polymath, 3 plans the whole page goal before new lessons, 2 shares the time with them, and 1 plans the minimum that keeps the streak.</p>';
   var pg = el("div", "prio");
-  var tracks = [["poker", "Poker"]].concat(hubSkills().map(function (cid) { return [cid, COURSES[cid].name]; }));
+  var tracks = [["poker", "Poker"]].concat(hubSkills().map(function (cid) { return [cid, COURSES[cid].name]; })).concat([["polymath", "Polymath"]]);
   SCHOOL_COURSES.forEach(function (sc) { pg.innerHTML += '<span>' + esc(sc.code) + ' · ' + esc(sc.name) + '</span><span class="tag school">school: always first</span>'; });
   tracks.forEach(function (t) { var lab = el("span", "", esc(t[1])), sel = el("select"); [["3", "3 · focus"], ["2", "2 · normal"], ["1", "1 · light"], ["0", "0 · paused"]].forEach(function (o) { var op = el("option", "", o[1]); op.value = o[0]; if (String(plPriority(S, t[0])) === o[0]) op.selected = true; sel.appendChild(op); }); sel.onchange = function () { S.priority[t[0]] = +sel.value; S.at = Date.now(); saveSoon(); }; pg.appendChild(lab); pg.appendChild(sel); });
   pr.appendChild(pg); box.appendChild(pr);
-  var pc = el("div", "panel"); pc.style.marginTop = "16px"; pc.innerHTML = '<div class="ph"><h3>Your pace</h3><span>how long work really takes you</span></div><p class="pnote">Each finished review session, lesson and poker review is timed while you are active, and the next estimates move toward what it took. Recent sessions count most. The plan uses these numbers.</p>';
-  var names = { review: "reviews", lesson: "lessons", card: "flashcards" }, rows = Object.keys(HUB.pace).filter(function (k) { return HUB.pace[k].n; }).sort();
+  var pc = el("div", "panel"); pc.style.marginTop = "16px"; pc.innerHTML = '<div class="ph"><h3>Your pace</h3><span>how long work really takes you</span></div><p class="pnote">Reviews, lessons, conversations, dictations, games, timed sets and recall are timed while you are active, and the next estimates move toward what it took. Recent sessions count most. The plan uses these numbers.</p>';
+  var names = { review: "reviews", lesson: "lessons", card: "flashcards", conv: "conversations", listen: "dictation", write: "writing", play: "games", rush: "tactics rush", timed: "timed sets", board: "whiteboard", recall: "recall" }, rows = Object.keys(HUB.pace).filter(function (k) { return HUB.pace[k].n; }).sort();
+  var rp = pmReadPace(PM), wt = (pmActive(PM) || {}).id; if (wt) rp.per = pmReadPace(PM, wt).per;
+  pc.innerHTML += '<div class="clist"><div><span>Reading<small>' + (rp.n ? plural(rp.n, "sitting") + " timed" : "a starting guess: time a sitting on Polymath, Today") + "</small></span><b>" + Math.round(rp.per * 10) / 10 + " min a page</b></div></div>";
   pc.innerHTML += rows.length ? '<div class="clist">' + rows.map(function (k) { var p = k.split(":"), t = p[0] === "math340" ? "MATH 340" : p[0] === "math250" ? "MATH 250" : trackName(p[0]); return "<div><span>" + esc(t) + " " + (names[p[1]] || "") + "<small>" + plural(HUB.pace[k].n, "session") + " timed</small></span><b>" + (Math.round(100 * paceFactor(HUB.pace, k)) / 100) + "× the base estimate</b></div>"; }).join("") + "</div>" : '<div class="empty">Nothing timed yet. Finish one review session and it starts adjusting.</div>';
   box.appendChild(pc);
   var pv = el("div", "panel"); pv.style.marginTop = "16px";
@@ -227,6 +230,7 @@ window.addEventListener("message", function (e) {
       /* a new page in the frame: bring its top into view, as the app's own scroll-to-top would */
       var top = pokerFrame.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
     }
+    clockTouch(); clockPoker();   /* the frame moved itself: the study clock follows */
     drawPokerHead(h.replace(/^#\/poker\/?/, "").split("/").filter(Boolean));
   }
 });
