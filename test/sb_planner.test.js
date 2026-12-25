@@ -149,6 +149,13 @@ ok(merged.es === 3 && merged.poker === 1 && merged.sv === 3, "Object.assign(plDe
   eq(say(day({ due: 5, dueMin: 14, reviewed: 60, mixed: true }, {}, {}, { sv: 60 })).indexOf("again"), -1, "an hour of play is not an hour of reviews");
   eq(P.plPlan(S, 0, { sv: { name: "S", due: 90, dueMin: 200, word: "recall question", lesson: null, level: 0 } }, {}, "2026-10-04").held.length, 0, "recall questions hold nothing");
 })();
+/* the weeks ahead can say no to a lesson, and the week after a pile takes one a day */
+(function () {
+  var S = P.plDefault(); S.cap = 200; S.share = 0; var D = function () { var o = {}; ["sv", "he", "es"].forEach(function (k) { o[k] = { name: k, due: 0, lesson: { id: k, title: k, full: 10, href: "#" }, drill: { href: "#" }, level: 0 }; }); return o; };
+  var go = function (set, fits) { return P.plPlan(Object.assign({}, S, set), 0, D(), {}, "2026-10-14", { fits: fits }); }, took = [], fits = { ok: function (id) { return id !== "sv"; }, take: function (id) { took.push(id); } };
+  var a = go({}, fits); eq(a.newN + ":" + a.full.join() + ":" + took.length, "2:sv:2", "the skill that does not fit waits, the others go on"); eq(go({ hold: false }, fits).full.length, 0, "unless pacing is off");
+  eq(go({ lastHold: "2026-10-08" }).newN, 1, "one lesson a day in the week after a pile"); eq(go({ lastHold: "2026-10-06" }).newN, 2, "then two again"); eq(go({ lastHold: "2026-10-08", hold: false }).newN, 2, "or at once with pacing off");
+})();
 /* reviews are ordered by how overdue they are, then priority, then count (the README's promise) */
 var OD = P.plDefault();
 var odDemand = {

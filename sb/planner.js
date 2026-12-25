@@ -212,7 +212,8 @@ function plPlace(S, wins, blocks, from) {
    done: { skillId: minutes already studied today }  (they come off the budget)
    dayKey: "2026-10-06" (for the rotation memory in S.lastNew / S.lastApply, and that date's imported events)
    opts: { fixed: blocks that are on the day whatever the budget says (school, assignments), spent: minutes of school work done today,
-           from: minutes into the day it is now, marked: function (block), today: the real today when dayKey is a later day } */
+           from: minutes into the day it is now, marked: function (block), today: the real today when dayKey is a later day,
+           fits: { ok(skill), take(skill) } whether the weeks ahead can hold the reviews its next lesson brings (sb/week.js) } */
 var PL_SIT = 25;   /* minutes of reviews in one skill in one day; the rest of a backlog waits */
 /* reviews in this skill have piled up: more than today's sitting can finish, counting what it has done already.
    A few minutes over is not a pile. Recall questions (word) bring no lessons, so they never hold anything.
@@ -285,7 +286,9 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
     if (pr(a) !== pr(b)) return pr(b) - pr(a);
     return la < lb ? -1 : la > lb ? 1 : 0;
   });
-  var newN = ids.reduce(function (a, id) { return a + (demand[id].learned || 0); }, 0), maxNew = S.newPerDay == null ? 2 : S.newPerDay, slots = newN;
+  var newN = ids.reduce(function (a, id) { return a + (demand[id].learned || 0); }, 0), maxNew = S.newPerDay == null ? 2 : S.newPerDay, slots = newN, full = [];
+  /* the week after a pile is cleared starts again with one lesson a day */
+  if (S.hold !== false && S.lastHold && S.lastHold < dayKey && plKeyAdd(S.lastHold, 7) >= dayKey) maxNew = Math.min(maxNew, 1);
   newCands.forEach(function (id) {
     if (held.indexOf(id) >= 0) {   /* its lesson waits, and the lesson's place goes to a second sitting of its reviews, later in the day */
       if (slots >= Math.max(1, maxNew) || firstSit[id] == null) return;
@@ -299,6 +302,7 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
       return;
     }
     if (held.length || slots >= maxNew) return;   /* one pile holds every skill's lessons: a lesson anywhere brings an hour or so of reviews later, to the same days */
+    if (opts.fits && S.hold !== false && !opts.fits.ok(id)) { full.push(id); return; }
     var L = demand[id].lesson, m = Math.max(small, L.full || (L.min || 5) + 5), part = "", room = left - reserve - used - readUsed();
     if (m > room && !newN && R && pr(rid) < 3) {   /* the day's first lesson can take room back from reading, down to its minimum */
       var least = readUsed() + room - readMin(R.keep), take = least >= m ? m : room < 15 && least >= 15 ? 15 : 0, short = pagesIn(readUsed() + room - take);   /* all of it, or enough to start it */
@@ -309,7 +313,7 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
       if (newN || !L.full || room < 15 || m <= mine - reserve - hold) return;
       part = " (first " + Math.floor(room) + " of about " + m + " min)"; m = Math.floor(room);
     }
-    newN++; slots++;
+    newN++; slots++; if (opts.fits) opts.fits.take(id);
     add({ skill: id, kind: "lesson", min: m, label: L.title + part, href: L.href, id: L.id,
       why: demand[id].due > 0 ? "After the reviews: new material lands better once the old is refreshed." : "Nothing due here, so the time goes to the next lesson." });
   });
@@ -385,7 +389,7 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   blocks = blocks.map(function (b, i) { return [b, i]; }).sort(function (x, y) { return rank(x[0]) - rank(y[0]) || (x[0].at && y[0].at ? x[0].at.f - y[0].at.f : 0) || x[1] - y[1]; }).map(function (x) { return x[0]; });
   var todo = blocks.filter(live), own = todo.filter(function (b) { return fixed.indexOf(b) < 0; }), at = todo.filter(function (b) { return b.at; });
   var inside = sum(todo.filter(function (b) { return !plOutside(b); }));
-  return { budget: budget, left: left, used: sum(own), free: B.free, due: B.due, why: B.why, blocks: blocks, newN: newN, held: held,
+  return { budget: budget, left: left, used: sum(own), free: B.free, due: B.due, why: B.why, blocks: blocks, newN: newN, held: held, full: full,   /* full: skills whose next lesson waits because the weeks ahead are full */
     doneTotal: doneTotal + (opts.spent || 0),                 /* minutes done today */
     todo: sum(todo),                                          /* minutes still to do, homework and assignments included */
     outside: sum(todo.filter(plOutside)),                     /* of those, the ones on top of the budget */
@@ -399,6 +403,7 @@ function plNote(S, dayKey, blocks) {
   S.lastNew = S.lastNew || {}; S.lastApply = S.lastApply || {};
   blocks.forEach(function (b) {
     if (b.kind === "lesson" || b.again) S.lastNew[b.skill] = dayKey;
+    if (b.again) S.lastHold = dayKey;
     if (b.kind === "apply") S.lastApply[b.skill] = dayKey;
   });
 }
