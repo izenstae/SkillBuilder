@@ -4,7 +4,7 @@
    the finish-a-book flow), Fields and Review. The rules live in
    sb/polymath.js; this file draws them and saves what changes.
    ============================================================ */
-var PM = null, pmHold = false, pmDraftTimer = 0;
+var PM = null, pmHold = false, pmDraftTimer = 0, pmDraftFn = null;
 var PM_TABS = [["today", "Today"], ["library", "Library"], ["fields", "Fields"], ["review", "Review"]];
 function pmLoad() {
   var raw = null; pmHold = false;
@@ -24,7 +24,11 @@ function pmSave() {
 function pmApplySync(x) { if (!x) return; PM = pmNorm(x); pmMakeCards(PM, todayKey()); pmHold = false; try { STORE.set(PM_KEY, JSON.stringify(PM)); } catch (e) { saveState = "error"; } }
 pmLoad();
 window.addEventListener("storage", function (e) { if (e.key !== PM_KEY || !e.newValue) return; try { PM = pmMerge(JSON.parse(e.newValue), PM); } catch (x) { return; } if (view === "polymath" && !pmEditing()) pmRedraw(); });
-window.addEventListener("pagehide", function () { if (pmDraftTimer) { clearTimeout(pmDraftTimer); pmDraftTimer = 0; pmSave(); } });
+/* drafts save as you type; leaving the page, or the tab, writes what is still waiting */
+function pmDraft(fn) { clearTimeout(pmDraftTimer); pmDraftFn = fn; pmDraftTimer = setTimeout(pmFlush, 600); }
+function pmFlush() { clearTimeout(pmDraftTimer); pmDraftTimer = 0; var f = pmDraftFn; pmDraftFn = null; if (f) f(); }
+function pmNoDraft() { clearTimeout(pmDraftTimer); pmDraftTimer = 0; pmDraftFn = null; }
+window.addEventListener("pagehide", pmFlush);
 
 /* someone is typing here: a sync that lands now must not redraw the form away */
 function pmEditing() { var a = document.activeElement; return view === "polymath" && !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
@@ -49,7 +53,7 @@ function pmCardData() {
 function drawPolymath(box, parts) {
   var tab = PM_TABS.some(function (t) { return t[0] === parts[0]; }) ? parts[0] : "today", s = pmStreakNow();
   box.appendChild(el("div", "pmhead", '<h1>Polymath</h1><span>' + (s.days ? s.days + "-day streak" : "Streak starts at " + plural(PM.set.min, "page")) + '</span>'));
-  var nav = el("nav", "subnav pmnav"); nav.setAttribute("aria-label", "Polymath"); nav.innerHTML = PM_TABS.map(function (t) { return '<a href="#/polymath/' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + "</a>"; }).join(""); box.appendChild(nav);
+  var nav = el("nav", "subnav pmnav"); nav.setAttribute("aria-label", "Polymath"); nav.innerHTML = PM_TABS.map(function (t) { var dot = t[0] === "review" && pmReviewDue(PM, todayKey()).open ? "Quarterly review open" : t[0] === "fields" && pmEssayOpen() ? "Monthly essay open" : ""; return '<a href="#/polymath/' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + (dot ? '<i class="pmdot" role="img" aria-label="' + dot + '" title="' + dot + '"></i>' : "") + "</a>"; }).join(""); box.appendChild(nav);
   if (pmHold) box.appendChild(el("div", "warn", "The saved copy of this track could not be read, so nothing here is being saved. It is kept in this browser. Restore a backup or sync on the <a href='#/sync'>Sync page</a> to carry on."));
   var body = el("div", "pm"); box.appendChild(body);
   var b = PM.books[parts[2]]; if (b && b.del) b = null;
@@ -59,10 +63,11 @@ function drawPolymath(box, parts) {
   else if (tab === "library" && parts[1] === "explain" && b && PM.notes[b.id]) pmDrawExplain(body, b);
   else if (tab === "library" && parts[1] === "questions" && b && PM.notes[b.id] && !PM.notes[b.id].draft) pmDrawQuestions(body, b);
   else if (tab === "library") pmDrawLibrary(body);
+  else if (tab === "fields" && parts[1] === "essay") pmDrawEssay(body, parts[2] || "new");
   else if (tab === "fields" && parts[1] === "make") pmDrawPiece(body, decodeURIComponent(parts[2] || ""), parts[3]);
   else if (tab === "fields" && PM.fields[parts[1]] && !PM.fields[parts[1]].del) pmDrawField(body, PM.fields[parts[1]]);
   else if (tab === "fields") pmDrawFields(body);
-  else pmDrawReview(body);
+  else pmDrawReview(body, parts[1]);
 }
 
 /* ============================================================ TODAY ============================================================ */
@@ -88,7 +93,7 @@ function pmDrawToday(box, s) {
   if (b) {
     var pos = pmPos(PM, b), part = pmPart(PM, b), fin = pmProject(PM, k)[b.id], end = b.pages && pos >= b.pages;
     p.innerHTML = '<div class="pmkick"><span class="kick">' + esc(b.field || "Main book") + '</span><span>' + esc(PM.set.cue) + '</span></div><h2>' + esc(b.title) + '</h2><p class="pmsub">' + (part ? esc(part.title) + ", " + part.at + " of " + part.of + " · " : "") + (b.pages ? pos + " of " + pmUnits(b, b.pages) : pmUnits(b, pos)) + (fin && !end ? " · done about " + pmDate(fin) : "") + '</p><div class="pbar"><span style="width:' + (b.pages ? Math.min(100, 100 * pos / b.pages) : 0) + '%"></span></div>' +
-      '<div class="pmcount"><b>' + D.read + '</b><span>of ' + plural(D.goal, "page") + '</span><em>' + (D.goalMet ? "Goal met" : D.kept ? "Streak kept" : s.forgiven ? "Missed day forgiven. Read " + D.min + "." : plural(D.min, "page") + " keeps the streak") + '</em></div>';
+      '<div class="pmcount"><b>' + D.read + '</b><span>of ' + plural(D.goal, "page") + '</span><em>' + (D.goalMet ? "Goal met" : D.kept ? "Streak kept" : s.forgiven ? "Miss forgiven. Read " + D.min + "." : plural(D.min, "page") + " keeps the streak") + '</em></div>';
     p.appendChild(pmLogger(b, [2, 5, 10, 20], "pmt"));
     if (end) p.appendChild(btn("Finish this book: write the note", "go", function () { go("#/polymath/library/finish/" + b.id); }));
   } else {
@@ -240,20 +245,25 @@ function pmDrawFinish(box, b) {
   var fs = PM_QUESTIONS.map(function (q, i) { var f = pmField(q, "area", a[i], "pmq" + i); f.input.rows = 4; p.appendChild(f); return f; });
   var wc = el("p", "pmstat"), er = el("p", "pmstat"); er.setAttribute("role", "alert");
   function read() { a = fs.map(function (f) { return f.input.value; }); var n = pmWords(a); wc.textContent = plural(n, "word") + (n < 250 ? ". A page is about 250." : ". That is a full page."); }
-  function draft() { pmDraftTimer = 0; if (b.status === "finished" || PM.notes[b.id] && PM.notes[b.id].draft === false) return; PM.notes[b.id] = Object.assign({}, PM.notes[b.id], { b: b.id, a: a, draft: true, at: Date.now() }); pmSave(); b = PM.books[b.id]; }
-  p.oninput = function () { read(); clearTimeout(pmDraftTimer); pmDraftTimer = setTimeout(draft, 600); }; read();
+  function draft() { if (b.status === "finished" || PM.notes[b.id] && PM.notes[b.id].draft === false) return; PM.notes[b.id] = Object.assign({}, PM.notes[b.id], { b: b.id, a: a, draft: true, at: Date.now() }); pmSave(); b = PM.books[b.id]; }
+  p.oninput = function () { read(); pmDraft(draft); }; read();
+  /* the line this note draws on the field map: read from the last answer until a field is chosen */
+  var own = pmNodeKey(PM, pmReadKey(b.field)), cf = pmPick("Field it connects to, for the map", pmNodeOpts(own, "No field yet"), "pmto"), touched = !!old && old.to != null; cf.input.value = old && old.to != null ? pmNodeKey(PM, old.to) || "" : pmDetect(PM, a[3], own) || "";
+  cf.input.onchange = function () { touched = true; }; fs[3].input.addEventListener("input", function () { if (!touched) cf.input.value = pmDetect(PM, fs[3].input.value, own) || ""; }); p.appendChild(cf);
   p.appendChild(wc); p.appendChild(er);
-  var r = el("div", "row"), sv = btn(was ? "Save changes" : "Finish the book", "go"); sv.type = "submit"; r.appendChild(sv); r.appendChild(btn("Back to Library", "ghost", function () { if (pmDraftTimer) { clearTimeout(pmDraftTimer); draft(); } go("#/polymath/library"); })); p.appendChild(r);
+  var r = el("div", "row"), sv = btn(was ? "Save changes" : "Finish the book", "go"); sv.type = "submit"; r.appendChild(sv); r.appendChild(btn("Back to Library", "ghost", function () { pmFlush(); go("#/polymath/library"); })); p.appendChild(r);
   p.onsubmit = function (e) {
-    e.preventDefault(); read(); clearTimeout(pmDraftTimer); pmDraftTimer = 0;
+    e.preventDefault(); read(); pmNoDraft();
     if (!pmNoteReady(a)) { draft(); var i = a.findIndex(function (x) { return !x.trim(); }); er.textContent = "Still open: " + PM_QUESTIONS[i]; fs[i].input.focus(); return; }
-    var first = !old || old.draft !== false, R = pmFinish(PM, b.id, a, Date.now(), todayKey()); pmSave();
+    var first = !old || old.draft !== false, R = pmFinish(PM, b.id, a, Date.now(), todayKey()); if (touched) PM.notes[b.id].to = cf.input.value; pmSave();
     if (first) gmGain("polymath", 20, null);
     if (R && R.next) toast("Next up: <b>" + esc(R.next.title) + "</b>.", "");
     go(!first ? "#/polymath/library" : PM.notes[b.id].ex ? "#/polymath/library/questions/" + b.id : "#/polymath/library/explain/" + b.id);
   };
   box.appendChild(p);
 }
+function pmPick(label, opts, id) { var w = el("div", "field"), l = el("label", "f", label), s = el("select"); s.id = id; l.htmlFor = id; opts.forEach(function (o) { var y = el("option", null, esc(o[1])); y.value = o[0]; s.appendChild(y); }); w.appendChild(l); w.appendChild(s); w.input = s; return w; }
+function pmNodeOpts(except, none) { return (none ? [["", none]] : []).concat(pmNodes(PM).filter(function (n) { return n.key !== except; }).map(function (n) { return [n.key, n.name]; }).sort(function (a, b) { return a[1] < b[1] ? -1 : 1; })); }
 function pmDrawExplain(box, b) {
   var n = PM.notes[b.id], p = el("form", "panel pmnote"); p.noValidate = true;
   p.innerHTML = '<div class="ph"><h3>Explain it</h3></div><h2>' + esc(b.title) + '</h2><p class="pnote">Tell someone the main argument in a few minutes, with no notes. Where you stall is what you have not understood yet.</p>';
@@ -335,7 +345,101 @@ function pmStrip(L) { return '<ol class="pmlv" aria-label="Level: ' + L.name + '
 function pmPieceRow(w) { return "<div><span>" + pmLink(w.url, w.title) + "<small>" + pmKind(w.kind) + (w.k ? " · " + pmDate(w.k) : " · in progress") + (w.up ? " · counted for " + PM_LEVELS[w.up] : "") + (w.what ? "<br>" + esc(w.what) : "") + '</small></span><b><a href="#/polymath/fields/make/' + encodeURIComponent(w.f) + "/" + esc(w.id) + '" aria-label="Edit ' + esc(w.title) + '">' + (w.k ? "Edit" : "Finish") + "</a></b></div>"; }
 function pmMakeLink(key) { return "#/polymath/fields/make/" + encodeURIComponent(key); }
 
+/* ---- the field map ---- */
+var pmSel = null;
+/* n points spaced evenly along an ellipse, clockwise from the top */
+function pmRing(n, cx, cy, rx, ry) {
+  var S = 720, pts = [], len = [0], i; for (i = 0; i <= S; i++) { var t = 2 * Math.PI * i / S - Math.PI / 2; pts.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); if (i) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); }
+  var out = [], j = 0; for (i = 0; i < n; i++) { var want = len[S] * i / n; while (len[j] < want) j++; out.push(pts[j]); } return out;
+}
+function pmLines(name) { var out = [""]; String(name).split(/\s+/).forEach(function (w) { var l = out[out.length - 1]; if (l && (l + " " + w).length > 13) out.push(w); else out[out.length - 1] = l ? l + " " + w : w; }); if (out.length > 3) out = out.slice(0, 2).concat(out[2] + "..."); return out; }
+function pmMapSvg(N, links, sel) {
+  var inner = N.filter(function (n) { return n.kind !== "read"; }), outer = N.filter(function (n) { return n.kind === "read"; }), H = 480 + Math.max(0, outer.length - 14) * 26, cx = 180, cy = H / 2 - 8, at = {};
+  pmRing(outer.length, cx, cy, 132, H / 2 - 42).forEach(function (p, i) { at[outer[i].key] = p; });
+  var ip = inner.length === 1 ? [[cx, cy]] : inner.length === 3 ? [[cx - 50, cy - 62], [cx + 46, cy - 2], [cx - 42, cy + 72]] : pmRing(inner.length, cx, cy, 52, 88); inner.forEach(function (n, i) { at[n.key] = ip[i]; });
+  var rad = function (n) { return n.score ? Math.min(26, 6 + 3.6 * Math.sqrt(n.score)) : n.kind === "read" ? 4.5 : 6; }, by = {};
+  links.forEach(function (l) { if (!at[l.a] || !at[l.b]) return; var k = pmPair(l.a, l.b), x = by[k] || (by[k] = { a: l.a, b: l.b, essay: 0, note: 0 }); x[l.type]++; });
+  var near = {}; if (sel) Object.keys(by).forEach(function (k) { if (by[k].a === sel || by[k].b === sel) { near[by[k].a] = near[by[k].b] = 1; } });
+  var s = Object.keys(by).sort().map(function (k) {
+    var x = by[k], p = at[x.a], q = at[x.b], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, c = [mx + (cx - mx) * 0.3, my + (cy - my) * 0.3];
+    return '<path class="' + (x.essay ? "es" : "nt") + (sel && x.a !== sel && x.b !== sel ? " dim" : "") + '" style="stroke-width:' + (x.essay ? Math.min(5, 1.8 + x.essay) : 1.4) + '" d="M' + [p[0], p[1]].map(pmR1).join(" ") + " Q" + c.map(pmR1).join(" ") + " " + q.map(pmR1).join(" ") + '"/>';
+  }).join("");
+  s += inner.concat(outer).map(function (n) {
+    var p = at[n.key], r = rad(n), L = pmLines(n.name), say = n.name + ": " + (n.score ? pmHolds(n).join(", ") : n.begun ? "begun, no evidence yet" : "not begun");
+    return '<g class="nd ' + n.kind + (n.score ? " has" : "") + (n.key === sel ? " sel" : "") + (sel && n.key !== sel && !near[n.key] ? " dim" : "") + '" tabindex="0" role="button" aria-pressed="' + (n.key === sel) + '" data-k="' + esc(n.key) + '" aria-label="' + esc(say) + '"><circle class="hit" cx="' + pmR1(p[0]) + '" cy="' + pmR1(p[1] + 6) + '" r="' + Math.max(24, r + 4) + '"/><circle class="dot" cx="' + pmR1(p[0]) + '" cy="' + pmR1(p[1]) + '" r="' + pmR1(r) + '"/><text x="' + pmR1(p[0]) + '" y="' + pmR1(p[1] + r + 12) + '">' + L.map(function (t, i) { return '<tspan x="' + pmR1(p[0]) + '"' + (i ? ' dy="12"' : "") + ">" + esc(t) + "</tspan>"; }).join("") + "</text></g>";
+  }).join("");
+  return '<svg class="pmmap" viewBox="24 14 312 ' + (H - 14) + '" role="group" aria-label="Field map">' + s + "</svg>";
+}
+function pmR1(x) { return Math.round(x * 10) / 10; }
+function pmHolds(n) { return [n.lv ? PM_LEVELS[n.lv] : "", n.notes ? plural(n.notes, "note") : "", n.pieces ? plural(n.pieces, "finished piece") : "", n.essays ? plural(n.essays, "essay") : ""].filter(Boolean); }
+function pmDrawMap(box) {
+  var N = pmNodes(PM), links = pmLinks(PM), M = el("section", "panel pmmapp"), sel = N.filter(function (n) { return n.key === pmSel; })[0]; if (!sel) pmSel = null;
+  M.innerHTML = '<div class="ph"><h3>Field map</h3><span>' + plural(links.length, "connection") + "</span></div>" + pmMapSvg(N, links, pmSel) + '<p class="pmkey"><span><i class="es"></i>essay</span><span><i class="nt"></i>note</span><span>bigger means more evidence</span></p>';
+  var d = el("div", "pmmapd"); d.setAttribute("aria-live", "polite");
+  if (sel) {
+    var name = {}; N.forEach(function (n) { name[n.key] = n.name; }); var mine = links.filter(function (l) { return l.a === sel.key || l.b === sel.key; });
+    d.innerHTML = "<b>" + esc(sel.name) + "</b><span>" + (sel.score ? pmHolds(sel).join(" · ") : sel.begun ? "Begun. A finished note or piece of work makes it grow." : "Waiting in the queue.") + "</span>" + (mine.length ? '<div class="clist">' + mine.map(function (l) { return "<div><span>" + esc(name[l.a === sel.key ? l.b : l.a]) + "<small>" + (l.type === "essay" ? "Essay: " : "Note on ") + '<a href="#/polymath/' + (l.type === "essay" ? "fields/essay/" : "library/finish/") + esc(l.id) + '">' + esc(l.title) + "</a></small></span></div>"; }).join("") + "</div>" : "") + (sel.kind !== "read" ? '<a class="pmopen" href="#/polymath/fields/' + esc(sel.key) + '">Open this field</a>' : "");
+  } else d.innerHTML = "<span>" + (links.length ? "Choose a field to see what it holds and where it leads." : "Lines appear when a note or an essay connects two fields.") + "</span>";
+  M.appendChild(d); box.appendChild(M);
+  M.querySelectorAll("g.nd").forEach(function (g) {
+    var pick = function () { var k = g.getAttribute("data-k"), top = window.scrollY; pmSel = pmSel === k ? null : k; var nw = el("div"); pmDrawMap(nw); var m2 = nw.firstChild; M.replaceWith(m2); window.scrollTo(0, top); [].slice.call(m2.querySelectorAll("g.nd")).some(function (x) { if (x.getAttribute("data-k") === k) { x.focus({ preventScroll: true }); return true; } }); };
+    g.addEventListener("click", pick); g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  });
+}
+/* ---- the monthly essay ---- */
+function pmMonthName(m) { var d = plKeyDate(m + "-01"), o = { month: "long" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric"; return d.toLocaleDateString(undefined, o); }
+function pmMonthEssay() { var m = todayKey().slice(0, 7), all = pmEssays(PM); return all.filter(function (e) { return e.k && e.k.slice(0, 7) === m; })[0] || all.filter(function (e) { return !e.k; })[0] || null; }
+/* shown as a dot on the tab in the last week of a month whose essay is not written, once there is a note to draw on */
+function pmEssayOpen() { var k = todayKey(), e = pmMonthEssay(); return pmStep(k, 7).slice(0, 7) !== k.slice(0, 7) && !(e && e.k) && pmNodes(PM).some(function (n) { return n.score > 0; }); }
+var pmSkip = 0;
+var PM_PROMPTS = ["Where do {a} and {b} explain the same thing in different words?", "What does {a} take for granted that {b} would question?", "Which idea from {a} would change how {b} is done?", "What problem do {a} and {b} share, and who handles it better?"];
+function pmPrompt(a, b) { var n = 0, s = a + b; for (var i = 0; i < s.length; i++) n += s.charCodeAt(i); return PM_PROMPTS[n % PM_PROMPTS.length].replace("{a}", a).replace("{b}", b); }
+function pmDrawEssayCard(box) {
+  var k = todayKey(), m = k.slice(0, 7), e = pmMonthEssay(), past = pmEssays(PM, true), E = el("section", "panel"), pairs = pmPairs(PM, m); E.innerHTML = '<div class="ph"><h3>Monthly essay</h3><span>' + pmMonthName(m) + "</span></div>";
+  if (e && e.k) E.appendChild(el("p", "pnote", "Written this month: <b>" + esc(e.title) + "</b>. A second one is welcome, never needed.")).style.marginBottom = "12px";
+  if (e && !e.k) { E.appendChild(el("div", "pmbook", "<b>" + esc(e.title || "Untitled draft") + "</b><span>" + plural(pmWords([e.body]), "word") + " so far</span>")); var ct = btn("Carry on writing", "go", function () { go("#/polymath/fields/essay/" + e.id); }); ct.style.marginTop = "10px"; E.appendChild(ct); }
+  else if (pairs.length) {
+    var p = pairs[pmSkip % pairs.length]; E.appendChild(el("div", "pmbook", "<b>" + esc(p.a.name) + " and " + esc(p.b.name) + "</b><span>" + esc(pmPrompt(p.a.name, p.b.name)) + "</span>"));
+    var r = el("div", "row"); r.style.marginTop = "10px"; var w = btn("Write about these", e ? "ghost" : "go", function () { pmNew = [p.a.key, p.b.key]; go("#/polymath/fields/essay/new"); }); w.id = "pmwrite"; r.appendChild(w);
+    if (pairs.length > 1) { var an = btn("Another pair", "ghost", function () { pmSkip++; pmRedraw("pmanother"); }); an.id = "pmanother"; r.appendChild(an); } E.appendChild(r);
+  } else E.appendChild(el("div", "empty", "Start a second field and a pairing shows up here."));
+  if (past.length) E.appendChild(el("div", "clist", past.map(function (x) { return "<div><span>" + esc(x.title) + "<small>" + pmDate(x.k) + '</small></span><b><a href="#/polymath/fields/essay/' + esc(x.id) + '" aria-label="Open ' + esc(x.title) + '">Open</a></b></div>'; }).join("")));
+  box.appendChild(E);
+}
+var pmNew = null;
+function pmDrawEssay(box, id) {
+  var old = PM.essays[id]; if (old && old.del) old = null; if (!old && id !== "new") { go("#/polymath/fields"); return; }
+  var opts = pmNodeOpts(null, "Choose a field"), e = old || { f: pmNew || ["", ""], title: "", body: "", url: "", k: null }, eid = old ? id : "e" + pmId(), p = el("form", "panel pmnote"); p.noValidate = true;
+  p.innerHTML = '<div class="ph"><h3>' + (e.k ? "Your essay" : "Monthly essay") + "</h3></div>";
+  var A = pmPick("First field", opts, "pmea"), B = pmPick("Second field", opts, "pmeb"), T = pmField("Title", "text", e.title, "pmet"), Y = pmField("Essay", "area", e.body, "pmey", "About a page. " + PM_ESSAY_WORDS + " words draws the line on your map."), U = pmField("Written somewhere else? Link to it", "text", e.url, "pmeu", "Then a summary of 20 words above is enough.");
+  A.input.value = pmNodeKey(PM, e.f[0]) || ""; B.input.value = pmNodeKey(PM, e.f[1]) || ""; Y.input.rows = 14; var g = el("div", "grid2"); g.appendChild(A); g.appendChild(B); p.appendChild(g);
+  var ask = el("p", "pnote"), mat = el("details", "pmdet"); p.appendChild(ask); p.appendChild(mat); [T, Y, U].forEach(function (x) { p.appendChild(x); });
+  function name(k) { var o = opts.filter(function (x) { return x[0] === k; })[0]; return o && k ? o[1] : ""; }
+  function pairUp() {
+    var a = name(A.input.value), b = name(B.input.value); ask.textContent = a && b && a !== b ? pmPrompt(a, b) : "Choose two fields that do not usually meet.";
+    var ns = pmNotes(PM).filter(function (n) { var k = pmNodeKey(PM, pmReadKey(PM.books[n.b].field)); return k && (k === A.input.value || k === B.input.value); }); mat.hidden = !ns.length;
+    mat.innerHTML = "<summary>What your notes say (" + ns.length + ")</summary>" + ns.map(function (n) { return '<div class="pmans"><b>' + esc(PM.books[n.b].title) + '</b><div class="pmpre">' + esc(n.a[0]) + "\n" + esc(n.a[3]) + "</div></div>"; }).join("");
+  }
+  pairUp(); A.input.onchange = B.input.onchange = pairUp;
+  var wc = el("p", "pmstat"), er = el("p", "pmstat"); er.setAttribute("role", "alert"); p.appendChild(wc); p.appendChild(er);
+  function read() { return { f: [A.input.value, B.input.value], title: T.input.value.trim(), body: Y.input.value, url: U.input.value.trim() }; }
+  function count() { wc.textContent = plural(pmWords([Y.input.value]), "word") + (e.k ? "" : ". Your draft saves as you type."); } count();
+  /* a finished essay changes only when saved; a draft is kept as it is typed */
+  function write() { PM.essays[eid] = Object.assign({ id: eid, m: todayKey().slice(0, 7), k: null }, PM.essays[eid], read(), { at: Date.now() }); }
+  function draft() { if (e.k || PM.essays[eid] && (PM.essays[eid].k || PM.essays[eid].del)) return; var x = read(); if (!x.title && !x.body.trim() && !x.url) return; write(); pmSave(); }
+  p.oninput = function () { count(); pmDraft(draft); };
+  var r = el("div", "row"), sv = btn(e.k ? "Save changes" : "Finish the essay", "go"); sv.type = "submit"; r.appendChild(sv); r.appendChild(btn("Back to Fields", "ghost", function () { pmFlush(); go("#/polymath/fields"); }));
+  if (old) { var rm = btn("Remove", "danger", function () { if (!rm.dataset.armed) { rm.dataset.armed = "1"; rm.textContent = e.k ? "Sure? Its line goes too" : "Sure? Remove it"; setTimeout(function () { delete rm.dataset.armed; rm.textContent = "Remove"; }, 3000); return; } pmNoDraft(); var x = PM.essays[eid]; x.del = true; x.at = Date.now(); pmEssayWork(PM, x, Date.now()); pmSave(); go("#/polymath/fields"); }); r.appendChild(rm); }
+  p.appendChild(r);
+  p.onsubmit = function (ev) {
+    ev.preventDefault(); pmNoDraft(); var miss = pmEssayMissing(PM, read()); if (miss) { draft(); er.textContent = miss; (/field/.test(miss) ? B : /title/.test(miss) ? T : Y).input.focus(); return; }
+    write(); var x = PM.essays[eid], first = !x.paid; x.paid = true; pmEssayDone(PM, eid, todayKey(), Date.now()); pmSave(); if (first) gmGain("polymath", 30, null); pmNew = null; pmSkip = 0; pmSel = pmNodeKey(PM, x.f[0]); go("#/polymath/fields");
+  };
+  box.appendChild(p);
+}
+
 function pmDrawFields(box) {
+  pmDrawMap(box); pmDrawEssayCard(box);
   pmFields("deep").forEach(function (f) {
     var L = pmLevel(PM, f.id), ms = pmWork(PM, f.id, "mile"), nx = ms.filter(function (m) { return !m.k; })[0], a = el("section", "panel");
     a.innerHTML = '<div class="ph"><h3>Deep field</h3><span>' + pmMinutes(f, 7) + ' min in 7 days</span></div><h2 class="pmh2"><a href="#/polymath/fields/' + esc(f.id) + '">' + esc(f.name) + "</a></h2>" + pmStrip(L) + '<p class="pnote">' + (L.ready ? "Ready to move up to " + L.next + "." : L.next ? "For " + L.next + ": " + L.need.say + "." : "The top level. Keep producing.") + (nx ? "<br>Next milestone: " + esc(nx.title) : "") + "</p>";
@@ -427,12 +531,29 @@ function pmDrawPiece(box, key, id) {
   p.appendChild(r); p.onsubmit = function (e) { e.preventDefault(); save(true); }; box.appendChild(p);
 }
 
-/* ============================================================ REVIEW: the running totals, until the quarterly review ============================================================ */
-function pmDrawReview(box) {
-  var k = todayKey(), by = pmPagesByDay(PM), sum = function (n) { var t = 0, from = pmStep(k, 1 - n); Object.keys(by).forEach(function (d) { if (d >= from && d <= k) t += by[d]; }); return t; }, s = pmStreakNow(), notes = Object.keys(PM.notes).map(function (i) { return PM.notes[i]; }).filter(function (n) { return !n.draft && PM.books[n.b] && !PM.books[n.b].del; });
-  var ac = pmAccuracy(PM, pmStep(k, -89), k), made = Object.keys(PM.work).filter(function (i) { return !PM.work[i].del && pmIsDone(PM.work[i]); }).length;
-  var p = el("section", "panel"); p.innerHTML = '<div class="ph"><h3>So far</h3></div><div class="stats"><div class="stat"><b>' + sum(7) + '</b><span>pages, 7 days</span></div><div class="stat"><b>' + sum(90) + '</b><span>pages, 90 days</span></div><div class="stat"><b>' + notes.length + '</b><span>notes</span></div><div class="stat"><b>' + s.best + '</b><span>best streak</span></div><div class="stat"><b>' + (ac.n ? ac.pct + "%" : "–") + '</b><span>recall, 90 days</span></div><div class="stat"><b>' + made + '</b><span>things made</span></div></div>'; box.appendChild(p);
-  var gaps = notes.filter(function (n) { return n.gaps; }), g = el("section", "panel"); g.innerHTML = '<div class="ph"><h3>What I could not explain</h3></div>';
+/* ============================================================ REVIEW: the quarter ============================================================ */
+function pmExtra(Q) { var out = {}; pmFields("deep").forEach(function (f) { if (f.link) Object.keys(plog).forEach(function (d) { var x = ((plog[d] || {}).by || {})[f.link]; if (x && d >= Q.from && d <= Q.to) out[f.id] = (out[f.id] || 0) + x.s / 60; }); }); return out; }
+function pmQName(Q) { return ["January to March", "April to June", "July to September", "October to December"][Q.q] + " " + Q.y; }
+function pmDrawReview(box, qid) {
+  var k = todayKey(), now = pmQuarter(k), due = pmReviewDue(PM, k), m = /^(\d{4})-Q([1-4])$/.exec(qid || ""), Q = m ? pmQuarterOf(+m[1], m[2] - 1) : due.q; if (Q.from > now.from) Q = now;
+  var L = pmQuarterOf(Q.y, Q.q - 1), S = pmQuarterStats(PM, Q, pmExtra(Q)), B = pmQuarterStats(PM, L, pmExtra(L)), cur = Q.id === now.id;
+  var h = el("div", "pmqnav"), older = el("a", null, "Earlier"), later = el("a", null, "Later"); older.href = "#/polymath/review/" + L.id; later.href = "#/polymath/review/" + pmQuarterOf(Q.y, Q.q + 1).id; h.appendChild(B.any ? older : el("span")); h.appendChild(el("h2", null, pmQName(Q))); h.appendChild(cur ? el("span") : later); box.appendChild(h);
+  var st = function (v, was, label) { return '<div class="stat"><b>' + v + "</b><span>" + label + (B.any ? "<br>before: " + was : "") + "</span></div>"; }, ac = function (x) { return x.recall.n ? x.recall.pct + "%" : "–"; };
+  var p = el("section", "panel"); p.innerHTML = '<div class="ph"><h3>' + (cur ? "This quarter so far" : "The quarter") + "</h3><span>" + plural(S.days, "reading day") + '</span></div><div class="stats">' + st(S.pages, B.pages, "pages") + st(S.notes, B.notes, "notes") + st(ac(S), ac(B), "recall") + st(S.made + S.essays, B.made + B.essays, "outputs") + st(Math.round(S.min), Math.round(B.min), "practice min") + st(pmStreakNow().best, pmStreakNow().best, "best streak").replace(/<br>before: \d+/, "") + "</div>" + (S.any ? "" : '<div class="empty">Nothing recorded in this quarter yet. It fills in as you read, recall and make things.</div>'); box.appendChild(p);
+  var qs = function (list) { return '<div class="clist">' + list.slice(0, 5).map(function (x) { return "<div><span>" + esc(x.c.q) + "<small>" + esc(PM.books[x.c.b].title) + "</small></span></div>"; }).join("") + "</div>"; };
+  if (S.recall.n) { var c = el("section", "panel"); c.innerHTML = '<div class="ph"><h3>What recall shows</h3><span>' + plural(S.recall.n, "answer") + "</span></div>" + (S.stuck.length ? '<p class="pmsub">Stuck, by the last answer</p>' + qs(S.stuck) : "") + (S.slipped.length ? '<p class="pmsub" style="margin-top:12px">Slipped</p>' + qs(S.slipped) : ""); box.appendChild(c); }
+  if (S.neglected.length && S.any) { var n = el("section", "panel"); n.innerHTML = '<div class="ph"><h3>Quiet fields</h3><span>nothing this quarter</span></div><p class="pnote">' + S.neglected.map(function (x) { return esc(x.name) + (x.kind === "deep" ? " (deep)" : ""); }).join(", ") + ". Pick one to return to, or let them rest on purpose.</p>"; box.appendChild(n); }
+
+  var R = PM.reviews[Q.id] || {}, prev = PM.reviews[L.id], w = el("form", "panel pmnote"); w.noValidate = true;
+  w.innerHTML = '<div class="ph"><h3>Quarterly review</h3><span>' + (R.k ? "saved " + pmDate(R.k) : cur && !due.open ? "opens " + pmDate(pmStep(Q.to, -6)) : "") + "</span></div>" + (prev && prev.change.trim() ? '<div class="pmans"><b>Last time you wanted to change</b><div class="pmpre">' + esc(prev.change) + "</div></div>" : "") + (cur && !due.open && !R.k ? '<p class="pnote">You can start early. What you write is kept as a draft.</p>' : "");
+  var F = { stuck: pmField("What stuck?", "area", R.stuck, "pmrs"), didnt: pmField("What didn't?", "area", R.didnt, "pmrd"), change: pmField("What will you change?", "area", R.change, "pmrc", "One thing is enough. It is shown at the top of the next review.") }; Object.keys(F).forEach(function (x) { F[x].input.rows = 3; w.appendChild(F[x]); });
+  var er = el("p", "pmstat"); er.setAttribute("role", "alert"); w.appendChild(er);
+  function put(x) { PM.reviews[Q.id] = Object.assign({ k: null }, PM.reviews[Q.id], { stuck: F.stuck.input.value, didnt: F.didnt.input.value, change: F.change.input.value, at: Date.now() }, x); pmSave(); }
+  w.oninput = function () { pmDraft(put); };
+  var sv = btn(R.k ? "Save changes" : "Save review", "go"); sv.type = "submit"; w.appendChild(sv);
+  w.onsubmit = function (e) { e.preventDefault(); pmNoDraft(); var bad = Object.keys(F).filter(function (x) { return !F[x].input.value.trim(); })[0]; put(); if (bad) { er.textContent = "One line for each is enough. Your draft is kept."; F[bad].input.focus(); return; } var first = !PM.reviews[Q.id].paid; put({ k: PM.reviews[Q.id].k || k, paid: true }); if (first) gmGain("polymath", 20, null); toast("Review saved.", ""); pmRedraw(); };
+  box.appendChild(w);
+
+  var gaps = pmNotes(PM).filter(function (n) { return n.gaps; }), g = el("section", "panel"); g.innerHTML = '<div class="ph"><h3>What I could not explain</h3></div>';
   g.appendChild(gaps.length ? el("div", "clist", gaps.map(function (n) { return "<div><span>" + esc(PM.books[n.b].title) + '<small class="pmpre">' + esc(n.gaps) + "</small></span></div>"; }).join("")) : el("div", "empty", "Gaps show up here after you finish a book and explain it to someone.")); box.appendChild(g);
-  box.appendChild(el("p", "pnote", "The quarterly review, the monthly essay and the field map come in the last phase."));
 }
