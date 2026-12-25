@@ -29,6 +29,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     "#/school/math340", "#/school/math340/flashcards", "#/school/math340/practice", "#/school/math340/exam", "#/school/math340/reference", "#/school/math340/schedule", "#/school/math340/progress", "#/library/all", "#/library/glossary", "#/library/reading", "#/library/method", "#/sync", "#/method",
     "#/c/chess", "#/c/chess/practice", "#/c/chess/apply", "#/c/chess/apply/rush", "#/c/chess/level", "#/c/chess/library", "#/c/chess/library/glossary", "#/c/chess/library/reading",
     "#/c/sv", "#/c/sv/practice", "#/c/sv/apply", "#/c/sv/apply/listen", "#/c/sv/apply/write", "#/c/sv/apply/log", "#/c/sv/level", "#/c/sv/library",
+    "#/c/math250", "#/c/math250/syllabus", "#/c/math250/practice", "#/c/math250/apply/board", "#/c/math250/apply/timed", "#/c/math250/level", "#/c/math250/library", "#/c/math250/library/glossary",
     "#/c/he", "#/c/he/apply", "#/c/he/level", "#/c/es", "#/c/es/apply", "#/c/es/level"];
   for (const r of routes) { await go(r); const t = await text(); ok(t.length > 50 && t.indexOf("Something went wrong") < 0, "route " + r + " draws (" + t.slice(0, 60).replace(/\s+/g, " ") + ")"); }
   /* every lesson of every course renders */
@@ -107,6 +108,19 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await go("#/c/sv/apply"); await page.click("text=Hello, who are you?"); await page.waitForTimeout(150);
   await page.fill("input[type=text]", "Jag heter Erik"); await page.keyboard.press("Enter"); await page.waitForTimeout(150);
   ok((await text()).indexOf("does the job") >= 0, "conversation grades a turn");
+  /* MATH 250: KaTeX typesets the hub's own lessons, proofs open a line at a time, the whiteboard and the timed set record, the School tab leads to it */
+  await go("#/school/math250"); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => location.hash === "#/c/math250/learn" && document.getElementById("nav_school").getAttribute("aria-current") === "page"), "the School address of a native course opens it, under School");
+  await go("#/c/math250/learn/la_ftlm"); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => document.querySelectorAll("#main .katex").length > 10 && !document.querySelector("#main .katex-error") && document.querySelector("#main").innerText.indexOf("\\(") < 0), "a lesson is typeset with no LaTeX left over");
+  await page.click("text=Show the first line"); ok(await page.evaluate(() => document.querySelectorAll(".proof")[0].querySelectorAll("li").length === 1), "a proof opens one line at a time");
+  await go("#/c/math250/apply/board/cs"); await page.click("text=Hint 1"); await page.waitForTimeout(60);
+  ok(await page.evaluate(() => document.querySelectorAll(".wbh li").length === 1), "a hint shows");
+  await page.click("text=show the model proof"); await page.waitForTimeout(60); await page.click("text=Right idea"); await page.waitForTimeout(80);
+  ok(await page.evaluate(() => HUB.apply["math250:board"].done.cs === 0.6 && location.hash === "#/c/math250/apply/board"), "the proof is graded and saved");
+  await go("#/c/math250/apply/timed"); await page.click("text=Midterm: stages 1 to 3"); await page.waitForTimeout(150);
+  for (let i = 0; i < 40; i++) { const st = await page.evaluate(() => ({ s: !!sess, answered })); if (!st.s) break; if (st.answered) { await page.evaluate(() => advance()); await page.waitForTimeout(40); continue; } await page.evaluate(() => submit(String(q.answer))); await page.waitForTimeout(40); if (await page.evaluate(() => !!(q && q.confPending))) await page.evaluate(() => pickConfidence("s")); }
+  ok(await page.evaluate(() => HUB.apply["math250:timed"] && HUB.apply["math250:timed"].best === 1), "a timed set of twelve records its score");
   /* Math 340 inside the hub: its links point back into the hub, KaTeX typesets, a cram session runs on the keyboard, the exam clock stops on leaving */
   await go("#/school/math340"); await page.waitForTimeout(200);
   ok(await page.evaluate(() => [...document.querySelectorAll("#schoolApp a[href^='#/']")].every(a => a.getAttribute("href").indexOf("#/school/math340/") === 0)), "the course dashboard's links stay in the hub");

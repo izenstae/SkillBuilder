@@ -10,6 +10,7 @@ function drawApply(box, c, arg) {
     else { var p = el("div", "panel"); p.innerHTML = '<div class="ph"><h3>Tactics rush</h3><span>ten rated puzzles</span></div><p class="pnote">Mates in one and two, forks and best-move positions, generated and verified by the engine. Each answer moves your tactics rating like Elo: solving a 1400 puzzle when you are rated 1000 gains a lot; missing a 1000 puzzle when you are rated 1400 costs a lot. Speed counts for the schedule, not for the rating.</p>'; var r = el("div", "row"); r.appendChild(btn("Start a rush", "go", startRush)); p.appendChild(r); host.appendChild(p); var S = HUB.chess ? chlSummary(HUB.chess) : null; if (S) host.appendChild(el("p", "pnote", "Tactics rating <b>" + S.puzzle + "</b> over " + plural(S.puzzles, "puzzle") + ".")); }
     return;
   }
+  if (c.kind === "school") { drawMathApply(box, c, arg); return; }
   if (c.kind !== "lang") { box.appendChild(el("div", "empty", "Nothing to apply here yet.")); return; }
   var sub = arg || "conv";
   var nav2 = el("nav", "subnav"); nav2.innerHTML = c.apply.map(function (a) { return '<a href="#/c/' + c.id + '/apply/' + a.id + '"' + (sub === a.id ? ' aria-current="page"' : '') + '>' + esc(a.label) + '</a>'; }).join(""); box.appendChild(nav2);
@@ -84,7 +85,7 @@ function startApplySession(c, kind, mode) {
 }
 var _endSession = endSession;
 endSession = function () {
-  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, score); gmGain(sess.course, Math.round(20 * score), (sess.applyKind === "listen" ? "Dictation" : "Writing") + ": " + Math.round(100 * score) + "%"); }
+  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, score); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
   _endSession();
 };
 

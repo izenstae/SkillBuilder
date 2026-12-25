@@ -19,7 +19,7 @@
 /* course id -> the course app's shell: { pages: [{ id, title }], mount(page, el, { base }), leave(), inProgress(), onKey(e, el), typeset(el) } */
 var SCHOOL_APPS = {};
 /* the hub route of a course page */
-function schLink(course, page) { return "#/school/" + course.id + "/" + page; }
+function schLink(course, page) { return course.native ? "#/c/" + course.native + "/" + page : "#/school/" + course.id + "/" + page; }
 
 var SCHOOL_COURSES = [
   {
@@ -39,8 +39,38 @@ var SCHOOL_COURSES = [
     /* the app's pages, in the order the hub's course tabs show them; SCHOOL_APPS[id].pages (if the app is inlined) is the authority */
     links: [["Dashboard", "dashboard"], ["Flashcards", "flashcards"], ["Practice", "practice"], ["Exam mode", "exam"], ["Reference", "reference"], ["Schedule", "schedule"], ["Progress", "progress"]],
     gradeWeights: [["Participation", 5], ["Homework", 15], ["Quizzes", 25], ["Midterm", 20], ["Final Exam", 25], ["Final Project", 10]]
+  },
+  {
+    /* a native course: its lessons, drills and class calendar are the registered course `native` (sb/la_course1.js, la_course2.js) */
+    id: "math250", native: "math250", code: "MATH 250", name: "Linear Algebra", term: "Winter 2027", school: "Lawrence University",
+    color: "var(--purple)", glyph: "λ",
+    blurb: "A lesson for every section on the syllabus, starting from no linear algebra and no proofs, with generated problems, whiteboard proofs and a plan paced to each class.",
+    textbook: "Axler, Linear Algebra Done Right (4th ed.)",
+    termStart: "2027-01-04",
+    keyDates: [
+      { date: "2027-01-04", label: "First class · 3:10–4:20 pm", kind: "info" },
+      { date: "2027-02-05", label: "Practice midterm (ungraded)", kind: "info" },
+      { date: "2027-02-08", label: "Midterm · in class, 3:10–4:20 pm", kind: "exam" },
+      { date: "2027-03-12", label: "Last class", kind: "info" },
+      { date: "2027-03-16", label: "Final Exam · 3:00–5:30 pm", kind: "exam" }
+    ],
+    links: [["Learn", "learn"], ["Syllabus", "syllabus"], ["Practice", "practice"], ["Whiteboard", "apply/board"], ["Timed set", "apply/timed"], ["Level", "level"], ["Library", "library"]],
+    gradeWeights: [["Midterm", 25], ["Final", 25], ["Reading quizzes", 25], ["Homework presentations", 25]]
   }
 ];
+/* the class calendar of a native course */
+function schClasses(course) { var c = course.native && typeof COURSES !== "undefined" ? COURSES[course.native] : null; return c && c.classes || []; }
+/* over: past its last known date, the final. A finished course goes behind the ones in term */
+function schDone(course, now) {
+  var last = (course.keyDates || []).reduce(function (a, k) { return k.date > a ? k.date : a; }, course.termStart);
+  return schDaysUntil(last, now) < 0;
+}
+function schOrder(now) {
+  var d = function (c) { return schDone(c, now) ? 1 : 0; };
+  return SCHOOL_COURSES.slice().sort(function (a, b) { return d(a) - d(b); });
+}
+/* "week 3 quiz · topic", or for a native course the reading its quiz is on */
+function schQuizName(course, qz) { return course.native ? "Reading quiz likely: " + qz.topic : "Week " + qz.week + " quiz" + (qz.topic ? " · " + qz.topic : ""); }
 
 /* the Leitner ladder the Math 340 store uses, so the hub can count what is due without loading the app */
 var SCH_INTERVALS = [0, 0, 1, 2, 4, 9, 21];
@@ -62,6 +92,11 @@ function schWeekOf(course, now) {
 /* the next quiz: weekly on quizDay from week 2, per the syllabus, unless the manifest says otherwise */
 function schNextQuiz(course, now) {
   now = now || Date.now();
+  if (course.native) {
+    /* most classes with a reading open with a short quiz on it */
+    var k = schClasses(course).filter(function (x) { return /^(§|Notes|Chapter)/.test(x.topic) && schDaysUntil(x.date, now) >= 0; })[0];
+    return k ? { week: schWeekOf(course, schLocalDate(k.date)), topic: k.topic, days: schDaysUntil(k.date, now), date: schLocalDate(k.date) } : null;
+  }
   var sched = (typeof MATH340 !== "undefined" && course.id === "math340" && MATH340.schedule) || null;
   var start = schLocalDate(course.termStart), today = new Date(now); today.setHours(0, 0, 0, 0);
   for (var w = 1; w <= 10; w++) {
@@ -113,6 +148,28 @@ function schRead(course, raw, now, units) {
   }).filter(Boolean).filter(function (x) { return x.attempts >= 3; }).sort(function (a, b) { return b.weakness - a.weakness; }).slice(0, 3);
   return out;
 }
+/* how many lessons today keeps every class ahead of you covered: for each class date, the lessons still to do by then over
+   the days left, and the largest of those. Counted from the start of the day, so passing one does not add another. */
+var SCH_MAX_LESSONS = 3;
+function schPace(lessons, passedToday, now) {
+  var need = 0;
+  lessons.forEach(function (L, i) { need = Math.max(need, Math.ceil((i + 1 + passedToday) / Math.max(1, schDaysUntil(L.due, now)))); });
+  return Math.max(0, Math.min(SCH_MAX_LESSONS, need) - passedToday);
+}
+function schNativeItems(course, R, now, exam) {
+  var c = COURSES[course.native], items = [];
+  if (R.due) items.push({ kind: "review", min: Math.max(5, Math.min(25, Math.round(R.dueMin || R.due * 0.5))), label: "Review " + R.due + " skill" + (R.due === 1 ? "" : "s"), href: schLink(course, "practice"), why: "Due today. Definitions and problem types you can recall without looking are what the reading quiz asks for." });
+  var todo = c.lessonList.filter(function (L) { return passable(L) && L.due && !R.done(L.id); });
+  todo.slice(0, schPace(todo, R.passedToday, now)).forEach(function (L) {
+    var d = schDaysUntil(L.due, now);
+    items.push({ kind: "lesson", id: L.id, min: lessonMinutes(L) + 6, label: L.title, href: schLink(course, "learn/" + L.id), why: d < 0 ? "Behind: this was for " + L.due.slice(5) + " (" + L.sec + "). Later lessons lean on it." : d <= 1 ? "For class " + (d ? "tomorrow" : "today") + " (" + L.sec + "). Then read the section." : (L.sec === "Before class" ? "Background the book assumes" : L.sec) + ", for class in " + d + " days. One at a time keeps you ahead." });
+  });
+  if (exam && exam.days <= 14) items.push({ kind: "apply", id: "timed", min: exam.days <= 3 ? 40 : 25, label: exam.label.split("·")[0].trim() + (exam.days ? " in " + exam.days + " day" + (exam.days === 1 ? "" : "s") : " today") + ": timed set", href: schLink(course, "apply/timed"), why: "Twelve mixed problems, then two proofs without hints." });
+  /* a proof out loud every other day, on something already learned */
+  var bd = c.boards.filter(function (b) { return R.done(b.lesson) && !(R.boards[b.id] >= 1); })[0];
+  if (bd && schDayDiff(now, R.boardLast) >= 2) items.push({ kind: "apply", id: "board", min: 10, label: "Whiteboard: " + bd.title, href: schLink(course, "apply/board/" + bd.id), why: "Give this proof out loud with no notes, as in the homework presentations." });
+  return items;
+}
 /* what the course needs today, for the planner and the Home page */
 function schDemand(course, R, now) {
   now = now || Date.now();
@@ -124,6 +181,7 @@ function schDemand(course, R, now) {
     if (k.kind === "hw" && (!hw || d < hw.days)) hw = { days: d, label: k.label, date: k.date };
   });
   var quiz = schNextQuiz(course, now);
+  if (course.native) return { items: schNativeItems(course, R, now, exam), exam: exam, hw: hw, quiz: quiz, week: schWeekOf(course, now) };
   if (R.due) items.push({ kind: "review", min: Math.max(5, Math.min(25, Math.round(R.due * 0.3))), label: "Review " + R.due + " flashcard" + (R.due === 1 ? "" : "s"), href: schLink(course, "flashcards"), why: R.fresh ? R.fresh + " never seen, the rest due today." : "Due today by the Leitner boxes." });
   if (R.misses) items.push({ kind: "review", min: Math.max(5, Math.min(20, R.misses * 3)), label: "Redo " + R.misses + " missed problem" + (R.misses === 1 ? "" : "s"), href: schLink(course, "practice"), why: "A miss redone is worth more than a fresh problem you would have got right." });
   if (quiz && quiz.days <= 2) items.push({ kind: "apply", min: 20, label: "Quiz " + (quiz.days === 0 ? "today" : quiz.days === 1 ? "tomorrow" : "in " + quiz.days + " days") + ": sit a timed set", href: schLink(course, "exam"), why: "Five problems, 15 minutes, no hints: the conditions the quiz is graded under." });
@@ -134,4 +192,4 @@ function schDemand(course, R, now) {
   return { items: items, exam: exam, hw: hw, quiz: quiz, week: schWeekOf(course, now) };
 }
 
-if (typeof module !== "undefined") module.exports = { SCHOOL_COURSES: SCHOOL_COURSES, SCHOOL_APPS: SCHOOL_APPS, schLink: schLink, SCH_INTERVALS: SCH_INTERVALS, schLocalDate: schLocalDate, schDayDiff: schDayDiff, schDaysUntil: schDaysUntil, schWeekOf: schWeekOf, schNextQuiz: schNextQuiz, schRead: schRead, schDemand: schDemand };
+if (typeof module !== "undefined") module.exports = { SCHOOL_COURSES: SCHOOL_COURSES, SCHOOL_APPS: SCHOOL_APPS, schLink: schLink, SCH_INTERVALS: SCH_INTERVALS, schDone: schDone, schOrder: schOrder, schPace: schPace, schQuizName: schQuizName, schLocalDate: schLocalDate, schDayDiff: schDayDiff, schDaysUntil: schDaysUntil, schWeekOf: schWeekOf, schNextQuiz: schNextQuiz, schRead: schRead, schDemand: schDemand };
