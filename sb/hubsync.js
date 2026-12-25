@@ -75,7 +75,7 @@ function hsDayMerge(a, b) {
     if (!x) { out[k] = y; return; } if (!y) { out[k] = x; return; }
     var m = {};
     Object.keys(x).concat(Object.keys(y)).forEach(function (f) {
-      if (f === "by") { m.by = {}; Object.keys(x.by || {}).concat(Object.keys(y.by || {})).forEach(function (c) { var p = (x.by || {})[c] || {}, q = (y.by || {})[c] || {}; m.by[c] = { s: hsMaxNum(p.s, q.s), n: hsMaxNum(p.n, q.n), ok: hsMaxNum(p.ok, q.ok), x: hsMaxNum(p.x, q.x) }; }); }
+      if (f === "by") { m.by = {}; Object.keys(x.by || {}).concat(Object.keys(y.by || {})).forEach(function (c) { var p = (x.by || {})[c] || {}, q = (y.by || {})[c] || {}; m.by[c] = { s: hsMaxNum(p.s, q.s), n: hsMaxNum(p.n, q.n), ok: hsMaxNum(p.ok, q.ok), x: hsMaxNum(p.x, q.x) }; if (p.r || q.r) m.by[c].r = hsMaxNum(p.r, q.r); }); }
       else if (f === "g") m.g = !!(x.g || y.g);
       else if (f === "r") { m.r = {}; Object.keys(x.r || {}).concat(Object.keys(y.r || {})).forEach(function (c) { m.r[c] = hsMaxNum((x.r || {})[c], (y.r || {})[c]); }); }
       else m[f] = typeof x[f] === "number" || typeof y[f] === "number" ? hsMaxNum(x[f], y[f]) : (x[f] != null ? x[f] : y[f]);

@@ -55,12 +55,16 @@ ok(hp.blocks.filter(function (b) { return b.at; }).every(function (b) { return b
 var later = P.plPlan(S, 0, demand, { sv: 40, poker: 15 }, "2026-10-04");
 ok(later.used <= Math.max(0, 60 - 55), "55 minutes done leaves at most 5: " + later.used);
 
-/* rotation: a skill that had its new lesson today does not get another */
-var S2 = P.plDefault(); S2.lastNew = { sv: "2026-10-04", poker: "2026-10-01", chess: "2026-10-03" };
-var p2 = P.plPlan(S2, 0, demand, {}, "2026-10-04");
+/* rotation: a skill that had its new lesson today does not get another, and this morning's pick stays picked */
+var S2 = P.plDefault(); S2.lastNew = { poker: "2026-10-01", chess: "2026-10-03" };
+var p2 = P.plPlan(S2, 0, Object.assign({}, demand, { sv: Object.assign({}, demand.sv, { learned: 1 }) }), {}, "2026-10-04");
 ok(!p2.blocks.some(function (b) { return b.kind === "lesson" && b.skill === "sv"; }), "Swedish already had its lesson today");
 var firstLesson = p2.blocks.filter(function (b) { return b.kind === "lesson"; })[0];
-ok(firstLesson && (firstLesson.skill === "poker" || firstLesson.skill === "chess"), "the skill that waited longest at equal priority goes first");
+ok(firstLesson && firstLesson.skill === "poker", "the skill that waited longest at equal priority goes first");
+eq(p2.newN, 2, "a lesson passed today counts toward the two a day");
+var S2b = P.plDefault(), am = P.plPlan(S2b, 0, demand, {}, "2026-10-04"), show = function (x) { return x.blocks.map(function (b) { return b.skill + ":" + b.kind; }).join(" "); };
+P.plNote(S2b, "2026-10-04", am.blocks);
+eq(show(P.plPlan(S2b, 0, demand, {}, "2026-10-04")), show(am), "looking at the plan twice does not change it");
 
 /* priority 0 switches a skill off */
 var S3 = P.plDefault(); S3.priority.poker = 0;
@@ -142,6 +146,62 @@ eq(odOrder[0], "poker", "three days overdue at priority 2 beats forty due today 
 eq(odOrder[1], "chess", "equal overdue and priority: the one with more due first");
 eq(odOrder[2], "sv", "then the due-today ones by priority (sv 3 before he 3 by count)");
 eq(odOrder[3], "he", "and the smaller count last");
+
+/* ---- the plan is what is left of the day ---- */
+var one = function (x) { return { sv: Object.assign({ name: "Swedish", due: 60, dueMin: 70, overdue: 0, lesson: null, drill: { href: "#sd" }, apply: null, level: 0 }, x) }; };
+var T = P.plDefault(), t1 = P.plPlan(T, 0, one({}), {}, "2026-10-04"), r1 = t1.blocks[0];
+eq(r1.min, 25, "a long backlog is one 25-minute sitting"); ok(/about 1.2 h in all/.test(r1.label), "and says how long it all is: " + r1.label); eq(t1.waiting, 45, "the other 45 minutes are owned up to");
+var t2 = P.plPlan(T, 0, one({ dueMin: 58, reviewed: 12 }), { sv: 12 }, "2026-10-04"), r2 = t2.blocks.filter(function (b) { return b.kind === "review"; })[0];
+eq(r2.min, 13, "twelve minutes in, thirteen are left of the sitting"); ok(!r2.done, "and it is not done yet");
+var t3 = P.plPlan(T, 0, one({ dueMin: 45, reviewed: 25 }), { sv: 25 }, "2026-10-04"), r3 = t3.blocks[0];
+ok(r3.done && r3.min === 25 && t3.todo === t3.blocks.filter(function (b) { return !b.done; }).reduce(function (a, b) { return a + b.min; }, 0), "a finished sitting is done and asks for nothing more");
+eq(t3.doneTotal, 25, "minutes done are counted");
+var done1 = P.plPlan(P.plDefault(), 0, { sv: Object.assign({}, demand.sv, { due: 0, lesson: null, applied: true }), poker: Object.assign({}, demand.poker, { due: 0, lesson: null }) }, {}, "2026-10-04");
+eq(done1.blocks.filter(function (b) { return b.kind === "apply" && !b.done; }).length, 0, "one applied session a day");
+
+/* times: breaks between blocks, the end of the day, and nothing where no window holds it */
+var liveAt = am.blocks.filter(function (b) { return b.at; });
+ok(liveAt.every(function (b, i) { return !i || b.at.f - liveAt[i - 1].at.t >= 5; }), "five minutes between blocks");
+eq(am.ends, liveAt[liveAt.length - 1].at.t, "the end is the end of the last block"); eq(am.todo, am.used, "without school the total is the skills' total");
+var lateP = P.plPlan(P.plDefault(), 0, demand, {}, "2026-10-04", { from: 22 * 60 + 40 });
+ok(lateP.blocks.every(function (b) { return b.deferred || b.at && b.at.f >= 22 * 60 + 40 && b.at.t <= 23 * 60; }), "at 10:40pm only what fits before 11 is on today");
+ok(lateP.todo <= 20 && lateP.todo > 0, "and the total says so: " + lateP.todo);
+eq(P.plPlan(P.plDefault(), 0, demand, {}, "2026-10-04", { from: 22 * 60 + 58 }).todo, 0, "at 10:58pm nothing is");
+var G = P.plDefault(); G.week[0] = [{ n: "Work", k: "work", f: "07:35", t: "22:00" }]; G.cap = 200; G.heavyCap = 200; G.share = 0;
+var gp = P.plPlan(G, 0, demand, {}, "2026-10-04"); ok(gp.blocks.filter(function (b) { return b.at; }).every(function (b) { return b.at.t <= 7 * 60 + 20 || b.at.f >= 22 * 60 + 15; }), "blocks stay inside the windows on both sides of work");
+ok(gp.blocks.some(function (b) { return b.at && b.at.t <= 7 * 60 + 20; }) && gp.blocks.some(function (b) { return b.at && b.at.f >= 22 * 60; }), "and use both");
+
+/* school comes first, inside the budget; homework on top of it, and all of it in the total */
+var fx = function () { return [{ skill: "school:m", kind: "review", min: 25, label: "Cards", school: true }, { skill: "school:m", kind: "homework", min: 45, label: "HW", school: true }]; };
+var sp = P.plPlan(P.plDefault(), 0, demand, {}, "2026-10-04", { fixed: fx(), spent: 10 });
+ok(sp.used + 25 + 10 <= sp.budget, "school work and what is done of it come off the skills: " + sp.used); eq(sp.outside, 45, "homework is on top"); eq(sp.todo, sp.used + 70, "and in the total"); eq(sp.over, 0, "nothing over the limit");
+var big = fx(); big[0].min = 80; var bp = P.plPlan(P.plDefault(), 0, demand, {}, "2026-10-04", { fixed: big });
+eq(bp.over, 20, "school past the limit is said plainly"); eq(bp.used, 0, "and leaves the skills nothing");
+var mk = P.plPlan(P.plDefault(), 0, demand, {}, "2026-10-04", { fixed: fx(), marked: function (b) { return b.kind === "homework"; } });
+eq(mk.outside, 0, "homework ticked off leaves the total"); ok(mk.blocks[0].done, "finished blocks come first");
+
+/* ---- Polymath: reading, recall and field practice in the same budget ---- */
+var pmD = function (r, f, x) { return { polymath: Object.assign({ name: "Polymath", due: 0, dueMin: 0, overdue: 0, lesson: null, drill: null, apply: null, level: 0,
+  read: Object.assign({ left: 20, keep: 2, goal: 20, done: 0, per: 2, title: "Mastery", href: "#pm" }, r), field: Object.assign({ left: 15, by: ["sv"], label: "Practice", href: "#pf" }, f) }, x) }; };
+var get = function (x, kind) { return x.blocks.filter(function (b) { return b.kind === kind; })[0]; };
+var q1 = P.plPlan(P.plDefault(), 0, pmD(), {}, "2026-10-04");
+eq(get(q1, "read").min, 40, "twenty pages at two minutes is forty minutes"); eq(get(q1, "read").pages, 20, "the whole goal when there is room"); eq(get(q1, "field").min, 15, "and fifteen of practice");
+eq(get(P.plPlan(P.plDefault(), 0, pmD({ per: 3.1 }, { left: 0 }), {}, "2026-10-04"), "read").pages, 19, "a slower reader gets the pages that fit the hour");
+var all = P.plPlan(P.plDefault(), 0, Object.assign(pmD(), demand), {}, "2026-10-04"), ar = get(all, "read");
+ok(all.used <= all.budget, "with everything else it still fits: " + all.used); ok(ar.pages >= 2 && ar.pages < 20 && !ar.deferred, "reading is cut to what fits: " + ar.pages); ok(/The goal is 20/.test(ar.why), "and says what the goal is");
+eq(all.blocks.filter(function (b) { return b.kind === "field" && !b.deferred; }).length, 0, "Swedish on the plan covers the field practice, asked for once"); ok(/field practice/.test(get(all, "review").why), "and says so");
+var tightD = P.plDefault(); tightD.cap = 12; var tp = P.plPlan(tightD, 0, Object.assign(pmD(), demand), {}, "2026-10-04");
+ok(get(tp, "read").pages >= 2 && !get(tp, "read").deferred, "the pages that keep the streak are held on a tiny day");
+var foc = P.plDefault(); foc.priority.polymath = 3; ok(get(P.plPlan(foc, 0, Object.assign(pmD(), demand), {}, "2026-10-04"), "read").pages > ar.pages, "focus puts the page goal before new lessons");
+var lig = P.plDefault(); lig.priority.polymath = 1; eq(get(P.plPlan(lig, 0, Object.assign(pmD(), demand), {}, "2026-10-04"), "read").pages, 2, "light plans the minimum");
+var off = P.plDefault(); off.priority.polymath = 0; ok(!P.plPlan(off, 0, Object.assign(pmD(), demand), {}, "2026-10-04").blocks.some(function (b) { return b.skill === "polymath"; }), "paused plans none of it");
+var half = P.plPlan(P.plDefault(), 0, pmD({ left: 8, keep: 0, done: 12 }), { polymath: 24 }, "2026-10-04"); eq(get(half, "read").min, 16, "eight more pages after twelve"); eq(half.doneTotal, 24, "the twelve count as done"); ok(/8 more pages/.test(get(half, "read").label), get(half, "read").label);
+var met = P.plPlan(P.plDefault(), 0, pmD({ left: 0, keep: 0, done: 20 }, { left: 0 }), { polymath: 40 }, "2026-10-04"); ok(get(met, "read").done && met.todo === 0, "a met goal is a done block");
+var rc = P.plPlan(P.plDefault(), 0, pmD({}, {}, { due: 2, dueMin: 3, word: "recall question", dueHref: "#rc" }), {}, "2026-10-04"); eq(get(rc, "review").min, 3, "two questions are three minutes, not a padded eight"); eq(get(rc, "review").label, "2 recall questions due", "and are named"); eq(get(rc, "review").href, "#rc", "and open recall");
+var less = P.plPlan(P.plDefault(), 0, pmD({}, { left: 0 }), {}, "2026-10-04", { from: 22 * 60 + 45 }); eq(get(less, "read").pages, 7, "fifteen minutes before the cutoff holds seven pages");
+var lo = { he: { name: "Hebrew", due: 0, lesson: { id: "l", title: "Long", full: 40, href: "#l" }, drill: { href: "#h" }, apply: null, level: 0 } };
+var lp = P.plPlan(P.plDefault(), 0, Object.assign(pmD({}, { left: 0 }), lo), {}, "2026-10-04"); eq(get(lp, "lesson").min, 40, "the day's first lesson fits whole by taking room back from reading"); ok(get(lp, "read").pages >= 2 && lp.used <= 60, "and reading keeps the rest: " + get(lp, "read").pages);
+eq(P.plPlan(P.plDefault(), 0, pmD({ left: 2, keep: 2, goal: 2 }, { left: 0 }), {}, "2026-10-04").todo, 4, "Busy Mode is two pages and nothing else");
 
 console.log("planner: " + (n - fails) + "/" + n + " passed");
 if (fails) process.exit(1);

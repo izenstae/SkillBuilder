@@ -120,7 +120,9 @@ function drawBoardProof(box, c, B) {
       if (g[1] === 1 && wb.hints) return;
       row.appendChild(btn(g[0], g[2], function () {
         applyRecord(c.id, "board", g[1], { id: B.id });
-        logDay(c.id, Math.min(1500, (Date.now() - wb.t0) / 1000), 0, 0);
+        /* done on paper, so by the clock on the wall */
+        var secs = (Date.now() - wb.t0) / 1000; logDay(c.id, Math.min(1500, secs), 0, 0);
+        if (secs >= 60 && secs <= 2400) paceLearn(HUB.pace, c.id + ":board", 10, secs / 60, Date.now());
         gmGain(c.id, Math.round(15 * g[1]) + 3, "Whiteboard: " + B.title); wb = null; go("#/c/" + c.id + "/apply/board");
       }));
     });

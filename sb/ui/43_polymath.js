@@ -38,7 +38,29 @@ function pmId() { return Date.now().toString(36) + Math.random().toString(36).sl
 function pmUnits(b, n) { var u = PM_UNITS[b.unit] || PM_UNITS.pages; return n + " " + (n === 1 ? u[0] : u[1]); }
 function pmAmount(b, n) { return b.unit === "minutes" ? fmtDur(n * 60) : pmUnits(b, n); }
 function pmDate(k) { if (!k) return ""; var d = plKeyDate(k), o = { month: "short", day: "numeric" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric"; return d.toLocaleDateString(undefined, o); }
-function pmAdd(kind, ref, n) { var now = Date.now(), e = { id: pmId(), t: now, k: todayKey(), kind: kind, n: n, at: now }; if (kind === "read") { e.b = ref; e.track = PM.books[ref].track; } else e.f = ref; PM.log[e.id] = e; return e; }
+function pmAdd(kind, ref, n) { var now = Date.now(), e = { id: pmId(), t: now, k: todayKey(), kind: kind, n: n, at: now }; if (kind === "read") { e.b = ref; e.track = PM.books[ref].track; var m = pmTimed(ref, n, now); if (m) e.m = m; } else e.f = ref; PM.log[e.id] = e; return e; }
+/* the reading clock: started by hand or by the plan's Start button, stopped by logging pages. Kept in this browser, so closing
+   the tab to read on paper does not lose it. A time that cannot be a sitting (forgotten overnight, stopped at once) is dropped */
+var PM_TIMER = "sb-polymath-timer";
+function pmTimer(id) { try { var t = JSON.parse(STORE.get(PM_TIMER) || "null"); return t && t.b === id && Date.now() - t.t < PM_TIMER_MAX * 6e4 ? t : null; } catch (e) { return null; } }
+function pmTimerSet(id) { try { STORE.set(PM_TIMER, id ? JSON.stringify({ b: id, t: Date.now() }) : "null"); } catch (e) {} }
+function pmTimed(id, n, now) { var t = pmTimer(id); if (!t || !(n > 0)) return 0; pmTimerSet(null); var m = (now - t.t) / 6e4; return m / n >= 0.3 && m / n <= 10 ? Math.round(m * 10) / 10 : 0; }
+/* what the day still asks of this track, for the planner: pages at your own pace, questions due, and practice in a deep field.
+   Study in a skill a field is linked to (Swedish) already counts as practice, so the planner is told which skills those are */
+function pmRecallEach() { return PM_RECALL_MIN * paceFactor(HUB.pace, "polymath:recall"); }
+function pmDemand(k) {
+  var D = pmDay(PM, k), b = pmActive(PM), per = pmReadPace(PM, b && b.id).per, R = pmRecall(PM, k), due = D.busy ? [] : R.due;
+  var we = PM.set.blockMin > 0 ? pmWeekend(k) : null, fs = pmFields("deep"), left = 0;
+  if (!D.busy && fs.length) {
+    if (we) { var got = we.reduce(function (a, x) { return a + pmDeepOn(PM, x) + pmLinked(x); }, 0); left = (k === we[0] ? Math.ceil(PM.set.blockMin / 2) : PM.set.blockMin) - got; }   /* the weekend block, half of it on each day */
+    else left = D.deepNeed - D.deep - pmLinked(k);
+  }
+  return { name: "Polymath", due: due.length, dueMin: due.length * pmRecallEach(), word: "recall question", dueHref: "#/polymath/today/recall",
+    overdue: due.reduce(function (a, c) { return Math.max(a, Math.round((plKeyDate(k) - plKeyDate(R.all[c.id].due)) / SRS_DAY)); }, 0),
+    lesson: null, drill: null, apply: null, level: 0, minutes: pmDayMinutes(PM, k, per, pmRecallEach()),
+    read: b ? { left: Math.max(0, D.goal - D.read), keep: Math.max(0, D.min - D.read), goal: D.goal, done: D.read, per: per, title: b.title, href: "#/polymath/today" } : null,
+    field: { left: Math.max(0, Math.round(left)), by: fs.map(function (f) { return f.link; }).filter(Boolean), label: (we ? "Weekend block: " : "Practice: ") + fs.map(function (f) { return f.name; }).join(" or "), href: "#/polymath/today" } };
+}
 function pmRemove(e) { e = PM.log[e.id] || e; e.del = true; e.at = Date.now(); }
 /* 15 minutes of field practice: what was logged here, plus time in a skill track a field is linked to (Swedish) */
 function pmLinked(k) { var by = (plog[k] || {}).by || {}; return Object.keys(PM.fields).reduce(function (a, id) { var f = PM.fields[id]; return a + (!f.del && f.kind === "deep" && f.link && by[f.link] ? by[f.link].s / 60 : 0); }, 0); }
@@ -83,7 +105,10 @@ function pmLogger(b, steps, prefix) {
   w.appendChild(f);
   var st = el("p", "pmstat"); st.setAttribute("role", "status");
   var last = pmLog(PM).filter(function (e) { return e.kind === "read" && e.b === b.id && e.k === todayKey(); }).pop();
-  if (last) { st.textContent = (last.n >= 0 ? "Logged " + pmUnits(b, last.n) : "Moved back " + pmUnits(b, -last.n)) + " at " + new Date(last.t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) + ". "; var u = el("button", "pmlink", "Undo"); u.type = "button"; u.onclick = function () { pmRemove(last); pmDone(prefix + "pos"); }; st.appendChild(u); }
+  var tm = prefix === "pmt" ? pmTimer(b.id) : null;
+  if (tm) st.textContent = "Reading since " + new Date(tm.t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) + ". ";
+  else if (last) { st.textContent = (last.n >= 0 ? pmUnits(b, last.n) + (last.m ? " in " + Math.max(1, Math.round(last.m)) + " min" : "") : "Moved back " + pmUnits(b, -last.n)) + (last.m ? "" : " at " + new Date(last.t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })) + ". "; var u = el("button", "pmlink", "Undo"); u.type = "button"; u.onclick = function () { pmRemove(last); pmDone(prefix + "pos"); }; st.appendChild(u); }
+  if (prefix === "pmt") { var x = el("button", "pmlink", tm ? "Cancel" : last ? "Time more" : "Time my reading"); x.type = "button"; x.id = "pmtime"; x.onclick = function () { pmTimerSet(tm ? null : b.id); if (!tm) toast("Reading clock on. Logging your pages stops it.", ""); pmRedraw("pmtime"); }; if (last && !tm) st.appendChild(document.createTextNode(" ")); st.appendChild(x); }
   w.appendChild(st);
   return w;
 }
@@ -295,8 +320,11 @@ function pmDrawQuestions(box, b) {
 }
 var pmR = { id: null, shown: false, typed: "", last: null, done: 0 };
 function pmShow() { var t = $("pmtyped"); if (t) pmR.typed = t.value; pmR.shown = true; pmRedraw("pmgot"); }
+var pmRecallAcc = { s: 0, n: 0 };
 function pmRate(r) {
   var id = pmId(), now = Date.now(); PM.revs[id] = { id: id, c: pmR.id, k: todayKey(), t: now, r: r, at: now };
+  clockTouch(); var secs = CLOCK.s.recall || 0; CLOCK.s.recall = 0; if (secs >= 5) PM.revs[id].m = Math.round(secs / 6) / 10; pmRecallAcc.s += secs; pmRecallAcc.n++;
+  if (pmRecallAcc.n >= 4) { paceLearn(HUB.pace, "polymath:recall", pmRecallAcc.n * PM_RECALL_MIN, pmRecallAcc.s / 60, now); pmRecallAcc = { s: 0, n: 0 }; saveSoon(); }
   gmGain("polymath", 3, null); pmR = { id: null, shown: false, typed: "", last: id, done: pmR.done + 1 }; pmDone("pmtyped");
 }
 function pmDrawRecall(box) {
