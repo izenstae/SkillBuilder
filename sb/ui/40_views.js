@@ -65,7 +65,7 @@ function trackName(k) { if (k === "poker") return "Poker"; if (k === "polymath")
 function blockLabel(b) { return b.school || b.label.indexOf(":") > 0 && b.label.indexOf(trackName(b.skill)) === 0 ? b.label : trackName(b.skill) + ": " + b.label; }
 function trackHref(k) { if (k === "poker" || k === "polymath") return "#/" + k; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
 /* a review block longer than one sitting starts a session of exactly its minutes; reading starts its clock */
-function blockSitting(b) { return b.kind === "review" && !b.done && COURSES[b.skill] && b.skill !== "poker" && b.total > b.min + 2; }
+function blockSitting(b) { return b.kind === "review" && !b.done && COURSES[b.skill] && b.skill !== "poker" && (b.again || b.total > b.min + 2); }
 function startBlock(b) {
   if (blockSitting(b)) { startSession("due", b.skill, null, b.min); return; }
   if (b.kind === "read" && !b.done) { var bk = pmActive(PM); if (bk && !pmTimer(bk.id)) pmTimerSet(bk.id); }
@@ -100,8 +100,9 @@ function drawHome(box) {
     list.appendChild(a);
   });
   P.appendChild(list);
+  drawBacklog(P, W, now);
   P.appendChild(el("p", "pnote wkline", weekLine(W) + ' <a href="#/calendar/week">See the week</a>'));
-  P.appendChild(el("p", "pnote", (plan.over ? "<b>This day asks for about " + fmtMin(plan.over) + " more than your limit</b>, because schoolwork always stays on. " : "") + (plan.waiting >= 5 ? "About <b>" + fmtMin(plan.waiting) + "</b> of due reviews wait for another day. " : "") + "Study limit today: <b>" + plan.budget + " min</b> (" + (plan.why || "your normal cap") + ")" + (plan.due ? ", after " + Math.round(plan.due) + " min of assignment work" : "") + (plan.outside ? ". Homework and assignments come on top: " + fmtMin(plan.outside) + " today" : "") + ". Times are learned from how long your own sessions take. Schoolwork goes first, then reviews by how overdue they are, new lessons, reading, and one applied session. Edit the week, the cap and the priorities in <a href='#/calendar/settings'>Calendar › Settings</a>."));
+  P.appendChild(el("p", "pnote", (plan.over ? "<b>This day asks for about " + fmtMin(plan.over) + " more than your limit</b>, because schoolwork always stays on. " : "") + (plan.waiting >= 5 && !P.querySelector(".backlog") ? "About <b>" + fmtMin(plan.waiting) + "</b> of due reviews wait for another day. " : "") + "Study limit today: <b>" + plan.budget + " min</b> (" + (plan.why || "your normal cap") + ")" + (plan.due ? ", after " + Math.round(plan.due) + " min of assignment work" : "") + (plan.outside ? ". Homework and assignments come on top: " + fmtMin(plan.outside) + " today" : "") + ". Times are learned from how long your own sessions take. Schoolwork goes first, then reviews by how overdue they are, new lessons, reading, and one applied session. Edit the week, the cap and the priorities in <a href='#/calendar/settings'>Calendar › Settings</a>."));
   box.appendChild(P);
 
   /* every track at a glance */

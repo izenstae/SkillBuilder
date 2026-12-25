@@ -51,7 +51,7 @@ var busy = ctx.plWeek(src(P.plDefault(), { read: function (i) { return { goal: i
 
 /* reviews: what a day cannot reach rolls on, cleared ones come back, lessons bring theirs the next day */
 var many = []; for (var i = 0; i < 40; i++) many.push(item("sv", 0, 2, 0)); var R = ctx.plWeek(src(P.plDefault(), { items: many })), wait = R.rows.map(function (x) { return x.waiting; });
-eq(wait[0], 54, "one sitting off an 80-minute backlog: " + wait); ok(wait.every(function (w, k) { return !k || w <= wait[k - 1]; }) && wait[3] === 0, "cleared a sitting a day"); ok(ctx.plWeekNotes(R).some(function (x) { return !x.bad && /Reviews waiting go from/.test(x.text); }), "and said");
+ok(wait[0] >= 24 && wait[0] <= 40, "two sittings off an 80-minute backlog: " + wait); ok(wait.every(function (w, k) { return !k || w <= wait[k - 1]; }) && wait[3] === 0, "cleared in days"); ok(ctx.plWeekNotes(R).some(function (x) { return !x.bad && /Reviews waiting go from/.test(x.text); }), "and said");
 var back = ctx.plWeek(src(P.plDefault(), { items: [item("sv", 1, 10, 3)] })); eq(back.rows.map(function (x) { return x.plan.demand.sv.due; }).join(""), "0100100", "a cleared review comes back on its interval, and none is moved");
 var les = [{ id: "a", title: "A", full: 12, href: "#a", items: function () { return [{ min: 9, next: null }]; } }, { id: "b", title: "B", full: 12, href: "#b" }], LW = ctx.plWeek(src(P.plDefault(), { lessons: les })), names = LW.rows.map(function (x) { return x.plan.blocks.filter(function (b) { return b.kind === "lesson"; }).map(function (b) { return b.id; }).join(); });
 eq(names.join("|"), "a|b|||||", "each lesson once, in order"); eq(LW.rows[1].plan.demand.sv.due, 1, "and its reviews the next day");
@@ -63,5 +63,16 @@ eq(SW.rows[1].plan.over, 34, "thirty over, and the two pages that keep the strea
 var none = P.plDefault(); none.week[2] = [{ n: "x", k: "work", f: "07:00", t: "22:55" }]; asked = []; ctx.plWeek(src(none, { fixed: function (i, st) { asked.push(st.left("school:m").join()); return i === 1 ? [{ skill: "school:m", kind: "lesson", id: "L1", min: 20, label: "L", school: true }] : []; } }));
 eq(asked[2], "L1", "a lesson no window could hold is handed to the next day");
 ok(/2 MATH 250 lessons have no day left/.test(ctx.plWeekNotes(W, { late: [{ name: "MATH 250", n: 2 }], work: [{ name: "Essay", min: 90 }] })[0].text) && /1.5 h of Essay does not fit/.test(ctx.plWeekNotes(W, { work: [{ name: "Essay", min: 90 }] })[0].text), "late lessons and work with no room");
+/* the backlog: lessons wait until it is cleared, and the day it is */
+var pile = function (m) { var a = []; for (var i = 0; i < m / 5; i++) a.push(item("sv", -2, 5, 0)); return a; }, two = [{ id: "a", title: "A", full: 12, href: "#a" }, { id: "b", title: "B", full: 12, href: "#b" }];
+var firstLesson = function (W) { for (var i = 0; i < W.rows.length; i++) if (W.rows[i].plan.blocks.some(function (b) { return b.kind === "lesson"; })) return i; return -1; };
+var BW = ctx.plWeek(src(P.plDefault(), { items: pile(150), lessons: two })), BB = ctx.plBacklog(BW);
+ok(BB.on && BB.held.join() === "sv", "a pile is a backlog"); ok(BB.caught && BB.caught.i > 1 && BW.rows[BB.caught.i - 1].behind >= 5, "with a day it is cleared: " + BW.rows.map(function (x) { return x.behind; }));
+ok(firstLesson(BW) > 1 && BW.rows[firstLesson(BW) - 1].behind <= 33, "no new lesson until a sitting can finish what is due (day " + firstLesson(BW) + ")");
+var row = function (b) { return { behind: b, plan: { held: ["sv"] } }; }; eq(ctx.plBacklog({ rows: [50, 20, 0, 109, 60, 20, 3, 10, 0].map(row) }).caught.behind, 3, "a clear day with a new pile behind it is not caught up");
+var memo = P.plDefault(); P.plNote(memo, "2027-01-04", BW.rows[0].plan.blocks); eq(memo.lastNew.sv, "2027-01-04", "a second sitting is remembered, so the day is the same when reopened");
+var off = P.plDefault(); off.hold = false; var OW = ctx.plWeek(src(off, { items: pile(150), lessons: two })); eq(firstLesson(OW), 0, "switched off, lessons go on"); ok(!ctx.plBacklog(OW).caught || ctx.plBacklog(OW).caught.i > BB.caught.i, "and it is cleared later");
+ok(!ctx.plBacklog(W).on, "no backlog, nothing said"); var ps = P.plDefault(); ps.priority.sv = 0; ok(!ctx.plBacklog(ctx.plWeek(src(ps, { items: pile(150) }))).on, "a paused skill's reviews are not a backlog"); eq(ctx.plBacklog(ctx.plWeek(src(P.plDefault(), { items: pile(600) }))).caught, null, "ten hours is not cleared in a week");
+var far = src(P.plDefault(), { items: pile(600) }); far.days = 56; far.quick = true; var FW = ctx.plWeek(far); ok(FW.rows.length === 56 && ctx.plBacklog(FW).caught.i > 7, "looking further finds the day: " + ctx.plBacklog(FW).caught.i);
 ["../sb/week.js", "../sb/ui/44_week.js"].forEach(function (f) { ok(!/\u2014|&mdash;/.test(fs.readFileSync(path.join(__dirname, f), "utf8")), "no em-dash in " + f); });
 console.log("week: " + (n - fails) + "/" + n + " passed"); if (fails) process.exit(1);
