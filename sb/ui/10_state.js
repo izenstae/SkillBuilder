@@ -420,19 +420,37 @@ function buildDemand() {
     reviewed: P.minutesToday, applied: appliedOn("poker", key), learned: appliedOn("poker", key, true) ? 1 : 0 };
   if (typeof PM !== "undefined" && PM) D.polymath = pmDemand(key);
   schOrder(now).forEach(function (sc) {
-    var R = schoolRead(sc), dm = schDemand(sc, R, now);
+    var R = schQuota(sc, schoolRead(sc), now), dm = schDemand(sc, R, now);
     D["school:" + sc.id] = { name: sc.code, school: true, due: R.due + R.misses, dueMin: dm.items.filter(function (i) { return i.kind === "review"; }).reduce(function (a, i) { return a + i.min; }, 0), overdue: 0, level: 0, lesson: null, drill: { href: schLink(sc, "practice"), label: "Practice" }, apply: null, items: dm.items, meta: dm };
   });
   return D;
 }
+/* school items as plan blocks. sat: minutes of today's review sitting already done */
+function schoolBlocks(k, name, items, sat, examDone, native) {
+  return items.map(function (it) {
+    var b = { skill: k, kind: it.kind, min: it.min, label: name + ": " + it.label, href: it.href, why: it.why, id: it.id, school: true };
+    if (it.kind === "review" && it.total) {   /* one sitting a day, counting what is already done of it */
+      if (sat && PL_SIT - sat < 8) { b.done = true; b.min = sat; } else b.min = Math.max(3, Math.min(PL_SIT - sat, it.total));
+      b.total = it.total;
+    }
+    if (it.kind === "apply" && examDone && (!native || it.id === "timed")) b.done = true;
+    return b;
+  });
+}
+/* assignments and exams from the imported calendars: one day's share of their work, reserved on top of the skills' budget (which already shrank for it) */
+function assignBlocks(S, dk, today) {
+  return plDueWork(S, dk, today).map(function (d) {
+    return { skill: "due:" + d.id, kind: "assignment", min: d.min, label: d.n.replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "") + " · " + dueWhen(d, today), href: "#/calendar/forecast", school: true,
+      why: (d.type === "exam" || d.type === "quiz" ? "Study for it: " : "Work on it: ") + "about " + plHours(d.est) + " in all, spread over " + plural(d.left, "day") + (d.left > 1 ? " left" : "") + " by how much free time each has. Mark it finished in Calendar › Forecast." };
+  });
+}
 /* today's plan: school blocks come first and are built from the course's own list, not the generic rule. Everything is what is
-   left of the day from now, and a block that is finished shows as done */
-function planToday(now) {
-  now = now || Date.now();
-  var S = HUB.plan, d = new Date(now), key = dayKey(now), D = buildDemand(), by = (plog[key] || {}).by || {};
+   left of the day from now, and a block that is finished shows as done. The week (sb/week.js) may ask for pages ahead */
+function planBuild(now, D, ahead, aheadFor) {
+  var S = HUB.plan, d = new Date(now), key = dayKey(now), by = (plog[key] || {}).by || {};
   var done = {}; Object.keys(by).forEach(function (c) { done[c] = by[c].s / 60; });
   done.poker = pokerRead().minutesToday;
-  if (D.polymath) done.polymath = D.polymath.minutes;
+  if (D.polymath) { done.polymath = D.polymath.minutes; if (D.polymath.read) { D.polymath.read.ahead = ahead || 0; D.polymath.read.aheadFor = aheadFor; } }
   /* minutes given to school courses today come out of the same budget */
   var spent = 0, general = {}, school = [];
   Object.keys(D).forEach(function (k) {
@@ -440,28 +458,15 @@ function planToday(now) {
     var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0], R = schoolRead(sc), mins = R.native ? R.minutes : (R.today || 0) * schCardMin(), sat = Math.round(R.native ? ((by[sc.native] || {}).r || 0) / 60 : mins);
     spent += mins; done[k] = mins; if (R.native) delete done[sc.native];
     var pr = S.priority[k] == null ? 4 : S.priority[k]; if (!pr) return;
-    var sat340 = R.lastExam && dayKey(R.lastExam.at) === key;
-    D[k].items.forEach(function (it) {
-      var b = { skill: k, kind: it.kind, min: it.min, label: D[k].name + ": " + it.label, href: it.href, why: it.why, id: it.id, school: true };
-      if (it.kind === "review" && it.total) {   /* one sitting a day, counting what is already done of it */
-        if (sat && PL_SIT - sat < 8) { b.done = true; b.min = sat; } else b.min = Math.max(3, Math.min(PL_SIT - sat, it.total));
-        b.total = it.total;
-      }
-      if (it.kind === "apply" && (R.native ? it.id === "timed" && sat340 : sat340)) b.done = true;
-      school.push(b);
-    });
-  });
-  /* assignments and exams from the imported calendars: today's share of their work, reserved on top of the skills' budget (which already shrank for it) */
-  var assign = plDueWork(S, key, key).map(function (d) {
-    return { skill: "due:" + d.id, kind: "assignment", min: d.min, label: d.n.replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "") + " · " + dueWhen(d, key), href: "#/calendar/forecast", school: true,
-      why: (d.type === "exam" || d.type === "quiz" ? "Study for it: " : "Work on it: ") + "about " + plHours(d.est) + " in all, spread over " + plural(d.left, "day") + (d.left > 1 ? " left" : "") + " by how much free time each has. Mark it finished in Calendar › Forecast." };
+    school = school.concat(schoolBlocks(k, D[k].name, D[k].items, sat, R.lastExam && dayKey(R.lastExam.at) === key, R.native));
   });
   var marks = (HUB.gstate.planDone && HUB.gstate.planDone[key]) || {};
-  var plan = plPlan(S, d.getDay(), general, done, key, { fixed: assign.concat(school), spent: spent, from: d.getHours() * 60 + d.getMinutes(), marked: function (b) { return !!marks[planMarkKey(b)]; } });
+  var plan = plPlan(S, d.getDay(), general, done, key, { fixed: assignBlocks(S, key, key).concat(school), spent: spent, from: d.getHours() * 60 + d.getMinutes(), marked: function (b) { return !!marks[planMarkKey(b)]; } });
   plan.demand = D; plan.done = done;
   plan.blocks.forEach(function (b, i) { b.i = i; });
   return plan;
 }
+function planToday(now) { return weekPlan(now).rows[0].plan; }
 /* the plan in one line: what is done, what is left with its breaks, and when that ends */
 function planLine(plan) {
   var n = plan.blocks.filter(function (b) { return !b.deferred && !b.done; }).length;

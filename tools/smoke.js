@@ -278,6 +278,16 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     ok(await page.evaluate(() => HUB.pace["chess:play"].n === 1 && applyTime("chess", "play") > 19 && Math.abs(plog[todayKey()].by.chess.s - 1500) < 5), "a 25-minute game logs 25 minutes and lengthens the next");
     await go("#/home"); ok((await plan()).b.filter(b => b.k === "apply" && !b.d).length === 0, "one applied session a day is enough");
     await go("#/calendar/settings"); const set = await text(); ok(set.indexOf("min a page") >= 0 && set.indexOf("conversations") >= 0 && set.indexOf("Break between blocks") >= 0 && set.indexOf("Polymath") >= 0, "the settings show the measured paces, the break and Polymath's priority");
+    /* the week ahead: agrees with Today, and moves work off a packed day */
+    await page.evaluate(() => { const d = (new Date().getDay() + 2) % 7; HUB.plan = plDefault(); HUB.plan.cap = 200; HUB.plan.heavyCap = 200; HUB.plan.share = 0; HUB.plan.priority = { poker: 0, chess: 0, sv: 0, he: 0, es: 0, polymath: 2 }; HUB.plan.week[d] = [{ n: "Work", k: "work", f: "07:00", t: "22:25" }]; PM = pmSeed(); STORE.set(PM_KEY, JSON.stringify(PM)); });
+    const wk = await page.evaluate(() => { const W = weekPlan(), sh = p => p.blocks.map(b => [b.skill, b.kind, b.min]); return { same: JSON.stringify(sh(W.rows[0].plan)) === JSON.stringify(sh(planToday())), r: W.rows.map(x => [x.pages, x.goal, x.covered, x.short, x.plan.blocks.filter(b => b.kind === "lesson" && b.school && !b.nofit).length]), late: W.late.length }; });
+    ok(wk.same, "the week's first day is today's plan");
+    ok(wk.r[2][0] < wk.r[2][1] && wk.r[2][2] > 0 && wk.r[2][3] === 0 && wk.r[0][0] + wk.r[1][0] > wk.r[0][1] + wk.r[1][1], "a packed day's pages are read before it: " + JSON.stringify(wk.r));
+    ok(wk.r[2][4] === 0 && wk.late === 0, "and no lesson is put on it");
+    await go("#/calendar/week"); ok((await page.$$(".wday")).length === 7 && (await text()).indexOf("read ahead of it") >= 0, "the calendar shows the seven days");
+    await page.click(".wday:nth-of-type(2) summary"); ok(await page.evaluate(() => document.querySelectorAll(".wday")[1].open && document.documentElement.scrollWidth <= window.innerWidth), "a day opens, inside a phone's width");
+    ok(!/undefined|NaN/.test(await text()), "and nothing is missing from it");
+    await go("#/home"); ok((await text()).indexOf("Next seven days:") >= 0, "Today says how the week looks");
     await page.clock.setFixedTime(at(23)); await go("#/home"); const z = await plan(); ok(z.used === 0 && z.ends === null && z.b.every(b => !b.at), "at eleven no skill asks for more: " + JSON.stringify(z.b.map(b => [b.s, b.k, b.d, b.w])));
     ok(errors.length === 0, "no console errors in the plan: " + errors.slice(0, 4).join(" | ")); }
   ok(cspHits.length === 0, "no Content-Security-Policy violations: " + cspHits.slice(0, 3).join(" | "));

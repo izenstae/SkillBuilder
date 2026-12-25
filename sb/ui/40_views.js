@@ -72,7 +72,7 @@ function startBlock(b) {
   if (b.href.indexOf("#") === 0) go(b.href); else location.href = b.href;
 }
 function drawHome(box) {
-  var now = Date.now(), hr = new Date(now).getHours(), plan = planToday(now);
+  var now = Date.now(), hr = new Date(now).getHours(), W = weekPlan(now), plan = W.rows[0].plan;
   planRemember(plan);
   box.appendChild(el("div", "hgreet", "<h1>" + (hr < 5 ? "Late night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + "</h1><p>" + new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + (plan.why ? " · " + plan.why : "") + "</p>"));
   var hero = el("div", "hero");
@@ -100,6 +100,7 @@ function drawHome(box) {
     list.appendChild(a);
   });
   P.appendChild(list);
+  P.appendChild(el("p", "pnote wkline", weekLine(W) + ' <a href="#/calendar/week">See the week</a>'));
   P.appendChild(el("p", "pnote", (plan.over ? "<b>This day asks for about " + fmtMin(plan.over) + " more than your limit</b>, because schoolwork always stays on. " : "") + (plan.waiting >= 5 ? "About <b>" + fmtMin(plan.waiting) + "</b> of due reviews wait for another day. " : "") + "Study limit today: <b>" + plan.budget + " min</b> (" + (plan.why || "your normal cap") + ")" + (plan.due ? ", after " + Math.round(plan.due) + " min of assignment work" : "") + (plan.outside ? ". Homework and assignments come on top: " + fmtMin(plan.outside) + " today" : "") + ". Times are learned from how long your own sessions take. Schoolwork goes first, then reviews by how overdue they are, new lessons, reading, and one applied session. Edit the week, the cap and the priorities in <a href='#/calendar/settings'>Calendar › Settings</a>."));
   box.appendChild(P);
 
