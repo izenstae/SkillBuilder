@@ -188,6 +188,7 @@ function srsLine() {
   if (r.ev === "up") d.innerHTML = "<b>Up to " + srsLevel(s) + ", box " + r.box + ".</b> Next review in " + r.days + (r.days === 1 ? " day." : " days.");
   else if (r.ev === "miss") d.innerHTML = "<b>" + (s.box || s.lapses ? "Down to box " + s.box : "Not yet") + ".</b> It comes back in two questions, while this is fresh.";
   else if (r.ev === "slow") d.innerHTML = "Right, but over the <b>" + r.goal + "s</b> goal for this box. Only answers inside the goal build the run toward the next box.";
+  else if (r.held) d.innerHTML = "Clean, <b>" + r.need + " in a row</b>. That is it for today; it comes back " + (s.due - Date.now() > 2 * SRS_DAY ? "in " + fmtIn(s.due - Date.now()) : "on its next day, " + new Date(s.due).toLocaleDateString(undefined, { weekday: "long" })) + ".";
   else if (Date.now() >= s.due) d.innerHTML = "Clean. <b>" + r.run + " of " + r.need + "</b> in a row toward the next box.";
   else d.innerHTML = "Clean. Not due for <b>" + fmtIn(s.due - Date.now()) + "</b>; this keeps it warm, the review on its day moves it up.";
   return d;
@@ -241,26 +242,29 @@ document.addEventListener("keydown", function (e) {
 /* ---- sessions ---- */
 /* the result panel lives at #/drill too, so setting the hash again would not fire hashchange: draw directly then */
 function goDrill() { if (location.hash === "#/drill") route(); else location.hash = "#/drill"; }
-function startSession(kind, cid, only) {
+/* mins: a sitting of that length, on the most overdue reviews that fit in it */
+function startSession(kind, cid, only, mins) {
   var now = Date.now(), pool;
   if (only && only.length) pool = only.slice();
   else if (kind === "due") pool = dueIds(cid);
   else pool = cid ? courseSkillIds(cid) : allSkillIds();
   if (!pool.length) { toast("Nothing to review " + (cid ? "in " + COURSES[cid].name : "") + " right now.", ""); return; }
-  sess = { kind: kind, course: cid, pool: pool, ctx: { last: null, retry: [], idle: kind === "due" ? 0.15 : 0.6 }, n: 0, ok: 0, secs: 0, cap: kind === "due" ? 60 : 20, from: {} };
+  if (mins) pool = paceFit(pool, mins, function (id) { return skills[id].due; }, skillMinutes);
+  clockTouch(); CLOCK.s.sess = 0;
+  sess = { raw: kind === "due" ? rawByCourse(pool) : null, limit: mins || 0, kind: kind, course: cid, pool: pool, ctx: { last: null, retry: [], idle: kind === "due" ? 0.15 : 0.6 }, n: 0, ok: 0, secs: 0, cap: kind === "due" ? 60 : 20, from: {} };
   cp = null;
   goDrill();
 }
 function sessDue() { return srsDueList(sess.pool, skills, Date.now()); }
-function sessOver() { return sess.n >= sess.cap || (sess.kind === "due" && !sessDue().length); }
+function sessOver() { return sess.n >= sess.cap || (sess.limit && (CLOCK.s.sess || 0) >= sess.limit * 60) || (sess.kind === "due" && !sessDue().length); }
 function drawSess() {
   var bar = hostQ(".cpbar"); if (!bar || !sess) return; bar.hidden = false;
-  var left = sess.kind === "due" ? sessDue().length + " due left" : (sess.cap - sess.n) + " to go";
+  var left = sess.kind === "due" ? sessDue().length + " due left, about " + fmtMin(dueMinutes(sessDue())) : (sess.cap - sess.n) + " to go";
   bar.innerHTML = '<span class="lab">' + (sess.kind === "due" ? "Reviews" : sess.kind === "rush" ? "Tactics rush" : sess.applyKind === "timed" ? "Timed set" : "Practice") + (sess.course ? " · " + esc(COURSES[sess.course].name) : " · all skills") + '</span><span class="grow">' + left + ' &nbsp;·&nbsp; ' + sess.n + ' answered' + (sess.n ? ', ' + Math.round(100 * sess.ok / sess.n) + '% right' : '') + '</span>';
   bar.appendChild(btn("End", "ghost sm", endSession));
 }
 function endSession() {
-  var S = sess; sess = null; if (!S) { route(); return; }
+  var S = sess; if (S) clockSession(S); sess = null; if (!S) { route(); return; }
   var ups = [], downs = [];
   Object.keys(S.from).forEach(function (id) { var b = skills[id].box; if (b > S.from[id]) ups.push(skillName(id) + " → " + srsLevel(skills[id])); else if (b < S.from[id]) downs.push(skillName(id)); });
   if (S.kind === "due" && S.n >= 10 && S.ok / S.n >= 0.9) { HUB.gstate.sweeps = (HUB.gstate.sweeps || 0) + 1; gmGain(S.course, GM_XP_SWEEP, "Clean sweep"); }
@@ -272,7 +276,7 @@ function endSession() {
   var msg = S.n + " answers, " + (S.n ? Math.round(100 * S.ok / S.n) : 0) + "% right, " + fmtDur(S.secs) + ". ";
   if (ups.length) msg += "Moved up: " + ups.slice(0, 6).join(", ") + (ups.length > 6 ? " and " + (ups.length - 6) + " more" : "") + ". ";
   if (downs.length) msg += "Slipped, back soon: " + downs.slice(0, 6).join(", ") + ". ";
-  msg += left ? left + " still due; pick it up whenever you have ten minutes." : "Everything due is cleared. The gap before the next review is what makes it stick.";
+  msg += left ? left + " still due, about " + fmtMin(dueMinutes(dueIds(S.course))) + ". They keep until your next sitting." : "Everything due is cleared. The gap before the next review is what makes it stick.";
   d.appendChild(el("p", null, msg));
   var row = el("div", "row");
   row.appendChild(btn("Back to today", "", function () { location.hash = "#/home"; }));
@@ -333,7 +337,7 @@ function endCp() {
     if (passedNow) {
       progress[c.id + ":" + L.id] = now;
       lessonSkillIds(c, L).forEach(function (id) { srsGraduate(skillOf(id), now); });
-      if (first) gmGain(c.id, GM_XP_LESSON, "Lesson passed");
+      if (first) { clockLesson(c, L); gmGain(c.id, GM_XP_LESSON, "Lesson passed"); }
       saveSoon(); gmCheckTrophies();
     }
     var i = c.lessonList.indexOf(L), nx = c.lessonList[i + 1];

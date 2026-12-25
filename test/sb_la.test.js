@@ -82,6 +82,6 @@ ok(ctx.schNextQuiz(sc, noon("2027-01-09")).topic.indexOf("§2A") === 0, "the nex
 ok(ctx.schDemand(sc, all, noon("2027-02-01")).items.some(function (x) { return /Midterm in 7 days/.test(x.label); }), "a midterm rehearsal in the last two weeks");
 ok(ctx.schDemand(sc, all, noon("2027-01-15")).items.some(function (x) { return x.id === "board"; }), "a whiteboard proof when one is ready");
 ok(!ctx.schDemand(sc, none, noon("2027-01-15")).items.some(function (x) { return x.id === "board"; }), "no whiteboard proof before its lesson");
-ok(ctx.schOrder(noon("2026-12-25"))[0].id === "math250" && ctx.schOrder(noon("2026-10-01"))[0].id === "math340", "the course in term comes first");
+ok(ctx.schOrder(noon("2026-12-25")).length === 1 && ctx.schOrder(noon("2026-12-25"))[0].id === "math250", "Linear Algebra is the one current course");
 console.log("linear algebra: " + (n - fails) + "/" + n + " passed (" + c.lessonList.length + " lessons, " + Object.keys(c.drills).length + " drills, " + variants + " question shapes, " + c.boards.length + " proofs, " + c.formulas.length + " cards, " + c.glossary.length + " glossary)");
 process.exit(fails ? 1 : 0);

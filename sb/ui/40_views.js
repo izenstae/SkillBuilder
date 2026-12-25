@@ -3,7 +3,7 @@
    and the course hub (path, reader, practice, level, library)
    ============================================================ */
 var view = "home", curHash = "", openLayer = {};
-var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "library", "sync", "drill", "method"];
+var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "polymath", "library", "sync", "drill", "method"];
 var ICON = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
   calendar: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -18,7 +18,7 @@ function drawNav() {
     n.innerHTML = [["home", "Today"], ["calendar", "Calendar"], ["skills", "Skills"], ["school", "School"], ["library", "Library"]].map(function (x) { return '<a class="navi" id="nav_' + x[0] + '" href="#/' + x[0] + '" aria-label="' + x[1] + '">' + ICON[x[0]] + '<span>' + x[1] + '</span><i class="nbadge" hidden></i></a>'; }).join("");
   }
   var cur = view === "c" ? curHash.split("/")[2] : view === "drill" ? (cp || sess || freeSel).course : null, native = (COURSES[cur] || {}).kind === "school";   /* a hub-native school course sits under School */
-  var active = native ? "school" : view === "c" || view === "poker" || view === "quant" || view === "drill" ? "skills" : view === "method" || view === "sync" ? "library" : view;
+  var active = native ? "school" : view === "c" || view === "poker" || view === "quant" || view === "polymath" || view === "drill" ? "skills" : view === "method" || view === "sync" ? "library" : view;
   ["home", "calendar", "skills", "school", "library"].forEach(function (v) { var a = $("nav_" + v); if (a) { if (active === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); } });
   var sr = SCHOOL_COURSES.map(schoolRead), due = dueIds(null).length - sr.reduce(function (a, R) { return a + (R.native ? R.due : 0); }, 0) + pokerRead().due, b = $("nav_skills").querySelector(".nbadge"); b.hidden = !due; b.textContent = due; b.title = due + " reviews due";
   var sd = sr.reduce(function (a, R) { return a + R.due + R.misses; }, 0);
@@ -30,11 +30,11 @@ function route() {
   if (!parts.length) parts = ["home"];
   if (VIEWS.indexOf(parts[0]) < 0) parts = ["home"];
   view = parts[0]; curHash = "#/" + parts.join("/");
-  if (view !== "drill") { if (sess || cp) { sess = null; cp = null; } q = null; cancelAnimationFrame(raf); }
+  if (view !== "drill") { if (sess) clockSession(sess); if (sess || cp) { sess = null; cp = null; } q = null; cancelAnimationFrame(raf); }
   if (view !== "c" || parts[2] !== "apply") game = game && game.over ? null : game;
   schoolLeave();
   /* PokerPro is already on screen: steer it to the new page rather than reloading it */
-  if (view === "poker" && pokerSteer(parts.slice(1))) { drawNav(); drawGamePill(); return; }
+  if (view === "poker" && pokerSteer(parts.slice(1))) { clockTouch(); clockPoker(); drawNav(); drawGamePill(); return; }
   var main = $("main"); main.innerHTML = ""; main.className = "wrap v-" + view;
   try {
     if (view === "home") drawHome(main);
@@ -44,12 +44,13 @@ function route() {
     else if (view === "poker") drawPoker(main, parts.slice(1));
     else if (view === "school") drawSchool(main, parts[1], parts[2]);
     else if (view === "quant") drawQuant(main, parts[1]);
+    else if (view === "polymath") drawPolymath(main, parts.slice(1));
     else if (view === "library") drawLibrary(main, parts[1] || "all");
     else if (view === "method") drawMethod(main);
     else if (view === "sync") drawSync(main);
     else if (view === "drill") drawDrill(main);
   } catch (e) { main.innerHTML = '<div class="empty">Something went wrong drawing this page: ' + esc(e.message) + '. <a href="#/home">Back to Today</a></div>'; if (window.console) console.error(e); }
-  typeset(main);
+  typeset(main); clockTouch(); clockPoker();
   drawNav(); drawGamePill();
   if (view !== "drill") window.scrollTo(0, 0);
   /* keyboard and screen-reader users land on the new view (main has tabindex=-1), unless the view already focused a control */
@@ -58,9 +59,9 @@ function route() {
 function go(h) { location.hash = h; }
 
 /* ============================================================ TODAY ============================================================ */
-var TRACK_COLOR = { poker: "var(--gold)", chess: "var(--green)", sv: "var(--blue)", he: "var(--accent)", es: "var(--red)", quant: "var(--purple)", math250: "var(--purple)" };
+var TRACK_COLOR = { poker: "var(--gold)", chess: "var(--green)", sv: "var(--blue)", he: "var(--accent)", es: "var(--red)", quant: "var(--purple)", polymath: "var(--gold)", math250: "var(--purple)" };
 function trackColor(k) { return k.indexOf("school:") === 0 || k.indexOf("due:") === 0 ? "var(--purple)" : TRACK_COLOR[k] || "var(--ink3)"; }
-function trackName(k) { if (k === "poker") return "Poker"; if (k.indexOf("due:") === 0) return "Assignment"; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.code : k; } return COURSES[k] ? COURSES[k].name : k; }
+function trackName(k) { if (k === "poker") return "Poker"; if (k === "polymath") return "Polymath"; if (k.indexOf("due:") === 0) return "Assignment"; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.code : k; } return COURSES[k] ? COURSES[k].name : k; }
 function blockLabel(b) { return b.school || b.label.indexOf(":") > 0 && b.label.indexOf(trackName(b.skill)) === 0 ? b.label : trackName(b.skill) + ": " + b.label; }
 function trackHref(k) { if (k === "poker") return "#/poker"; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
 function drawHome(box) {
@@ -77,7 +78,7 @@ function drawHome(box) {
   var row = el("div", "row");
   if (nextB) row.appendChild(btn("Start: " + blockLabel(nextB).split(":")[0], "go", function () { if (nextB.href.indexOf("#/") === 0 || nextB.href.indexOf("#") === 0) go(nextB.href); else location.href = nextB.href; }));
   row.appendChild(btn("Calendar", "ghost", function () { go("#/calendar"); }));
-  var allDue = dueIds(null).length; if (allDue) row.appendChild(btn("All reviews (" + allDue + ")", "ghost", function () { startSession("due", null); }));
+  var allDue = dueIds(null).length; if (allDue) { var allMin = dueMinutes(dueIds(null)); row.appendChild(btn("All reviews (" + allDue + ", " + fmtMin(allMin) + ")", "ghost", function () { startSession("due", null); })); if (allMin > 12) row.appendChild(btn("10 min of reviews", "ghost", function () { startSession("due", null, null, 10); })); }
   hero.appendChild(row); box.appendChild(hero);
 
   /* the plan, block by block */
@@ -103,8 +104,9 @@ function drawHome(box) {
   tracks.push({ k: "poker", glyph: "♠", name: "Poker", lv: courseLevel("poker").name, meta: pokerRead().lessons + " of " + POKER_TOTAL_LESSONS + " lessons · " + pokerRead().due + " reviews due", due: pokerRead().due, bar: pokerRead().lessons / POKER_TOTAL_LESSONS, color: TRACK_COLOR.poker });
   hubSkills().forEach(function (cid) { var c = COURSES[cid], lv = courseLevel(cid), d = dueIds(cid).length; tracks.push({ k: cid, glyph: c.glyph, name: c.name, lv: lv.name, meta: courseLessonsPassed(c) + " of " + courseLessonsTotal(c) + " lessons · " + d + " reviews due", due: d, bar: courseLessonsPassed(c) / courseLessonsTotal(c), color: c.color }); });
   var ql = qtLevel(HUB.quant); tracks.push({ k: "quant", glyph: "Σ", name: "Quant games", lv: ql.name, meta: qtPlayedToday(HUB.quant, todayKey(), dayKey) ? "played today" : "2 minutes, no stakes: a warm-up", due: 0, bar: ql.score / 100, color: TRACK_COLOR.quant });
+  tracks.push(pmCardData());
   tracks.forEach(function (t) {
-    var a = el("a", "ccard"); a.href = t.k === "quant" ? "#/quant" : trackHref(t.k); a.style.borderTopColor = t.color;
+    var a = el("a", "ccard"); a.href = t.k === "quant" || t.k === "polymath" ? "#/" + t.k : trackHref(t.k); a.style.borderTopColor = t.color;
     a.innerHTML = '<div class="cg">' + t.glyph + '</div><b>' + esc(t.name) + '</b><div class="lv">' + esc(t.lv) + '</div><div class="cm">' + esc(t.meta) + '</div><div class="pbar"><span style="width:' + Math.round(100 * Math.min(1, t.bar)) + '%"></span></div>' + (t.due ? '<span class="cdue nbadge">' + t.due + '</span>' : "");
     grid.appendChild(a);
   });
@@ -136,13 +138,14 @@ function drawSkills(box) {
   var grid = el("div", "cgrid"); grid.style.gridTemplateColumns = "repeat(auto-fill, minmax(290px,1fr))";
   function card(k, glyph, name, tagline, lv, lines, color, href, due) {
     var a = el("a", "ccard"); a.href = href; a.style.borderTopColor = color;
-    a.innerHTML = '<div class="cg">' + glyph + '</div><b>' + esc(name) + '</b><div class="lv">' + esc(lv.name) + (lv.count > 1 ? ' · level ' + (lv.index + 1) + ' of ' + lv.count : '') + '</div><div class="cm">' + esc(tagline) + '</div><div class="lvstrip">' + Array.apply(null, Array(lv.count || 1)).map(function (_, i) { return '<i class="' + (i <= lv.index && lv.name !== "Not yet placed" && lv.name !== "Beginner" || (i < lv.index) ? "on" : "") + '"></i>'; }).join("") + '</div><div class="cm" style="margin-top:8px">' + lines.map(esc).join(" · ") + '</div>' + (due ? '<span class="cdue nbadge">' + due + '</span>' : "");
+    a.innerHTML = '<div class="cg">' + glyph + '</div><b>' + esc(name) + '</b><div class="lv">' + esc(lv.name) + (lv.count > 1 && !lv.plain ? ' · level ' + (lv.index + 1) + ' of ' + lv.count : '') + '</div><div class="cm">' + esc(tagline) + '</div><div class="lvstrip">' + Array.apply(null, Array(lv.count || 1)).map(function (_, i) { return '<i class="' + (i <= lv.index && lv.name !== "Not yet placed" && lv.name !== "Beginner" || (i < lv.index) ? "on" : "") + '"></i>'; }).join("") + '</div><div class="cm" style="margin-top:8px">' + lines.map(esc).join(" · ") + '</div>' + (due ? '<span class="cdue nbadge">' + due + '</span>' : "");
     grid.appendChild(a);
   }
   var P = pokerRead();
   card("poker", "♠", "Poker", "Playing optimally: the maths from pot odds to CFR solvers, a graded table.", courseLevel("poker"), [P.lessons + " of " + POKER_TOTAL_LESSONS + " lessons", P.due + " due", P.auto + " skills automatic"], TRACK_COLOR.poker, "#/poker", P.due);
   hubSkills().forEach(function (cid) { var c = COURSES[cid], d = dueIds(cid).length; card(cid, c.glyph, c.name, c.tagline, courseLevel(cid), [courseLessonsPassed(c) + " of " + courseLessonsTotal(c) + " lessons", d + " due", courseSkillIds(cid).filter(function (id) { return skills[id].box >= 6; }).length + " automatic"], c.color, "#/c/" + cid, d); });
   var ql = qtLevel(HUB.quant); card("quant", "Σ", "Quant games", "Zetamac arithmetic, the Optiver 80 in 8, sequences, estimation, percentages and odds. No stakes.", ql, [plural((HUB.quant.runs || []).length, "run"), "Zetamac best " + qtBest(HUB.quant, "sprint")], TRACK_COLOR.quant, "#/quant", 0);
+  var pmc = pmCardData(); card("polymath", pmc.glyph, "Polymath", "Real depth in two distant fields, a sample of many others, and the notes that connect them.", { name: "Reading: " + pmc.lv, count: 10, index: Math.floor(10 * Math.min(1, pmc.bar)) - 1, plain: true }, [pmc.meta, plural(pmQueue(PM).length, "book") + " queued"], pmc.color, "#/polymath", 0);
   box.appendChild(grid);
   var T = sbTrophies(trophySummary()), got = T.filter(function (t) { return t.got; });
   var tp = el("div", "panel"); tp.style.marginTop = "16px";
@@ -178,7 +181,7 @@ function drawPath(box, c) {
   var nx = nextLesson(c), total = courseLessonsTotal(c), done = courseLessonsPassed(c), intro = c.lessonList[0];
   /* an opening page without a checkpoint is never "next up": point to it until the first lesson is passed */
   if (!done && c.kind === "school" && !passable(intro)) { var io = el("div", "placebox", "<b>" + esc(intro.title) + "</b><span>" + esc(intro.gist) + "</span>"); io.appendChild(btn("Read this first", "go", function () { go("#/c/" + c.id + "/learn/" + intro.id); })); box.appendChild(io); }
-  if (nx) { var pn = el("div", "pathnext"); pn.innerHTML = '<span>Next up</span><b>' + esc(nx.title) + '</b><em>Stage ' + nx.layer + ' · ' + lessonMinutes(nx) + ' min read, then ' + (nx.of === 8 ? "an " : "a ") + nx.of + '-question checkpoint</em>'; pn.appendChild(btn("Open the lesson", "go", function () { go("#/c/" + c.id + "/learn/" + nx.id); })); box.appendChild(pn); }
+  if (nx) { var pn = el("div", "pathnext"); pn.innerHTML = '<span>Next up</span><b>' + esc(nx.title) + '</b><em>Stage ' + nx.layer + ' · ' + 'about ' + lessonTime(nx) + ' min with its ' + nx.of + '-question checkpoint</em>'; pn.appendChild(btn("Open the lesson", "go", function () { go("#/c/" + c.id + "/learn/" + nx.id); })); box.appendChild(pn); }
   if (done < total - 3) {
     var pb = el("div", "placebox", "<b>Already know some of this?</b><span>Take the placement test: a few questions per stage, and every stage you already know is marked passed and put on your review schedule so it stays fresh. Stop whenever you like, and the path picks up exactly where you landed.</span>");
     pb.appendChild(btn("Take the placement test", "ghost", function () { var first = c.stages.filter(function (S) { return S.lessons.some(function (L) { return passable(L) && !passed(c.id, L.id); }); })[0]; startPlacement(c.id, first ? first.n : 0); }));
@@ -197,7 +200,7 @@ function drawPath(box, c) {
       S.lessons.forEach(function (L, i) {
         var st = passed(c.id, L.id) ? "done" : nx && L.id === nx.id ? "next" : !passable(L) ? "lab" : "";
         var a = el("a", "lrow " + st); a.href = "#/c/" + c.id + "/learn/" + L.id;
-        a.innerHTML = '<span class="lic">' + (st === "done" ? "✓" : st === "lab" ? "◇" : S.n + "." + (i + 1)) + '</span><span class="lmain"><b>' + esc(L.title) + (lessonDue(c, L) ? ' <em class="duechip">review due</em>' : "") + '</b><span>' + esc(L.gist) + '</span></span><span class="lmeta">' + lessonMinutes(L) + ' min<br><small>' + (st === "done" ? "passed" : st === "lab" ? "no checkpoint" : st === "next" ? "next up" : L.vocab ? "words" : "checkpoint") + '</small></span>';
+        a.innerHTML = '<span class="lic">' + (st === "done" ? "✓" : st === "lab" ? "◇" : S.n + "." + (i + 1)) + '</span><span class="lmain"><b>' + esc(L.title) + (lessonDue(c, L) ? ' <em class="duechip">review due</em>' : "") + '</b><span>' + esc(L.gist) + '</span></span><span class="lmeta">' + lessonTime(L) + ' min<br><small>' + (st === "done" ? "passed" : st === "lab" ? "no checkpoint" : st === "next" ? "next up" : L.vocab ? "words" : "checkpoint") + '</small></span>';
         ul.appendChild(a);
       });
       li.appendChild(ul);
@@ -220,7 +223,7 @@ var SEC_NAME = { proof: "Proof", fig: "Picture", idea: "The idea", formula: "For
 function drawReader(box, c, L) {
   var r = el("article", "reader"), S = c.stages[L.layer], ids = lessonSkillIds(c, L), isPassed = passed(c.id, L.id);
   var h = el("div", "rhead");
-  h.innerHTML = '<nav class="crumbs">' + homeCrumb(c) + '<span>›</span><a href="#/c/' + c.id + '">' + esc(c.name) + '</a><span>›</span><a href="#/c/' + c.id + '" data-stage="' + S.n + '">Stage ' + S.n + ' · ' + esc(S.title) + '</a><span>›</span>Lesson ' + (L.idx + 1) + ' of ' + L.of_n + '</nav><h1>' + esc(L.title) + '</h1><p class="rsub">' + esc(L.sub || "") + '</p><p class="rgist">' + esc(L.gist) + '</p><div class="rmeta">' + (L.due ? '<span>For class ' + schLocalDate(L.due).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + '</span><span>Goes with: ' + esc(L.sec) + (L.pages ? ', book pp. ' + L.pages : '') + '</span>' : '') + '<span>' + lessonMinutes(L) + ' min read</span>' + (passable(L) ? '<span>Checkpoint: ' + L.pass + ' of ' + L.of + '</span><span>' + plural(ids.length, "skill") + ' on the schedule when passed</span>' : '<span>No checkpoint: read and use</span>') + (isPassed ? '<span class="ok">✓ Passed</span>' : "") + '</div>';
+  h.innerHTML = '<nav class="crumbs">' + homeCrumb(c) + '<span>›</span><a href="#/c/' + c.id + '">' + esc(c.name) + '</a><span>›</span><a href="#/c/' + c.id + '" data-stage="' + S.n + '">Stage ' + S.n + ' · ' + esc(S.title) + '</a><span>›</span>Lesson ' + (L.idx + 1) + ' of ' + L.of_n + '</nav><h1>' + esc(L.title) + '</h1><p class="rsub">' + esc(L.sub || "") + '</p><p class="rgist">' + esc(L.gist) + '</p><div class="rmeta">' + (L.due ? '<span>For class ' + schLocalDate(L.due).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + '</span><span>Goes with: ' + esc(L.sec) + (L.pages ? ', book pp. ' + L.pages : '') + '</span>' : '') + '<span>' + 'About ' + lessonTime(L) + ' min' + (passable(L) ? ' with the checkpoint' : '') + '</span>' + (passable(L) ? '<span>Checkpoint: ' + L.pass + ' of ' + L.of + '</span><span>' + plural(ids.length, "skill") + ' on the schedule when passed</span>' : '<span>No checkpoint: read and use</span>') + (isPassed ? '<span class="ok">✓ Passed</span>' : "") + '</div>';
   h.querySelector("[data-stage]").onclick = function () { openLayer[c.id] = S.n; };
   r.appendChild(h);
   var body = el("div", "rbody"), secs = [], first = {};
@@ -306,7 +309,7 @@ function drawPractice(box, c, sub) {
   var ids = courseSkillIds(c.id), due = dueIds(c.id), now = Date.now();
   var today = el("div", "hero");
   if (!ids.length) { today.innerHTML = '<div class="kick">Practice</div><h2>Nothing on the schedule yet</h2><p>Pass a lesson\'s checkpoint and its skills appear here with their first review tomorrow. Until then, free practice below is open to everything.</p>'; today.appendChild(btn("Go to the path", "go", function () { go("#/c/" + c.id); })); }
-  else if (due.length) { today.innerHTML = '<div class="kick">Today in ' + esc(c.name) + '</div><h2>' + plural(due.length, "review") + ' due</h2><p>' + due.slice(0, 6).map(skillName).map(esc).join(", ") + (due.length > 6 ? " and " + (due.length - 6) + " more" : "") + '. About ' + Math.max(1, Math.round(dueMinutes(due))) + ' minutes, mixed, with a little from your other skills woven in. Reviews on their due day are what move a skill up.</p>'; var rw = el("div", "row"); rw.appendChild(btn("Start today's reviews", "go", function () { startSession("due", c.id); })); rw.appendChild(btn("Practise weakest", "ghost", function () { startSession("extra", c.id); })); today.appendChild(rw); }
+  else if (due.length) { today.innerHTML = '<div class="kick">Today in ' + esc(c.name) + '</div><h2>' + plural(due.length, "review") + ' due</h2><p>' + due.slice(0, 6).map(skillName).map(esc).join(", ") + (due.length > 6 ? " and " + (due.length - 6) + " more" : "") + '. About <b>' + fmtMin(dueMinutes(due)) + '</b> to clear them all, misses included' + ((HUB.pace[c.id + ":review"] || {}).n ? ', at the pace of your last sessions' : '; this sharpens as it times your sessions') + '. Reviews on their due day are what move a skill up.</p>'; var rw = el("div", "row"); rw.appendChild(btn("Start today's reviews", "go", function () { startSession("due", c.id); })); [10, 20].forEach(function (m) { if (dueMinutes(due) > m + 2) rw.appendChild(btn("Just " + m + " min", "ghost", function () { startSession("due", c.id, null, m); })); }); rw.appendChild(btn("Practise weakest", "ghost", function () { startSession("extra", c.id); })); today.appendChild(rw); }
   else { var soon = ids.slice().sort(function (a, b) { return skills[a].due - skills[b].due; })[0]; today.innerHTML = '<div class="kick">' + esc(c.name) + '</div><h2>All clear</h2><p>Next review: ' + esc(skillName(soon)) + ' in ' + fmtIn(skills[soon].due - now) + '. Extra practice keeps skills warm and fixes weak spots, but only a review on its due day moves a skill up.</p>'; var rw2 = el("div", "row"); rw2.appendChild(btn("Practise weakest", "go", function () { startSession("extra", c.id); })); var nx = nextLesson(c); if (nx) rw2.appendChild(btn("Next lesson: " + esc(nx.title), "ghost", function () { go("#/c/" + c.id + "/learn/" + nx.id); })); today.appendChild(rw2); }
   box.appendChild(today);
   /* free practice: pick drills */

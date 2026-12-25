@@ -7,8 +7,14 @@
    (syncReq, syncFindGist, syncRead, syncWrite) is PokerPro's own
    sync.js with the file name switched; the merges are here.
    Shape of the gist file:
-     { v: 1, hub: <hub snapshot>, poker: <PokerPro snapshot>, pokerGame, pokerSim, math340: <Math 340 store>, devices }
+     { v: 1, hub: <hub snapshot>, poker: <PokerPro snapshot>, pokerGame, pokerSim, math340: <Math 340 store>, polymath: <Polymath store>, devices }
+   Polymath has its own top-level key (not a field of hub) because a device still on an older version
+   passes unknown top-level keys through, but drops unknown fields inside hub.
    ============================================================ */
+
+/* the two merges that live in their own modules (globals in the page, required in the tests) */
+var hsPaceMerge = typeof paceMerge === "function" ? paceMerge : require("./pace.js").paceMerge;
+var hsPolyMerge = typeof pmMerge === "function" ? pmMerge : require("./polymath.js").pmMerge;
 
 var HS_FILE = "skillbuilder-progress.json";
 
@@ -80,7 +86,7 @@ function hsDayMerge(a, b) {
 }
 
 /* the hub's own snapshot */
-function hsEmptyHub() { return { v: 1, epoch: 0, progress: {}, skills: {}, plog: {}, gstate: {}, chess: null, apply: {}, logs: [], plan: null, placed: {}, quant: null, resets: {} }; }
+function hsEmptyHub() { return { v: 1, epoch: 0, progress: {}, skills: {}, plog: {}, gstate: {}, chess: null, apply: {}, logs: [], plan: null, placed: {}, quant: null, resets: {}, pace: {} }; }
 /* coerce a hub snapshot to its shape: objects where objects belong, arrays where arrays belong,
    finite numbers for counters, null for the optional parts; unknown keys ride along untouched */
 function hsNormHub(h) {
@@ -98,6 +104,7 @@ function hsNormHub(h) {
   out.plan = hsIsObj(out.plan) ? out.plan : null;
   out.placed = hsNumsOf(out.placed);
   out.resets = hsNumsOf(out.resets);
+  out.pace = hsObjOf(out.pace); Object.keys(out.pace).forEach(function (k) { out.pace[k] = Object.assign({}, { e: 0, a: 0, n: 0, at: 0 }, hsNumsOf(out.pace[k])); });
   if (hsIsObj(out.chess)) { var c = out.chess = Object.assign({}, out.chess); c.d = hsArr(c.d); c.games = hsArr(c.games).filter(hsIsObj); c.ph = hsArr(c.ph); c.puzzle = c.puzzle == null ? 1000 : hsNum(c.puzzle); c.pn = hsNum(c.pn); }
   else out.chess = null;
   if (hsIsObj(out.quant)) { var q = out.quant = Object.assign({}, out.quant); q.runs = hsArr(q.runs).filter(hsIsObj); q.tier = hsNumsOf(q.tier); q.best = hsNumsOf(q.best); }
@@ -151,6 +158,7 @@ function hsMergeHub(a, b) {
   Object.keys(a.placed).concat(Object.keys(b.placed)).forEach(function (k) { m.placed[k] = hsMaxNum(a.placed[k], b.placed[k]); });
   Object.keys(a.resets).concat(Object.keys(b.resets)).forEach(function (k) { m.resets[k] = hsMaxNum(a.resets[k], b.resets[k]); });
   hsApplyResets(m);
+  m.pace = hsPaceMerge(a.pace, b.pace);
   var qa = a.quant, qb = b.quant;
   if (qa || qb) {
     qa = qa || { runs: [], tier: {}, best: {} }; qb = qb || { runs: [], tier: {}, best: {} };
@@ -203,8 +211,8 @@ function hsMergeM340(a, b) {
 }
 
 /* the whole gist file */
-var HS_KEYS = ["v", "hub", "poker", "pokerGame", "pokerSim", "math340", "devices"];
-function hsEmpty() { return { v: 1, hub: hsEmptyHub(), poker: null, pokerGame: null, pokerSim: null, math340: null, devices: {} }; }
+var HS_KEYS = ["v", "hub", "poker", "pokerGame", "pokerSim", "math340", "polymath", "devices"];
+function hsEmpty() { return { v: 1, hub: hsEmptyHub(), poker: null, pokerGame: null, pokerSim: null, math340: null, polymath: null, devices: {} }; }
 /* coerce a gist file to its shape; keys this version does not know are kept so a newer schema round-trips */
 function hsNorm(x) {
   var out = Object.assign(hsEmpty(), hsObj(x));
@@ -213,6 +221,7 @@ function hsNorm(x) {
   out.pokerGame = hsIsObj(out.pokerGame) ? out.pokerGame : null;
   out.pokerSim = hsIsObj(out.pokerSim) ? out.pokerSim : null;
   out.math340 = hsNormM340(out.math340);
+  out.polymath = hsIsObj(out.polymath) ? out.polymath : null;
   out.devices = hsObjOf(out.devices);
   return out;
 }
@@ -226,6 +235,7 @@ function hsMergeAll(a, b) {
   out.pokerGame = hsMergePokerGame(a.pokerGame, b.pokerGame);
   out.pokerSim = hsMergePokerSim(a.pokerSim, b.pokerSim);
   out.math340 = hsMergeM340(a.math340, b.math340);
+  out.polymath = hsPolyMerge(a.polymath, b.polymath);
   out.devices = syncMergeDevices(a.devices, b.devices);
   return out;
 }

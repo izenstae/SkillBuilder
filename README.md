@@ -2,12 +2,13 @@
 
 One hub for everything you are learning, built the way PokerPro was built: a path from zero to pro for each skill, drills on a spaced-repetition schedule with a speed gate, a simulated setting where the knowledge has to be used, and a level measured from what you actually do. Around all of it, a learning calendar that knows your classes and hockey and tells you what to study today without overloading you, with schoolwork first.
 
-Six tracks, one page, no server:
+Every track, one page, no server:
 
 | Track | Learn | Drill | Apply | Level |
 |---|---|---|---|---|
 | **School: MATH 250** Linear Algebra (Winter 2027, Axler) | 40 lessons, one or more for every section on the syllabus, starting from set notation and what a proof is; proofs that open a line at a time | 35 generators with 276 question shapes, plus a recall card for each definition | 23 proofs to give aloud at a whiteboard, with a hint ladder and a model proof; timed mixed sets for the midterm and final | stages passed, problem types solid, proofs given cleanly |
-| **School: MATH 340** Probability (Fall 2026) | the course's own lecture-built flashcards and method guides, inside the hub | generated problem types, a redo queue | timed quiz, midterm and final rehearsals | per-topic first-try accuracy, timed sittings |
+| **School: MATH 340** Probability (Fall 2026, finished: hidden from School and the plan, still at its old address) | the course's own lecture-built flashcards and method guides, inside the hub | generated problem types, a redo queue | timed quiz, midterm and final rehearsals | per-topic first-try accuracy, timed sittings |
+| **Polymath** reading and depth | a main book, a queue, weekend and audio tracks | quick page logging, 15 minutes of field practice | a closed-book note finishes each book | pages, notes, a streak that forgives one missed day |
 | **Poker** (PokerPro, whole, inside the hub) | 43 lessons, four CFR solver labs | 37 drill generators | a six-handed table that prices and grades every decision | rating from your last 100 decisions |
 | **Chess** | 33 lessons (22 topics and 11 books): rules, material, tactics, openings, endgames, strategy, calculation, Elo and engine evaluation | 27 generators, one for every concept, on the board and verified by the built-in engine or by exact definition (mates, forks, pins and skewers, back-rank mates, the stalemate trap, best move, the blunder check, pawn structure, outposts, the square rule, the opposition, and 48 Lucena and Philidor positions checked by Stockfish…) | play six engine levels, every move graded; a rated tactics rush | move quality over the last 100 moves, plus a tactics rating that moves like Elo |
 | **Swedish** | 63 lessons: sounds, 1,121 words (the small high-frequency words first, then by theme), the grammar core, tenses and clauses, conversation, six graded readers, the C-level programme | per-word schedules that harden from recognition to production, dictation and speech; paradigm drills; grammar drills that generate fresh sentences, so answers cannot be memorised | six scripted conversations graded turn by turn and checked for word order, dictation, translation, an immersion log | a CEFR estimate (A0–C2) from words known, grammar passed, applied scores and hours |
@@ -48,10 +49,12 @@ src/                    PokerPro's modules; app.tpl.html has an embedded mode (n
 sb/
   core.js               the course registry and the skill model shared by every track
   lang.js               the language engine: normalisation, graduated word drills, paradigm drills, the conversation grader, the CEFR model
+  pace.js               how long work takes: expected answers per review, and a factor learned from your timed sessions
+  polymath.js           the Polymath rules: pages, streak, queue, projections, notes, merge (polymath_seed.js is the starting shelf)
   planner.js            the learning calendar: free windows, the daily budget, the plan, the forecast
   ics.js                imported calendars: the .ics parser and recurrence, busy time and deadlines by date
   school.js             the School track: course registry, the SCHOOL_APPS registry the inlined course apps join, reading a course's saved progress, what it needs today
-  hubsync.js            the cross-device merge for hub + PokerPro + Math 340 state
+  hubsync.js            the cross-device merge for hub + PokerPro + Math 340 + Polymath state
   quant.js              the quant games, scoring, the plan
   chess.js              the chess engine: move generation, FEN, SAN, search, evaluation, grading
   chess_drills.js       chess generators, the Play model, the chess level

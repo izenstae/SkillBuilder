@@ -176,7 +176,7 @@ function plBudget(S, wd, dk, today) {
 function plHours(m) { return m >= 60 ? (Math.round(m / 6) / 10) + " h" : m + " min"; }
 
 /* Lay out one day.
-   demand: { skillId: { name, due, dueMin, overdue (days), lesson: {id, title, min, href} | null,
+   demand: { skillId: { name, due, dueMin, overdue (days), lesson: {id, title, min (reading) or full (everything), href} | null,
                         drill: {href, label} | null, apply: {href, label, min} | null, level } }
    done: { skillId: minutes already studied today }  (the plan shrinks as the day goes)
    dayKey: "2026-10-06" (for the rotation memory in S.lastNew / S.lastApply, and that date's imported events) */
@@ -201,12 +201,13 @@ function plPlan(S, wd, demand, done, dayKey) {
     return (Bb.due || 0) - (A.due || 0);
   });
   rev.forEach(function (id) {
-    var D = demand[id], m = Math.max(S.minBlock || 8, Math.min(25, Math.round(D.dueMin || D.due * 0.5)));
+    var D = demand[id], total = Math.max(S.minBlock || 8, Math.round(D.dueMin || D.due * 0.5)), m = Math.min(25, total);
+    var all = function (m) { return total > m + 2 ? " · about " + plHours(total) + " in all" : ""; };   /* a block is one sitting; the label owns up to the rest */
     if (used + m > left) {
-      if (!blocks.length && left >= (S.minBlock || 8)) m = left; else { blocks.push({ skill: id, kind: "review", min: m, label: D.due + " reviews due", href: D.drill ? D.drill.href : "", deferred: true, why: "Over today's budget: tomorrow it costs about the same, so it waits rather than crowding today." }); return; }
+      if (!blocks.length && left >= (S.minBlock || 8)) m = left; else { blocks.push({ skill: id, kind: "review", min: m, label: D.due + " reviews due" + all(m), href: D.drill ? D.drill.href : "", deferred: true, why: "Over today's budget: tomorrow it costs about the same, so it waits rather than crowding today." }); return; }
     }
     used += m;
-    blocks.push({ skill: id, kind: "review", min: m, label: D.due + (D.due === 1 ? " review" : " reviews") + " due", href: D.drill ? D.drill.href : "",
+    blocks.push({ skill: id, kind: "review", min: m, label: D.due + (D.due === 1 ? " review" : " reviews") + " due" + all(m), href: D.drill ? D.drill.href : "",
       why: D.overdue >= 1 ? "Overdue by " + Math.round(D.overdue) + (D.overdue >= 2 ? " days" : " day") + ": every extra day lowers the chance you still have it." : "Due today: a review on its due day is what moves a skill up." });
   });
 
@@ -219,11 +220,15 @@ function plPlan(S, wd, demand, done, dayKey) {
   var newN = 0, maxNew = S.newPerDay == null ? 2 : S.newPerDay;
   newCands.forEach(function (id) {
     if (newN >= maxNew) return;
-    var L = demand[id].lesson, m = Math.max(S.minBlock || 8, (L.min || 5) + 5);
+    var L = demand[id].lesson, m = Math.max(S.minBlock || 8, L.full || (L.min || 5) + 5), room = left - reserve - used, part = "";
     if (S.lastNew && S.lastNew[id] === dayKey) return;      /* already learned something new in this skill today */
-    if (used + m > left - reserve) return;
+    if (m > room) {
+      /* a lesson longer than the day can hold is started rather than skipped every busy day */
+      if (newN || !L.full || room < 15 || m <= budget - reserve) return;
+      part = " (first " + room + " of about " + m + " min)"; m = room;
+    }
     used += m; newN++;
-    blocks.push({ skill: id, kind: "lesson", min: m, label: L.title, href: L.href, id: L.id,
+    blocks.push({ skill: id, kind: "lesson", min: m, label: L.title + part, href: L.href, id: L.id,
       why: demand[id].due > 0 ? "After the reviews: new material lands better once the old is refreshed." : "Nothing due here, so the time goes to the next lesson." });
   });
 

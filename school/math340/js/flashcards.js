@@ -106,6 +106,7 @@ const Flashcards = (() => {
     if (s.idx >= s.queue.length) return renderDone(el);
 
     const card = s.queue[s.idx];
+    if (!s.t0) s.t0 = Date.now();
     const st = Store.getCard(card.id);
     const dots = Array.from({ length: Store.MAX_BOX }, (_, i) => `<span class="${i < st.box ? "on" : ""}"></span>`).join("");
     const seenBefore = s.queue.slice(0, s.idx).some(c => c.id === card.id);
@@ -183,6 +184,9 @@ const Flashcards = (() => {
   function grade(el, correct) {
     const s = session;
     const card = s.queue[s.idx];
+    /* the hub times each card so its plan can say how long the deck really takes; standalone there is no hub */
+    if (typeof hubCardTime === "function" && s.t0) hubCardTime((Date.now() - s.t0) / 1000, correct);
+    s.t0 = 0;
     Store.gradeCard(card.id, correct);
     if (correct) {
       s.right++;

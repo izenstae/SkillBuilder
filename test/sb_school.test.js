@@ -4,7 +4,8 @@ var S = require("../sb/school.js");
 var n = 0, fails = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.log("  FAIL " + m); } }
 function eq(a, b, m) { ok(a === b, m + " (got " + a + ", want " + b + ")"); }
-var C = S.SCHOOL_COURSES[0];
+var C = S.SCHOOL_PAST[0];
+if (C.id !== "math340" || S.SCHOOL_COURSES.some(function (c) { return c.id === "math340"; })) { console.log("  FAIL the finished Probability course is still in School"); process.exitCode = 1; }
 function at(y, mo, d, h, mi) { return new Date(y, mo - 1, d, h || 0, mi || 0).getTime(); }
 
 /* days until: the due day itself is 0, however early or late in the day you look */

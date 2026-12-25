@@ -38,3 +38,7 @@ Any new skill (an instrument, a sport's theory, a programming language) follows 
 - a test in `test/` that loads the course and asks every drill a few hundred times (copy `test/sb_lang.test.js`).
 
 Add the files to the `sb` list in `build.js` and the track appears in Skills, the Calendar, the Library and the sync.
+
+## When a course is over
+
+Add `past: true` to its entry in `SCHOOL_COURSES` (`sb/school.js`) and rebuild. It leaves School, the plan, the calendar and the badges. Its saved progress stays in backups and sync, its pages still open at their old address, and removing the line brings it back.

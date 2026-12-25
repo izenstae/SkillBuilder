@@ -48,6 +48,15 @@ function lessonMinutes(L) {
   return Math.max(2, Math.round(chars / 5 / ((COURSES[L.course] || {}).math ? 60 : 190)));
 }
 
+/* the whole lesson: a careful read, meeting each new word a few times, and the checkpoint with some of it retaken */
+function lessonFull(L) {
+  var c = COURSES[L.course] || {}, m = L.mode || "", read = lessonMinutes(L) * (c.math ? 1 : 1.4);
+  if (!passable(L)) return Math.round(read);
+  var words = m.indexOf("words:") === 0 ? ((c.words || {})[m.slice(6)] || []).length : 0;
+  var target = words ? 8 : m === "quiz" ? 30 : c.drills && c.drills[m] ? c.drills[m].target || 10 : 15;
+  return Math.max(3, Math.round(read + words * 0.25 + 1.3 * (L.of || 0) * (target + 12) / 60));
+}
+
 /* ---- skills: every drill, word, rule and quiz has an id and a schedule entry ----
    ids: "<course>:<drill>" · "<course>:w:<lesson>:<i>" · "rule:<course>:<lesson>" · "<course>:q:<lesson>" */
 function ruleOf(L) { var k = (L.blocks || []).filter(function (b) { return b.t === "key"; })[0]; return k ? k.x : null; }
@@ -219,7 +228,7 @@ function sbTrophies(s) {
 }
 
 if (typeof module !== "undefined") module.exports = {
-  COURSES: COURSES, COURSE_ORDER: COURSE_ORDER, registerCourse: registerCourse, courseOf: courseOf, lessonOf: lessonOf, passable: passable, lessonMinutes: lessonMinutes,
+  COURSES: COURSES, COURSE_ORDER: COURSE_ORDER, registerCourse: registerCourse, courseOf: courseOf, lessonOf: lessonOf, passable: passable, lessonMinutes: lessonMinutes, lessonFull: lessonFull,
   ruleOf: ruleOf, lessonSkillIds: lessonSkillIds, skInfo: skInfo, isSkillId: isSkillId, skillName: skillName, skillTarget: skillTarget, skQuestion: skQuestion, cpQuestion: cpQuestion,
   gradeAnswer: gradeAnswer, lexiconOf: lexiconOf, SB_RANKS: SB_RANKS, rankIn: rankIn, xpOf: xpOf, minutesOf: minutesOf, langLevel: langLevel, sbTrophies: sbTrophies
 };
