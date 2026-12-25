@@ -133,6 +133,22 @@ ok(!P.plPlan(ES, 0, esDemand, {}, "2026-10-04").blocks.length, "and plans nothin
 var merged = Object.assign(P.plDefault().priority, { poker: 1 });
 ok(merged.es === 3 && merged.poker === 1 && merged.sv === 3, "Object.assign(plDefault().priority, saved) still layers saved values over the defaults");
 
+/* a pile of reviews holds the skill's next lesson, and gives its place to a second sitting */
+(function () {
+  var S = P.plDefault(); S.cap = 120; S.share = 0;
+  var L = function (id) { return { id: id, title: id, full: 10, href: "#" + id }; };
+  var day = function (sv, he, set, done) { return P.plPlan(Object.assign({}, S, set), 0, { sv: Object.assign({ name: "Swedish", lesson: L("a"), drill: { href: "#d" }, level: 0 }, sv), he: Object.assign({ name: "Hebrew", lesson: L("h"), drill: { href: "#e" }, level: 0, due: 0 }, he) }, done || {}, "2026-10-04"); };
+  var say = function (p) { return p.blocks.filter(function (b) { return !b.deferred; }).map(function (b) { return b.skill + ":" + (b.again ? "again" : b.kind) + ":" + b.min + (b.done ? "*" : ""); }).join(" "); };
+  var a = day({ due: 40, dueMin: 120, overdue: 3 });
+  eq(say(a), "sv:review:25 sv:again:25", "one skill behind: every new lesson waits"); eq(a.held.join(), "sv", "named as held"); eq(a.waiting, 70, "what is left is owned up to");
+  eq(say(day({ due: 10, dueMin: 30 })), "sv:review:25 sv:lesson:10 he:lesson:10", "a few minutes over a sitting is not a pile");
+  eq(say(day({ due: 40, dueMin: 120 }, {}, { hold: false })), "sv:review:25 sv:lesson:10 he:lesson:10", "and it can be switched off");
+  eq(say(day({ due: 40, dueMin: 120 }, { due: 40, dueMin: 90 })), "sv:review:25 he:review:25 sv:again:25 he:again:25", "both behind: no new lesson at all");
+  eq(say(day({ due: 32, dueMin: 95, reviewed: 25 }, {}, {}, { sv: 25 })), "sv:review:25* sv:again:25", "after the first sitting the second is still there");
+  eq(say(day({ due: 24, dueMin: 70, reviewed: 50 }, {}, {}, { sv: 50 })), "sv:review:50*", "after both, no third and still no new lesson");
+  eq(say(day({ due: 5, dueMin: 14, reviewed: 60, mixed: true }, {}, {}, { sv: 60 })).indexOf("again"), -1, "an hour of play is not an hour of reviews");
+  eq(P.plPlan(S, 0, { sv: { name: "S", due: 90, dueMin: 200, word: "recall question", lesson: null, level: 0 } }, {}, "2026-10-04").held.length, 0, "recall questions hold nothing");
+})();
 /* reviews are ordered by how overdue they are, then priority, then count (the README's promise) */
 var OD = P.plDefault();
 var odDemand = {
@@ -150,7 +166,7 @@ eq(odOrder[3], "he", "and the smaller count last");
 /* ---- the plan is what is left of the day ---- */
 var one = function (x) { return { sv: Object.assign({ name: "Swedish", due: 60, dueMin: 70, overdue: 0, lesson: null, drill: { href: "#sd" }, apply: null, level: 0 }, x) }; };
 var T = P.plDefault(), t1 = P.plPlan(T, 0, one({}), {}, "2026-10-04"), r1 = t1.blocks[0];
-eq(r1.min, 25, "a long backlog is one 25-minute sitting"); ok(/about 1.2 h in all/.test(r1.label), "and says how long it all is: " + r1.label); eq(t1.waiting, 45, "the other 45 minutes are owned up to");
+eq(r1.min, 25, "a long backlog is one 25-minute sitting"); ok(/about 1.2 h in all/.test(r1.label), "and says how long it all is: " + r1.label); eq(t1.waiting, 20, "a second sitting takes 25 more, and the other 20 minutes are owned up to");
 var t2 = P.plPlan(T, 0, one({ dueMin: 58, reviewed: 12 }), { sv: 12 }, "2026-10-04"), r2 = t2.blocks.filter(function (b) { return b.kind === "review"; })[0];
 eq(r2.min, 13, "twelve minutes in, thirteen are left of the sitting"); ok(!r2.done, "and it is not done yet");
 var t3 = P.plPlan(T, 0, one({ dueMin: 45, reviewed: 25 }), { sv: 25 }, "2026-10-04"), r3 = t3.blocks[0];

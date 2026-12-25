@@ -417,7 +417,7 @@ function buildDemand() {
   D.poker = { name: "Poker", due: P.due, dueMin: P.dueMin, overdue: P.overdue, level: P.level && P.level.placed ? P.level.level.index : 0,
     lesson: P.lessons < POKER_TOTAL_LESSONS ? { id: "next", title: "Next poker lesson", full: Math.round(POKER_LESSON_MIN * paceFactor(HUB.pace, "poker:lesson")), href: "#/poker/learn" } : null,
     drill: { href: "#/poker/practice/review", label: "Reviews" }, apply: { href: "#/poker/play", label: "Poker: play graded hands", min: 15 },
-    reviewed: P.minutesToday, applied: appliedOn("poker", key), learned: appliedOn("poker", key, true) ? 1 : 0 };
+    reviewed: P.minutesToday, mixed: true, applied: appliedOn("poker", key), learned: appliedOn("poker", key, true) ? 1 : 0 };
   if (typeof PM !== "undefined" && PM) D.polymath = pmDemand(key);
   schOrder(now).forEach(function (sc) {
     var R = schQuota(sc, schoolRead(sc), now), dm = schDemand(sc, R, now);
@@ -479,7 +479,7 @@ function dueWhen(d, today) {
   return "due " + when + t;
 }
 /* a school course can have several lessons in one day, each marked on its own */
-function planMarkKey(b) { return b.skill + ":" + b.kind + (b.school && b.id ? ":" + b.id : ""); }
+function planMarkKey(b) { return b.skill + ":" + b.kind + (b.again ? ":again" : "") + (b.school && b.id ? ":" + b.id : ""); }
 function planMark(b) {
   var key = todayKey(), PD = HUB.gstate.planDone || (HUB.gstate.planDone = {}), m = PD[key] || (PD[key] = {});
   m[planMarkKey(b)] = !m[planMarkKey(b)];

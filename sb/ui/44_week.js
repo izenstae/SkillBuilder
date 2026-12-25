@@ -6,26 +6,27 @@
 /* whole days from today to a moment: 0 today, negative overdue */
 function weekDay(t, key) { return Math.round((plKeyDate(dayKey(t)) - plKeyDate(key)) / SRS_DAY); }
 /* one review, and when it would come back once cleared: a box up, on that box's interval */
-function weekItem(s, target, kind, f) {
+function weekItem(s, target, kind, f, days) {
   return { min: paceSkill(s, target, kind) * f, next: function () {
-    var box = Math.min(SRS_DAYS.length - 1, (s.box || 0) + 1); if (SRS_DAYS[box] >= PL_WEEK) return null;
-    var up = Object.assign({}, s, { box: box, run: 0 }), again = weekItem(up, target, kind, f); again.after = SRS_DAYS[box]; return again;
+    var box = Math.min(SRS_DAYS.length - 1, (s.box || 0) + 1); if (SRS_DAYS[box] >= days) return null;
+    var up = Object.assign({}, s, { box: box, run: 0 }), again = weekItem(up, target, kind, f, days); again.after = SRS_DAYS[box]; return again;
   } };
 }
 /* every review falling due in the week, by track; a school course's under its own name in the plan */
-function weekItems(key) {
+function weekItems(key, days) {
+  days = days || PL_WEEK;
   var out = [], native = {}; SCHOOL_COURSES.forEach(function (sc) { if (sc.native) native[sc.native] = "school:" + sc.id; });
-  function add(skill, s, target, kind, f) { var d = weekDay(s.due || 0, key); if (d >= PL_WEEK) return; var x = weekItem(s, target, kind, f); x.skill = skill; x.day = Math.max(-60, d); out.push(x); }
+  function add(skill, s, target, kind, f) { var d = weekDay(s.due || 0, key); if (d >= days) return; var x = weekItem(s, target, kind, f, days); x.skill = skill; x.day = Math.max(-60, d); out.push(x); }
   allSkillIds().forEach(function (id) { var i = skInfo(id); add(native[i.course] || i.course, skills[id], i.target, i.kind, paceFactor(HUB.pace, i.course + ":review")); });
   try { var sk = (JSON.parse(STORE.get(POKER_KEYS.course) || "null") || {}).skills || {}, pf = paceFactor(HUB.pace, "poker:review"); Object.keys(sk).forEach(function (id) { add("poker", sk[id], 15, id.indexOf("rule:") === 0 ? "rule" : "drill", pf); }); } catch (e) {}
   var R = pmRecall(PM, key).all, each = pmRecallEach();
-  Object.keys(R).forEach(function (k) { var c = PM.cards[k], b = PM.books[c.b]; if (!b || b.del || !c.q.trim()) return; var d = Math.round((plKeyDate(R[k].due) - plKeyDate(key)) / SRS_DAY); if (d < PL_WEEK) out.push({ skill: "polymath", day: d, min: each, next: null }); });
+  Object.keys(R).forEach(function (k) { var c = PM.cards[k], b = PM.books[c.b]; if (!b || b.del || !c.q.trim()) return; var d = Math.round((plKeyDate(R[k].due) - plKeyDate(key)) / SRS_DAY); if (d < days) out.push({ skill: "polymath", day: d, min: each, next: null }); });
   return out;
 }
 /* the reviews a lesson puts on the schedule for the next day */
-function lessonItems(c, L) {
+function lessonItems(c, L, days) {
   var f = paceFactor(HUB.pace, c.id + ":review");
-  return lessonSkillIds(c, L).filter(function (id) { return !skills[id]; }).map(function (id) { var s = srsNew(), i = skInfo(id) || {}; srsGraduate(s, Date.now()); return weekItem(s, i.target || 10, i.kind, f); });
+  return lessonSkillIds(c, L).filter(function (id) { return !skills[id]; }).map(function (id) { var s = srsNew(), i = skInfo(id) || {}; srsGraduate(s, Date.now()); return weekItem(s, i.target || 10, i.kind, f, days); });
 }
 /* how many lessons of a school course today, with the week's lessons on the days that have room for them.
    Counted from the start of the day, so passing one does not add another */
@@ -47,43 +48,64 @@ function schQuota(sc, R, now) {
   schWeek[sc.id] = { n: plan.n, late: plan.late };
   return R;
 }
-/* the seven days. Today's is the real plan */
-function weekPlan(now) {
+/* the seven days. Today's is the real plan. far: look that many days on in one quick pass, for the backlog. No skill takes a new lesson in it, so what it finds is
+   the end of this pile and not the start of the next */
+function weekPlan(now, far) {
   now = now || Date.now();
+  var days = far || PL_WEEK;
   var S = HUB.plan, key = dayKey(now), D = buildDemand(), base = {}, lessons = {}, courses = {};
   Object.keys(D).forEach(function (k) { if (D[k].school) return; base[k] = { name: D[k].name, drill: D[k].drill, apply: D[k].apply, level: D[k].level, word: D[k].word, dueHref: D[k].dueHref }; });
-  hubSkills().forEach(function (cid) {
+  if (!far) hubSkills().forEach(function (cid) {
     var c = COURSES[cid];
-    lessons[cid] = c.lessonList.filter(function (L) { return passable(L) && !passed(cid, L.id); }).slice(0, PL_WEEK).map(function (L) { return { id: L.id, title: L.title, full: lessonTime(L), href: "#/c/" + cid + "/learn/" + L.id, items: function () { return lessonItems(c, L); } }; });
+    lessons[cid] = c.lessonList.filter(function (L) { return passable(L) && !passed(cid, L.id); }).slice(0, days).map(function (L) { return { id: L.id, title: L.title, full: lessonTime(L), href: "#/c/" + cid + "/learn/" + L.id, items: function () { return lessonItems(c, L, days); } }; });
   });
-  if (D.poker.lesson) { lessons.poker = []; for (var i = Math.min(PL_WEEK, POKER_TOTAL_LESSONS - pokerRead().lessons); i > 0; i--) lessons.poker.push(D.poker.lesson); }
+  if (D.poker.lesson && !far) { lessons.poker = []; for (var i = Math.min(days, POKER_TOTAL_LESSONS - pokerRead().lessons); i > 0; i--) lessons.poker.push(D.poker.lesson); }
   schOrder(now).forEach(function (sc) {
     var c = sc.native && COURSES[sc.native]; courses["school:" + sc.id] = { sc: sc, c: c, R: schoolRead(sc), done: {}, board: 0 };
   });
-  var W = plWeek({ S: S, key: key, items: weekItems(key), lessons: lessons, base: base, bank: Math.max(0, pmBank(PM, key)),
+  var W = plWeek({ S: S, key: key, days: days, quick: !!far, items: weekItems(key, days), lessons: lessons, base: base, bank: Math.max(0, pmBank(PM, key)),
     today: function (ahead, forDay) { Object.keys(courses).forEach(function (k) { courses[k].done = {}; courses[k].board = 0; }); var p = planBuild(now, D, ahead, forDay); weekTook(courses, p.blocks, now); return p; },
     read: function (i) { return pmReadOn(plKeyAdd(key, i)); },
     field: function (i, prev) { var F = pmPractice(plKeyAdd(key, i)), k = plKeyDate(plKeyAdd(key, i)).getDay(); return k ? F : pmPractice(plKeyAdd(key, i), prev.blocks.filter(function (b) { return plLive(b) && (b.kind === "field" || F.by.indexOf(b.skill) >= 0); }).reduce(function (a, b) { return a + b.min; }, 0)); },
-    reviewsOf: function (k, id) { var x = courses[k]; return x && x.c && x.c.lessonById[id] ? lessonItems(x.c, x.c.lessonById[id]) : []; },
+    reviewsOf: function (k, id) { var x = courses[k]; return x && x.c && x.c.lessonById[id] ? lessonItems(x.c, x.c.lessonById[id], days) : []; },
     fixed: function (i, st) {
       var dk = plKeyAdd(key, i), t = schNoon(plKeyDate(dk)), out = assignBlocks(S, dk, key);
       Object.keys(courses).forEach(function (k) {
         var x = courses[k]; if ((S.priority[k] == null ? 4 : S.priority[k]) === 0) return;
         var due = st.due(k), again = st.left(k); again.forEach(function (id) { delete x.done[id]; });
-        var R = x.c ? Object.assign({}, x.R, { due: due.n, dueMin: due.min, passedToday: 0, lastExam: null, quota: Math.min(SCH_MAX_LESSONS, ((schWeek[x.sc.id] || {}).n || [])[i] + again.length || 0), boardLast: x.board || x.R.boardLast, done: function (id) { return x.done[id] || x.R.done(id); } })
+        var R = x.c ? Object.assign({}, x.R, { due: due.n, dueMin: due.min, passedToday: 0, lastExam: null, quota: Math.min(SCH_MAX_LESSONS, ((schWeek[x.sc.id] || {}).n || [])[i % PL_WEEK] + again.length || 0), boardLast: x.board || x.R.boardLast, done: function (id) { return x.done[id] || x.R.done(id); } })
           : { due: 0, misses: 0, weak: [] };
         var b = schoolBlocks(k, x.sc.code, schDemand(x.sc, R, t).items, 0, false, !!x.c); if (!x.c) b = b.filter(function (y) { return y.kind !== "practice"; });
         weekTook(courses, b, t); out = out.concat(b);
       });
       return out;
     } });
-  W.key = key; W.late = SCHOOL_COURSES.filter(function (sc) { return schWeek[sc.id] && schWeek[sc.id].late; }).map(function (sc) { return { name: sc.code, n: schWeek[sc.id].late }; });
+  W.key = key; W.held = W.rows[0].plan.held.length > 0; W.late = SCHOOL_COURSES.filter(function (sc) { return schWeek[sc.id] && schWeek[sc.id].late; }).map(function (sc) { return { name: sc.code, n: schWeek[sc.id].late }; });
   /* assignment work with no free time before it is due */
   W.work = plDueAll(S, key).map(function (d) { return { name: d.n, min: d.est - d.days.reduce(function (a, x) { return a + x.min; }, 0) }; }).filter(function (d) { return d.min >= 15; });
   return W;
 }
 /* lessons and proofs a day takes, so the next day starts after them */
 function weekTook(courses, blocks, t) { blocks.forEach(function (b) { var x = courses[b.skill]; if (!x || b.nofit) return; if (b.kind === "lesson" && b.id) x.done[b.id] = 1; if (b.id === "board") x.board = t; }); }
+
+/* the backlog, looking eight weeks on, since a day with nothing left can have a pile right behind it.
+   When that is not enough: the study limit that would do it, if half an hour or an hour more does. Kept until the plan or the pile changes */
+var BACK_DAYS = 56, backMemo = {};
+function backlog(W, now) {
+  var B = plBacklog(W), S = HUB.plan; if (!B.on) return B;
+  var id = [W.key, Math.round(B.left), B.held.join(), W.rows[0].plan.budget, W.rows[0].plan.left, S.at, S.cap, S.share, S.hold, S.newPerDay].join("|");
+  if (backMemo.id !== id) {
+    var F = weekPlan(now, BACK_DAYS), m = backMemo = { id: id, caught: plBacklog(F).caught, rows: F.rows.map(function (x) { return x.behind; }), more: null };
+    if (!m.caught) [30, 60].some(function (x) {
+      HUB.plan = Object.assign({}, S, { cap: (S.cap || 60) + x });
+      try { var c = plBacklog(weekPlan(now, BACK_DAYS)).caught; } finally { HUB.plan = S; }
+      if (c) m.more = { cap: (S.cap || 60) + x, caught: c };
+      return !!c;
+    });
+  }
+  B.caught = backMemo.caught; B.rows = backMemo.rows; B.more = backMemo.more;
+  return B;
+}
 
 /* ---- drawing it ---- */
 /* a later day's blocks as stretches of study: blocks a break apart are one */
@@ -96,7 +118,7 @@ function weekDayName(x) { return x.i === 0 ? "Today" : x.i === 1 ? "Tomorrow" : 
 /* one line for Today: the first thing that does not fit, or that it all does */
 function weekLine(W) {
   var bad = plWeekNotes(W, W).filter(function (x) { return x.bad; });
-  return "<b>Next seven days:</b> " + (bad.length ? esc(bad[0].text) + (bad.length > 1 ? " " + plural(bad.length - 1, "more thing") + " to look at." : "") : "everything fits.");
+  return "<b>Next seven days:</b> " + (bad.length ? esc(bad[0].text) + (bad.length > 1 ? " " + plural(bad.length - 1, "more thing") + " to look at." : "") : W.held ? "everything fits except the reviews you are catching up on." : "everything fits.");
 }
 /* what a day holds, in a few words */
 function weekGist(x) {
@@ -111,7 +133,8 @@ function weekGist(x) {
   return (out.length ? out.join(", ") : "nothing planned") + (x.short ? ". " + plural(x.short, "page") + " short" : x.covered ? ". " + plural(x.covered, "page") + " read ahead of it" : "") + (no ? ". " + plural(no, "school block") + " with no free window" : "");
 }
 function drawWeekAhead(box, W) {
-  var t = plWeekSum(W), notes = plWeekNotes(W, W), p = el("div", "panel"); p.id = "weekahead"; p.style.marginBottom = "16px";
+  var t = plWeekSum(W), notes = plWeekNotes(W, W), B = backlog(W, Date.now()), p = el("div", "panel"); p.id = "weekahead"; p.style.marginBottom = "16px";
+  if (B.on) notes.push({ bad: false, text: (B.held.length ? "New lessons outside school wait while " + B.held.map(trackName).join(", ") + (B.held.length > 1 ? " catch up. " : " catches up. ") : "") + (B.caught ? "Caught up " + backWhen(B.caught) + "." : "Not caught up within eight weeks at this pace. Today shows what would help.") });
   p.innerHTML = '<div class="ph"><h3>The next seven days</h3><span>' + fmtMin(t.min) + " in all" + (t.goal ? " · " + t.pages + " of " + t.goal + " pages" : "") + (t.lessons ? " · " + plural(t.lessons, "lesson") : "") + "</span></div>";
   p.appendChild(el("ul", "wnotes", notes.length ? notes.map(function (x) { return "<li" + (x.bad ? ' class="bad"' : "") + ">" + esc(x.text) + "</li>"; }).join("") : "<li>Everything fits.</li>"));
   var top = Math.max.apply(null, W.rows.map(function (x) { return Math.max(x.plan.budget, x.plan.doneTotal + x.plan.todo); }).concat([1]));
@@ -124,4 +147,17 @@ function drawWeekAhead(box, W) {
   });
   p.appendChild(el("p", "pnote", "Later days are worked out from what falls due, your calendar and your own pace, and they change as you study. MATH 250 lessons go to the days with the most room, always before their class. Reviews stay on the day they are due. Pages a packed day cannot hold are read ahead when an earlier day has time left."));
   box.appendChild(p);
+}
+/* catching up: what is left over, which lessons wait, and the day it is cleared. Nothing when there is no backlog */
+function backWhen(c) { return c.i === 0 ? "today" : c.i === 1 ? "tomorrow" : "about " + PL_DAYS_SHORT[c.wd] + ", " + plKeyDate(c.key).toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+function drawBacklog(box, W, now) {
+  var B = backlog(W, now); if (!B.on) return;
+  var c = B.caught, when = c ? backWhen(c) : "", names = B.held.map(trackName), said = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+  var d = el("div", "backlog"), rows = B.rows.slice(0, c ? c.i + 1 : B.rows.length), top = Math.max.apply(null, rows.concat([1]));
+  d.innerHTML = '<div class="ph"><h3>Catching up</h3><span>' + (c ? "caught up " + esc(when) : "not within eight weeks") + "</span></div>" +
+    (rows.length > 2 ? '<div class="tspark" role="img" aria-label="Reviews left over at the end of each day, from ' + fmtMin(rows[0]) + " tonight" + (c ? " to none " + esc(when) : " to " + fmtMin(rows[rows.length - 1]) + " in eight weeks") + '">' + rows.map(function (x) { return '<i class="on" style="height:' + Math.round(100 * x / top) + '%"></i>'; }).join("") + '</div><div class="tsparkcap"><span>tonight</span><span>' + (c ? esc(when.replace("about ", "")) : "in 8 weeks") + "</span></div>" : "") +
+    '<p class="pnote">' + (B.left >= 5 ? "About <b>" + fmtMin(B.left) + "</b> of reviews will be left after today. " : "Today's sittings clear what is due. ") +
+    (said ? "New lessons wait while " + esc(said) + (names.length > 1 ? " catch" : " catches") + " up, and a second sitting takes their place when there is room. School lessons go on. " : "") +
+    (c ? "The date assumes you do each day's plan, and it moves as you go." : B.more ? "A study limit of <b>" + B.more.cap + " min</b> a day would have you caught up " + esc(backWhen(B.more.caught)) + "." : "What comes back keeps up with what you clear. Extra review sessions on free days would shorten it.") + ' <a href="#/calendar/settings">Settings</a></p>';
+  box.appendChild(d);
 }
