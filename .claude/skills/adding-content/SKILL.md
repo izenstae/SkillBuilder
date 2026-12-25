@@ -13,6 +13,7 @@ The app is data-driven. Almost all content goes in as data files that register t
 |---|---|---|
 | A week of MATH 340 lectures | a new or extended `school/math340/data/chN.js`, plus one `<script>` tag in `school/math340/index.html` | `school/math340/docs/ADDING_CONTENT.md` |
 | A MATH 340 homework | new variants / generators, flashcards and `methodGuide` rows inside the chapter it exercises (never a unit of its own) | same guide, "Adding a homework assignment" |
+| MATH 250 lessons, problem shapes or a homework set | `sb/la_course1.js` (to the midterm), `sb/la_course2.js` (after it, whiteboard proofs, class calendar), `sb/la_drills.js`; tested by `test/sb_la.test.js` | `docs/ADDING_A_COURSE.md`, "A new course" (the lighter path) |
 | A new school course | a folder under `school/`, an entry in `SCHOOL_COURSES` in `sb/school.js`, a block in `build.js` (or the lighter `registerCourse` path for a small course) | `docs/ADDING_A_COURSE.md`, "A new course" |
 | Lessons or drills for chess or a language | the track's `sb/<id>_course.js` (lessons, path, drills) and `sb/<id>_data.js` (vocabulary, tables, puzzles) | `docs/ADDING_A_COURSE.md`, "Adding a skill track" |
 | A new skill track | a new `sb/<id>_data.js` + `sb/<id>_course.js` calling `registerCourse`, added to the `sb` list in `build.js`, plus a test | `docs/ADDING_A_COURSE.md`, "Adding a skill track"; `sb/chess_course.js` is the complete example |

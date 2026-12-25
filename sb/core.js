@@ -39,12 +39,13 @@ function passable(L) { return L.mode && L.mode !== "none"; }
 function lessonMinutes(L) {
   var chars = 0;
   (L.blocks || []).forEach(function (b) {
-    [b.x, b.note, b.caption, b.punch, b.tip, b.ask].forEach(function (t) { if (t) chars += String(t).length; });
-    (b.steps || []).forEach(function (t) { chars += t.length; });
+    [b.x, b.note, b.caption, b.punch, b.tip, b.ask, b.claim].forEach(function (t) { if (t) chars += String(t).length; });
+    (b.steps || []).forEach(function (t) { chars += String(t).length; });
     (b.rows || []).forEach(function (r) { chars += r.join(" ").length; });
     if (b.t === "verse") chars += 600;
   });
-  return Math.max(2, Math.round(chars / 5 / 190));
+  /* a line of mathematics is read slowly, more than once, and with a pencil */
+  return Math.max(2, Math.round(chars / 5 / ((COURSES[L.course] || {}).math ? 60 : 190)));
 }
 
 /* ---- skills: every drill, word, rule and quiz has an id and a schedule entry ----

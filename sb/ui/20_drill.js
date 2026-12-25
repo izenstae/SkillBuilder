@@ -84,7 +84,7 @@ function next() {
   var ask = $("ask"); ask.className = "ask" + (q.rtl && q.kind !== "text" ? " rtl" : ""); ask.innerHTML = q.question || "";
   if (q.speak) { var sb = el("button", "speakbtn", "🔊"); sb.type = "button"; sb.title = "Play again"; sb.setAttribute("aria-label", "Listen again"); sb.onclick = function () { speak(q.speak.text, q.speak.lang); }; ask.appendChild(document.createTextNode(" ")); ask.appendChild(sb); setTimeout(function () { speak(q.speak.text, q.speak.lang); }, 150); }
   if (q.flash) { var f = el("span", "flashtext" + (q.rtl ? " rtl" : ""), esc(q.flash)); ask.appendChild(f); setTimeout(function () { f.textContent = "…"; }, Math.max(2500, 120 * q.flash.length)); }
-  buildControls();
+  buildControls(); typeset(drillHost);
   t0 = performance.now(); cancelAnimationFrame(raf); tick();
 }
 
@@ -139,7 +139,7 @@ function selfGrade(c) {
 function showRule() {
   if (!q || q.kind !== "recall" || q.shown || answered) return;
   q.shown = (performance.now() - t0) / 1000; cancelAnimationFrame(raf);
-  $("ask").appendChild(el("div", "recall", q.rule));
+  $("ask").appendChild(typeset(el("div", "recall", q.rule)));
   var c = $("controls"); c.innerHTML = "";
   c.appendChild(btn("Had it <kbd>1</kbd>", "go", function () { submit("had"); })); c.appendChild(btn("Missed <kbd>2</kbd>", "ghost", function () { submit("missed"); }));
   $("hint").textContent = "Had it means the substance, not the wording.";
@@ -210,7 +210,7 @@ function drawReveal(ok, said, secs, near) {
   if (L) r.appendChild(el("div", "rlinks", '<a href="#/c/' + q.course + '/learn/' + L.id + '">Lesson: ' + esc(L.title) + ' ›</a>' + (COURSES[q.course].formulas.some(function (f) { return f.lesson === L.id; }) ? '<a href="#/c/' + q.course + '/library">Reference ›</a>' : "")));
   if (q.board && q.kind === "move") { var S0 = chFromFen(q.board.fen), mv = chParseSan(S0, q.answer); if (mv) { var b2 = boardWidget(q.board.fen, { flip: q.board.flip, mark: [chName(mv.from), chName(mv.to)], size: "sm" }); b2.style.marginTop = "12px"; r.appendChild(b2); } }
   var last = (cp && cp.marks.length >= cp.of) || (sess && sessOver());
-  var go = btn(last ? "See the result" : "Next", "", advance); go.style.marginTop = "16px"; r.appendChild(go); go.focus();
+  var go = btn(last ? "See the result" : "Next", "", advance); go.style.marginTop = "16px"; r.appendChild(go); typeset(r); go.focus();
   $("hint").textContent = last ? "Press Enter for your result." : "Press Enter for the next question.";
 }
 function advance() {
@@ -252,7 +252,7 @@ function sessOver() { return sess.n >= sess.cap || (sess.kind === "due" && !sess
 function drawSess() {
   var bar = hostQ(".cpbar"); if (!bar || !sess) return; bar.hidden = false;
   var left = sess.kind === "due" ? sessDue().length + " due left" : (sess.cap - sess.n) + " to go";
-  bar.innerHTML = '<span class="lab">' + (sess.kind === "due" ? "Reviews" : sess.kind === "rush" ? "Tactics rush" : "Practice") + (sess.course ? " · " + esc(COURSES[sess.course].name) : " · all skills") + '</span><span class="grow">' + left + ' &nbsp;·&nbsp; ' + sess.n + ' answered' + (sess.n ? ', ' + Math.round(100 * sess.ok / sess.n) + '% right' : '') + '</span>';
+  bar.innerHTML = '<span class="lab">' + (sess.kind === "due" ? "Reviews" : sess.kind === "rush" ? "Tactics rush" : sess.applyKind === "timed" ? "Timed set" : "Practice") + (sess.course ? " · " + esc(COURSES[sess.course].name) : " · all skills") + '</span><span class="grow">' + left + ' &nbsp;·&nbsp; ' + sess.n + ' answered' + (sess.n ? ', ' + Math.round(100 * sess.ok / sess.n) + '% right' : '') + '</span>';
   bar.appendChild(btn("End", "ghost sm", endSession));
 }
 function endSession() {

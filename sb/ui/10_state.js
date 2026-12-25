@@ -263,6 +263,7 @@ function pokerRaw() {
 
 /* ---- Math 340 and any other school course ---- */
 function schoolRead(course) {
+  if (course.native) return nativeRead(course);
   var units = (course.id === "math340" && typeof MATH340 !== "undefined") ? MATH340.units : null;
   var R = schRead(course, STORE.get(course.storeKey), Date.now(), units);
   if (course.id === "math340" && typeof MATH340 !== "undefined") { course.keyDates = MATH340.keyDates; course.termStart = MATH340.course.termStart; }
@@ -277,6 +278,7 @@ function courseLevel(cid) {
     if (lv && lv.placed) return { name: lv.level.name, about: lv.level.about, index: lv.level.index, count: LV_LEVELS.length, score: lv.rating, toNext: lv.level.toNext, detail: [["Rating at the table", Math.round(lv.rating)], ["Decisions rated", lv.n], ["Lessons passed", P.lessons + " of " + POKER_TOTAL_LESSONS], ["Skills automatic", P.auto]] };
     return { name: P.lessons ? "Not yet placed" : "Beginner", about: P.lessons ? (lv ? lv.left : 20) + " more graded decisions at the table place you." : "Start with the first lesson, or take PokerPro's placement test.", index: 0, count: LV_LEVELS.length, score: 0, toNext: 0, detail: [["Lessons passed", P.lessons + " of " + POKER_TOTAL_LESSONS]] };
   }
+  if (c.kind === "school") return mathLevel(c);
   if (c.kind === "lang") return langLevel(c, { skills: skills, progress: progress, plog: plog, applyScores: applyScores(cid), hours: loggedHours(cid) });
   if (c.kind === "chess") {
     var S = HUB.chess ? chlSummary(HUB.chess) : null, lessons = courseLessonsPassed(c);
@@ -301,7 +303,7 @@ function loggedHours(cid) { return (HUB.logs || []).filter(function (l) { return
 /* ---- what every track needs today, for the planner ---- */
 function buildDemand() {
   var D = {}, now = Date.now();
-  COURSE_ORDER.forEach(function (cid) {
+  hubSkills().forEach(function (cid) {
     var c = COURSES[cid], due = dueIds(cid), nx = nextLesson(c), lv = courseLevel(cid);
     var ap = c.apply && c.apply[0];
     D[cid] = { name: c.name, due: due.length, dueMin: dueMinutes(due), overdue: overdueDays(due), level: lv.index,
@@ -313,7 +315,7 @@ function buildDemand() {
   D.poker = { name: "Poker", due: P.due, dueMin: P.dueMin, overdue: P.overdue, level: P.level && P.level.placed ? P.level.level.index : 0,
     lesson: P.lessons < POKER_TOTAL_LESSONS ? { id: "next", title: "Next poker lesson", min: 8, href: "#/poker/learn" } : null,
     drill: { href: "#/poker/practice/review", label: "Reviews" }, apply: { href: "#/poker/play", label: "Poker: play graded hands", min: 15 } };
-  SCHOOL_COURSES.forEach(function (sc) {
+  schOrder(now).forEach(function (sc) {
     var R = schoolRead(sc), dm = schDemand(sc, R, now);
     D["school:" + sc.id] = { name: sc.code, school: true, due: R.due + R.misses, dueMin: dm.items.filter(function (i) { return i.kind === "review"; }).reduce(function (a, i) { return a + i.min; }, 0), overdue: 0, level: 0, lesson: null, drill: { href: schLink(sc, "practice"), label: "Practice" }, apply: null, items: dm.items, meta: dm };
   });
@@ -324,7 +326,8 @@ function planToday(now) {
   now = now || Date.now();
   var S = HUB.plan, wd = new Date(now).getDay(), key = dayKey(now), D = buildDemand();
   var done = {}; var tk = plog[key]; if (tk && tk.by) Object.keys(tk.by).forEach(function (c) { done[c] = tk.by[c].s / 60; });
-  SCHOOL_COURSES.forEach(function (sc) { var R = schoolRead(sc); done["school:" + sc.id] = (R.today || 0) * 0.3; });
+  var spent = 0;   /* minutes already given to hub-native school courses today: they come out of the same budget. Their blocks go away as the work is done, so minutes do not tick them off */
+  SCHOOL_COURSES.forEach(function (sc) { var R = schoolRead(sc); if (R.native) spent += R.minutes; else done["school:" + sc.id] = (R.today || 0) * 0.3; });
   var P = pokerRead(); done.poker = P.minutesToday;
   var general = {}; Object.keys(D).forEach(function (k) { if (!D[k].school) general[k] = D[k]; });
   var plan = plPlan(S, wd, general, done, key);
@@ -333,11 +336,12 @@ function planToday(now) {
   Object.keys(D).forEach(function (k) {
     if (!D[k].school) return;
     var pr = S.priority[k] == null ? 4 : S.priority[k]; if (!pr) return;
-    D[k].items.forEach(function (it) { school.push({ skill: k, kind: it.kind, min: it.min, label: D[k].name + ": " + it.label, href: it.href, why: it.why, school: true }); });
+    D[k].items.forEach(function (it) { school.push({ skill: k, kind: it.kind, min: it.min, label: D[k].name + ": " + it.label, href: it.href, why: it.why, id: it.id, school: true }); });
   });
   var schoolMin = school.reduce(function (a, b) { return a + (b.kind === "homework" ? 0 : b.min); }, 0);
   /* make room: push the generic blocks down until the school work fits the budget */
-  var left = plan.left - schoolMin, kept = [], deferred = [];
+  plan.doneTotal += spent;
+  var left = plan.left - spent - schoolMin, kept = [], deferred = [];
   plan.blocks.forEach(function (b) { if (b.deferred) { deferred.push(b); return; } if (b.min <= left) { kept.push(b); left -= b.min; } else { b.deferred = true; b.why = "Schoolwork took today's budget; it waits for tomorrow."; deferred.push(b); } });
   /* assignments and exams from the imported calendars: today's share of their work, reserved on top of the skills' budget (which already shrank for it) */
   var assign = plDueWork(S, key, key).map(function (d) {
@@ -359,7 +363,7 @@ function planToday(now) {
   plan.blocks = blocks; plan.used = schoolMin + kept.reduce(function (a, b) { return a + b.min; }, 0); plan.demand = D; plan.done = done;
   /* a block is done when its track has logged at least its minutes today, or was marked */
   var marks = (HUB.gstate.planDone && HUB.gstate.planDone[key]) || {};
-  blocks.forEach(function (b, i) { b.i = i; b.done = !!marks[b.skill + ":" + b.kind] || ((done[b.skill] || 0) >= b.min && b.kind !== "homework" && b.kind !== "lesson"); if (b.kind === "lesson" && b.id && D[b.skill] && D[b.skill].lesson && D[b.skill].lesson.id !== b.id) b.done = true; });
+  blocks.forEach(function (b, i) { b.i = i; b.done = !!marks[planMarkKey(b)] || ((done[b.skill] || 0) >= b.min && b.kind !== "homework" && b.kind !== "lesson"); if (b.kind === "lesson" && b.id && D[b.skill] && D[b.skill].lesson && D[b.skill].lesson.id !== b.id) b.done = true; });
   return plan;
 }
 /* "due today 11:59pm", "due tomorrow", "due Fri 2pm" */
@@ -368,9 +372,11 @@ function dueWhen(d, today) {
   var t = d.ad ? "" : " " + plFmt(d.due != null ? d.due : d.min);
   return "due " + when + t;
 }
+/* a school course can have several lessons in one day, each marked on its own */
+function planMarkKey(b) { return b.skill + ":" + b.kind + (b.school && b.id ? ":" + b.id : ""); }
 function planMark(b) {
   var key = todayKey(), PD = HUB.gstate.planDone || (HUB.gstate.planDone = {}), m = PD[key] || (PD[key] = {});
-  m[b.skill + ":" + b.kind] = !m[b.skill + ":" + b.kind];
+  m[planMarkKey(b)] = !m[planMarkKey(b)];
   Object.keys(PD).forEach(function (k) { if (k < dayKey(Date.now() - 7 * SRS_DAY)) delete PD[k]; });
   saveSoon();
 }
