@@ -1,0 +1,14 @@
+{
+  "name": "skill-builder-whoop",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": {
+    "bindings": {
+      "WHOOP_CLIENT_ID": { "description": "Client ID, from your app at developer-dashboard.whoop.com" },
+      "WHOOP_CLIENT_SECRET": { "description": "Client secret, from the same page" },
+      "APP_KEY": { "description": "The key Skill Builder shows in Calendar, Week & settings, WHOOP" }
+    }
+  }
+}

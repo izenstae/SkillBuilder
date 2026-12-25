@@ -335,6 +335,25 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await ph.clock.setFixedTime(new Date(2027, 0, 12, 22, 0)); await redraw(); ok(/Time to wind down/.test(await hero()) && !(await ph.$("#readyin")), "in the evening Today says to wind down");
     await ph.evaluate(() => { location.hash = "#/calendar/week"; }); await ph.waitForTimeout(200); ok(await ph.evaluate(() => document.querySelectorAll(".evt.rest").length >= 14), "the week shows sleep and wind-down");
     await ph.evaluate(() => { HUB.plan.rest = 0; route(); }); ok(await ph.evaluate(() => !document.querySelector(".evt.rest")), "and neither when it is turned off");
+    /* WHOOP, with the connector played by the test */
+    let day = { status: 409, body: { error: "signin" } }, keys = [];
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization" };
+    await ph.route("https://c.me.workers.dev/**", r => { if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors }); keys.push(r.request().headers().authorization); const u = r.request().url();
+      return r.fulfill(/start$/.test(u) ? { status: 200, headers: cors, json: { url: "https://evil.example/oauth" } } : /disconnect$/.test(u) ? { status: 200, headers: cors, json: { ok: true } } : { status: day.status, headers: cors, json: day.body }); });
+    await ph.clock.setFixedTime(new Date(2027, 0, 13, 9, 0)); await ph.evaluate(() => { HUB.plan.rest = 8.5; location.hash = "#/calendar/settings"; }); await ph.waitForSelector("#whoopurl");
+    const wt = () => ph.textContent("#whoop"), press = async n => { await ph.click("#whoop button:text-is('" + n + "')"); await ph.waitForTimeout(250); };
+    await ph.fill("#whoopurl", "https://evil.example/x.workers.dev"); await press("Save"); ok(/should end in/.test(await wt()) && !keys.length, "the key is sent only to a connector address");
+    await ph.fill("#whoopurl", "C.me.workers.dev/"); await press("Save"); ok(/Not signed in yet/.test(await wt()) && /c\.me\.workers\.dev\/callback/.test(await wt()), "a new connector asks for the sign-in and gives the redirect URL");
+    ok(/^Bearer [0-9a-f]{48}$/.test(keys[0]), "with the key the page made"); await press("Sign in to WHOOP"); ok(ph.url().startsWith(base), "only WHOOP's own sign-in page is opened");
+    day = { status: 200, body: { day: "2027-01-13", recovery: null } }; await press("Check now"); ok(/not scored last night yet/.test(await wt()), "a night not scored yet says so");
+    ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "the WHOOP panel fits a phone");
+    day.body = { day: "2027-01-13", recovery: 28, slept: 5.9, need: 8.7 }; await ph.clock.setFixedTime(new Date(2027, 0, 13, 9, 10)); await ph.evaluate(() => { location.hash = "#/home"; }); await ph.waitForTimeout(150); await ph.evaluate(() => whoopFetch()); await ph.waitForTimeout(250);
+    ok(/Recovery 28%: a light day/.test(await hero()) && /Slept 5.9 h of 8.7 needed/.test(await hero()) && await ph.evaluate(() => planToday().light), "the score arrives on Today and shapes the day");
+    const asked = keys.length; await ph.evaluate(() => whoopFetch()); ok(keys.length === asked, "and is not asked for again that day");
+    ok(await ph.evaluate(() => { const s = JSON.stringify(syncLocal()); return s.indexOf("workers.dev") < 0 && s.indexOf(whoopCfg().key) < 0; }), "address and key stay out of the sync and the backup");
+    await ph.clock.setFixedTime(new Date(2027, 0, 14, 9, 0)); await ph.evaluate(() => { readySet(todayKey(), 70); }); day.body = { day: "2027-01-14", recovery: 12 }; await ph.evaluate(() => whoopFetch()); await ph.waitForTimeout(200); ok(await ph.evaluate(() => plReady[todayKey()] === 70), "a score typed in stands");
+    await ph.clock.setFixedTime(new Date(2027, 0, 15, 9, 0)); day.body = { day: "2027-01-14", recovery: 12 }; await ph.evaluate(() => whoopFetch()); await ph.waitForTimeout(200); ok(await ph.evaluate(() => plReady[todayKey()] == null) && /not scored last night yet/.test(await hero()) && !!(await ph.$("#readyin")), "yesterday's score is not used for today");
+    await ph.evaluate(() => { location.hash = "#/calendar/settings"; }); await ph.waitForSelector("#whoop"); await press("Disconnect WHOOP"); await press("Every device? Click again"); ok(!!(await ph.$("#whoopurl")), "and it disconnects");
     await ph.close(); }
   ok(cspHits.length === 0, "no Content-Security-Policy violations: " + cspHits.slice(0, 3).join(" | "));
   console.log("smoke: " + (n - fails) + "/" + n + " passed" + (errors.length ? "\n" + errors.join("\n") : ""));
