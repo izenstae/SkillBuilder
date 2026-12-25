@@ -257,6 +257,15 @@ eq(P.plBudget(R0, 1, "2026-10-05").minutes, 25, "low recovery makes a small day"
 eq(P.plBudget(Z, 2, "2026-10-06").minutes, 60, "a high score outranks a night that looked short");
 eq(P.plBudget(R0, 3, "2026-10-07").minutes, 60, "a day without a score is unchanged");
 delete P.plReady["2026-10-05"]; delete P.plReady["2026-10-06"];
+/* in season: no limit but the free time */
+var I = withSleep(); I.season = true; I.wake = "05:30"; I.week[1] = [{ n: "Practice", k: "hockey", f: "07:00", t: "08:30" }, { n: "Lift", k: "hockey", f: "18:00", t: "19:30" }];
+var bi = P.plBudget(I, 1);
+eq(bi.minutes, P.plFreeMinutes(I, 1), "the day's free time is the budget, hockey or not"); eq(bi.why, "in season", "and says why");
+eq(hm(P.plNight(I, 1).bed), "21:00", "up at 5:30 means bed at 21:00 for 8.5 hours");
+eq(P.plFree(I, 1).map(function (w) { return hm(w.f) + "-" + hm(w.t); }).join(), "09:15-17:45", "nothing before early practice, in recovery, or in the wind-down");
+eq(hm(P.plFree(I, 6)[0].f), "05:30", "a day without training starts on waking");
+I.week[2] = [{ n: "Game vs Tigers", k: "hockey", f: "15:00", t: "18:00" }]; ok(P.plBudget(I, 2).light && P.plBudget(I, 2).minutes > 60, "a game day has no limit either, and still nothing new");
+I.season = false; eq(P.plBudget(I, 1).minutes, 40, "off, the limits are back");
 /* every mix of late nights and early mornings keeps its order */
 var badN = 0; for (var e1 = 0; e1 < 30; e1++) for (var m1 = 0; m1 < 14; m1++) { var Q = withSleep(), en = 1200 + e1 * 15; Q.week[1] = [{ n: "x", k: "hockey", f: "18:00", t: hm(en % 1440) }]; Q.week[2] = [{ n: "y", k: "class", f: hm(300 + m1 * 30), t: hm(360 + m1 * 30) }]; [1, 2, 3].forEach(function (d) { var x = P.plNight(Q, d); if (!(x.start >= 420 && x.bed <= 1380 && x.end === x.bed - 45 && x.short >= 0 && x.short < 8.6) || P.plFree(Q, d).some(function (w) { return w.f < x.start || w.t > x.end; })) badN++; }); }
 eq(badN, 0, "nights stay in order for 420 pairs of evening and morning");

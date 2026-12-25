@@ -2282,6 +2282,7 @@ function plDefault() {
   PL_TRACKS.forEach(function (t) { pr[t[0]] = t[1]; });
   return {
     cap: 60, hockeyCap: 40, heavyCap: 45,   /* minutes a day at most: any day, a hockey day, a day with 5+ busy hours */
+    season: false,                           /* in season: no daily limit, the day is its free time */
     share: 15,                               /* percent of the day's free time (after assignments) the skills may take */
     minBlock: 8, buffer: 15,                 /* smallest study block; minutes lost around every commitment */
     wake: "07:00", sleep: "23:00",           /* up by, and the latest bedtime */
@@ -2392,6 +2393,9 @@ function plFree(S, wd, dk) {
     if (t > cur) cur = t;
   });
   if (sleep > cur) out.push({ f: cur, t: sleep });
+  /* up early for training: the time before it is for getting there, not for study */
+  var one = plBusy(S, wd, dk).filter(function (b) { return b.t > wake; })[0];
+  if (one && (one.k === "hockey" || one.k === "game") && one.f >= wake && one.f - wake <= 120) out = out.filter(function (w) { return w.f >= one.f; });
   return out.filter(function (w) { return w.t - w.f >= (S.minBlock || 8); });
 }
 function plFreeMinutes(S, wd, dk) { return plFree(S, wd, dk).reduce(function (a, w) { return a + (w.t - w.f); }, 0); }
@@ -2455,7 +2459,8 @@ function plBudget(S, wd, dk, today, more) {
   else if (night.short && !(ready >= 67)) { cap = Math.min(cap, S.hockeyCap || cap); why = (why ? why + ", " : "") + "short night"; }
   var free = plFreeMinutes(S, wd, dk), due = plDueWork(S, dk, today).reduce(function (a, d) { return a + d.min; }, more || 0), avail = Math.max(0, free - due);
   var share = S.share == null ? 15 : +S.share;
-  if (share > 0) {
+  if (S.season) { cap = avail; why = [light ? (plGameDay(S, wd, dk) ? "game or travel day" : "low recovery") : "", "in season"].filter(Boolean).join(", "); }
+  else if (share > 0) {
     var dyn = Math.round(avail * share / 100 / 5) * 5;
     if (dyn < cap) { cap = dyn; why = (why ? why + ", " : "") + (due ? Math.round(due) + " min of assignments" : "busy day") + ": " + share + "% of " + plHours(avail) + " free"; }
   }
@@ -2902,7 +2907,7 @@ function plWeekNotes(W, extra) {
   var t = plWeekSum(W), out = [], day = function (x) { return x.i === 0 ? "Today" : x.i === 1 ? "Tomorrow" : PL_DAYS[x.wd]; };
   (extra && extra.late || []).forEach(function (l) { out.push({ bad: true, text: l.n + " " + l.name + (l.n === 1 ? " lesson has" : " lessons have") + " no day left before class. Do " + (l.n === 1 ? "it" : "them") + " first." }); });
   (extra && extra.work || []).forEach(function (w) { out.push({ bad: true, text: plHours(Math.round(w.min)) + " of " + w.name + " does not fit before it is due. Free some time, or lower its hours in Forecast." }); });
-  if (t.over.length) out.push({ bad: true, text: t.over.map(function (x) { return day(x) + " is " + plHours(x.plan.over) + " over your limit"; }).join(", ") + ". Schoolwork always stays on, so everything else waits on " + (t.over.length === 1 ? "that day." : "those days.") });
+  if (t.over.length) out.push({ bad: true, text: t.over.map(function (x) { return day(x) + " is " + plHours(x.plan.over) + (/in season/.test(x.plan.why || "") ? " more than the day has free" : " over your limit"); }).join(", ") + ". Schoolwork always stays on, so everything else waits on " + (t.over.length === 1 ? "that day." : "those days.") });
   if (t.short > 0 && t.goal) {
     var per = W.rows.filter(function (x) { return x.per; })[0].per, fit = Math.max(1, Math.floor((t.goal - t.short) / W.rows.length));
     out.push({ bad: t.short > t.goal * 0.1, text: t.short + " of " + t.goal + " pages do not fit. About " + Math.max(5, Math.ceil(t.short * per / W.rows.length / 5) * 5) + " more minutes a day would hold them, or a goal of " + fit + (fit === 1 ? " page a day." : " pages a day.") });
@@ -2940,7 +2945,7 @@ function plReviewNote(R, cap) {
   if (R.days < 7 || R.plan < 60) return null;
   var r = R.real / R.plan, a = R.plan / R.days, b = R.real / R.days, to = Math.max(15, Math.round(cap * r / 5) * 5);
   if (r >= 0.8 && r <= 1.2) return "The plan and your days agree.";
-  var limit = a >= cap * 0.6 && to !== cap ? " A study limit of " + to + " min would plan for the days you have." : "";
+  var limit = a >= cap * 0.6 && cap && to !== cap ? " A study limit of " + to + " min would plan for the days you have." : "";
   return "A day plans about " + plHours(Math.round(a)) + " and holds about " + plHours(Math.round(b)) + "." + limit;
 }
 
@@ -3113,9 +3118,11 @@ function schInAll(min) { return min > 27 ? " · about " + (min >= 60 ? Math.roun
 /* a session of fixed content (a timed set, a proof at the board), at the pace measured for its kind */
 function schApply(min, key) { return typeof HUB !== "undefined" && HUB ? Math.round(min * paceFactor(HUB.pace, key)) : min; }
 function schFull(L) { return Math.max(5, Math.round(lessonFull(L) * (typeof HUB !== "undefined" && HUB ? paceFactor(HUB.pace, L.course + ":lesson") : 1.25))); }
+/* minutes of reviews one course may ask of a day: a sitting, or two in season */
+function schSit() { return typeof HUB !== "undefined" && HUB && HUB.plan && HUB.plan.season ? 50 : 25; }
 function schNativeItems(course, R, now, exam) {
   var c = COURSES[course.native], items = [];
-  if (R.due) items.push({ kind: "review", min: Math.max(5, Math.min(25, Math.round(R.dueMin || R.due * 0.5))), total: Math.round(R.dueMin || R.due * 0.5), label: "Review " + R.due + " skill" + (R.due === 1 ? "" : "s") + schInAll(R.dueMin || R.due * 0.5), href: schLink(course, "practice"), why: "Due today. Definitions and problem types you can recall without looking are what the reading quiz asks for." });
+  if (R.due) items.push({ kind: "review", min: Math.max(5, Math.min(schSit(), Math.round(R.dueMin || R.due * 0.5))), total: Math.round(R.dueMin || R.due * 0.5), label: "Review " + R.due + " skill" + (R.due === 1 ? "" : "s") + schInAll(R.dueMin || R.due * 0.5), href: schLink(course, "practice"), why: "Due today. Definitions and problem types you can recall without looking are what the reading quiz asks for." });
   var todo = c.lessonList.filter(function (L) { return passable(L) && L.due && !R.done(L.id); });
   todo.slice(0, R.quota != null ? R.quota : schPace(todo, R.passedToday, now)).forEach(function (L) {
     var d = schDaysUntil(L.due, now);
@@ -22459,7 +22466,7 @@ function schoolBlocks(k, name, items, sat, examDone, native) {
   return items.map(function (it) {
     var b = { skill: k, kind: it.kind, min: it.min, label: name + ": " + it.label, href: it.href, why: it.why, id: it.id, school: true };
     if (it.kind === "review" && it.total) {   /* one sitting a day, counting what is already done of it */
-      if (sat && PL_SIT - sat < 8) { b.done = true; b.min = sat; } else b.min = Math.max(3, Math.min(PL_SIT - sat, it.total));
+      var one = native ? schSit() : PL_SIT; if (sat && one - sat < 8) { b.done = true; b.min = sat; } else b.min = Math.max(3, Math.min(one - sat, it.total));
       b.total = it.total;
     }
     if (it.kind === "apply" && examDone && (!native || it.id === "timed")) b.done = true;
@@ -24260,7 +24267,7 @@ function schQuota(sc, R, now) {
   all.forEach(function (x) { if (!x.native || plPriority(S, "school:" + x.id) === 0) return; if (!schWeek[x.id] || schWeek[x.id].key !== key) schQuota(x, schoolRead(x), now); before.push(schWeek[x.id].min); });
   for (var i = 0; i < PL_WEEK; i++) {
     var k = plKeyAdd(key, i), wd = plKeyDate(k).getDay(), rev = mine.filter(function (x) { return i ? x.day === i : x.day <= 0; }).reduce(function (a, x) { return a + x.min; }, 0) + (i ? 0 : (((plog[key] || {}).by || {})[c.id] || {}).r / 60 || 0);
-    var sit = Math.min(PL_SIT, rev), room = plBudget(S, wd, k, key).minutes - sit - before.reduce(function (a, m) { return a + m[i]; }, 0);
+    var sit = Math.min(schSit(), rev), room = plBudget(S, wd, k, key).minutes - sit - before.reduce(function (a, m) { return a + m[i]; }, 0);
     sits.push(sit);
     if (!i) room = Math.min(room, plFree(S, wd, k).reduce(function (a, w) { return a + Math.max(0, w.t - Math.max(w.f, nowMin)); }, 0));   /* late in the evening there is only the evening */
     rooms.push(room);
@@ -24341,10 +24348,10 @@ function weekTook(courses, blocks, t) { blocks.forEach(function (b) { var x = co
 var BACK_DAYS = 56, backMemo = {};
 function backlog(W, now) {
   var B = plBacklog(W), S = HUB.plan; if (!B.on) return B;
-  var id = [W.key, Math.round(B.left), B.held.join(), W.rows[0].plan.budget, W.rows[0].plan.left, S.at, S.cap, S.share, S.hold, S.newPerDay].join("|");
+  var id = [W.key, Math.round(B.left), B.held.join(), W.rows[0].plan.budget, W.rows[0].plan.left, S.at, S.cap, S.share, S.hold, S.newPerDay, S.season].join("|");
   if (backMemo.id !== id) {
     var F = weekPlan(now, BACK_DAYS), m = backMemo = { id: id, caught: plBacklog(F).caught, rows: F.rows.map(function (x) { return x.behind; }), more: null };
-    if (!m.caught) [30, 60].some(function (x) {
+    if (!m.caught && !S.season) [30, 60].some(function (x) {
       HUB.plan = Object.assign({}, S, { cap: (S.cap || 60) + x });
       try { var c = plBacklog(weekPlan(now, BACK_DAYS)).caught; } finally { HUB.plan = S; }
       if (c) m.more = { cap: (S.cap || 60) + x, caught: c };
@@ -24389,8 +24396,8 @@ function drawWeekAhead(box, W) {
   W.rows.forEach(function (x) {
     var d = el("details", "wday" + (x.plan.over >= 5 ? " over" : "")), all = x.plan.doneTotal + x.plan.todo, date = plKeyDate(x.key), B = x.plan.blocks.filter(function (b) { return !b.deferred; });
     d.dataset.key = x.key;
-    d.innerHTML = "<summary><b>" + (x.i < 2 ? weekDayName(x) : PL_DAYS_SHORT[x.wd] + " " + date.getDate()) + '</b><span class="wbar"><i style="width:' + Math.round(100 * all / top) + '%"></i></span><span class="wt">' + (all >= 1 ? fmtMin(all) : "0 min") + "</span><small>" + esc(weekGist(x)) + (x.plan.over >= 5 ? " · " + fmtMin(x.plan.over) + " over your limit" : "") + '</small></summary><div class="clist">' +
-      (B.length ? B.map(function (b) { return "<div><span>" + (b.at ? plFmt(b.at.f) + "–" + plFmt(b.at.t) + " · " : "") + esc(blockLabel(b)) + (b.done ? " · done" : "") + "</span><b>" + b.min + " min</b></div>"; }).join("") : "<div><span>No study blocks. The limit is " + x.plan.budget + " min" + (x.plan.why ? " (" + esc(x.plan.why) + ")" : "") + ".</span></div>") + "</div>";
+    d.innerHTML = "<summary><b>" + (x.i < 2 ? weekDayName(x) : PL_DAYS_SHORT[x.wd] + " " + date.getDate()) + '</b><span class="wbar"><i style="width:' + Math.round(100 * all / top) + '%"></i></span><span class="wt">' + (all >= 1 ? fmtMin(all) : "0 min") + "</span><small>" + esc(weekGist(x)) + (x.plan.over >= 5 ? " · " + fmtMin(x.plan.over) + (HUB.plan.season ? " more than the day has free" : " over your limit") : "") + '</small></summary><div class="clist">' +
+      (B.length ? B.map(function (b) { return "<div><span>" + (b.at ? plFmt(b.at.f) + "–" + plFmt(b.at.t) + " · " : "") + esc(blockLabel(b)) + (b.done ? " · done" : "") + "</span><b>" + b.min + " min</b></div>"; }).join("") : "<div><span>No study blocks. The day has room for " + x.plan.budget + " min" + (x.plan.why ? " (" + esc(x.plan.why) + ")" : "") + ".</span></div>") + "</div>";
     p.appendChild(d);
   });
   p.appendChild(el("p", "pnote", "Later days are worked out from what falls due, your calendar and your own pace, and they change as you study. MATH 250 lessons go to the days with the most room, always before their class. Reviews stay on the day they are due. Pages a packed day cannot hold are read ahead when an earlier day has time left."));
@@ -24460,7 +24467,7 @@ function drawReview(box) {
   var R = weekReview(), p = el("div", "panel"), W = R.weeks, zero = function (m) { return m >= 1 ? fmtMin(m) : "0 min"; }; p.id = "planreview"; p.style.marginBottom = "16px";
   p.innerHTML = '<div class="ph"><h3>Planned and done</h3><span>' + (W.length ? "through yesterday" : "starts today") + "</span></div>";
   if (!W.length) { p.appendChild(el("p", "pnote", "From today the app keeps what each day planned. Tomorrow this shows it beside the time you gave it, week by week.")); box.appendChild(p); return; }
-  var note = plReviewNote(R, HUB.plan.cap || 60); if (note) p.appendChild(el("ul", "wnotes", "<li>" + esc(note) + "</li>"));
+  var note = plReviewNote(R, HUB.plan.season ? 0 : HUB.plan.cap || 60); if (note) p.appendChild(el("ul", "wnotes", "<li>" + esc(note) + "</li>"));
   var bar = function (plan, real, top) { return '<span class="wbar pva" aria-hidden="true"><i style="width:' + Math.round(100 * real / top) + '%"></i><u style="left:calc(' + Math.min(100, Math.round(100 * plan / top)) + '% - 1px)"></u></span>'; };
   var top = Math.max.apply(null, W.map(function (w) { return Math.max(w.plan, w.real); }).concat([1]));
   W.forEach(function (w, i) {
@@ -24750,11 +24757,15 @@ function drawCalSettings(box) {
   var g = el("div", "grid3");
   function num(label, key, min, max, step, help) { var w = el("div", "field"); w.innerHTML = '<label class="f">' + label + '</label>'; var i = el("input"); i.type = "number"; i.min = min; i.max = max; i.step = step || 1; i.value = S[key]; i.onchange = function () { S[key] = +i.value; S.at = Date.now(); saveSoon(); }; w.appendChild(i); if (help) w.appendChild(el("div", "hint", help)); return w; }
   function time(label, key, help) { var w = el("div", "field"); w.innerHTML = '<label class="f">' + label + '</label>'; var i = el("input"); i.type = "time"; i.value = S[key]; i.onchange = function () { S[key] = i.value; S.at = Date.now(); saveSoon(); }; w.appendChild(i); if (help) w.appendChild(el("div", "hint", help)); return w; }
+  var sw = el("div", "field"); sw.innerHTML = '<label class="f" for="season">Daily limit</label><select id="season"><option value="0">use the limits here</option><option value="1">no limit, in season</option></select><div class="hint">In season the plan may use all the free time around classes and training. Schoolwork goes first. Sleep, wind-down and recovery after training stay free.</div>';
+  var ss = sw.querySelector("select"); ss.value = S.season ? "1" : "0"; ss.onchange = function () { S.season = ss.value === "1"; S.at = Date.now(); saveSoon(); route(); }; g.appendChild(sw);
+  if (!S.season) {
   g.appendChild(num("Share of free time for the skills, %", "share", 0, 100, 5, "Each day's budget is this share of its free time, after classes, hockey, everything on your calendars and assignment work. 0 turns it off and every day gets the cap."));
   g.appendChild(num("Most study minutes on a day", "cap", 10, 300, 5, "The ceiling on an open day. Reviews, lessons, applied sessions, Polymath and school blocks all count inside it; homework and assignment blocks are reserved on top."));
   g.appendChild(num("Cap on hockey days", "hockeyCap", 5, 300, 5, "Lower, because you are tired and the day is short. Also used after a short night."));
   g.appendChild(num("Cap on game and travel days", "gameCap", 0, 300, 5, "Short reviews, a page or two and what school needs. Nothing new. An event named game, vs, away, bus or flight counts, or pick Game or travel for it."));
   g.appendChild(num("Cap on heavy days (5+ busy hours)", "heavyCap", 5, 300, 5, ""));
+  }
   g.appendChild(num("New lessons a day, at most", "newPerDay", 0, 6, 1, "Across every skill, never two in one skill. Two is a cautious default: no study fixes the number, but it keeps the reviews from piling up."));
   var hw = el("div", "field"); hw.innerHTML = '<label class="f" for="holdnew">New lessons and the reviews they bring</label><select id="holdnew"><option value="1">add a lesson when its reviews will fit</option><option value="0">always add lessons</option></select><div class="hint">A new lesson waits when the next five weeks cannot hold the reviews it brings. While a skill has more reviews due than one sitting can finish, it gets a second sitting in place of a new lesson, and no skill starts new lessons. School courses are never held.</div>';
   var hs = hw.querySelector("select"); hs.value = S.hold === false ? "0" : "1"; hs.onchange = function () { S.hold = hs.value === "1"; S.at = Date.now(); saveSoon(); }; g.appendChild(hw);
@@ -24764,7 +24775,7 @@ function drawCalSettings(box) {
   g.appendChild(num("Hours of sleep a night", "rest", 0, 11, 0.5, "Kept free every night. An early morning brings bedtime forward, and a late game moves the next day's start. 0 turns this off."));
   g.appendChild(num("Wind-down before bed, minutes", "wind", 0, 180, 15, "Nothing is planned in it."));
   g.appendChild(num("Recovery after training, minutes", "recover", 0, 180, 15, "Shower, eat, get home. Nothing is planned in it."));
-  g.appendChild(time("Up by", "wake", "No block before this."));
+  g.appendChild(time("Up by", "wake", "No block before this, and none before training that starts within two hours of it."));
   g.appendChild(time("Latest bedtime", "sleep", "Bed comes earlier when the next morning needs it."));
   var gw = el("div", "field"); gw.innerHTML = '<label class="f">XP goal a day</label>';
   var gi = el("input"); gi.type = "number"; gi.min = 20; gi.max = 300; gi.step = 10; gi.value = HUB.gstate.goal;

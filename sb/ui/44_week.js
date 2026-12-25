@@ -40,7 +40,7 @@ function schQuota(sc, R, now) {
   all.forEach(function (x) { if (!x.native || plPriority(S, "school:" + x.id) === 0) return; if (!schWeek[x.id] || schWeek[x.id].key !== key) schQuota(x, schoolRead(x), now); before.push(schWeek[x.id].min); });
   for (var i = 0; i < PL_WEEK; i++) {
     var k = plKeyAdd(key, i), wd = plKeyDate(k).getDay(), rev = mine.filter(function (x) { return i ? x.day === i : x.day <= 0; }).reduce(function (a, x) { return a + x.min; }, 0) + (i ? 0 : (((plog[key] || {}).by || {})[c.id] || {}).r / 60 || 0);
-    var sit = Math.min(PL_SIT, rev), room = plBudget(S, wd, k, key).minutes - sit - before.reduce(function (a, m) { return a + m[i]; }, 0);
+    var sit = Math.min(schSit(), rev), room = plBudget(S, wd, k, key).minutes - sit - before.reduce(function (a, m) { return a + m[i]; }, 0);
     sits.push(sit);
     if (!i) room = Math.min(room, plFree(S, wd, k).reduce(function (a, w) { return a + Math.max(0, w.t - Math.max(w.f, nowMin)); }, 0));   /* late in the evening there is only the evening */
     rooms.push(room);
@@ -121,10 +121,10 @@ function weekTook(courses, blocks, t) { blocks.forEach(function (b) { var x = co
 var BACK_DAYS = 56, backMemo = {};
 function backlog(W, now) {
   var B = plBacklog(W), S = HUB.plan; if (!B.on) return B;
-  var id = [W.key, Math.round(B.left), B.held.join(), W.rows[0].plan.budget, W.rows[0].plan.left, S.at, S.cap, S.share, S.hold, S.newPerDay].join("|");
+  var id = [W.key, Math.round(B.left), B.held.join(), W.rows[0].plan.budget, W.rows[0].plan.left, S.at, S.cap, S.share, S.hold, S.newPerDay, S.season].join("|");
   if (backMemo.id !== id) {
     var F = weekPlan(now, BACK_DAYS), m = backMemo = { id: id, caught: plBacklog(F).caught, rows: F.rows.map(function (x) { return x.behind; }), more: null };
-    if (!m.caught) [30, 60].some(function (x) {
+    if (!m.caught && !S.season) [30, 60].some(function (x) {
       HUB.plan = Object.assign({}, S, { cap: (S.cap || 60) + x });
       try { var c = plBacklog(weekPlan(now, BACK_DAYS)).caught; } finally { HUB.plan = S; }
       if (c) m.more = { cap: (S.cap || 60) + x, caught: c };
@@ -169,8 +169,8 @@ function drawWeekAhead(box, W) {
   W.rows.forEach(function (x) {
     var d = el("details", "wday" + (x.plan.over >= 5 ? " over" : "")), all = x.plan.doneTotal + x.plan.todo, date = plKeyDate(x.key), B = x.plan.blocks.filter(function (b) { return !b.deferred; });
     d.dataset.key = x.key;
-    d.innerHTML = "<summary><b>" + (x.i < 2 ? weekDayName(x) : PL_DAYS_SHORT[x.wd] + " " + date.getDate()) + '</b><span class="wbar"><i style="width:' + Math.round(100 * all / top) + '%"></i></span><span class="wt">' + (all >= 1 ? fmtMin(all) : "0 min") + "</span><small>" + esc(weekGist(x)) + (x.plan.over >= 5 ? " · " + fmtMin(x.plan.over) + " over your limit" : "") + '</small></summary><div class="clist">' +
-      (B.length ? B.map(function (b) { return "<div><span>" + (b.at ? plFmt(b.at.f) + "–" + plFmt(b.at.t) + " · " : "") + esc(blockLabel(b)) + (b.done ? " · done" : "") + "</span><b>" + b.min + " min</b></div>"; }).join("") : "<div><span>No study blocks. The limit is " + x.plan.budget + " min" + (x.plan.why ? " (" + esc(x.plan.why) + ")" : "") + ".</span></div>") + "</div>";
+    d.innerHTML = "<summary><b>" + (x.i < 2 ? weekDayName(x) : PL_DAYS_SHORT[x.wd] + " " + date.getDate()) + '</b><span class="wbar"><i style="width:' + Math.round(100 * all / top) + '%"></i></span><span class="wt">' + (all >= 1 ? fmtMin(all) : "0 min") + "</span><small>" + esc(weekGist(x)) + (x.plan.over >= 5 ? " · " + fmtMin(x.plan.over) + (HUB.plan.season ? " more than the day has free" : " over your limit") : "") + '</small></summary><div class="clist">' +
+      (B.length ? B.map(function (b) { return "<div><span>" + (b.at ? plFmt(b.at.f) + "–" + plFmt(b.at.t) + " · " : "") + esc(blockLabel(b)) + (b.done ? " · done" : "") + "</span><b>" + b.min + " min</b></div>"; }).join("") : "<div><span>No study blocks. The day has room for " + x.plan.budget + " min" + (x.plan.why ? " (" + esc(x.plan.why) + ")" : "") + ".</span></div>") + "</div>";
     p.appendChild(d);
   });
   p.appendChild(el("p", "pnote", "Later days are worked out from what falls due, your calendar and your own pace, and they change as you study. MATH 250 lessons go to the days with the most room, always before their class. Reviews stay on the day they are due. Pages a packed day cannot hold are read ahead when an earlier day has time left."));
@@ -240,7 +240,7 @@ function drawReview(box) {
   var R = weekReview(), p = el("div", "panel"), W = R.weeks, zero = function (m) { return m >= 1 ? fmtMin(m) : "0 min"; }; p.id = "planreview"; p.style.marginBottom = "16px";
   p.innerHTML = '<div class="ph"><h3>Planned and done</h3><span>' + (W.length ? "through yesterday" : "starts today") + "</span></div>";
   if (!W.length) { p.appendChild(el("p", "pnote", "From today the app keeps what each day planned. Tomorrow this shows it beside the time you gave it, week by week.")); box.appendChild(p); return; }
-  var note = plReviewNote(R, HUB.plan.cap || 60); if (note) p.appendChild(el("ul", "wnotes", "<li>" + esc(note) + "</li>"));
+  var note = plReviewNote(R, HUB.plan.season ? 0 : HUB.plan.cap || 60); if (note) p.appendChild(el("ul", "wnotes", "<li>" + esc(note) + "</li>"));
   var bar = function (plan, real, top) { return '<span class="wbar pva" aria-hidden="true"><i style="width:' + Math.round(100 * real / top) + '%"></i><u style="left:calc(' + Math.min(100, Math.round(100 * plan / top)) + '% - 1px)"></u></span>'; };
   var top = Math.max.apply(null, W.map(function (w) { return Math.max(w.plan, w.real); }).concat([1]));
   W.forEach(function (w, i) {
