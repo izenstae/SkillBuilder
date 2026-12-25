@@ -431,7 +431,7 @@ function schoolBlocks(k, name, items, sat, examDone, native) {
   return items.map(function (it) {
     var b = { skill: k, kind: it.kind, min: it.min, label: name + ": " + it.label, href: it.href, why: it.why, id: it.id, school: true };
     if (it.kind === "review" && it.total) {   /* one sitting a day, counting what is already done of it */
-      if (sat && PL_SIT - sat < 8) { b.done = true; b.min = sat; } else b.min = Math.max(3, Math.min(PL_SIT - sat, it.total));
+      var one = native ? schSit() : PL_SIT; if (sat && one - sat < 8) { b.done = true; b.min = sat; } else b.min = Math.max(3, Math.min(one - sat, it.total));
       b.total = it.total;
     }
     if (it.kind === "apply" && examDone && (!native || it.id === "timed")) b.done = true;

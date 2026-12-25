@@ -167,9 +167,11 @@ function schInAll(min) { return min > 27 ? " · about " + (min >= 60 ? Math.roun
 /* a session of fixed content (a timed set, a proof at the board), at the pace measured for its kind */
 function schApply(min, key) { return typeof HUB !== "undefined" && HUB ? Math.round(min * paceFactor(HUB.pace, key)) : min; }
 function schFull(L) { return Math.max(5, Math.round(lessonFull(L) * (typeof HUB !== "undefined" && HUB ? paceFactor(HUB.pace, L.course + ":lesson") : 1.25))); }
+/* minutes of reviews one course may ask of a day: a sitting, or two in season */
+function schSit() { return typeof HUB !== "undefined" && HUB && HUB.plan && HUB.plan.season ? 50 : 25; }
 function schNativeItems(course, R, now, exam) {
   var c = COURSES[course.native], items = [];
-  if (R.due) items.push({ kind: "review", min: Math.max(5, Math.min(25, Math.round(R.dueMin || R.due * 0.5))), total: Math.round(R.dueMin || R.due * 0.5), label: "Review " + R.due + " skill" + (R.due === 1 ? "" : "s") + schInAll(R.dueMin || R.due * 0.5), href: schLink(course, "practice"), why: "Due today. Definitions and problem types you can recall without looking are what the reading quiz asks for." });
+  if (R.due) items.push({ kind: "review", min: Math.max(5, Math.min(schSit(), Math.round(R.dueMin || R.due * 0.5))), total: Math.round(R.dueMin || R.due * 0.5), label: "Review " + R.due + " skill" + (R.due === 1 ? "" : "s") + schInAll(R.dueMin || R.due * 0.5), href: schLink(course, "practice"), why: "Due today. Definitions and problem types you can recall without looking are what the reading quiz asks for." });
   var todo = c.lessonList.filter(function (L) { return passable(L) && L.due && !R.done(L.id); });
   todo.slice(0, R.quota != null ? R.quota : schPace(todo, R.passedToday, now)).forEach(function (L) {
     var d = schDaysUntil(L.due, now);

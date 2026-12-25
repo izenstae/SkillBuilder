@@ -186,7 +186,7 @@ function plWeekNotes(W, extra) {
   var t = plWeekSum(W), out = [], day = function (x) { return x.i === 0 ? "Today" : x.i === 1 ? "Tomorrow" : PL_DAYS[x.wd]; };
   (extra && extra.late || []).forEach(function (l) { out.push({ bad: true, text: l.n + " " + l.name + (l.n === 1 ? " lesson has" : " lessons have") + " no day left before class. Do " + (l.n === 1 ? "it" : "them") + " first." }); });
   (extra && extra.work || []).forEach(function (w) { out.push({ bad: true, text: plHours(Math.round(w.min)) + " of " + w.name + " does not fit before it is due. Free some time, or lower its hours in Forecast." }); });
-  if (t.over.length) out.push({ bad: true, text: t.over.map(function (x) { return day(x) + " is " + plHours(x.plan.over) + " over your limit"; }).join(", ") + ". Schoolwork always stays on, so everything else waits on " + (t.over.length === 1 ? "that day." : "those days.") });
+  if (t.over.length) out.push({ bad: true, text: t.over.map(function (x) { return day(x) + " is " + plHours(x.plan.over) + (/in season/.test(x.plan.why || "") ? " more than the day has free" : " over your limit"); }).join(", ") + ". Schoolwork always stays on, so everything else waits on " + (t.over.length === 1 ? "that day." : "those days.") });
   if (t.short > 0 && t.goal) {
     var per = W.rows.filter(function (x) { return x.per; })[0].per, fit = Math.max(1, Math.floor((t.goal - t.short) / W.rows.length));
     out.push({ bad: t.short > t.goal * 0.1, text: t.short + " of " + t.goal + " pages do not fit. About " + Math.max(5, Math.ceil(t.short * per / W.rows.length / 5) * 5) + " more minutes a day would hold them, or a goal of " + fit + (fit === 1 ? " page a day." : " pages a day.") });
@@ -224,7 +224,7 @@ function plReviewNote(R, cap) {
   if (R.days < 7 || R.plan < 60) return null;
   var r = R.real / R.plan, a = R.plan / R.days, b = R.real / R.days, to = Math.max(15, Math.round(cap * r / 5) * 5);
   if (r >= 0.8 && r <= 1.2) return "The plan and your days agree.";
-  var limit = a >= cap * 0.6 && to !== cap ? " A study limit of " + to + " min would plan for the days you have." : "";
+  var limit = a >= cap * 0.6 && cap && to !== cap ? " A study limit of " + to + " min would plan for the days you have." : "";
   return "A day plans about " + plHours(Math.round(a)) + " and holds about " + plHours(Math.round(b)) + "." + limit;
 }
 

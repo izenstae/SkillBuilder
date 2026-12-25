@@ -43,6 +43,7 @@ function plDefault() {
   PL_TRACKS.forEach(function (t) { pr[t[0]] = t[1]; });
   return {
     cap: 60, hockeyCap: 40, heavyCap: 45,   /* minutes a day at most: any day, a hockey day, a day with 5+ busy hours */
+    season: false,                           /* in season: no daily limit, the day is its free time */
     share: 15,                               /* percent of the day's free time (after assignments) the skills may take */
     minBlock: 8, buffer: 15,                 /* smallest study block; minutes lost around every commitment */
     wake: "07:00", sleep: "23:00",           /* up by, and the latest bedtime */
@@ -153,6 +154,9 @@ function plFree(S, wd, dk) {
     if (t > cur) cur = t;
   });
   if (sleep > cur) out.push({ f: cur, t: sleep });
+  /* up early for training: the time before it is for getting there, not for study */
+  var one = plBusy(S, wd, dk).filter(function (b) { return b.t > wake; })[0];
+  if (one && (one.k === "hockey" || one.k === "game") && one.f >= wake && one.f - wake <= 120) out = out.filter(function (w) { return w.f >= one.f; });
   return out.filter(function (w) { return w.t - w.f >= (S.minBlock || 8); });
 }
 function plFreeMinutes(S, wd, dk) { return plFree(S, wd, dk).reduce(function (a, w) { return a + (w.t - w.f); }, 0); }
@@ -216,7 +220,8 @@ function plBudget(S, wd, dk, today, more) {
   else if (night.short && !(ready >= 67)) { cap = Math.min(cap, S.hockeyCap || cap); why = (why ? why + ", " : "") + "short night"; }
   var free = plFreeMinutes(S, wd, dk), due = plDueWork(S, dk, today).reduce(function (a, d) { return a + d.min; }, more || 0), avail = Math.max(0, free - due);
   var share = S.share == null ? 15 : +S.share;
-  if (share > 0) {
+  if (S.season) { cap = avail; why = [light ? (plGameDay(S, wd, dk) ? "game or travel day" : "low recovery") : "", "in season"].filter(Boolean).join(", "); }
+  else if (share > 0) {
     var dyn = Math.round(avail * share / 100 / 5) * 5;
     if (dyn < cap) { cap = dyn; why = (why ? why + ", " : "") + (due ? Math.round(due) + " min of assignments" : "busy day") + ": " + share + "% of " + plHours(avail) + " free"; }
   }

@@ -335,6 +335,9 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await ph.clock.setFixedTime(new Date(2027, 0, 12, 22, 0)); await redraw(); ok(/Time to wind down/.test(await hero()) && !(await ph.$("#readyin")), "in the evening Today says to wind down");
     await ph.evaluate(() => { location.hash = "#/calendar/week"; }); await ph.waitForTimeout(200); ok(await ph.evaluate(() => document.querySelectorAll(".evt.rest").length >= 14), "the week shows sleep and wind-down");
     await ph.evaluate(() => { HUB.plan.rest = 0; route(); }); ok(await ph.evaluate(() => !document.querySelector(".evt.rest")), "and neither when it is turned off");
+    await ph.evaluate(() => { HUB.plan.rest = 8.5; location.hash = "#/calendar/settings"; }); await ph.waitForSelector("#season"); await ph.selectOption("#season", "1"); await ph.waitForTimeout(100);
+    ok(await ph.evaluate(() => HUB.plan.season === true && !/Cap on hockey days/.test(document.querySelector("#main").textContent) && weekPlan().rows.every(x => x.plan.over === 0 && !/limit/.test(weekGist(x)))), "in season there is no daily limit, and the limit settings step aside");
+    await ph.selectOption("#season", "0"); await ph.waitForTimeout(100); ok(/Cap on hockey days/.test(await hero()), "and they come back after");
     /* WHOOP, with the connector played by the test */
     let day = { status: 409, body: { error: "signin" } }, keys = [];
     const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization" };

@@ -42,3 +42,13 @@ Add the files to the `sb` list in `build.js` and the track appears in Skills, th
 ## When a course is over
 
 Add `past: true` to its entry in `SCHOOL_COURSES` (`sb/school.js`) and rebuild. It leaves School, the plan, the calendar and the badges. Its saved progress stays in backups and sync, its pages still open at their old address, and removing the line brings it back.
+
+## Lawrence term dates, Winter 2027
+
+From the [academic calendar](https://www.lawrence.edu/calendars-events/academic-calendar), for `termStart`, class calendars and `keyDates`. The course's own syllabus wins where they differ.
+
+- First day of classes: Monday, January 4
+- Mid-term reading period, no classes: Thursday, February 11 to Sunday, February 14
+- Last day of classes: Friday, March 12
+- Reading period: March 13 and 14
+- Final exams: Monday, March 15 to Wednesday, March 17

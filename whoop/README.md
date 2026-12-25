@@ -10,4 +10,8 @@ The app has these steps with the values filled in: Calendar › Week & settings 
 4. **WHOOP again:** replace the redirect URL with that one and save.
 5. **App:** choose Sign in to WHOOP.
 
+## If you connected the whole SkillBuilder repository instead
+
+In the Worker's Settings, under Build, set the root directory to `whoop`, leave the build command empty and keep the deploy command `npx wrangler deploy`. Add the three values under Variables and Secrets, each with the type Secret (plain text ones are removed by the next deploy). Then run the build again.
+
 On another device, enter the same address and key. Never put the secret or the key in this repository.
