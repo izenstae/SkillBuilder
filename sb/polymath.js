@@ -11,7 +11,10 @@
        log:   { id: { id, t, k, kind: "read" | "deep", b | f, n, at, del } },
        days:  { "YYYY-MM-DD": { busy, at } },
        notes: { bookId: { b, a: [four answers], t, who, gaps, ex, draft, at } },
-       fields: { id: { id, name, kind: "deep" | "home", link, ord, at } } }
+       fields: { id: { id, name, kind: "deep" | "home" | "rest", link, course: { title, url, note }, on, ord, at } },
+       cards:  { id: { id, b, i, q, a, ord, k, at, del } }   a recall question; a null answer reads the note's answer i
+       revs:   { id: { id, c, k, t, r: "got" | "partly" | "missed", at, del } }   when a question is due is worked out from these
+       work:   { id: { id, f, type: "mile" | "piece", kind, title, k, what, url, seen, up, ord, at, del } } }
    Every record carries `at`, the time it was last edited; the newer
    one wins in a merge. A removed record stays as a marker (`del`),
    so another device cannot bring it back.
@@ -21,21 +24,22 @@
 
 var PM_KEY = "sb-polymath-v1";
 var PM_TRACKS = [["main", "Main"], ["weekend", "Weekend"], ["audio", "Audio"]];
+var PM_PARTS = ["books", "log", "days", "notes", "fields", "cards", "revs", "work"];
 var PM_UNITS = { pages: ["page", "pages"], portions: ["portion", "portions"], minutes: ["minute", "minutes"] };
 var PM_QUESTIONS = ["What is the main argument?", "Where do I disagree?", "What does the author gain, or leave out?", "What does it connect to in another field?"];
 var PM_DAY = /^\d{4}-\d\d-\d\d$/;
 
 function pmObj(x) { return x && typeof x === "object" && !Array.isArray(x) ? x : {}; }
 function pmNum(x, d) { x = +x; return isFinite(x) ? x : d || 0; }
-function pmSetDefault() { return { goals: [{ until: "2027-01-03", pages: 20 }, { until: null, pages: 10 }], min: 2, cue: "after coffee", deepMin: 15, at: 0 }; }
-function pmEmpty() { return { v: 1, epoch: 0, set: pmSetDefault(), books: {}, log: {}, days: {}, notes: {}, fields: {} }; }
+function pmSetDefault() { return { goals: [{ until: "2027-01-03", pages: 20 }, { until: null, pages: 10 }], min: 2, cue: "after coffee", deepMin: 15, blockMin: 60, at: 0 }; }
+function pmEmpty() { return { v: 1, epoch: 0, set: pmSetDefault(), books: {}, log: {}, days: {}, notes: {}, fields: {}, cards: {}, revs: {}, work: {} }; }
 /* coerce anything (an old copy, a damaged file) to the shape the screens expect; unknown keys ride along */
 function pmNorm(x) {
   var P = Object.assign(pmEmpty(), pmObj(x));
   P.epoch = pmNum(P.epoch);
   P.set = Object.assign(pmSetDefault(), pmObj(P.set));
   if (!Array.isArray(P.set.goals) || !P.set.goals.length) P.set.goals = pmSetDefault().goals;
-  ["books", "log", "days", "notes", "fields"].forEach(function (part) {
+  PM_PARTS.forEach(function (part) {
     var out = {}, src = pmObj(P[part]);
     Object.keys(src).forEach(function (k) { var r = src[k]; if (r && typeof r === "object" && !Array.isArray(r)) out[k] = Object.assign({}, r, { at: pmNum(r.at) }); });
     P[part] = out;
@@ -43,6 +47,10 @@ function pmNorm(x) {
   Object.keys(P.log).forEach(function (k) { var e = P.log[k]; e.n = pmNum(e.n); if (!PM_DAY.test(e.k)) delete P.log[k]; });
   Object.keys(P.books).forEach(function (k) { var b = P.books[k]; b.id = k; b.pages = Math.max(0, pmNum(b.pages)); b.start = Math.max(0, pmNum(b.start)); b.ord = pmNum(b.ord); if (!PM_UNITS[b.unit]) b.unit = "pages"; });
   Object.keys(P.notes).forEach(function (k) { var a = P.notes[k].a; P.notes[k].a = [0, 1, 2, 3].map(function (i) { return Array.isArray(a) && a[i] != null ? String(a[i]) : ""; }); });
+  Object.keys(P.fields).forEach(function (k) { var f = P.fields[k]; f.id = k; f.name = String(f.name || "Field"); f.on = pmNum(f.on); f.ord = pmNum(f.ord); });
+  Object.keys(P.cards).forEach(function (k) { var c = P.cards[k]; c.id = k; c.q = String(c.q || ""); c.ord = pmNum(c.ord); if (!PM_DAY.test(c.k)) delete P.cards[k]; });
+  Object.keys(P.revs).forEach(function (k) { var r = P.revs[k]; r.id = k; r.t = pmNum(r.t); if (!PM_DAY.test(r.k) || PM_RATE.indexOf(r.r) < 0) delete P.revs[k]; });
+  Object.keys(P.work).forEach(function (k) { var w = P.work[k]; w.id = k; w.title = String(w.title || ""); w.what = String(w.what || ""); w.ord = pmNum(w.ord); w.up = pmNum(w.up); if (w.k && !PM_DAY.test(w.k)) w.k = null; });
   return P;
 }
 /* key order never decides which copy wins */
@@ -59,13 +67,15 @@ function pmMerge(a, b) {
   if (a.epoch !== b.epoch) return JSON.parse(JSON.stringify(a.epoch > b.epoch ? a : b));
   var m = pmCanon(a) > pmCanon(b) ? Object.assign({}, b, a) : Object.assign({}, a, b);
   m.set = pmNewer(a.set, b.set);
-  ["books", "log", "days", "notes", "fields"].forEach(function (part) {
+  PM_PARTS.forEach(function (part) {
     m[part] = {};
     Object.keys(a[part]).concat(Object.keys(b[part])).forEach(function (k) { m[part][k] = pmNewer(a[part][k], b[part][k]); });
   });
   /* two devices may each have made a book active: keep the later choice, the other goes back to the front of the queue */
   var act = pmBooks(m, "active").filter(function (x) { return x.track === "main"; }).sort(function (x, y) { return y.at - x.at || (x.id < y.id ? -1 : 1); });
   act.slice(1).forEach(function (x) { m.books[x.id] = Object.assign({}, x, { status: "queued" }); });
+  /* two deep fields at most: the two started last stay active, any other is paused with everything in it kept */
+  pmDeep(m).sort(function (x, y) { return y.on - x.on || x.ord - y.ord || (x.id < y.id ? -1 : 1); }).slice(PM_DEEP_MAX).forEach(function (x) { m.fields[x.id] = Object.assign({}, x, { kind: "rest" }); });
   return JSON.parse(JSON.stringify(m));
 }
 
@@ -176,11 +186,95 @@ function pmFinish(P, id, answers, now, today) {
   var b = P.books[id]; if (!b || !pmNoteReady(answers)) return null;
   var old = P.notes[id] || {}, was = b.status;
   P.notes[id] = Object.assign({}, old, { b: id, a: answers.map(String), t: old.t || now, draft: false, at: now });
-  if (was === "finished" || was === "before") return { next: null };
+  if (was === "finished" || was === "before") { pmMakeCards(P, today); return { next: null }; }
   b.status = "finished"; b.finished = today; b.at = now;
   var nx = null;
   if (was === "active" && b.track === "main" && !pmActive(P)) { nx = pmQueue(P)[0] || null; if (nx) { nx.status = "active"; nx.at = now; } }
+  pmMakeCards(P, today);
   return { next: nx };
 }
 
-if (typeof module !== "undefined") module.exports = { PM_KEY: PM_KEY, PM_QUESTIONS: PM_QUESTIONS, PM_UNITS: PM_UNITS, pmEmpty: pmEmpty, pmNorm: pmNorm, pmMerge: pmMerge, pmCanon: pmCanon, pmStep: pmStep, pmLog: pmLog, pmPagesByDay: pmPagesByDay, pmDeepOn: pmDeepOn, pmGoalOn: pmGoalOn, pmDay: pmDay, pmStreak: pmStreak, pmBooks: pmBooks, pmActive: pmActive, pmQueue: pmQueue, pmPos: pmPos, pmLeft: pmLeft, pmPart: pmPart, pmMove: pmMove, pmActivate: pmActivate, pmClashes: pmClashes, pmProject: pmProject, pmPace: pmPace, pmSideFinish: pmSideFinish, pmNoteReady: pmNoteReady, pmWords: pmWords, pmFinish: pmFinish };
+/* ---- recall ----
+   Each finished note gives four or five questions. They come back 2 days after the note, then a week, a month and
+   three months after each answer that went well. The schedule is worked out from the answers themselves, so two
+   devices that both recorded some agree once they sync. */
+var PM_LADDER = [2, 7, 30, 90], PM_RATE = ["got", "partly", "missed"], PM_CARDS_MIN = 3, PM_CARDS_MAX = 5;
+function pmBookCards(P, id) { return Object.keys(P.cards).map(function (k) { return P.cards[k]; }).filter(function (c) { return c.b === id && !c.del; }).sort(function (a, b) { return a.ord - b.ord || (a.id < b.id ? -1 : 1); }); }
+/* write the questions for every finished note that has never had any. Fixed ids, and at: 0, so two devices make the same ones and any edit wins */
+function pmMakeCards(P, today) {
+  var had = {}, made = 0; Object.keys(P.cards).forEach(function (k) { had[P.cards[k].b] = 1; });
+  Object.keys(P.notes).forEach(function (id) {
+    var n = P.notes[id], b = P.books[id]; if (had[id] || n.draft !== false || !b || b.del) return;
+    var who = b.author || "the author";
+    ["What is the main argument of " + b.title + "?", "Where did you disagree with " + who + ", and why?", "What does " + who + " gain in " + b.title + ", or leave out?", "What does " + b.title + " connect to in another field, and how?"].forEach(function (q, i) {
+      var c = { id: id + ":" + i, b: id, i: i, q: q, a: null, ord: i, k: PM_DAY.test(b.finished) ? b.finished : today, at: 0 }; P.cards[c.id] = c; made++;
+    });
+  });
+  return made;
+}
+/* what could not be explained is the best question of all: one more card, if there is room */
+function pmGapCard(P, id, now, today) {
+  var n = P.notes[id], gap = String(n && n.gaps || "").trim(), key = id + ":gap"; if (!gap || P.cards[key] || pmBookCards(P, id).length >= PM_CARDS_MAX) return null;
+  return P.cards[key] = { id: key, b: id, i: null, q: "You got stuck explaining this. Explain it now: " + (gap.length > 200 ? gap.slice(0, 197) + "..." : gap), a: "", ord: 9, k: today, at: now };
+}
+function pmAnswer(P, c) { var n = P.notes[c.b]; return c.a != null ? String(c.a) : n && c.i != null ? n.a[c.i] || "" : ""; }
+function pmRevs(P) { return Object.keys(P.revs).map(function (k) { return P.revs[k]; }).filter(function (r) { return !r.del; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : a.t - b.t || (a.id < b.id ? -1 : 1); }); }
+/* Got it: the next wait. Partly: the same wait again. Missed: back to 2 days. An answer given before the question
+   was due (the same card done on two devices that day) counts for accuracy but does not move the schedule twice */
+function pmSchedule(P) {
+  var S = {}; Object.keys(P.cards).forEach(function (k) { var c = P.cards[k]; if (!c.del) S[k] = { step: 0, due: pmStep(c.k, PM_LADDER[0]), n: 0, last: null }; });
+  pmRevs(P).forEach(function (r) {
+    var s = S[r.c]; if (!s) return; s.n++; if (r.k < s.due) return;
+    s.step = r.r === "got" ? Math.min(PM_LADDER.length - 1, s.step + 1) : r.r === "missed" ? 0 : s.step;
+    s.last = r.r; s.due = pmStep(r.k, PM_LADDER[s.step]);
+  });
+  return S;
+}
+/* due questions, the longest overdue first; next is the first day with any after today */
+function pmRecall(P, today) {
+  var S = pmSchedule(P), due = [], next = null;
+  Object.keys(S).forEach(function (k) { var c = P.cards[k], b = P.books[c.b]; if (!b || b.del || !c.q.trim()) return; if (S[k].due <= today) due.push(c); else if (!next || S[k].due < next) next = S[k].due; });
+  due.sort(function (a, b) { return S[a.id].due < S[b.id].due ? -1 : S[a.id].due > S[b.id].due ? 1 : a.b < b.b ? -1 : a.b > b.b ? 1 : a.ord - b.ord; });
+  return { due: due, next: next, all: S };
+}
+/* accuracy over a stretch of days: a part answer is half */
+function pmAccuracy(P, from, to) { var R = pmRevs(P).filter(function (r) { return r.k >= from && r.k <= to && P.cards[r.c] && !(P.books[P.cards[r.c].b] || {}).del; }); return { n: R.length, pct: R.length ? Math.round(100 * R.reduce(function (a, r) { return a + (r.r === "got" ? 1 : r.r === "partly" ? 0.5 : 0); }, 0) / R.length) : null }; }
+
+/* ---- deep fields and what they produce ----
+   A level is moved by finished pieces of work, never by time. Each piece counts toward one level only. */
+var PM_DEEP_MAX = 2, PM_LEVELS = ["Exposed", "Conversant", "Practicing", "Producing"];
+var PM_KINDS = [["explanation", "Explanation"], ["problems", "Problem set"], ["essay", "Essay"], ["sketch", "Sketch"], ["model", "Model"], ["build", "Build"]];
+var PM_NEEDS = [null,
+  { n: 1, say: "one finished piece of any kind", key: function () { return true; }, must: "" },
+  { n: 2, say: "two more pieces, one of them a problem set, essay, model or build", key: function (w) { return ["problems", "essay", "model", "build"].indexOf(w.kind) >= 0; }, must: "a problem set, essay, model or build" },
+  { n: 2, say: "two more pieces, one of them an essay, model or build that someone else has read, seen or used", key: function (w) { return ["essay", "model", "build"].indexOf(w.kind) >= 0 && !!String(w.seen || "").trim(); }, must: "an essay, model or build that someone else has read, seen or used" }];
+function pmDeep(P) { return Object.keys(P.fields).map(function (k) { return P.fields[k]; }).filter(function (f) { return !f.del && f.kind === "deep"; }); }
+function pmWork(P, f, type) { return Object.keys(P.work).map(function (k) { return P.work[k]; }).filter(function (w) { return !w.del && w.f === f && (!type || w.type === type); }).sort(function (a, b) { return a.ord - b.ord || (a.id < b.id ? -1 : 1); }); }
+/* finished, with a line on what it was: only then is it evidence */
+function pmIsDone(w) { return w.type === "piece" && !!w.k && !!w.what.trim(); }
+/* the level held up by the pieces assigned to it, and what the next one still needs */
+function pmLevel(P, f) {
+  var done = pmWork(P, f, "piece").filter(pmIsDone), lv = 0;
+  while (lv < 3) { var N = PM_NEEDS[lv + 1], at = done.filter(function (w) { return w.up === lv + 1; }); if (at.length < N.n || !at.some(N.key)) break; lv++; }
+  var free = done.filter(function (w) { return !w.up || w.up > lv; }), nx = PM_NEEDS[lv + 1] || null;
+  return { lv: lv, name: PM_LEVELS[lv], free: free, next: nx ? PM_LEVELS[lv + 1] : null, need: nx, have: nx ? Math.min(nx.n, free.length) : 0, keyMet: nx ? free.some(nx.key) : true, ready: !!nx && free.length >= nx.n && free.some(nx.key) };
+}
+/* move up one level: the piece that meets the rule, then the oldest others. What is left over counts toward the next */
+function pmAdvance(P, f, now) {
+  var L = pmLevel(P, f); if (!L.ready) return null;
+  var by = L.free.slice().sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : a.id < b.id ? -1 : 1; }), first = by.filter(L.need.key)[0];
+  [first].concat(by.filter(function (w) { return w !== first; })).slice(0, L.need.n).forEach(function (w) { w.up = L.lv + 1; w.at = now; });
+  return PM_LEVELS[L.lv + 1];
+}
+/* start or pause a deep field; a third is refused until one is paused */
+function pmFieldOn(P, id, on, now) {
+  var f = P.fields[id]; if (!f || f.kind === "home") return false;
+  if (on && f.kind !== "deep" && pmDeep(P).length >= PM_DEEP_MAX) return false;
+  if (on && f.kind !== "deep") f.on = now; f.kind = on ? "deep" : "rest"; f.at = now; return true;
+}
+/* outputs are kept per field: a deep field by its id, a field that is only read by its name */
+function pmReadKey(name) { return "read:" + String(name || "").trim().toLowerCase(); }
+/* the Saturday and Sunday of a weekend day, or null on a weekday */
+function pmWeekend(key) { var p = key.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2], 12).getDay(); return d === 6 ? [key, pmStep(key, 1)] : d === 0 ? [pmStep(key, -1), key] : null; }
+
+if (typeof module !== "undefined") module.exports = { pmMakeCards: pmMakeCards, pmGapCard: pmGapCard, pmBookCards: pmBookCards, pmAnswer: pmAnswer, pmSchedule: pmSchedule, pmRecall: pmRecall, pmAccuracy: pmAccuracy, pmDeep: pmDeep, pmWork: pmWork, pmIsDone: pmIsDone, pmLevel: pmLevel, pmAdvance: pmAdvance, pmFieldOn: pmFieldOn, pmWeekend: pmWeekend, PM_KEY: PM_KEY, PM_QUESTIONS: PM_QUESTIONS, PM_UNITS: PM_UNITS, pmEmpty: pmEmpty, pmNorm: pmNorm, pmMerge: pmMerge, pmCanon: pmCanon, pmStep: pmStep, pmLog: pmLog, pmPagesByDay: pmPagesByDay, pmDeepOn: pmDeepOn, pmGoalOn: pmGoalOn, pmDay: pmDay, pmStreak: pmStreak, pmBooks: pmBooks, pmActive: pmActive, pmQueue: pmQueue, pmPos: pmPos, pmLeft: pmLeft, pmPart: pmPart, pmMove: pmMove, pmActivate: pmActivate, pmClashes: pmClashes, pmProject: pmProject, pmPace: pmPace, pmSideFinish: pmSideFinish, pmNoteReady: pmNoteReady, pmWords: pmWords, pmFinish: pmFinish };
