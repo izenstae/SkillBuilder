@@ -12,7 +12,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # a queue holds one waiting run, so a pull request in the deploy queue would cancel a deploy waiting there
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
