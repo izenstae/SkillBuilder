@@ -6,7 +6,7 @@
 <title>Skill Builder</title>
 <meta name="description" content="One hub for everything you are learning: a learning calendar around your classes and hockey, spaced-repetition drills, graded practice and levels for poker, chess, Swedish, Hebrew, Spanish, quant games and your coursework.">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.workers.dev; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161411" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24490,10 +24490,11 @@ function readySay(v) { return v < 34 ? "a light day: short reviews and school on
 /* under the plan's headline: enter it, or see what it did */
 function drawReady(box) {
   var key = todayKey(), v = plReady[key], d = el("div", "ready");
-  if (v != null) { d.innerHTML = "<span>Recovery <b>" + v + "%</b>: " + readySay(v) + ".</span>"; d.appendChild(btn("Change", "ghost sm", function () { readySet(key, null); route(); })); box.appendChild(d); return; }
+  if (v != null) { var W = whoopCfg(), night = W.day === key && W.slept != null ? " Slept " + W.slept + " h of " + W.need + " needed." : ""; d.innerHTML = "<span>Recovery <b>" + v + "%</b>: " + readySay(v) + "." + night + "</span>"; d.appendChild(btn("Change", "ghost sm", function () { readySet(key, null); route(); })); box.appendChild(d); return; }
   var f = el("form", "ready"); f.style.marginTop = "0"; f.innerHTML = '<label for="readyin">WHOOP recovery today, %</label><input id="readyin" type="number" inputmode="numeric" min="0" max="100" step="1" required>';
   var b = btn("Save", "ghost sm", function () {}); b.type = "submit"; b.onclick = null; f.appendChild(b);
   f.onsubmit = function (e) { e.preventDefault(); var n = Math.round(+f.querySelector("input").value); if (!(n >= 0 && n <= 100)) return; readySet(key, n); route(); };
+  if (whoopCfg().url && whoopCfg().state !== "off") d.appendChild(el("span", "pnote", whoopSay(whoopCfg())));
   d.appendChild(f); box.appendChild(d);
 }
 /* tonight, in a line */
@@ -24504,6 +24505,85 @@ function nightLine(plan) {
 }
 /* past the end of the study day */
 function windingDown(plan, now) { var d = new Date(now), m = d.getHours() * 60 + d.getMinutes(); return HUB.plan.rest !== 0 && !!plan.night && m >= plan.night.end; }
+
+/* ---- WHOOP, through the connector in whoop/ (a Cloudflare Worker of your own) ----
+   { url, key, state, at, day, slept, need }: kept in this browser, out of the sync and the backup file */
+var WHOOP_KEY = "sb-whoop-v1", WHOOP_DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/whoop";
+var whoopBusy = false;
+function whoopCfg() { var c = null; try { c = JSON.parse(STORE.get(WHOOP_KEY) || "null"); } catch (e) {} return c && typeof c === "object" ? c : {}; }
+function whoopSave(o) { var c = Object.assign(whoopCfg(), o); STORE.set(WHOOP_KEY, JSON.stringify(c)); return c; }
+function whoopKey() { var c = whoopCfg(); if (c.key) return c.key; var a = crypto.getRandomValues(new Uint8Array(24)); return whoopSave({ key: Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("") }).key; }
+/* the connector's address, or "" when it is not one: the key goes nowhere else */
+function whoopUrl(s) { var m = /^(?:https:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.workers\.dev)(?:\/.*)?$/i.exec(String(s || "").trim()); return m ? "https://" + m[1].toLowerCase() : ""; }
+function whoopSay(c) {
+  return { ok: "Connected.", wait: "WHOOP has not scored last night yet. It fills in by itself.", signin: "WHOOP needs you to sign in. That is in Calendar, Week & settings.", key: "The connector did not accept the key.", setup: "The connector is missing its key or its WHOOP client ID and secret.", offline: "The connector could not be reached. You can type the score in.", whoop: "WHOOP did not answer. You can type the score in." }[c.state] || "Not signed in yet.";
+}
+async function whoopCall(method, path) {
+  var c = whoopCfg(), r, j;
+  try { r = await fetch(c.url + path, { method: method, headers: { authorization: "Bearer " + c.key }, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }); j = await r.json(); } catch (e) { return { error: "offline" }; }
+  return j && typeof j === "object" ? (r.ok ? j : { error: String(j.error || "whoop") }) : { error: "whoop" };
+}
+/* this morning's score, once it is there. A score typed in stands */
+async function whoopFetch(force) {
+  var c = whoopCfg(), key = todayKey(), now = Date.now();
+  if (!c.url || !c.key || whoopBusy || (c.state === "off" && !force) || (!force && (c.day === key || now - (c.at || 0) < 5 * 60000 && now >= (c.at || 0)))) return;
+  whoopBusy = true;
+  var j = await whoopCall("GET", "/day"); whoopBusy = false;
+  if (whoopCfg().url !== c.url) return;   /* disconnected meanwhile */
+  var got = j.day === todayKey() && typeof j.recovery === "number" && j.recovery >= 0 && j.recovery <= 100, h = function (x) { return typeof x === "number" && isFinite(x) ? x : null; };
+  if (got) whoopSave({ state: "ok", at: now, day: j.day, slept: h(j.slept), need: h(j.need) });
+  else whoopSave({ state: j.error === "wait" ? "whoop" : j.error || "wait", at: now });
+  if (got && plReady[j.day] == null) readySet(j.day, Math.round(j.recovery));
+  if (document.activeElement && /^(readyin|whoopurl|whoopkey)$/.test(document.activeElement.id) && document.activeElement.value) return;   /* mid-typing */
+  if (view === "home" || force) route();
+}
+async function whoopSignIn(note) {
+  var j = await whoopCall("POST", "/start"), u = "";
+  try { u = new URL(j.url); } catch (e) {}
+  if (!u || u.origin !== "https://api.prod.whoop.com") { note.textContent = whoopSay({ state: j.error || "whoop" }); return; }
+  whoopSave({ state: "new", at: 0 }); location.href = u.href;
+}
+function drawWhoop() {
+  var p = el("div", "panel"), c = whoopCfg(); p.id = "whoop"; p.style.marginTop = "16px";
+  p.innerHTML = '<div class="ph"><h3>WHOOP</h3><span>recovery and sleep, each morning</span></div>';
+  var note = el("p", "pnote"); note.setAttribute("role", "status");
+  var out = function (t) { return '<a href="' + t[0] + '" target="_blank" rel="noopener">' + t[1] + "</a>"; };
+  var copy = function (text, label) { var r = el("div", "row"), k = el("code", "", esc(text)); k.style.overflowWrap = "anywhere"; r.style.margin = "8px 0"; r.appendChild(k); r.appendChild(btn(label, "ghost sm", function () { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { note.textContent = "Copied."; }, function () { note.textContent = "Could not copy. Select the text instead."; }); })); return r; };
+  var field = function (id, label, val, ph) { var w = el("div", "field"); w.innerHTML = '<label class="f" for="' + id + '">' + label + '</label><input id="' + id + '" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + ph + '">'; w.querySelector("input").value = val; return w; };
+  if (!c.url || c.state === "off") {
+    if (STORE.kind !== "local") { p.appendChild(el("p", "pnote", "This browser is not saving anything, so WHOOP cannot stay connected here.")); return p; }
+    p.appendChild(el("p", "pnote", "WHOOP only signs in through a private service, so this uses a small one in your own free Cloudflare account. Until then, type the score in on Today."));
+    var ol = el("ol", "steps");
+    ol.appendChild(el("li", "", "In the " + out(["https://developer-dashboard.whoop.com", "WHOOP developer dashboard"]) + ", create an app with read:recovery and read:sleep. For the redirect URL use this page for now:"));
+    ol.lastChild.appendChild(copy("https://izenstae.github.io/SkillBuilder/", "Copy address"));
+    ol.appendChild(el("li", "", out([WHOOP_DEPLOY, "Deploy the connector"]) + " to Cloudflare. It asks for the client ID and secret from step 1, and for this key as APP_KEY:"));
+    ol.lastChild.appendChild(copy(whoopKey(), "Copy key"));
+    ol.appendChild(el("li", "", "Enter the connector's address, which ends in .workers.dev. On a second device, enter the key from the first one too."));
+    p.appendChild(ol);
+    var g = el("div", "grid2"), a = field("whoopurl", "Connector address", c.url || "", "skill-builder-whoop.you.workers.dev"), k = field("whoopkey", "Key", whoopKey(), ""); g.appendChild(a); g.appendChild(k); p.appendChild(g);
+    var r = el("div", "row"); r.appendChild(btn("Save", "go sm", function () {
+      var u = whoopUrl(a.querySelector("input").value), key = k.querySelector("input").value.trim();
+      if (!u) { note.textContent = "That address should end in .workers.dev."; return; }
+      if (key.length < 20) { note.textContent = "The key is too short. Copy the whole key."; return; }
+      whoopSave({ url: u, key: key, state: "new", at: 0, day: "" }); whoopFetch(true);
+    })); p.appendChild(r);
+  } else {
+    p.appendChild(el("p", "", (c.state === "signin" ? "Not signed in yet." : whoopSay(c)) + (c.state === "ok" && c.at ? " Last score " + fmtAgo(c.at) + "." : "")));
+    if (c.state !== "ok" && c.state !== "wait") { p.appendChild(el("p", "pnote", "In your app on the " + out(["https://developer-dashboard.whoop.com", "WHOOP developer dashboard"]) + ", the redirect URL must be exactly:")); p.appendChild(copy(c.url + "/callback", "Copy redirect URL")); }
+    var q = el("div", "row"), signed = c.state === "ok" || c.state === "wait"; if (!signed) q.appendChild(btn("Sign in to WHOOP", "go sm", function () { whoopSignIn(note); }));
+    q.appendChild(btn("Check now", "ghost sm", function () { whoopFetch(true); }));
+    q.appendChild(btn("Copy key for another device", "ghost sm", function () { (navigator.clipboard ? navigator.clipboard.writeText(c.key) : Promise.reject()).then(function () { note.textContent = "Copied. Enter it there with " + c.url; }, function () { note.textContent = "Could not copy."; }); }));
+    q.appendChild(btn("Change address or key", "ghost sm", function () { whoopSave({ state: "off" }); route(); }));
+    var end = btn("Disconnect WHOOP", "danger sm", async function () {
+      if (!end.dataset.armed) { end.dataset.armed = "1"; end.textContent = "Every device? Click again"; return; }
+      var j = await whoopCall("POST", "/disconnect"); if (j.error) { note.textContent = whoopSay({ state: j.error }) + " Nothing was disconnected. You can also remove the app's access in the WHOOP app."; return; }
+      whoopSave({ url: "", state: "", day: "", slept: null, need: null }); route();
+    }); q.appendChild(end); p.appendChild(q);
+  }
+  p.appendChild(note);
+  p.appendChild(el("p", "pnote", "The address, the key and your scores stay in this browser, out of the sync and the backup file."));
+  return p;
+}
 
 /* ============================================================
    UI 6: the Calendar, the Poker and School hubs, the quant games,
@@ -24665,6 +24745,7 @@ function drawCalSettings(box) {
   wk.appendChild(form);
   box.appendChild(wk);
   box.appendChild(drawImported(S));
+  box.appendChild(drawWhoop());
   var st = el("div", "panel"); st.style.marginTop = "16px"; st.innerHTML = '<div class="ph"><h3>Daily budget</h3><span>how much the planner may ask of a day</span></div>';
   var g = el("div", "grid3");
   function num(label, key, min, max, step, help) { var w = el("div", "field"); w.innerHTML = '<label class="f">' + label + '</label>'; var i = el("input"); i.type = "number"; i.min = min; i.max = max; i.step = step || 1; i.value = S[key]; i.onchange = function () { S[key] = +i.value; S.at = Date.now(); saveSoon(); }; w.appendChild(i); if (help) w.appendChild(el("div", "hint", help)); return w; }
@@ -25041,8 +25122,10 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.
   gmCheckTrophies(); drawSyncPill(); drawThemeBtn();
   route();
   if (sync.token && sync.auto) syncNow("on open");
+  whoopFetch();
   setInterval(function () { if (sync.token && sync.auto && !sync.busy) syncNow("every 5 minutes"); }, 5 * 60 * 1000);
-  window.addEventListener("online", function () { if (sync.token && sync.auto) syncNow("back online"); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") whoopFetch(); });
+  window.addEventListener("online", function () { whoopFetch(); if (sync.token && sync.auto) syncNow("back online"); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sync.token && sync.auto) syncNow("back to the tab"); });
   /* another tab, or PokerPro in its frame, saved: the numbers on Today and School change; a course page mid-session is left alone (its store rereads first) */
   window.addEventListener("storage", function (e) {

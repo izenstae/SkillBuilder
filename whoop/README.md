@@ -1,0 +1,13 @@
+# WHOOP connector
+
+A small private service that brings each morning's recovery score into Skill Builder. It holds the WHOOP client secret and tokens, which a public web page cannot. It runs in your own Cloudflare account. The app receives the recovery score, hours slept and hours needed, and nothing else.
+
+The app has these steps with the values filled in: Calendar › Week & settings › WHOOP.
+
+1. **WHOOP:** sign in at <https://developer-dashboard.whoop.com>, make a team if asked, and create an app. Tick `read:recovery`, `read:sleep` and `offline` if it is listed. For the redirect URL put `https://izenstae.github.io/SkillBuilder/` for now. Keep the client ID and secret open.
+2. **Cloudflare:** [deploy the connector](https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/whoop). Paste in the client ID, the client secret, and the key the app shows you.
+3. **App:** paste the connector's address, which ends in `.workers.dev`. The app then shows the real redirect URL.
+4. **WHOOP again:** replace the redirect URL with that one and save.
+5. **App:** choose Sign in to WHOOP.
+
+On another device, enter the same address and key. Never put the secret or the key in this repository.
