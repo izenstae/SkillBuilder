@@ -450,12 +450,20 @@ label.f{display:block; font:11px var(--mono); letter-spacing:.08em; text-transfo
 .pmacts{grid-column:2; display:flex; gap:6px; align-items:center; font-size:13px} .pmacts a{margin-left:auto; padding:8px 4px} .pmacts .act{min-width:40px}
 .pmwarn{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; padding:8px 10px; background:var(--tint-gold); border-radius:4px} .pmwarn span{flex:1 1 200px; color:var(--ink)}
 .pmside{padding:12px 0 16px; border-bottom:1px solid var(--rule)} .pmside:last-child{border-bottom:0; padding-bottom:0} .pmlog{margin-top:10px} .pmnote label.f{font:600 15px var(--sans); letter-spacing:0; text-transform:none; color:var(--ink)} .pmnote textarea{resize:vertical; line-height:1.55} .pmpre{white-space:pre-wrap}
+.pmh2{font-family:var(--serif); font-size:24px; font-weight:500; letter-spacing:-.015em; line-height:1.2} .pmh2 a{color:inherit; text-decoration:none} .pmh2 a:hover{text-decoration:underline}
+.pmlv{list-style:none; display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:12px 0; padding:0} .pmlv li{border-top:4px solid var(--rule); padding-top:5px; font-size:12px; color:var(--ink2)} .pmlv li.on{border-top-color:var(--gold)} .pmlv li[aria-current]{color:var(--ink); font-weight:600}
+.pmmiles{list-style:none; margin:0; padding:0} .pmmiles li{display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--rule)} .pmmiles label{flex:1; display:flex; gap:10px; align-items:center; min-height:44px; padding:6px 0; cursor:pointer; font-size:14.5px; min-width:0; overflow-wrap:anywhere} .pmmiles input{width:20px; height:20px; flex:none; accent-color:var(--gold)} .pmmiles small{display:block; font-size:12.5px; color:var(--ink2)}
+.pmdet{margin-top:10px} .pmdet summary{cursor:pointer; font-size:13.5px; color:var(--accent); padding:8px 0} .pmlogf{display:grid; grid-template-columns:90px minmax(0,1fr) 150px auto; gap:0 10px; align-items:end} .pmlogf .act{margin-bottom:12px}
+.pmq{border:0; border-top:1px solid var(--rule); padding:12px 0; margin:0; min-width:0} .pmq legend{font:600 13px var(--sans); color:var(--ink2); float:left; width:100%; padding:0 0 6px} .pmq legend + *{clear:both}
+.pmans{border-left:2px solid var(--gold); padding:2px 0 2px 12px; margin:12px 0; line-height:1.55; overflow-wrap:anywhere} .pmans b{font-size:13px; color:var(--ink2)} .pmrate .act{flex:1 1 0; min-height:54px} .pmrate{flex-wrap:nowrap} .pmrate .act{min-width:0; padding:8px 6px; flex-direction:column} .pmrate .act small{display:block; margin:0; font-weight:400; font-size:12.5px; color:inherit; opacity:1}
+.pm .clist > div > b{white-space:nowrap; flex:none} .pm .pnote + .act{margin-top:10px} #pmrecall{min-height:44px; width:100%}
 main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 @media(max-width:760px){
   main.v-polymath{padding-top:10px} .pmhead h1{font-size:22px} .pmnav{margin-bottom:10px; justify-content:space-between} .pm{gap:10px} .pmcard{padding:12px 14px} .pmdeep{padding:10px 14px} .pmcard h2{font-size:21px} .pmcount{margin:6px 0} .pmcount b{font-size:32px} .pmsub{margin-bottom:6px}
+  .pmlogf{grid-template-columns:90px minmax(0,1fr)} .pmlogf .field:nth-child(3){grid-column:1 / -1} .pmlogf .act{grid-column:1 / -1}
   main.v-polymath input,main.v-polymath select,main.v-polymath textarea{font-size:16px} .pmacts .act{min-height:40px}
 }
-@media(max-width:760px) and (max-height:740px){ .pmnav{margin-bottom:8px} .pmnav a{padding:6px 0 7px} .pm{gap:8px} .pmcard{padding:8px 12px} .pmdeep{padding:7px 12px} .pmcount{margin:4px 0} .pmcount b{font-size:28px} }
+@media(max-width:760px) and (max-height:740px){ .pmnav{margin-bottom:8px} .pmnav a{padding:6px 0 7px} .pm{gap:6px} .pmcard{padding:7px 12px} .pmdeep{padding:7px 12px} .pmcount{margin:4px 0} .pmcount b{font-size:28px} }
 @media (pointer:coarse){
   .chip,.pblock .chip{min-height:40px; padding:9px 14px; display:inline-flex; align-items:center} .spill{min-height:40px; padding:9px 12px} .tbtn{width:40px; height:40px} .gpill{min-height:40px; padding:5px 12px 5px 7px}
   .ph a{display:inline-block; padding:12px 6px; margin:-12px -6px -12px auto}
@@ -2774,7 +2782,10 @@ var METHOD = [
        log:   { id: { id, t, k, kind: "read" | "deep", b | f, n, at, del } },
        days:  { "YYYY-MM-DD": { busy, at } },
        notes: { bookId: { b, a: [four answers], t, who, gaps, ex, draft, at } },
-       fields: { id: { id, name, kind: "deep" | "home", link, ord, at } } }
+       fields: { id: { id, name, kind: "deep" | "home" | "rest", link, course: { title, url, note }, on, ord, at } },
+       cards:  { id: { id, b, i, q, a, ord, k, at, del } }   a recall question; a null answer reads the note's answer i
+       revs:   { id: { id, c, k, t, r: "got" | "partly" | "missed", at, del } }   when a question is due is worked out from these
+       work:   { id: { id, f, type: "mile" | "piece", kind, title, k, what, url, seen, up, ord, at, del } } }
    Every record carries `at`, the time it was last edited; the newer
    one wins in a merge. A removed record stays as a marker (`del`),
    so another device cannot bring it back.
@@ -2784,21 +2795,22 @@ var METHOD = [
 
 var PM_KEY = "sb-polymath-v1";
 var PM_TRACKS = [["main", "Main"], ["weekend", "Weekend"], ["audio", "Audio"]];
+var PM_PARTS = ["books", "log", "days", "notes", "fields", "cards", "revs", "work"];
 var PM_UNITS = { pages: ["page", "pages"], portions: ["portion", "portions"], minutes: ["minute", "minutes"] };
 var PM_QUESTIONS = ["What is the main argument?", "Where do I disagree?", "What does the author gain, or leave out?", "What does it connect to in another field?"];
 var PM_DAY = /^\d{4}-\d\d-\d\d$/;
 
 function pmObj(x) { return x && typeof x === "object" && !Array.isArray(x) ? x : {}; }
 function pmNum(x, d) { x = +x; return isFinite(x) ? x : d || 0; }
-function pmSetDefault() { return { goals: [{ until: "2027-01-03", pages: 20 }, { until: null, pages: 10 }], min: 2, cue: "after coffee", deepMin: 15, at: 0 }; }
-function pmEmpty() { return { v: 1, epoch: 0, set: pmSetDefault(), books: {}, log: {}, days: {}, notes: {}, fields: {} }; }
+function pmSetDefault() { return { goals: [{ until: "2027-01-03", pages: 20 }, { until: null, pages: 10 }], min: 2, cue: "after coffee", deepMin: 15, blockMin: 60, at: 0 }; }
+function pmEmpty() { return { v: 1, epoch: 0, set: pmSetDefault(), books: {}, log: {}, days: {}, notes: {}, fields: {}, cards: {}, revs: {}, work: {} }; }
 /* coerce anything (an old copy, a damaged file) to the shape the screens expect; unknown keys ride along */
 function pmNorm(x) {
   var P = Object.assign(pmEmpty(), pmObj(x));
   P.epoch = pmNum(P.epoch);
   P.set = Object.assign(pmSetDefault(), pmObj(P.set));
   if (!Array.isArray(P.set.goals) || !P.set.goals.length) P.set.goals = pmSetDefault().goals;
-  ["books", "log", "days", "notes", "fields"].forEach(function (part) {
+  PM_PARTS.forEach(function (part) {
     var out = {}, src = pmObj(P[part]);
     Object.keys(src).forEach(function (k) { var r = src[k]; if (r && typeof r === "object" && !Array.isArray(r)) out[k] = Object.assign({}, r, { at: pmNum(r.at) }); });
     P[part] = out;
@@ -2806,6 +2818,10 @@ function pmNorm(x) {
   Object.keys(P.log).forEach(function (k) { var e = P.log[k]; e.n = pmNum(e.n); if (!PM_DAY.test(e.k)) delete P.log[k]; });
   Object.keys(P.books).forEach(function (k) { var b = P.books[k]; b.id = k; b.pages = Math.max(0, pmNum(b.pages)); b.start = Math.max(0, pmNum(b.start)); b.ord = pmNum(b.ord); if (!PM_UNITS[b.unit]) b.unit = "pages"; });
   Object.keys(P.notes).forEach(function (k) { var a = P.notes[k].a; P.notes[k].a = [0, 1, 2, 3].map(function (i) { return Array.isArray(a) && a[i] != null ? String(a[i]) : ""; }); });
+  Object.keys(P.fields).forEach(function (k) { var f = P.fields[k]; f.id = k; f.name = String(f.name || "Field"); f.on = pmNum(f.on); f.ord = pmNum(f.ord); });
+  Object.keys(P.cards).forEach(function (k) { var c = P.cards[k]; c.id = k; c.q = String(c.q || ""); c.ord = pmNum(c.ord); if (!PM_DAY.test(c.k)) delete P.cards[k]; });
+  Object.keys(P.revs).forEach(function (k) { var r = P.revs[k]; r.id = k; r.t = pmNum(r.t); if (!PM_DAY.test(r.k) || PM_RATE.indexOf(r.r) < 0) delete P.revs[k]; });
+  Object.keys(P.work).forEach(function (k) { var w = P.work[k]; w.id = k; w.title = String(w.title || ""); w.what = String(w.what || ""); w.ord = pmNum(w.ord); w.up = pmNum(w.up); if (w.k && !PM_DAY.test(w.k)) w.k = null; });
   return P;
 }
 /* key order never decides which copy wins */
@@ -2822,13 +2838,15 @@ function pmMerge(a, b) {
   if (a.epoch !== b.epoch) return JSON.parse(JSON.stringify(a.epoch > b.epoch ? a : b));
   var m = pmCanon(a) > pmCanon(b) ? Object.assign({}, b, a) : Object.assign({}, a, b);
   m.set = pmNewer(a.set, b.set);
-  ["books", "log", "days", "notes", "fields"].forEach(function (part) {
+  PM_PARTS.forEach(function (part) {
     m[part] = {};
     Object.keys(a[part]).concat(Object.keys(b[part])).forEach(function (k) { m[part][k] = pmNewer(a[part][k], b[part][k]); });
   });
   /* two devices may each have made a book active: keep the later choice, the other goes back to the front of the queue */
   var act = pmBooks(m, "active").filter(function (x) { return x.track === "main"; }).sort(function (x, y) { return y.at - x.at || (x.id < y.id ? -1 : 1); });
   act.slice(1).forEach(function (x) { m.books[x.id] = Object.assign({}, x, { status: "queued" }); });
+  /* two deep fields at most: the two started last stay active, any other is paused with everything in it kept */
+  pmDeep(m).sort(function (x, y) { return y.on - x.on || x.ord - y.ord || (x.id < y.id ? -1 : 1); }).slice(PM_DEEP_MAX).forEach(function (x) { m.fields[x.id] = Object.assign({}, x, { kind: "rest" }); });
   return JSON.parse(JSON.stringify(m));
 }
 
@@ -2939,12 +2957,96 @@ function pmFinish(P, id, answers, now, today) {
   var b = P.books[id]; if (!b || !pmNoteReady(answers)) return null;
   var old = P.notes[id] || {}, was = b.status;
   P.notes[id] = Object.assign({}, old, { b: id, a: answers.map(String), t: old.t || now, draft: false, at: now });
-  if (was === "finished" || was === "before") return { next: null };
+  if (was === "finished" || was === "before") { pmMakeCards(P, today); return { next: null }; }
   b.status = "finished"; b.finished = today; b.at = now;
   var nx = null;
   if (was === "active" && b.track === "main" && !pmActive(P)) { nx = pmQueue(P)[0] || null; if (nx) { nx.status = "active"; nx.at = now; } }
+  pmMakeCards(P, today);
   return { next: nx };
 }
+
+/* ---- recall ----
+   Each finished note gives four or five questions. They come back 2 days after the note, then a week, a month and
+   three months after each answer that went well. The schedule is worked out from the answers themselves, so two
+   devices that both recorded some agree once they sync. */
+var PM_LADDER = [2, 7, 30, 90], PM_RATE = ["got", "partly", "missed"], PM_CARDS_MIN = 3, PM_CARDS_MAX = 5;
+function pmBookCards(P, id) { return Object.keys(P.cards).map(function (k) { return P.cards[k]; }).filter(function (c) { return c.b === id && !c.del; }).sort(function (a, b) { return a.ord - b.ord || (a.id < b.id ? -1 : 1); }); }
+/* write the questions for every finished note that has never had any. Fixed ids, and at: 0, so two devices make the same ones and any edit wins */
+function pmMakeCards(P, today) {
+  var had = {}, made = 0; Object.keys(P.cards).forEach(function (k) { had[P.cards[k].b] = 1; });
+  Object.keys(P.notes).forEach(function (id) {
+    var n = P.notes[id], b = P.books[id]; if (had[id] || n.draft !== false || !b || b.del) return;
+    var who = b.author || "the author";
+    ["What is the main argument of " + b.title + "?", "Where did you disagree with " + who + ", and why?", "What does " + who + " gain in " + b.title + ", or leave out?", "What does " + b.title + " connect to in another field, and how?"].forEach(function (q, i) {
+      var c = { id: id + ":" + i, b: id, i: i, q: q, a: null, ord: i, k: PM_DAY.test(b.finished) ? b.finished : today, at: 0 }; P.cards[c.id] = c; made++;
+    });
+  });
+  return made;
+}
+/* what could not be explained is the best question of all: one more card, if there is room */
+function pmGapCard(P, id, now, today) {
+  var n = P.notes[id], gap = String(n && n.gaps || "").trim(), key = id + ":gap"; if (!gap || P.cards[key] || pmBookCards(P, id).length >= PM_CARDS_MAX) return null;
+  return P.cards[key] = { id: key, b: id, i: null, q: "You got stuck explaining this. Explain it now: " + (gap.length > 200 ? gap.slice(0, 197) + "..." : gap), a: "", ord: 9, k: today, at: now };
+}
+function pmAnswer(P, c) { var n = P.notes[c.b]; return c.a != null ? String(c.a) : n && c.i != null ? n.a[c.i] || "" : ""; }
+function pmRevs(P) { return Object.keys(P.revs).map(function (k) { return P.revs[k]; }).filter(function (r) { return !r.del; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : a.t - b.t || (a.id < b.id ? -1 : 1); }); }
+/* Got it: the next wait. Partly: the same wait again. Missed: back to 2 days. An answer given before the question
+   was due (the same card done on two devices that day) counts for accuracy but does not move the schedule twice */
+function pmSchedule(P) {
+  var S = {}; Object.keys(P.cards).forEach(function (k) { var c = P.cards[k]; if (!c.del) S[k] = { step: 0, due: pmStep(c.k, PM_LADDER[0]), n: 0, last: null }; });
+  pmRevs(P).forEach(function (r) {
+    var s = S[r.c]; if (!s) return; s.n++; if (r.k < s.due) return;
+    s.step = r.r === "got" ? Math.min(PM_LADDER.length - 1, s.step + 1) : r.r === "missed" ? 0 : s.step;
+    s.last = r.r; s.due = pmStep(r.k, PM_LADDER[s.step]);
+  });
+  return S;
+}
+/* due questions, the longest overdue first; next is the first day with any after today */
+function pmRecall(P, today) {
+  var S = pmSchedule(P), due = [], next = null;
+  Object.keys(S).forEach(function (k) { var c = P.cards[k], b = P.books[c.b]; if (!b || b.del || !c.q.trim()) return; if (S[k].due <= today) due.push(c); else if (!next || S[k].due < next) next = S[k].due; });
+  due.sort(function (a, b) { return S[a.id].due < S[b.id].due ? -1 : S[a.id].due > S[b.id].due ? 1 : a.b < b.b ? -1 : a.b > b.b ? 1 : a.ord - b.ord; });
+  return { due: due, next: next, all: S };
+}
+/* accuracy over a stretch of days: a part answer is half */
+function pmAccuracy(P, from, to) { var R = pmRevs(P).filter(function (r) { return r.k >= from && r.k <= to && P.cards[r.c] && !(P.books[P.cards[r.c].b] || {}).del; }); return { n: R.length, pct: R.length ? Math.round(100 * R.reduce(function (a, r) { return a + (r.r === "got" ? 1 : r.r === "partly" ? 0.5 : 0); }, 0) / R.length) : null }; }
+
+/* ---- deep fields and what they produce ----
+   A level is moved by finished pieces of work, never by time. Each piece counts toward one level only. */
+var PM_DEEP_MAX = 2, PM_LEVELS = ["Exposed", "Conversant", "Practicing", "Producing"];
+var PM_KINDS = [["explanation", "Explanation"], ["problems", "Problem set"], ["essay", "Essay"], ["sketch", "Sketch"], ["model", "Model"], ["build", "Build"]];
+var PM_NEEDS = [null,
+  { n: 1, say: "one finished piece of any kind", key: function () { return true; }, must: "" },
+  { n: 2, say: "two more pieces, one of them a problem set, essay, model or build", key: function (w) { return ["problems", "essay", "model", "build"].indexOf(w.kind) >= 0; }, must: "a problem set, essay, model or build" },
+  { n: 2, say: "two more pieces, one of them an essay, model or build that someone else has read, seen or used", key: function (w) { return ["essay", "model", "build"].indexOf(w.kind) >= 0 && !!String(w.seen || "").trim(); }, must: "an essay, model or build that someone else has read, seen or used" }];
+function pmDeep(P) { return Object.keys(P.fields).map(function (k) { return P.fields[k]; }).filter(function (f) { return !f.del && f.kind === "deep"; }); }
+function pmWork(P, f, type) { return Object.keys(P.work).map(function (k) { return P.work[k]; }).filter(function (w) { return !w.del && w.f === f && (!type || w.type === type); }).sort(function (a, b) { return a.ord - b.ord || (a.id < b.id ? -1 : 1); }); }
+/* finished, with a line on what it was: only then is it evidence */
+function pmIsDone(w) { return w.type === "piece" && !!w.k && !!w.what.trim(); }
+/* the level held up by the pieces assigned to it, and what the next one still needs */
+function pmLevel(P, f) {
+  var done = pmWork(P, f, "piece").filter(pmIsDone), lv = 0;
+  while (lv < 3) { var N = PM_NEEDS[lv + 1], at = done.filter(function (w) { return w.up === lv + 1; }); if (at.length < N.n || !at.some(N.key)) break; lv++; }
+  var free = done.filter(function (w) { return !w.up || w.up > lv; }), nx = PM_NEEDS[lv + 1] || null;
+  return { lv: lv, name: PM_LEVELS[lv], free: free, next: nx ? PM_LEVELS[lv + 1] : null, need: nx, have: nx ? Math.min(nx.n, free.length) : 0, keyMet: nx ? free.some(nx.key) : true, ready: !!nx && free.length >= nx.n && free.some(nx.key) };
+}
+/* move up one level: the piece that meets the rule, then the oldest others. What is left over counts toward the next */
+function pmAdvance(P, f, now) {
+  var L = pmLevel(P, f); if (!L.ready) return null;
+  var by = L.free.slice().sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : a.id < b.id ? -1 : 1; }), first = by.filter(L.need.key)[0];
+  [first].concat(by.filter(function (w) { return w !== first; })).slice(0, L.need.n).forEach(function (w) { w.up = L.lv + 1; w.at = now; });
+  return PM_LEVELS[L.lv + 1];
+}
+/* start or pause a deep field; a third is refused until one is paused */
+function pmFieldOn(P, id, on, now) {
+  var f = P.fields[id]; if (!f || f.kind === "home") return false;
+  if (on && f.kind !== "deep" && pmDeep(P).length >= PM_DEEP_MAX) return false;
+  if (on && f.kind !== "deep") f.on = now; f.kind = on ? "deep" : "rest"; f.at = now; return true;
+}
+/* outputs are kept per field: a deep field by its id, a field that is only read by its name */
+function pmReadKey(name) { return "read:" + String(name || "").trim().toLowerCase(); }
+/* the Saturday and Sunday of a weekend day, or null on a weekday */
+function pmWeekend(key) { var p = key.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2], 12).getDay(); return d === 6 ? [key, pmStep(key, 1)] : d === 0 ? [pmStep(key, -1), key] : null; }
 
 /* ============================================================
    POLYMATH SEED: the starting shelf
@@ -22452,7 +22554,7 @@ function drawSkills(box) {
   card("poker", "♠", "Poker", "Playing optimally: the maths from pot odds to CFR solvers, a graded table.", courseLevel("poker"), [P.lessons + " of " + POKER_TOTAL_LESSONS + " lessons", P.due + " due", P.auto + " skills automatic"], TRACK_COLOR.poker, "#/poker", P.due);
   hubSkills().forEach(function (cid) { var c = COURSES[cid], d = dueIds(cid).length; card(cid, c.glyph, c.name, c.tagline, courseLevel(cid), [courseLessonsPassed(c) + " of " + courseLessonsTotal(c) + " lessons", d + " due", courseSkillIds(cid).filter(function (id) { return skills[id].box >= 6; }).length + " automatic"], c.color, "#/c/" + cid, d); });
   var ql = qtLevel(HUB.quant); card("quant", "Σ", "Quant games", "Zetamac arithmetic, the Optiver 80 in 8, sequences, estimation, percentages and odds. No stakes.", ql, [plural((HUB.quant.runs || []).length, "run"), "Zetamac best " + qtBest(HUB.quant, "sprint")], TRACK_COLOR.quant, "#/quant", 0);
-  var pmc = pmCardData(); card("polymath", pmc.glyph, "Polymath", "Real depth in two distant fields, a sample of many others, and the notes that connect them.", { name: "Reading: " + pmc.lv, count: 10, index: Math.floor(10 * Math.min(1, pmc.bar)) - 1, plain: true }, [pmc.meta, plural(pmQueue(PM).length, "book") + " queued"], pmc.color, "#/polymath", 0);
+  var pmc = pmCardData(); card("polymath", pmc.glyph, "Polymath", "Real depth in two distant fields, a sample of many others, and the notes that connect them.", { name: "Reading: " + pmc.lv, count: 10, index: Math.floor(10 * Math.min(1, pmc.bar)) - 1, plain: true }, [pmc.meta, plural(pmQueue(PM).length, "book") + " queued"], pmc.color, "#/polymath", pmc.due);
   box.appendChild(grid);
   var T = sbTrophies(trophySummary()), got = T.filter(function (t) { return t.got; });
   var tp = el("div", "panel"); tp.style.marginTop = "16px";
@@ -22872,7 +22974,7 @@ function pmLoad() {
   var raw = null; pmHold = false;
   try { raw = STORE.get(PM_KEY); } catch (e) {}
   if (!raw) { PM = pmSeed(); return; }
-  try { var st = JSON.parse(raw); if (!st || typeof st !== "object" || !st.books) throw new Error("not a shelf"); PM = pmNorm(st); }
+  try { var st = JSON.parse(raw); if (!st || typeof st !== "object" || !st.books) throw new Error("not a shelf"); PM = pmNorm(st); pmMakeCards(PM, todayKey()); }
   catch (e) { try { STORE.set(PM_KEY + ".corrupt", raw); } catch (e2) {} PM = pmSeed(); pmHold = true; }   /* never write over a copy that could not be read */
 }
 function pmSnapshot() { return PM && !pmHold ? JSON.parse(JSON.stringify(PM)) : null; }
@@ -22883,7 +22985,7 @@ function pmSave() {
   try { STORE.set(PM_KEY, JSON.stringify(PM)); } catch (e) { saveState = "error"; drawSaveTag(); return; }
   if (typeof syncSoon === "function") syncSoon();
 }
-function pmApplySync(x) { if (!x) return; PM = pmNorm(x); pmHold = false; try { STORE.set(PM_KEY, JSON.stringify(PM)); } catch (e) { saveState = "error"; } }
+function pmApplySync(x) { if (!x) return; PM = pmNorm(x); pmMakeCards(PM, todayKey()); pmHold = false; try { STORE.set(PM_KEY, JSON.stringify(PM)); } catch (e) { saveState = "error"; } }
 pmLoad();
 window.addEventListener("storage", function (e) { if (e.key !== PM_KEY || !e.newValue) return; try { PM = pmMerge(JSON.parse(e.newValue), PM); } catch (x) { return; } if (view === "polymath" && !pmEditing()) pmRedraw(); });
 window.addEventListener("pagehide", function () { if (pmDraftTimer) { clearTimeout(pmDraftTimer); pmDraftTimer = 0; pmSave(); } });
@@ -22904,8 +23006,8 @@ function pmFields(kind) { return Object.keys(PM.fields).map(function (k) { retur
 function pmStreakNow() { return pmStreak(pmPagesByDay(PM), PM.set.min, todayKey()); }
 function pmOwed() { return pmBooks(PM, "finished").filter(function (b) { return PM.notes[b.id] && !PM.notes[b.id].ex; }); }
 function pmCardData() {
-  var D = pmDay(PM, todayKey()), b = pmActive(PM), s = pmStreakNow();
-  return { k: "polymath", glyph: "✶", name: "Polymath", lv: b ? b.title : "No book open", meta: D.read + " of " + D.goal + " pages today · " + s.days + "-day streak", due: 0, bar: D.read / D.goal, color: "var(--gold)" };
+  var D = pmDay(PM, todayKey()), b = pmActive(PM), s = pmStreakNow(), n = D.busy ? 0 : pmRecall(PM, todayKey()).due.length;
+  return { k: "polymath", glyph: "✶", name: "Polymath", lv: b ? b.title : "No book open", meta: D.read + " of " + D.goal + " pages today · " + s.days + "-day streak" + (n ? " · " + n + " to recall" : ""), due: n, bar: D.read / D.goal, color: "var(--gold)" };
 }
 
 function drawPolymath(box, parts) {
@@ -22915,11 +23017,14 @@ function drawPolymath(box, parts) {
   if (pmHold) box.appendChild(el("div", "warn", "The saved copy of this track could not be read, so nothing here is being saved. It is kept in this browser. Restore a backup or sync on the <a href='#/sync'>Sync page</a> to carry on."));
   var body = el("div", "pm"); box.appendChild(body);
   var b = PM.books[parts[2]]; if (b && b.del) b = null;
-  if (tab === "today") parts[1] === "settings" ? pmDrawSettings(body) : pmDrawToday(body, s);
+  if (tab === "today") parts[1] === "settings" ? pmDrawSettings(body) : parts[1] === "recall" ? pmDrawRecall(body) : pmDrawToday(body, s);
   else if (tab === "library" && parts[1] === "book") pmDrawEdit(body, b);
   else if (tab === "library" && parts[1] === "finish" && b) pmDrawFinish(body, b);
   else if (tab === "library" && parts[1] === "explain" && b && PM.notes[b.id]) pmDrawExplain(body, b);
+  else if (tab === "library" && parts[1] === "questions" && b && PM.notes[b.id] && !PM.notes[b.id].draft) pmDrawQuestions(body, b);
   else if (tab === "library") pmDrawLibrary(body);
+  else if (tab === "fields" && parts[1] === "make") pmDrawPiece(body, decodeURIComponent(parts[2] || ""), parts[3]);
+  else if (tab === "fields" && PM.fields[parts[1]] && !PM.fields[parts[1]].del) pmDrawField(body, PM.fields[parts[1]]);
   else if (tab === "fields") pmDrawFields(body);
   else pmDrawReview(body);
 }
@@ -22947,7 +23052,7 @@ function pmDrawToday(box, s) {
   if (b) {
     var pos = pmPos(PM, b), part = pmPart(PM, b), fin = pmProject(PM, k)[b.id], end = b.pages && pos >= b.pages;
     p.innerHTML = '<div class="pmkick"><span class="kick">' + esc(b.field || "Main book") + '</span><span>' + esc(PM.set.cue) + '</span></div><h2>' + esc(b.title) + '</h2><p class="pmsub">' + (part ? esc(part.title) + ", " + part.at + " of " + part.of + " · " : "") + (b.pages ? pos + " of " + pmUnits(b, b.pages) : pmUnits(b, pos)) + (fin && !end ? " · done about " + pmDate(fin) : "") + '</p><div class="pbar"><span style="width:' + (b.pages ? Math.min(100, 100 * pos / b.pages) : 0) + '%"></span></div>' +
-      '<div class="pmcount"><b>' + D.read + '</b><span>of ' + plural(D.goal, "page") + ' today</span><em>' + (D.goalMet ? "Goal met" : D.kept ? "Streak kept" : s.forgiven ? "Yesterday is forgiven. " + plural(D.min, "page") + " keeps the streak." : plural(D.min, "page") + " keeps the streak") + '</em></div>';
+      '<div class="pmcount"><b>' + D.read + '</b><span>of ' + plural(D.goal, "page") + '</span><em>' + (D.goalMet ? "Goal met" : D.kept ? "Streak kept" : s.forgiven ? "Missed day forgiven. Read " + D.min + "." : plural(D.min, "page") + " keeps the streak") + '</em></div>';
     p.appendChild(pmLogger(b, [2, 5, 10, 20], "pmt"));
     if (end) p.appendChild(btn("Finish this book: write the note", "go", function () { go("#/polymath/library/finish/" + b.id); }));
   } else {
@@ -22956,15 +23061,21 @@ function pmDrawToday(box, s) {
   }
   box.appendChild(p);
   if (!D.busy) {
+    var due = pmRecall(PM, k).due.length;
+    if (due) { var rc = btn("Recall " + plural(due, "question"), "go", function () { go("#/polymath/today/recall"); }); rc.id = "pmrecall"; box.appendChild(rc); }
+    /* on a weekend the daily practice becomes one longer block, on either day or split over both */
+    var we = PM.set.blockMin > 0 ? pmWeekend(k) : null, step = we ? [15, 30, 60] : [5, 15];
+    if (we) deep = we.reduce(function (a, x) { return a + pmDeepOn(PM, x) + pmLinked(x); }, 0);
+    var need = we ? PM.set.blockMin : D.deepNeed;
     var d = el("section", "panel tight pmdeep"), fs = pmFields("deep"), sel = el("select"); sel.id = "pmfield"; sel.setAttribute("aria-label", "Field practised");
     var lastDeep = pmLog(PM).filter(function (e) { return e.kind === "deep"; }).pop();
     fs.forEach(function (f) { var o = el("option", null, esc(f.name)); o.value = f.id; sel.appendChild(o); });
     /* the two fields take turns: the one not practised last is offered first */
     var turn = pmDrawToday.pick || (lastDeep && lastDeep.k === k ? lastDeep.f : (fs.filter(function (f) { return !lastDeep || f.id !== lastDeep.f; })[0] || {}).id); if (turn) sel.value = turn;
     sel.onchange = function () { pmDrawToday.pick = sel.value; };
-    d.innerHTML = '<div class="pmkick"><span class="kick">Deep field</span><span>' + Math.round(deep) + " of " + D.deepNeed + ' min' + (deep >= D.deepNeed ? ", done" : "") + '</span></div>';
+    d.innerHTML = '<div class="pmkick"><span class="kick">' + (we ? "Weekend block" : "Deep field") + '</span><span>' + Math.round(deep) + " of " + need + (we ? " to " + 2 * need : "") + ' min' + (deep >= need ? ", done" : "") + '</span></div>';
     var r = el("div", "row");
-    if (fs.length) { r.appendChild(sel); [5, 15].forEach(function (n) { var x = btn("+" + n + " min", "ghost", function () { pmAdd("deep", sel.value, n); pmDone("pmdeep" + n); }); x.id = "pmdeep" + n; r.appendChild(x); }); }
+    if (fs.length) { r.appendChild(sel); step.forEach(function (n) { var x = btn("+" + n + (we ? "" : " min"), "ghost", function () { pmAdd("deep", sel.value, n); pmDone("pmdeep" + n); }); x.id = "pmdeep" + n; x.setAttribute("aria-label", "Add " + n + " minutes of practice"); r.appendChild(x); }); }
     var today = pmLog(PM).filter(function (e) { return e.kind === "deep" && e.k === k; }).pop();
     if (today) { var u = el("button", "pmlink", "Undo"); u.type = "button"; u.setAttribute("aria-label", "Undo the last practice entry"); u.onclick = function () { pmRemove(today); pmDone("pmfield"); }; r.appendChild(u); }
     d.appendChild(r); box.appendChild(d);
@@ -22982,13 +23093,13 @@ function pmField(label, type, value, id, note) {
 function pmDrawSettings(box) {
   var S = PM.set, g0 = S.goals[0], g1 = S.goals[1] || { until: null, pages: g0.pages }, p = el("form", "panel"); p.noValidate = true;
   p.innerHTML = '<div class="ph"><h3>Goal and cue</h3></div>';
-  var F = { cue: pmField("Habit cue", "text", S.cue, "pmcue", "When you will read, tied to something you already do."), p0: pmField("Pages a day now", "number", g0.pages, "pmg0"), until: pmField("Through", "date", g0.until || "", "pmuntil"), p1: pmField("Pages a day after that", "number", g1.pages, "pmg1"), min: pmField("Minimum that keeps the streak", "number", S.min, "pmmin"), deep: pmField("Deep field practice, minutes a day", "number", S.deepMin, "pmdeepmin") };
-  var g = el("div", "grid2"); Object.keys(F).forEach(function (k) { if (F[k].input.type === "number") { F[k].input.min = k === "deep" ? 0 : 1; F[k].input.inputMode = "numeric"; } g.appendChild(F[k]); }); p.appendChild(g);
+  var F = { cue: pmField("Habit cue", "text", S.cue, "pmcue", "When you will read, tied to something you already do."), p0: pmField("Pages a day now", "number", g0.pages, "pmg0"), until: pmField("Through", "date", g0.until || "", "pmuntil"), p1: pmField("Pages a day after that", "number", g1.pages, "pmg1"), min: pmField("Minimum that keeps the streak", "number", S.min, "pmmin"), deep: pmField("Deep field practice, minutes a day", "number", S.deepMin, "pmdeepmin"), block: pmField("Weekend block, minutes", "number", S.blockMin, "pmblock", "One block across Saturday and Sunday, up to twice this long. 0 keeps the daily practice instead.") };
+  var g = el("div", "grid2"); Object.keys(F).forEach(function (k) { if (F[k].input.type === "number") { F[k].input.min = k === "deep" || k === "block" ? 0 : 1; F[k].input.inputMode = "numeric"; } g.appendChild(F[k]); }); p.appendChild(g);
   var r = el("div", "row"), sv = btn("Save", "go"); sv.type = "submit"; r.appendChild(sv); r.appendChild(btn("Cancel", "ghost", function () { go("#/polymath/today"); })); p.appendChild(r);
   p.onsubmit = function (e) {
     e.preventDefault();
     var n = function (f, d, lo) { var v = Math.round(+f.input.value); return f.input.value !== "" && v >= lo ? v : d; }, u = F.until.input.value, a = n(F.p0, g0.pages, 1), c = n(F.p1, g1.pages, 1);
-    PM.set = Object.assign({}, S, { cue: F.cue.input.value.trim() || S.cue, goals: u ? [{ until: u, pages: a }, { until: null, pages: c }] : [{ until: null, pages: a }], min: n(F.min, S.min, 1), deepMin: n(F.deep, S.deepMin, 0), at: Date.now() });
+    PM.set = Object.assign({}, S, { cue: F.cue.input.value.trim() || S.cue, goals: u ? [{ until: u, pages: a }, { until: null, pages: c }] : [{ until: null, pages: a }], min: n(F.min, S.min, 1), deepMin: n(F.deep, S.deepMin, 0), blockMin: n(F.block, S.blockMin, 0), at: Date.now() });
     pmSave(); go("#/polymath/today");
   };
   box.appendChild(p);
@@ -23038,7 +23149,7 @@ function pmDrawLibrary(box) {
   box.appendChild(W);
 
   var done = pmBooks(PM, "finished").concat(pmBooks(PM, "before")), Z = el("section", "panel"); Z.innerHTML = '<div class="ph"><h3>Finished</h3><span>' + plural(done.length, "book") + "</span></div>";
-  var cl = el("div", "clist"); done.forEach(function (b) { var n = PM.notes[b.id], has = n && !n.draft; cl.innerHTML += "<div><span>" + esc(b.title) + "<small>" + [b.author, b.field, b.finished ? pmDate(b.finished) : ""].filter(Boolean).map(esc).join(" · ") + (has ? "" : " · no note yet") + '</small></span><b><a href="#/polymath/library/finish/' + esc(b.id) + '">' + (has ? "Note" : "Write the note") + "</a></b></div>"; });
+  var cl = el("div", "clist"); done.forEach(function (b) { var n = PM.notes[b.id], has = n && !n.draft; cl.innerHTML += "<div><span>" + esc(b.title) + "<small>" + [b.author, b.field, b.finished ? pmDate(b.finished) : ""].filter(Boolean).map(esc).join(" · ") + (has ? "" : " · no note yet") + '</small></span><b><a href="#/polymath/library/finish/' + esc(b.id) + '">' + (has ? "Note" : "Write the note") + "</a>" + (has ? ' · <a href="#/polymath/library/questions/' + esc(b.id) + '">Questions</a>' : "") + "</b></div>"; });
   Z.appendChild(done.length ? cl : el("div", "empty", "A book lands here once its one-page note is written.")); box.appendChild(Z);
 }
 /* drag by the number, with a mouse or a finger; the arrows do the same from the keyboard */
@@ -23103,7 +23214,7 @@ function pmDrawFinish(box, b) {
     var first = !old || old.draft !== false, R = pmFinish(PM, b.id, a, Date.now(), todayKey()); pmSave();
     if (first) gmGain("polymath", 20, null);
     if (R && R.next) toast("Next up: <b>" + esc(R.next.title) + "</b>.", "");
-    go(PM.notes[b.id].ex ? "#/polymath/library" : "#/polymath/library/explain/" + b.id);
+    go(!first ? "#/polymath/library" : PM.notes[b.id].ex ? "#/polymath/library/questions/" + b.id : "#/polymath/library/explain/" + b.id);
   };
   box.appendChild(p);
 }
@@ -23112,30 +23223,182 @@ function pmDrawExplain(box, b) {
   p.innerHTML = '<div class="ph"><h3>Explain it</h3></div><h2>' + esc(b.title) + '</h2><p class="pnote">Tell someone the main argument in a few minutes, with no notes. Where you stall is what you have not understood yet.</p>';
   var w = pmField("Who did you explain it to?", "text", n.who, "pmwho"), g = pmField("What couldn't you explain?", "area", n.gaps, "pmgaps", "Leave it empty if nothing stopped you."); g.input.rows = 5; p.appendChild(w); p.appendChild(g);
   var er = el("p", "pmstat"); er.setAttribute("role", "alert"); p.appendChild(er);
-  var r = el("div", "row"), sv = btn("Save", "go"); sv.type = "submit"; r.appendChild(sv); r.appendChild(btn("Later", "ghost", function () { go("#/polymath/library"); })); p.appendChild(r);
-  p.onsubmit = function (e) { e.preventDefault(); if (!w.input.value.trim()) { er.textContent = "Say who you explained it to, or choose Later."; w.input.focus(); return; } var first = !n.ex; PM.notes[b.id] = Object.assign({}, PM.notes[b.id], { who: w.input.value.trim(), gaps: g.input.value.trim(), ex: true, at: Date.now() }); pmSave(); if (first) gmGain("polymath", 10, null); go("#/polymath/library"); };
+  var r = el("div", "row"), sv = btn("Save", "go"); sv.type = "submit"; r.appendChild(sv); r.appendChild(btn("Later", "ghost", function () { go("#/polymath/library/questions/" + b.id); })); p.appendChild(r);
+  p.onsubmit = function (e) { e.preventDefault(); if (!w.input.value.trim()) { er.textContent = "Say who you explained it to, or choose Later."; w.input.focus(); return; } var first = !n.ex; PM.notes[b.id] = Object.assign({}, PM.notes[b.id], { who: w.input.value.trim(), gaps: g.input.value.trim(), ex: true, at: Date.now() }); pmGapCard(PM, b.id, Date.now(), todayKey()); pmSave(); if (first) gmGain("polymath", 10, null); go("#/polymath/library/questions/" + b.id); };
   box.appendChild(p);
 }
 
-/* ============================================================ FIELDS, REVIEW: what Phase 1 already records ============================================================ */
-function pmDrawFields(box) {
-  var k = todayKey(), wk = pmStep(k, -6), log = pmLog(PM), p = el("section", "panel"); p.innerHTML = '<div class="ph"><h3>Deep fields</h3><span>two at most</span></div>';
-  pmFields().forEach(function (f) {
-    var m = log.filter(function (e) { return e.kind === "deep" && e.f === f.id && e.k >= wk; }).reduce(function (a, e) { return a + e.n; }, 0);
-    if (f.link) for (var d = wk; d <= k; d = pmStep(d, 1)) m += (((plog[d] || {}).by || {})[f.link] || { s: 0 }).s / 60;
-    var w = pmField(f.kind === "home" ? "Home base" : "Deep field", "text", f.name, "pmf" + f.id, f.kind === "home" ? "Where you already work. It does not take one of the two places." : Math.round(m) + " min in the last 7 days" + (f.link && COURSES[f.link] ? ", including the " + COURSES[f.link].name + " track" : "") + ".");
-    w.input.onchange = function () { var v = w.input.value.trim(); if (!v) { w.input.value = f.name; return; } PM.fields[f.id] = Object.assign({}, f, { name: v, at: Date.now() }); pmSave(); }; p.appendChild(w);
+/* ============================================================ RECALL ============================================================ */
+function pmDrawQuestions(box, b) {
+  var cards = pmBookCards(PM, b.id), S = pmSchedule(PM), n = PM.notes[b.id], k = todayKey(), p = el("form", "panel pmnote"); p.noValidate = true;
+  p.innerHTML = '<div class="ph"><h3>Recall questions</h3><span>' + cards.length + " of " + PM_CARDS_MAX + "</span></div><h2>" + esc(b.title) + '</h2><p class="pnote">Rewrite these so each one asks for something exact from your note. They come back after 2 days, then a week, a month and three months as you get them right.</p>';
+  var rows = cards.map(function (c, i) {
+    var w = el("fieldset", "pmq"), lg = el("legend", null, "Question " + (i + 1)); w.appendChild(lg);
+    var q = pmField("Ask", "area", c.q, "pmcq" + i), a = pmField("Check against", "area", pmAnswer(PM, c), "pmca" + i, S[c.id].due <= k ? "Due now." : "Next on " + pmDate(S[c.id].due) + "."); q.input.rows = 2; a.input.rows = 3; w.appendChild(q); w.appendChild(a);
+    if (cards.length > PM_CARDS_MIN) { var x = btn("Remove question " + (i + 1), "ghost sm", function () { keep(); var y = PM.cards[c.id]; y.del = true; y.at = Date.now(); pmDone(); }); w.appendChild(x); }
+    p.appendChild(w); return { c: c, q: q.input, a: a.input };
   });
-  p.appendChild(el("p", "pnote", "Courses, milestones, projects and levels arrive in the next phase.")); box.appendChild(p);
-  var by = {}; pmBooks(PM).forEach(function (b) { if (!b.field) return; var x = by[b.field] || (by[b.field] = { pages: 0, notes: 0, books: 0 }); x.books++; if (b.unit === "pages") x.pages += log.reduce(function (a, e) { return e.kind === "read" && e.b === b.id ? a + e.n : a; }, 0); if (PM.notes[b.id] && !PM.notes[b.id].draft) x.notes++; });
-  var q = el("section", "panel"); q.innerHTML = '<div class="ph"><h3>Fields on your shelf</h3></div><div class="clist">' + Object.keys(by).sort(function (a, b) { return by[b].notes - by[a].notes || by[b].pages - by[a].pages || (a < b ? -1 : 1); }).map(function (f) { return "<div><span>" + esc(f) + "<small>" + plural(by[f].books, "book") + "</small></span><b>" + plural(by[f].notes, "note") + " · " + plural(by[f].pages, "page") + "</b></div>"; }).join("") + "</div>"; box.appendChild(q);
+  /* only what changed is written, and an answer left alone keeps following the note */
+  function keep() { rows.forEach(function (r) { var c = PM.cards[r.c.id]; if (!c) return; var q = r.q.value.trim(), a = r.a.value, ch = false; if (q && q !== c.q) { c.q = q; ch = true; } if (a !== pmAnswer(PM, c)) { c.a = a; ch = true; } if (ch) c.at = Date.now(); }); }
+  var r = el("div", "row"), sv = btn("Save questions", "go"); sv.type = "submit"; r.appendChild(sv);
+  if (cards.length < PM_CARDS_MAX) r.appendChild(btn("Add a question", "ghost", function () { keep(); var id = "c" + pmId(); PM.cards[id] = { id: id, b: b.id, i: null, q: "", a: "", ord: 1 + cards.reduce(function (m, c) { return Math.max(m, c.ord); }, 0), k: k, at: Date.now() }; pmDone("pmcq" + cards.length); }));
+  p.appendChild(r); p.appendChild(el("p", "pmstat", cards.length <= PM_CARDS_MIN ? "Three is the fewest a note keeps." : "A question left blank is never asked."));
+  p.onchange = function () { keep(); pmSave(); };
+  p.onsubmit = function (e) { e.preventDefault(); keep(); pmSave(); go("#/polymath/library"); };
+  box.appendChild(p);
 }
+var pmR = { id: null, shown: false, typed: "", last: null, done: 0 };
+function pmShow() { var t = $("pmtyped"); if (t) pmR.typed = t.value; pmR.shown = true; pmRedraw("pmgot"); }
+function pmRate(r) {
+  var id = pmId(), now = Date.now(); PM.revs[id] = { id: id, c: pmR.id, k: todayKey(), t: now, r: r, at: now };
+  gmGain("polymath", 3, null); pmR = { id: null, shown: false, typed: "", last: id, done: pmR.done + 1 }; pmDone("pmtyped");
+}
+function pmDrawRecall(box) {
+  var k = todayKey(), R = pmRecall(PM, k), c = R.due.filter(function (x) { return x.id === pmR.id; })[0] || R.due[0], p = el("section", "panel pmnote");
+  if (c && c.id !== pmR.id) pmR = { id: c.id, shown: false, typed: "", last: pmR.last, done: pmR.done };
+  var undo = null, lr = pmR.last && PM.revs[pmR.last]; if (lr && !lr.del && lr.k === k) { undo = btn("Undo last answer", "ghost sm", function () { var x = PM.revs[lr.id] || lr; x.del = true; x.at = Date.now(); pmR = { id: x.c, shown: false, typed: "", last: null, done: Math.max(0, pmR.done - 1) }; pmDone("pmtyped"); }); }
+  if (!c) {
+    p.innerHTML = '<div class="ph"><h3>Recall</h3></div><div class="empty">' + (R.next ? "Nothing to recall today. The next question comes back on " + pmDate(R.next) + "." : "Questions appear here two days after you finish a book and write its note.") + "</div>";
+    var rr = el("div", "row"); rr.appendChild(btn("Back to Today", "go", function () { go("#/polymath/today"); })); if (undo) rr.appendChild(undo); p.appendChild(rr); box.appendChild(p); return;
+  }
+  var b = PM.books[c.b];
+  p.innerHTML = '<div class="ph"><h3>Recall</h3><span>' + R.due.length + ' left</span></div><p class="pmsub">' + esc(b.title) + "</p><h2>" + esc(c.q) + "</h2>";
+  if (!pmR.shown) {
+    var f = pmField("Answer from memory, out loud or here", "area", pmR.typed, "pmtyped"); f.input.rows = 4; f.input.oninput = function () { pmR.typed = f.input.value; }; p.appendChild(f);
+    var r1 = el("div", "row"), sh = btn("Show my note", "go", pmShow); sh.id = "pmshow"; r1.appendChild(sh); if (undo) r1.appendChild(undo); p.appendChild(r1);
+  } else {
+    if (pmR.typed.trim()) p.appendChild(el("div", "pmans", "<b>You said</b><div class=\"pmpre\">" + esc(pmR.typed) + "</div>"));
+    var a = pmAnswer(PM, c); p.appendChild(el("div", "pmans", "<b>Your note</b><div class=\"pmpre\">" + (a.trim() ? esc(a) : "No answer saved for this one yet. Check the book, then add it under Questions in the Library.") + "</div>"));
+    var S = R.all[c.id], wait = function (r) { return ["2 days", "1 week", "1 month", "3 months"][r === "got" ? Math.min(3, S.step + 1) : r === "missed" ? 0 : S.step]; }, r2 = el("div", "row pmrate");
+    [["got", "Got it"], ["partly", "Partly"], ["missed", "Missed"]].forEach(function (o, i) { var x = btn("", i ? "ghost" : "go", function () { pmRate(o[0]); }); x.innerHTML = o[1] + "<small>" + wait(o[0]) + "</small>"; x.id = "pm" + o[0]; x.setAttribute("aria-label", o[1] + ", ask again in " + wait(o[0])); r2.appendChild(x); });
+    p.appendChild(r2); p.appendChild(el("p", "pmstat", "Keys 1, 2 and 3 work too."));
+  }
+  box.appendChild(p);
+}
+document.addEventListener("keydown", function (e) {
+  if (view !== "polymath" || !pmR.id || !pmR.shown || e.ctrlKey || e.metaKey || e.altKey || !$("pmgot") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  var r = PM_RATE["123".indexOf(e.key)]; if (r) { e.preventDefault(); pmRate(r); }
+});
+
+/* ============================================================ FIELDS ============================================================ */
+/* a first course and first steps to edit, offered only while a field is empty */
+var PM_START = {
+  phys: { title: "MIT 8.01SC Classical Mechanics", url: "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/", miles: ["Week 1: kinematics, with its problem set", "Week 2: Newton's laws, with its problem set", "Explain why a beam bends, using Structures", "Energy and momentum: solve one problem both ways", "Build or model one thing and predict when it fails"] },
+  nordic: { title: "The Swedish track in this app", url: "#/c/sv", miles: ["Read one graded Swedish text aloud without stopping", "Tell the story of one Nordic country in five minutes", "Read one short work by a Nordic author", "Hold a ten-minute conversation in Swedish", "Write one page in Swedish and have it corrected"] }
+};
+var PM_IDEAS = { physics: "Explain one everyday effect with a drawing and no equations.", literature: "Rewrite one scene from another character's side.", history: "Draw a one-page timeline with three turning points.", engineering: "Build a paper bridge and predict what it will hold.", philosophy: "Write the strongest case against your own view.", music: "Map the form of one piece you like, minute by minute.", biology: "Sketch how one cell makes its energy.", art: "Copy one painting's composition as simple shapes.", biography: "Explain one habit of theirs and try it for a week.", "logic and mind": "Make a small puzzle that refers to itself.", politics: "Write one page for and one page against its main claim.", psychology: "Test one of its claims on yourself for a week.", religion: "Explain one portion to someone who has not read it.", economics: "Model one trade with real numbers." };
+function pmMinutes(f, days) {
+  var k = todayKey(), from = days ? pmStep(k, 1 - days) : "", m = pmLog(PM).reduce(function (a, e) { return e.kind === "deep" && e.f === f.id && e.k >= from ? a + e.n : a; }, 0);
+  if (f.link) Object.keys(plog).forEach(function (d) { var x = ((plog[d] || {}).by || {})[f.link]; if (x && d >= from && d <= k) m += x.s / 60; });
+  return Math.round(m);
+}
+function pmKind(k) { return (PM_KINDS.filter(function (x) { return x[0] === k; })[0] || PM_KINDS[0])[1]; }
+function pmUrl(u) { u = String(u || "").trim(); return /^(https?:\/\/|#\/)/i.test(u) ? u : /^[\w-]+(\.[\w-]+)+(\/|$)/.test(u) ? "https://" + u : ""; }
+function pmLink(u, t) { u = pmUrl(u); return u ? '<a href="' + esc(u) + '"' + (u[0] === "#" ? "" : ' target="_blank" rel="noopener"') + ">" + esc(t) + "</a>" : esc(t); }
+function pmStrip(L) { return '<ol class="pmlv" aria-label="Level: ' + L.name + '">' + PM_LEVELS.map(function (n, i) { return "<li" + (i <= L.lv ? ' class="on"' : "") + (i === L.lv ? ' aria-current="step"' : "") + ">" + n + "</li>"; }).join("") + "</ol>"; }
+function pmPieceRow(w) { return "<div><span>" + pmLink(w.url, w.title) + "<small>" + pmKind(w.kind) + (w.k ? " · " + pmDate(w.k) : " · in progress") + (w.up ? " · counted for " + PM_LEVELS[w.up] : "") + (w.what ? "<br>" + esc(w.what) : "") + '</small></span><b><a href="#/polymath/fields/make/' + encodeURIComponent(w.f) + "/" + esc(w.id) + '" aria-label="Edit ' + esc(w.title) + '">' + (w.k ? "Edit" : "Finish") + "</a></b></div>"; }
+function pmMakeLink(key) { return "#/polymath/fields/make/" + encodeURIComponent(key); }
+
+function pmDrawFields(box) {
+  pmFields("deep").forEach(function (f) {
+    var L = pmLevel(PM, f.id), ms = pmWork(PM, f.id, "mile"), nx = ms.filter(function (m) { return !m.k; })[0], a = el("section", "panel");
+    a.innerHTML = '<div class="ph"><h3>Deep field</h3><span>' + pmMinutes(f, 7) + ' min in 7 days</span></div><h2 class="pmh2"><a href="#/polymath/fields/' + esc(f.id) + '">' + esc(f.name) + "</a></h2>" + pmStrip(L) + '<p class="pnote">' + (L.ready ? "Ready to move up to " + L.next + "." : L.next ? "For " + L.next + ": " + L.need.say + "." : "The top level. Keep producing.") + (nx ? "<br>Next milestone: " + esc(nx.title) : "") + "</p>";
+    a.appendChild(btn("Open", "ghost", function () { go("#/polymath/fields/" + f.id); })).setAttribute("aria-label", "Open " + f.name); box.appendChild(a);
+  });
+  if (!pmFields("deep").length) box.appendChild(el("div", "empty", "No deep field is active. Open one below, or add one."));
+  var O = el("section", "panel"), cl = el("div", "clist"); O.innerHTML = '<div class="ph"><h3>Home base and paused</h3></div>';
+  pmFields().filter(function (f) { return f.kind !== "deep"; }).forEach(function (f) { cl.innerHTML += '<div><span>' + esc(f.name) + "<small>" + (f.kind === "home" ? "Home base. It takes neither of the two places." : "Paused at " + pmLevel(PM, f.id).name) + '</small></span><b><a href="#/polymath/fields/' + esc(f.id) + '">Open</a></b></div>'; });
+  O.appendChild(cl);
+  var fm = el("form", "pmset"), i = el("input"); i.type = "text"; i.id = "pmnewf"; i.placeholder = "Name of a new field"; i.setAttribute("aria-label", "Name of a new field"); fm.appendChild(i); var ab = btn("Add", ""); ab.type = "submit"; fm.appendChild(ab);
+  fm.onsubmit = function (e) { e.preventDefault(); var v = i.value.trim(); if (!v) { i.focus(); return; } var id = "f" + pmId(), now = Date.now(), room = pmDeep(PM).length < PM_DEEP_MAX; PM.fields[id] = { id: id, name: v, kind: room ? "deep" : "rest", on: room ? now : 0, ord: 1 + pmFields().reduce(function (a, f) { return Math.max(a, f.ord); }, 0), at: now }; pmSave(); go("#/polymath/fields/" + id); };
+  O.appendChild(fm); if (pmDeep(PM).length >= PM_DEEP_MAX) O.appendChild(el("p", "pmstat", "Two deep fields are active, so a new one starts paused.")); box.appendChild(O);
+
+  /* one small output for every field you read in */
+  var by = {}; pmBooks(PM).forEach(function (b) { if (!b.field) return; var key = pmReadKey(b.field), x = by[key] || (by[key] = { name: b.field, begun: false }); if (b.status !== "queued" || pmPos(PM, b) > b.start) x.begun = true; });
+  Object.keys(PM.work).forEach(function (id) { var w = PM.work[id]; if (!w.del && w.f.indexOf("read:") === 0) (by[w.f] || (by[w.f] = { name: w.fname || w.f.slice(5) })).begun = true; });
+  var Q = el("section", "panel"), keys = Object.keys(by).filter(function (x) { return by[x].begun; }).sort(), later = Object.keys(by).length - keys.length; Q.innerHTML = '<div class="ph"><h3>Make something</h3><span>one small output per field</span></div>';
+  var ql = el("div", "clist"); keys.forEach(function (key) {
+    var ws = pmWork(PM, key, "piece"); ql.innerHTML += ws.length ? ws.map(function (w) { return pmPieceRow(w).replace("<small>", "<small>" + esc(by[key].name) + " · "); }).join("") : "<div><span>" + esc(by[key].name) + "<small>" + esc(PM_IDEAS[key.slice(5)] || "Explain one idea from it on a single page.") + '</small></span><b><a href="' + pmMakeLink(key) + '" aria-label="Make something for ' + esc(by[key].name) + '">Make</a></b></div>';
+  });
+  Q.appendChild(ql); if (later) Q.appendChild(el("p", "pmstat", plural(later, "more field") + " will show up as you open the books.")); box.appendChild(Q);
+}
+function pmDrawField(box, f) {
+  var L = pmLevel(PM, f.id), home = f.kind === "home", up = function (x) { PM.fields[f.id] = Object.assign({}, PM.fields[f.id], x, { at: Date.now() }); };
+  box.appendChild(el("p", "crumbs", '<a href="#/polymath/fields">Fields</a><span>›</span>' + esc(f.name)));
+  var A = el("section", "panel"); A.innerHTML = '<div class="ph"><h3>' + (home ? "Home base" : f.kind === "deep" ? "Deep field" : "Paused") + "</h3><span>" + pmMinutes(f, 0) + ' min in all</span></div><h2 class="pmh2">' + esc(f.name) + "</h2>";
+  if (!home) {
+    A.innerHTML += pmStrip(L) + '<p class="pnote">' + (L.next ? "<b>" + L.next + "</b> needs " + L.need.say + ". You have " + L.have + " of " + L.need.n + (L.have >= L.need.n && !L.keyMet ? ", but none is " + L.need.must : "") + ". Time does not count." : "The top level, held up by the work below.") + "</p>";
+    if (L.ready) { var mv = btn("Move up to " + L.next, "go", function () { pmAdvance(PM, f.id, Date.now()); pmDone(); }); mv.id = "pmup"; A.appendChild(mv); }
+  }
+  box.appendChild(A);
+
+  var C = el("section", "panel"), co = f.course || {}, st = PM_START[f.id]; C.innerHTML = '<div class="ph"><h3>Course</h3></div>';
+  if (co.title) C.innerHTML += '<p class="pmbook"><b>' + pmLink(co.url, co.title) + "</b>" + (co.note ? "<span>" + esc(co.note) + "</span>" : "") + "</p>";
+  else { C.appendChild(el("p", "pnote", "Follow one course from start to finish, so the depth has an order." + (st ? " A place to start: <b>" + esc(st.title) + "</b>." : ""))); if (st) { var us = btn("Use it, with five first milestones", "go", function () { var now = Date.now(); up({ course: { title: st.title, url: st.url, note: "" } }); if (!pmWork(PM, f.id, "mile").length) st.miles.forEach(function (t, i) { var id = f.id + ":m" + i; PM.work[id] = { id: id, f: f.id, type: "mile", title: t, k: null, ord: i + 1, at: now }; }); pmDone(); }); us.id = "pmstart"; C.appendChild(us); } }
+  var det = el("details", "pmdet"), fc = el("form"); det.appendChild(el("summary", null, co.title ? "Edit course" : "Enter my own")); fc.noValidate = true;
+  var c1 = pmField("Course, textbook or teacher", "text", co.title, "pmct"), c2 = pmField("Link", "text", co.url, "pmcu"), c3 = pmField("Where you are in it", "text", co.note, "pmcn"); [c1, c2, c3].forEach(function (x) { fc.appendChild(x); }); var cs = btn("Save course", ""); cs.type = "submit"; fc.appendChild(cs);
+  fc.onsubmit = function (e) { e.preventDefault(); up({ course: { title: c1.input.value.trim(), url: c2.input.value.trim(), note: c3.input.value.trim() } }); pmDone(); }; det.appendChild(fc); C.appendChild(det); box.appendChild(C);
+
+  var M = el("section", "panel"), ms = pmWork(PM, f.id, "mile"), ul = el("ul", "pmmiles"); M.innerHTML = '<div class="ph"><h3>Milestones</h3><span>' + ms.filter(function (m) { return m.k; }).length + " of " + ms.length + "</span></div>";
+  ms.forEach(function (m, i) {
+    var li = el("li"), lb = el("label"), cb = el("input"); cb.type = "checkbox"; cb.id = "pmm" + i; cb.checked = !!m.k; cb.onchange = function () { PM.work[m.id] = Object.assign({}, PM.work[m.id], { k: cb.checked ? todayKey() : null, at: Date.now() }); pmDone("pmm" + i); };
+    lb.appendChild(cb); lb.appendChild(el("span", null, esc(m.title) + (m.k ? "<small>" + pmDate(m.k) + "</small>" : ""))); li.appendChild(lb);
+    var rm = btn("Remove", "ghost sm", function () { PM.work[m.id] = Object.assign({}, PM.work[m.id], { del: true, at: Date.now() }); pmDone("pmnewm"); }); rm.setAttribute("aria-label", "Remove " + m.title); li.appendChild(rm); ul.appendChild(li);
+  });
+  M.appendChild(ms.length ? ul : el("div", "empty", "No milestones yet. Write the next thing you should be able to do."));
+  var mf = el("form", "pmset"), mi = el("input"); mi.type = "text"; mi.id = "pmnewm"; mi.placeholder = "Next milestone"; mi.setAttribute("aria-label", "New milestone"); mf.appendChild(mi); var ma = btn("Add", ""); ma.type = "submit"; mf.appendChild(ma);
+  mf.onsubmit = function (e) { e.preventDefault(); var v = mi.value.trim(); if (!v) return; var id = "w" + pmId(); PM.work[id] = { id: id, f: f.id, type: "mile", title: v, k: null, ord: 1 + ms.reduce(function (a, m) { return Math.max(a, m.ord); }, 0), at: Date.now() }; mi.value = ""; pmDone("pmnewm"); }; M.appendChild(mf); box.appendChild(M);
+
+  var W = el("section", "panel"), ws = pmWork(PM, f.id, "piece"); W.innerHTML = '<div class="ph"><h3>Projects and evidence</h3><span>' + ws.filter(pmIsDone).length + " finished</span></div>";
+  W.appendChild(ws.length ? el("div", "clist", ws.map(pmPieceRow).join("")) : el("div", "empty", "Nothing here yet. A problem set, essay, sketch, model, build or explanation all count. Past work does too."));
+  W.appendChild(btn("Add a project or finished work", "ghost", function () { go(pmMakeLink(f.id)); })); box.appendChild(W);
+
+  if (!home) {
+    var G = el("section", "panel"), log = pmLog(PM).filter(function (e) { return e.kind === "deep" && e.f === f.id; }).reverse(); G.innerHTML = '<div class="ph"><h3>Practice log</h3><span>' + pmMinutes(f, 7) + " min in 7 days</span></div>";
+    var gf = el("form", "pmlogf"); gf.noValidate = true; var g1 = pmField("Minutes", "number", "", "pmgm"), g2 = pmField("What you did", "text", "", "pmgw"), g3 = pmField("Day", "date", todayKey(), "pmgd"); g1.input.min = 1; g1.input.inputMode = "numeric"; g3.input.max = todayKey(); [g1, g2, g3].forEach(function (x) { gf.appendChild(x); }); var gs = btn("Log practice", ""); gs.type = "submit"; gf.appendChild(gs);
+    gf.onsubmit = function (e) { e.preventDefault(); var n = Math.round(+g1.input.value); if (!(n > 0 && n <= 1440)) { g1.input.focus(); return; } var x = pmAdd("deep", f.id, n); x.what = g2.input.value.trim(); if (PM_DAY.test(g3.input.value) && g3.input.value <= todayKey()) x.k = g3.input.value; pmDone("pmgm"); }; G.appendChild(gf);
+    if (log.length) { var gl = el("div", "clist"); log.slice(0, 12).forEach(function (x) { var d = el("div", null, "<span>" + esc(x.what || "Practice") + "<small>" + pmDate(x.k) + " · " + x.n + " min</small></span>"), rb = el("b"), u = btn("Remove", "ghost sm", function () { pmRemove(x); pmDone("pmgm"); }); u.setAttribute("aria-label", "Remove " + x.n + " minutes on " + pmDate(x.k)); rb.appendChild(u); d.appendChild(rb); gl.appendChild(d); }); G.appendChild(gl); }
+    if (f.link && COURSES[f.link]) G.appendChild(el("p", "pmstat", "Time in the " + esc(COURSES[f.link].name) + " track is added on its own.")); box.appendChild(G);
+  }
+
+  var Z = el("section", "panel"), nf = pmField("Name", "text", f.name, "pmfn"); Z.innerHTML = '<div class="ph"><h3>This field</h3></div>'; Z.appendChild(nf); nf.input.onchange = function () { var v = nf.input.value.trim(); if (!v) { nf.input.value = f.name; return; } up({ name: v }); pmDone("pmfn"); };
+  if (!home) {
+    var zr = el("div", "row"), full = f.kind !== "deep" && pmDeep(PM).length >= PM_DEEP_MAX, tg = btn(f.kind === "deep" ? "Pause this field" : "Make it a deep field", "ghost", function () { pmFieldOn(PM, f.id, f.kind !== "deep", Date.now()); pmDone("pmtoggle"); }); tg.id = "pmtoggle"; tg.disabled = full; zr.appendChild(tg);
+    var dl = btn("Remove field", "danger sm", function () { if (!dl.dataset.armed) { dl.dataset.armed = "1"; dl.textContent = "Sure? Remove it"; setTimeout(function () { delete dl.dataset.armed; dl.textContent = "Remove field"; }, 3000); return; } up({ del: true }); pmSave(); go("#/polymath/fields"); }); if (f.kind !== "deep") zr.appendChild(dl);
+    Z.appendChild(zr); Z.appendChild(el("p", "pmstat", full ? "Two deep fields are active. Pause one of them first." : f.kind === "deep" ? "Pausing keeps the level, the log and the work." : "Paused. Everything in it is kept."));
+  }
+  box.appendChild(Z);
+}
+/* a project, or a finished piece of work, for a deep field or a field you only read in */
+function pmDrawPiece(box, key, id) {
+  var w = id && PM.work[id]; if (w && w.del) w = null; var f = PM.fields[key], rk = key.indexOf("read:") === 0;
+  if (!f && !rk) { go("#/polymath/fields"); return; }
+  var bk = rk && pmBooks(PM).filter(function (b) { return pmReadKey(b.field) === key; })[0], name = f ? f.name : bk ? bk.field : w && w.fname || key.slice(5), back = f ? "#/polymath/fields/" + key : "#/polymath/fields", p = el("form", "panel pmnote"); p.noValidate = true;
+  p.innerHTML = '<div class="ph"><h3>' + (w ? "Your work" : "Make something") + "</h3></div><h2>" + esc(name) + '</h2><p class="pnote">' + (rk ? esc(PM_IDEAS[key.slice(5)] || "Explain one idea from it on a single page.") + " Small is the point." : "Save it now as a project and finish it later, or add work that is already done.") + "</p>";
+  var t = pmField("Title", "text", w && w.title, "pmwt"), kd = el("div", "field"), kl = el("label", "f", "What it is"), ks = el("select"); ks.id = "pmwk"; kl.htmlFor = "pmwk"; PM_KINDS.forEach(function (o) { var y = el("option", null, o[1]); y.value = o[0]; ks.appendChild(y); }); ks.value = w ? w.kind : "explanation"; kd.appendChild(kl); kd.appendChild(ks);
+  var wh = pmField("What does it show you can do?", "area", w && w.what, "pmww", "Needed to finish it. A sentence or two."), u = pmField("Link to it", "text", w && w.url, "pmwu", "Optional."), sn = pmField("Who has read, seen or used it?", "text", w && w.seen, "pmws", "Optional. Producing asks for one piece someone else has seen."); wh.input.rows = 3;
+  p.appendChild(t); p.appendChild(kd); p.appendChild(wh); p.appendChild(u); if (!rk) p.appendChild(sn);
+  var er = el("p", "pmstat"); er.setAttribute("role", "alert"); p.appendChild(er);
+  function save(done) {
+    if (!t.input.value.trim()) { er.textContent = "Give it a title."; t.input.focus(); return; }
+    if (done && !wh.input.value.trim()) { er.textContent = "Say what it shows you can do, then it counts as finished."; wh.input.focus(); return; }
+    var cur = w ? PM.work[w.id] || w : { id: "w" + pmId(), f: key, type: "piece", ord: Date.now(), k: null }, first = done && !cur.paid;
+    PM.work[cur.id] = Object.assign({}, cur, { title: t.input.value.trim(), kind: ks.value, what: wh.input.value.trim(), url: u.input.value.trim(), seen: sn.input.value.trim(), fname: name, k: done ? cur.k || todayKey() : null, paid: cur.paid || done, at: Date.now() });
+    pmSave(); if (first) gmGain("polymath", 25, null); go(back);
+  }
+  var r = el("div", "row"), fin = btn(w && w.k ? "Save changes" : "Finished", "go"); fin.type = "submit"; r.appendChild(fin); if (!(w && w.k)) r.appendChild(btn("Save as in progress", "ghost", function () { save(false); })); r.appendChild(btn("Cancel", "ghost", function () { go(back); }));
+  if (w) { var rm = btn("Remove", "danger", function () { if (!rm.dataset.armed) { rm.dataset.armed = "1"; rm.textContent = w.up ? "Sure? The level may drop" : "Sure? Remove it"; setTimeout(function () { delete rm.dataset.armed; rm.textContent = "Remove"; }, 3000); return; } PM.work[w.id] = Object.assign({}, PM.work[w.id], { del: true, at: Date.now() }); pmSave(); go(back); }); r.appendChild(rm); }
+  p.appendChild(r); p.onsubmit = function (e) { e.preventDefault(); save(true); }; box.appendChild(p);
+}
+
+/* ============================================================ REVIEW: the running totals, until the quarterly review ============================================================ */
 function pmDrawReview(box) {
   var k = todayKey(), by = pmPagesByDay(PM), sum = function (n) { var t = 0, from = pmStep(k, 1 - n); Object.keys(by).forEach(function (d) { if (d >= from && d <= k) t += by[d]; }); return t; }, s = pmStreakNow(), notes = Object.keys(PM.notes).map(function (i) { return PM.notes[i]; }).filter(function (n) { return !n.draft && PM.books[n.b] && !PM.books[n.b].del; });
-  var p = el("section", "panel"); p.innerHTML = '<div class="ph"><h3>So far</h3></div><div class="stats"><div class="stat"><b>' + sum(7) + '</b><span>pages, 7 days</span></div><div class="stat"><b>' + sum(90) + '</b><span>pages, 90 days</span></div><div class="stat"><b>' + notes.length + '</b><span>notes</span></div><div class="stat"><b>' + s.best + '</b><span>best streak</span></div></div>'; box.appendChild(p);
+  var ac = pmAccuracy(PM, pmStep(k, -89), k), made = Object.keys(PM.work).filter(function (i) { return !PM.work[i].del && pmIsDone(PM.work[i]); }).length;
+  var p = el("section", "panel"); p.innerHTML = '<div class="ph"><h3>So far</h3></div><div class="stats"><div class="stat"><b>' + sum(7) + '</b><span>pages, 7 days</span></div><div class="stat"><b>' + sum(90) + '</b><span>pages, 90 days</span></div><div class="stat"><b>' + notes.length + '</b><span>notes</span></div><div class="stat"><b>' + s.best + '</b><span>best streak</span></div><div class="stat"><b>' + (ac.n ? ac.pct + "%" : "–") + '</b><span>recall, 90 days</span></div><div class="stat"><b>' + made + '</b><span>things made</span></div></div>'; box.appendChild(p);
   var gaps = notes.filter(function (n) { return n.gaps; }), g = el("section", "panel"); g.innerHTML = '<div class="ph"><h3>What I could not explain</h3></div>';
   g.appendChild(gaps.length ? el("div", "clist", gaps.map(function (n) { return "<div><span>" + esc(PM.books[n.b].title) + '<small class="pmpre">' + esc(n.gaps) + "</small></span></div>"; }).join("")) : el("div", "empty", "Gaps show up here after you finish a book and explain it to someone.")); box.appendChild(g);
-  box.appendChild(el("p", "pnote", "Recall questions come next, and the quarterly review after that."));
+  box.appendChild(el("p", "pnote", "The quarterly review, the monthly essay and the field map come in the last phase."));
 }
 
 /* ============================================================
