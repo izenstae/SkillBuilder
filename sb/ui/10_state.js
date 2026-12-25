@@ -41,6 +41,7 @@ function hubHydrate(st) {
   HUB.plan = Object.assign(plDefault(), st.plan || {});
   HUB.plan.week = Object.assign(plDefault().week, (st.plan || {}).week || {});
   HUB.plan.priority = Object.assign(plDefault().priority, (st.plan || {}).priority || {});
+  HUB.pace = Object.assign({}, st.pace || {});
   HUB.quant = Object.assign(qtNew(), st.quant || {});
   rebind();
   ensureLessonSkills();
@@ -105,7 +106,62 @@ function passed(cid, lid) { return !!progress[cid + ":" + lid]; }
 function courseSkillIds(cid) { return Object.keys(skills).filter(function (id) { var i = skInfo(id); return i && i.course === cid; }); }
 function allSkillIds() { return Object.keys(skills).filter(isSkillId); }
 function dueIds(cid) { return srsDueList(cid ? courseSkillIds(cid) : allSkillIds(), skills, Date.now()); }
-function dueMinutes(ids) { return ids.reduce(function (a, id) { var s = skills[id], i = skInfo(id); return a + (i && i.kind === "rule" ? 25 : (4 + (s ? s.box : 0)) * (s && s.n ? s.secs / s.n + 6 : 14)); }, 0) / 60; }
+/* minutes to clear these skills: the raw model (sb/pace.js), then each track's own measured factor */
+function rawMinutes(id) { var i = skInfo(id); return paceSkill(skills[id], i ? i.target : 10, i && i.kind); }
+function skillMinutes(id) { return rawMinutes(id) * paceFactor(HUB.pace, (skInfo(id) || {}).course + ":review"); }
+function dueMinutes(ids) { return ids.reduce(function (a, id) { return a + skillMinutes(id); }, 0); }
+function lessonTime(L) { return Math.max(3, Math.round(lessonFull(L) * paceFactor(HUB.pace, L.course + ":lesson"))); }
+function fmtMin(m) { m = Math.max(1, Math.round(m)); return m < 90 ? m + " min" : (Math.round(m / 6) / 10) + " h"; }
+
+/* ---- the study clock: active seconds in a review session or a lesson, from touches, keys and scrolling.
+   A pause counts for at most two minutes, and nothing counts while the page is hidden. ---- */
+var CLOCK = { last: 0, key: null, s: {} };
+function clockKey() {
+  if (typeof sess !== "undefined" && sess) return "sess";
+  if (typeof cp !== "undefined" && cp) return cp.placement ? null : cp.course + ":" + cp.id;
+  if (typeof view !== "undefined" && view === "poker") return /^#\/poker\/practice/.test(curHash) ? "poker" : null;
+  var p = typeof view !== "undefined" && view === "c" ? curHash.split("/") : [];
+  return p[3] === "learn" && p[4] ? p[2] + ":" + p[4] : null;
+}
+function clockTouch() {
+  var now = Date.now();
+  if (CLOCK.key && CLOCK.last) CLOCK.s[CLOCK.key] = (CLOCK.s[CLOCK.key] || 0) + Math.min(120, (now - CLOCK.last) / 1000);
+  CLOCK.last = now; CLOCK.key = clockKey();
+}
+["pointerdown", "keydown", "scroll"].forEach(function (e) { window.addEventListener(e, clockTouch, { capture: true, passive: true }); });
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { clockTouch(); CLOCK.last = 0; } else CLOCK.last = Date.now(); });
+/* a review session over: what it cleared, against the minutes it took, shared out over the tracks it touched */
+function rawByCourse(ids) { var by = {}; ids.forEach(function (id) { var c = skInfo(id).course; by[c] = (by[c] || 0) + rawMinutes(id); }); return by; }
+function clockSession(S) {
+  clockTouch();
+  var act = (CLOCK.s.sess || 0) / 60; CLOCK.s.sess = 0;
+  if (S.kind !== "due" || S.n < 5 || !S.raw) return;
+  var left = rawByCourse(srsDueList(S.pool, skills, Date.now())), done = {}, tot = 0;
+  Object.keys(S.raw).forEach(function (c) { var d = Math.max(0, S.raw[c] - (left[c] || 0)); if (d) { done[c] = d; tot += d; } });
+  Object.keys(done).forEach(function (c) { paceLearn(HUB.pace, c + ":review", done[c], act * done[c] / tot, Date.now()); });
+  saveSoon();
+}
+/* PokerPro keeps its own store, so its reviews are measured from outside: what was due when practice opened, what is left when it closes */
+var pokerClock = null;
+function clockPoker() {
+  var on = clockKey() === "poker";
+  if (on && !pokerClock) { pokerClock = { raw: pokerRead().rawMin }; CLOCK.s.poker = 0; }
+  else if (!on && pokerClock) {
+    var was = pokerClock.raw, act = (CLOCK.s.poker || 0) / 60; pokerClock = null;
+    /* PokerPro saves a moment after the last answer, so read its store once that save is in */
+    setTimeout(function () { var done = was - pokerRead().rawMin; if (done > 0.5) { paceLearn(HUB.pace, "poker:review", done, act, Date.now()); saveSoon(); } }, 1500);
+  }
+}
+function clockLesson(c, L) {
+  clockTouch();
+  var k = c.id + ":" + L.id; paceLearn(HUB.pace, c.id + ":lesson", lessonFull(L), (CLOCK.s[k] || 0) / 60, Date.now()); CLOCK.s[k] = 0;
+}
+/* Math 340's flashcards report each card here: seconds on it, and whether it is now right */
+var cardAcc = { s: 0, n: 0 };
+function hubCardTime(secs, cleared) {
+  cardAcc.s += Math.min(180, secs); if (cleared) cardAcc.n++;
+  if (cardAcc.n >= 5) { paceLearn(HUB.pace, "math340:card", cardAcc.n * PACE_CARD_MIN, cardAcc.s / 60, Date.now()); cardAcc = { s: 0, n: 0 }; saveSoon(); }
+}
 function overdueDays(ids) { var now = Date.now(); return ids.reduce(function (a, id) { return Math.max(a, skills[id] ? (now - skills[id].due) / SRS_DAY : 0); }, 0); }
 function nextLesson(c) { return c.lessonList.filter(function (L) { return passable(L) && !passed(c.id, L.id); })[0] || null; }
 /* un-pass a stage's lessons and drop their skills; the stamps in HUB.resets make the reset hold through sync */
@@ -232,7 +288,7 @@ function listen(code, onResult, onErr) {
 /* ---- PokerPro's saved progress, read from the same browser storage ---- */
 var POKER_TOTAL_LESSONS = 39;
 function pokerRead() {
-  var out = { has: false, lessons: 0, due: 0, dueMin: 0, overdue: 0, skills: 0, auto: 0, xp: 0, minutesToday: 0, level: null, streak: 0, hands: 0, quality: null, nextTitle: "", plog: {} };
+  var out = { has: false, lessons: 0, due: 0, dueMin: 0, rawMin: 0, overdue: 0, skills: 0, auto: 0, xp: 0, minutesToday: 0, level: null, streak: 0, hands: 0, quality: null, nextTitle: "", plog: {} };
   try {
     var raw = STORE.get(POKER_KEYS.course); if (!raw) return out;
     var st = JSON.parse(raw); out.has = true;
@@ -241,7 +297,8 @@ function pokerRead() {
     out.skills = ids.length;
     var due = ids.filter(function (id) { return now >= (sk[id].due || 0); });
     out.due = due.length;
-    out.dueMin = due.reduce(function (a, id) { var s = sk[id]; return a + (id.indexOf("rule:") === 0 ? 25 : (4 + s.box) * (s.n ? s.secs / s.n + 6 : 20)); }, 0) / 60;
+    out.rawMin = due.reduce(function (a, id) { var s = sk[id]; return a + paceSkill(s, 15, id.indexOf("rule:") === 0 ? "rule" : "drill"); }, 0);
+    out.dueMin = out.rawMin * paceFactor(HUB.pace, "poker:review");
     out.overdue = due.reduce(function (a, id) { return Math.max(a, (now - sk[id].due) / SRS_DAY); }, 0);
     out.auto = ids.filter(function (id) { return sk[id].box >= 6; }).length;
     out.plog = st.plog || {};
@@ -307,13 +364,13 @@ function buildDemand() {
     var c = COURSES[cid], due = dueIds(cid), nx = nextLesson(c), lv = courseLevel(cid);
     var ap = c.apply && c.apply[0];
     D[cid] = { name: c.name, due: due.length, dueMin: dueMinutes(due), overdue: overdueDays(due), level: lv.index,
-      lesson: nx ? { id: nx.id, title: nx.title, min: lessonMinutes(nx), href: "#/c/" + cid + "/learn/" + nx.id } : null,
+      lesson: nx ? { id: nx.id, title: nx.title, full: lessonTime(nx), href: "#/c/" + cid + "/learn/" + nx.id } : null,
       drill: { href: "#/c/" + cid + "/practice", label: "Practice" },
       apply: ap ? { href: "#/c/" + cid + "/apply", label: c.name + ": " + ap.label, min: ap.min || 15 } : null };
   });
   var P = pokerRead();
   D.poker = { name: "Poker", due: P.due, dueMin: P.dueMin, overdue: P.overdue, level: P.level && P.level.placed ? P.level.level.index : 0,
-    lesson: P.lessons < POKER_TOTAL_LESSONS ? { id: "next", title: "Next poker lesson", min: 8, href: "#/poker/learn" } : null,
+    lesson: P.lessons < POKER_TOTAL_LESSONS ? { id: "next", title: "Next poker lesson", full: 18, href: "#/poker/learn" } : null,
     drill: { href: "#/poker/practice/review", label: "Reviews" }, apply: { href: "#/poker/play", label: "Poker: play graded hands", min: 15 } };
   schOrder(now).forEach(function (sc) {
     var R = schoolRead(sc), dm = schDemand(sc, R, now);
@@ -327,7 +384,7 @@ function planToday(now) {
   var S = HUB.plan, wd = new Date(now).getDay(), key = dayKey(now), D = buildDemand();
   var done = {}; var tk = plog[key]; if (tk && tk.by) Object.keys(tk.by).forEach(function (c) { done[c] = tk.by[c].s / 60; });
   var spent = 0;   /* minutes already given to hub-native school courses today: they come out of the same budget. Their blocks go away as the work is done, so minutes do not tick them off */
-  SCHOOL_COURSES.forEach(function (sc) { var R = schoolRead(sc); if (R.native) spent += R.minutes; else done["school:" + sc.id] = (R.today || 0) * 0.3; });
+  SCHOOL_COURSES.forEach(function (sc) { var R = schoolRead(sc); if (R.native) spent += R.minutes; else done["school:" + sc.id] = (R.today || 0) * schCardMin(); });
   var P = pokerRead(); done.poker = P.minutesToday;
   var general = {}; Object.keys(D).forEach(function (k) { if (!D[k].school) general[k] = D[k]; });
   var plan = plPlan(S, wd, general, done, key);

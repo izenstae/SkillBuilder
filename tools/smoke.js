@@ -136,7 +136,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   ok(await page.evaluate(() => !!document.querySelector("#schoolApp #fcAll")), "the tab you are on redraws the page out of the session");
   await go("#/school/math340/exam"); await page.click("text=Wednesday quiz"); await page.waitForTimeout(200);
   ok(await page.evaluate(() => SCHOOL_APPS.math340.inProgress() && !!document.querySelector("#schoolApp .exam-clock")), "a quiz sitting is in progress with its clock");
-  await go("#/home"); ok((await text()).indexOf("MATH 340") >= 0, "Today draws after the course page");
+  await go("#/home"); { const t = await text(); ok(t.indexOf("MATH 250") >= 0 && t.indexOf("MATH 340") < 0, "Today draws after the course page, without the finished course"); }
   await go("#/school/math340/exam"); await page.waitForTimeout(150);
   ok(await page.evaluate(() => !!document.querySelector("#schoolApp .exam-clock")), "coming back resumes the sitting, as the app does on its own");
   await page.evaluate(() => SCHOOL_APPS.math340.leave());
@@ -161,6 +161,45 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.goto(base + "school/math340/#/dashboard", { waitUntil: "load" }); await page.waitForTimeout(600);
   ok((await page.textContent("body")).indexOf("Probability Studio") >= 0, "Math 340 loads on its own");
   ok(errors.length === 0, "no console errors at all: " + errors.slice(0, 6).join(" | "));
+  /* a timed review session teaches the estimate, and a missed card can still be cleared today */
+  await page.goto(base + "#/home", { waitUntil: "load" }); await page.waitForTimeout(300);
+  { const r = await page.evaluate(() => {
+      const ids = Object.keys(skills).filter(k => k.indexOf("he:w:") === 0).slice(0, 4); HUB.gstate.conf = false; HUB.pace = {};
+      ids.forEach(k => { skills[k].due = 1; skills[k].box = 1; skills[k].run = 0; });
+      const before = dueMinutes(ids); startSession("due", "he", ids); return { before, ids }; });
+    await page.waitForTimeout(150); let missed = false, k = 0;
+    for (; k < 60; k++) { const st = await page.evaluate(() => ({ s: !!sess, a: answered, over: !sess || sessOver() })); if (!st.s) break; if (st.a) { await page.evaluate(() => { CLOCK.last -= 30000; clockTouch(); advance(); }); await page.waitForTimeout(20); continue; } await page.evaluate(m => submit(m ? "zzz" : q.answer, true), !missed); missed = true; await page.waitForTimeout(20); }
+    ok(await page.evaluate(ids => !sess && dueIds("he").filter(i => ids.indexOf(i) >= 0).length === 0, r.ids), "a session with a miss in it reaches All clear");
+    ok(await page.evaluate(() => HUB.pace["he:review"] && HUB.pace["he:review"].n === 1 && paceFactor(HUB.pace, "he:review") !== 1.25), "and its time moved the Hebrew estimate");
+    await go("#/calendar/settings"); ok((await text()).indexOf("Hebrew reviews") >= 0, "the measured pace shows in the settings"); }
+  await go("#/school"); ok((await text()).indexOf("Probability") < 0 && (await text()).indexOf("Linear Algebra") >= 0, "the finished course is gone from School");
+  /* Polymath at phone size: Today fits one screen, one tap logs, a note finishes a book, a reload keeps it all */
+  for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+    await page.setViewportSize(size); await go("#/polymath/today");
+    const fit = await page.evaluate(() => ({ bottom: Math.round(document.querySelector(".pmfoot").getBoundingClientRect().bottom), nav: Math.round(document.getElementById("nav").getBoundingClientRect().top), wide: document.documentElement.scrollWidth - window.innerWidth }));
+    ok(fit.bottom <= fit.nav && fit.wide <= 0, "Polymath Today fits " + size.width + "x" + size.height + ": ends at " + fit.bottom + ", tabs at " + fit.nav + ", overflow " + fit.wide);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click("#pmtadd10"); await page.fill("#pmtpos", "12"); await page.keyboard.press("Enter"); await page.waitForTimeout(60);
+  ok(await page.evaluate(() => pmDay(PM, todayKey()).read === 12 && document.activeElement.id === "pmtpos"), "a tap adds 10, setting page 12 adds the other 2, and focus stays put");
+  await page.click(".pmcard >> text=Undo"); ok(await page.evaluate(() => pmDay(PM, todayKey()).read === 10), "undo takes back the last entry");
+  await page.click("#pmbusy"); ok(await page.evaluate(() => pmDay(PM, todayKey()).goal === 2 && !document.querySelector(".pmdeep")), "Busy Mode cuts the day"); await page.click("#pmbusy");
+  await page.click("#pmdeep15"); ok(await page.evaluate(() => pmDeepOn(PM, todayKey()) === 15), "practice logged");
+  await go("#/polymath/library"); await page.focus("#pmdnsixeasy"); await page.keyboard.press("Enter"); await page.waitForTimeout(60);
+  ok(await page.evaluate(() => pmQueue(PM)[1].id === "sixeasy" && document.activeElement.id === "pmdnsixeasy"), "the queue reorders from the keyboard and keeps focus");
+  { const g = await page.locator("#pmqueue li").nth(1).locator(".pmgrip"); await g.scrollIntoViewIfNeeded(); const top = await page.locator("#pmqueue li").nth(0).boundingBox(), at = await g.boundingBox(); await page.mouse.move(at.x + 10, at.y + 10); await page.mouse.down(); await page.mouse.move(at.x + 10, top.y + 4, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(60); }
+  ok(await page.evaluate(() => pmQueue(PM)[0].id === "sixeasy"), "and by dragging");
+  ok((await text()).indexOf("are both") < 0, "the seeded order has no field warning"); await page.click("#pmdnplato"); await page.waitForTimeout(60); ok((await text()).indexOf("are both philosophy") >= 0, "swapping Nietzsche and Plato warns"); await page.click("#pmupplato"); await page.waitForTimeout(60);
+  await go("#/polymath/library/finish/mastery"); await page.fill("#pmq0", "Mastery is made."); await page.click("text=Finish the book >> nth=-1"); ok(await page.evaluate(() => PM.books.mastery.status === "active" && document.activeElement.id === "pmq1"), "three blanks do not finish a book");
+  await page.waitForTimeout(700); await page.reload({ waitUntil: "load" }); await page.waitForTimeout(300); ok(await page.evaluate(() => document.getElementById("pmq0").value === "Mastery is made."), "the draft survives a reload");
+  for (const i of [1, 2, 3]) await page.fill("#pmq" + i, "Answer <b>" + i + "</b>"); await page.click("button[type=submit]"); await page.waitForTimeout(100);
+  ok(await page.evaluate(() => PM.books.mastery.status === "finished" && pmActive(PM).id === "sixeasy" && location.hash === "#/polymath/library/explain/mastery"), "the note finishes the book, opens the next and asks for the explanation");
+  await page.fill("#pmwho", "A friend"); await page.fill("#pmgaps", "Why apprenticeships take ten years"); await page.click("button[type=submit]"); await go("#/polymath/review"); ok((await text()).indexOf("ten years") >= 0, "what was not explained is on the Review tab");
+  await go("#/polymath/library/book/new"); await page.fill("#pmbt", "<img src=x onerror=alert(1)>"); await page.fill("#pmbf", "Physics"); await page.click("button[type=submit]"); await page.waitForTimeout(80); ok(await page.evaluate(() => pmQueue(PM).length === 13 && !document.querySelector("#main img")), "a book is added, its title shown as text");
+  ok(await page.evaluate(() => { const L = syncLocal(); PM = pmSeed(); syncApply(hsMergeAll(syncLocal(), hsNorm(JSON.parse(JSON.stringify(L))))); return PM.books.mastery.status === "finished" && pmDay(PM, todayKey()).read === 10; }), "a backup restores Polymath");
+  for (const r of ["today", "today/settings", "library", "library/book/geb", "library/finish/mastery", "library/explain/mastery", "fields", "review"]) { await go("#/polymath/" + r); const t = await page.evaluate(() => ({ t: document.getElementById("main").innerText, w: document.documentElement.scrollWidth - window.innerWidth, skills: document.getElementById("nav_skills").getAttribute("aria-current") })); ok(t.t.indexOf("Something went wrong") < 0 && t.t.indexOf("\u2014") < 0 && t.w <= 0 && t.skills === "page", "polymath/" + r + " draws under Skills with no em-dash and no overflow (" + t.w + ")"); }
+  await go("#/skills"); ok((await text()).indexOf("Polymath") >= 0, "Polymath is on the Skills page");
+  ok(errors.length === 0, "no console errors in Polymath: " + errors.slice(0, 4).join(" | "));
   /* a phone-width pass */
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(base + "#/home", { waitUntil: "load" }); await page.waitForTimeout(300);

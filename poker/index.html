@@ -5433,6 +5433,13 @@ function srsRecord(s, ok, secs, target, now) {
     s.due = now + SRS_DAYS[s.box] * SRS_DAY - SRS_SLACK;
     return { ev: "up", box: s.box, goal: goal, days: SRS_DAYS[s.box] };
   }
+  /* a full clean run that cannot climb still finishes the day's review: a skill missed today comes back tomorrow
+     (it used to stay due, so one miss kept a session going to its cap), and the top box waits its interval again */
+  if (now >= s.due && s.run >= srsNeed(s.box)) {
+    if (srsCanClimb(s, now)) { s.run = 0; s.due = now + SRS_DAYS[SRS_TOP] * SRS_DAY - SRS_SLACK; }
+    else { var d = new Date(now); s.due = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
+    return { ev: "clean", box: s.box, goal: goal, run: srsNeed(s.box), need: srsNeed(s.box), held: true };
+  }
   return { ev: "clean", box: s.box, goal: goal, run: s.run, need: srsNeed(s.box) };
 }
 
