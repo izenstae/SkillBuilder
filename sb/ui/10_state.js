@@ -446,7 +446,7 @@ function assignBlocks(S, dk, today) {
 }
 /* today's plan: school blocks come first and are built from the course's own list, not the generic rule. Everything is what is
    left of the day from now, and a block that is finished shows as done. The week (sb/week.js) may ask for pages ahead */
-function planBuild(now, D, ahead, aheadFor) {
+function planBuild(now, D, ahead, aheadFor, whole) {   /* whole: the day from its start, whatever the time */
   var S = HUB.plan, d = new Date(now), key = dayKey(now), by = (plog[key] || {}).by || {};
   var done = {}; Object.keys(by).forEach(function (c) { done[c] = by[c].s / 60; });
   done.poker = pokerRead().minutesToday;
@@ -461,7 +461,7 @@ function planBuild(now, D, ahead, aheadFor) {
     school = school.concat(schoolBlocks(k, D[k].name, D[k].items, sat, R.lastExam && dayKey(R.lastExam.at) === key, R.native));
   });
   var marks = (HUB.gstate.planDone && HUB.gstate.planDone[key]) || {};
-  var plan = plPlan(S, d.getDay(), general, done, key, { fixed: assignBlocks(S, key, key).concat(school), spent: spent, from: d.getHours() * 60 + d.getMinutes(), marked: function (b) { return !!marks[planMarkKey(b)]; } });
+  var plan = plPlan(S, d.getDay(), general, done, key, { fixed: assignBlocks(S, key, key).concat(school), spent: spent, from: whole ? 0 : d.getHours() * 60 + d.getMinutes(), marked: function (b) { return !!marks[planMarkKey(b)]; } });
   plan.demand = D; plan.done = done;
   plan.blocks.forEach(function (b, i) { b.i = i; });
   return plan;
@@ -483,6 +483,8 @@ function planMarkKey(b) { return b.skill + ":" + b.kind + (b.again ? ":again" : 
 function planMark(b) {
   var key = todayKey(), PD = HUB.gstate.planDone || (HUB.gstate.planDone = {}), m = PD[key] || (PD[key] = {});
   m[planMarkKey(b)] = !m[planMarkKey(b)];
+  var L = (HUB.gstate.planLog || {})[key];   /* a block ticked by hand counts as its minutes done */
+  if (L && !plOutside(b)) { L.t = L.t || {}; if (m[planMarkKey(b)]) L.t[planMarkKey(b)] = { s: b.skill, m: b.min }; else delete L.t[planMarkKey(b)]; }
   Object.keys(PD).forEach(function (k) { if (k < dayKey(Date.now() - 7 * SRS_DAY)) delete PD[k]; });
   saveSoon();
 }

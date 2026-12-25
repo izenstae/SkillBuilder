@@ -55,6 +55,26 @@ function hsUnionBy(a, b, keyOf, cap, timeOf) {
 }
 /* the plan ticks: { dayKey: { "skill:kind": true } }; the union of the ticks per day, the newest days kept */
 var HS_PLAN_DAYS = 8;
+/* what each day planned: { p: minutes, by: { track: minutes }, at, e: an estimate made on an earlier day, t: { block ticked by hand: { s, m } } }.
+   The day's own plan beats an estimate; of two, the first opening of the day, or the later estimate. Ticks are a union, as in planDone */
+var HS_PLOG_DAYS = 80;
+function hsMergePlanLog(a, b) {
+  a = hsObj(a); b = hsObj(b);
+  var out = {}, keys = {};
+  Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (hsIsObj(a[k]) || hsIsObj(b[k])) keys[k] = 1; });
+  Object.keys(keys).sort().slice(-HS_PLOG_DAYS).forEach(function (k) {
+    var x = hsIsObj(a[k]) ? a[k] : null, y = hsIsObj(b[k]) ? b[k] : null, w;
+    if (!x || !y) { out[k] = x || y; return; }
+    if (!!x.e !== !!y.e) w = x.e ? y : x;
+    else if (hsNum(x.at) !== hsNum(y.at)) w = (hsNum(x.at) < hsNum(y.at)) === !x.e ? x : y;
+    else w = hsCanon(Object.assign({}, x, { t: 0 })) >= hsCanon(Object.assign({}, y, { t: 0 })) ? x : y;
+    var m = Object.assign({}, w), tx = hsObj(x.t), ty = hsObj(y.t), t = {};
+    Object.keys(tx).concat(Object.keys(ty)).forEach(function (f) { var p = tx[f], q = ty[f]; t[f] = !hsIsObj(p) ? q : !hsIsObj(q) ? p : hsNum(q.m) > hsNum(p.m) ? q : p; });
+    delete m.t; if (Object.keys(t).length) m.t = t;
+    out[k] = m;
+  });
+  return out;
+}
 function hsMergePlanDone(a, b) {
   a = hsObj(a); b = hsObj(b);
   var out = {}, keys = {};
@@ -99,6 +119,7 @@ function hsNormHub(h) {
   if (out.gstate.seen != null) out.gstate.seen = hsNumsOf(out.gstate.seen);
   if (out.gstate.calib != null && !hsIsObj(out.gstate.calib)) delete out.gstate.calib;
   if (out.gstate.planDone != null && !hsIsObj(out.gstate.planDone)) delete out.gstate.planDone;
+  if (out.gstate.planLog != null && !hsIsObj(out.gstate.planLog)) delete out.gstate.planLog;
   out.apply = hsObjOf(out.apply);
   out.logs = hsArr(out.logs).filter(hsIsObj);
   out.plan = hsIsObj(out.plan) ? out.plan : null;
@@ -132,6 +153,7 @@ function hsMergeHub(a, b) {
   Object.keys(seenA).concat(Object.keys(seenB)).forEach(function (k) { m.gstate.seen[k] = hsMinNum(seenA[k], seenB[k]); });
   if (ga.calib || gb.calib) { m.gstate.calib = {}; ["g", "f", "s"].forEach(function (k) { var p = hsArr(hsObj(ga.calib)[k]), q = hsArr(hsObj(gb.calib)[k]); m.gstate.calib[k] = [hsMaxNum(p[0], q[0]), hsMaxNum(p[1], q[1])]; }); }
   if (ga.planDone || gb.planDone) m.gstate.planDone = hsMergePlanDone(ga.planDone, gb.planDone);
+  if (ga.planLog || gb.planLog) m.gstate.planLog = hsMergePlanLog(ga.planLog, gb.planLog);
   if (ga.planLast != null || gb.planLast != null) { var pa = String(ga.planLast || ""), pb = String(gb.planLast || ""); m.gstate.planLast = pb > pa ? pb : pa; }
   if (ga.primed != null || gb.primed != null) m.gstate.primed = !!(ga.primed || gb.primed);
   if (ga.conf != null || gb.conf != null) {

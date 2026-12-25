@@ -161,3 +161,54 @@ function drawBacklog(box, W, now) {
     (c ? "The date assumes you do each day's plan, and it moves as you go." : B.more ? "A study limit of <b>" + B.more.cap + " min</b> a day would have you caught up " + esc(backWhen(B.more.caught)) + "." : "What comes back keeps up with what you clear. Extra review sessions on free days would shorten it.") + ' <a href="#/calendar/settings">Settings</a></p>';
   box.appendChild(d);
 }
+
+/* ---- planned and done ---- */
+/* keep what the day asks for the first time it is opened, and an estimate for the days after it in case they are not */
+function planLog(W, now) {
+  var key = W.key, L = HUB.gstate.planLog || (HUB.gstate.planLog = {});
+  if (L[key] && !L[key].e) return;
+  var P = W.rows[0].plan, full = planBuild(now, P.demand, W.ahead[0], ((P.demand.polymath || {}).read || {}).aheadFor, true);
+  W.rows.forEach(function (x) { L[x.key] = Object.assign(plAsk(x.i ? x.plan : full), { at: now }, x.i ? { e: 1 } : {}); });
+  Object.keys(L).sort().slice(0, -HS_PLOG_DAYS).forEach(function (k) { delete L[k]; });
+  saveSoon();
+}
+/* minutes done on a day, by track: the study clocks, and blocks ticked by hand */
+function dayDid() {
+  var native = {}, pk = pokerRead().plog, each = pmRecallEach(), b = pmActive(PM), per = b ? pmReadPace(PM, b.id).per : PM_PER_PAGE;
+  SCHOOL_COURSES.forEach(function (sc) { if (sc.native) native[sc.native] = "school:" + sc.id; });
+  return function (k) {
+    var out = {}, by = (plog[k] || {}).by || {}, t = ((HUB.gstate.planLog || {})[k] || {}).t || {}, add = function (s, m) { if (m > 0) out[s] = (out[s] || 0) + m; };
+    Object.keys(by).forEach(function (c) { if (COURSES[c]) add(native[c] || c, by[c].s / 60); });
+    if (pk[k]) add("poker", pk[k].s / 60);
+    add("polymath", pmDayMinutes(PM, k, per, each));
+    Object.keys(t).forEach(function (f) { if (t[f] && t[f].s) add(t[f].s, +t[f].m || 0); });
+    return out;
+  };
+}
+function weekReview() { return plReview(HUB.gstate.planLog, dayDid(), todayKey(), 6); }
+function weekName(w, short) {
+  var gap = Math.round((plKeyDate(todayKey()) - plKeyDate(w.start)) / SRS_DAY) - new Date(Date.now()).getDay();
+  return gap === 0 ? "This week" : gap === 7 ? "Last week" : (short ? "" : "Week of ") + plKeyDate(w.start).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+/* for Today: the latest week, once a day of it is over */
+function reviewLine() {
+  var w = weekReview().weeks[0]; if (!w || w.plan < 1 || !/week/.test(weekName(w, true))) return "";
+  return " <b>" + weekName(w) + (weekName(w) === "This week" ? " so far" : "") + ":</b> " + (w.real >= 1 ? fmtMin(w.real) : "0 min") + " done of " + fmtMin(w.plan) + " planned.";
+}
+function drawReview(box) {
+  var R = weekReview(), p = el("div", "panel"), W = R.weeks, zero = function (m) { return m >= 1 ? fmtMin(m) : "0 min"; }; p.id = "planreview"; p.style.marginBottom = "16px";
+  p.innerHTML = '<div class="ph"><h3>Planned and done</h3><span>' + (W.length ? "through yesterday" : "starts today") + "</span></div>";
+  if (!W.length) { p.appendChild(el("p", "pnote", "From today the app keeps what each day planned. Tomorrow this shows it beside the time you gave it, week by week.")); box.appendChild(p); return; }
+  var note = plReviewNote(R, HUB.plan.cap || 60); if (note) p.appendChild(el("ul", "wnotes", "<li>" + esc(note) + "</li>"));
+  var bar = function (plan, real, top) { return '<span class="wbar pva" aria-hidden="true"><i style="width:' + Math.round(100 * real / top) + '%"></i><u style="left:calc(' + Math.min(100, Math.round(100 * plan / top)) + '% - 1px)"></u></span>'; };
+  var top = Math.max.apply(null, W.map(function (w) { return Math.max(w.plan, w.real); }).concat([1]));
+  W.forEach(function (w, i) {
+    var d = el("details", "wday"), ks = Object.keys(w.by).filter(function (k) { return w.by[k][0] >= 1 || w.by[k][1] >= 1; }).sort(function (a, b) { return w.by[b][0] - w.by[a][0]; }), most = Math.max.apply(null, ks.map(function (k) { return Math.max(w.by[k][0], w.by[k][1]); }).concat([1]));
+    if (!i) d.open = true;
+    d.innerHTML = "<summary><b>" + weekName(w, true) + "</b>" + bar(w.plan, w.real, top) + '<span class="wt">' + zero(w.real) + "</span><small>" + zero(w.real) + " done of " + zero(w.plan) + " planned, " + plural(w.days, "day") + '</small></summary><div style="padding-bottom:10px">' +
+      ks.map(function (k) { return '<div class="wrev"><span>' + esc(trackName(k)) + "</span>" + bar(w.by[k][0], w.by[k][1], most) + '<span class="wt">' + zero(w.by[k][1]) + " of " + zero(w.by[k][0]) + "</span></div>"; }).join("") + "</div>";
+    p.appendChild(d);
+  });
+  p.appendChild(el("p", "pnote", "The bar is time done and the line is what was planned. Done counts study here, Polymath logs and blocks you ticked. Homework and assignments are left out of both, because nothing times them. A day you did not open uses the estimate from the last day you did."));
+  box.appendChild(p);
+}
