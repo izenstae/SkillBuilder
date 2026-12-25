@@ -329,7 +329,7 @@
     "Symmetric real matrix: real eigenvalues, perpendicular eigenvectors, always diagonalizable."
   ]);
 
-  LA_LESSONS.la_final = { id: "la_final", mode: "mixed", pass: 9, of: 12, due: "2027-03-12", sec: "Before the final", title: "Final review", sub: "The whole course as one story", gist: "The final date comes from Lawrence's exam schedule for a MWF 3:10 class. It is not on the syllabus, so look it up and put it in your calendar.",
+  LA_LESSONS.la_final = { id: "la_final", mode: "mixed", pass: 9, of: 12, due: "2027-03-12", sec: "Before the final", title: "Final review", sub: "The whole course as one story", gist: "The final is Tuesday, March 16, 3:00 to 5:30 pm, four days after the last class.",
     blocks: [
       Ex("The story", [
         "A vector space is anywhere you can add and scale.",
@@ -434,7 +434,8 @@
     ["2027-03-05", "§6C Orthogonal complements and minimization", ["la_proj"]],
     ["2027-03-08", "Chapter 6 review notes", ["la_rev6"]],
     ["2027-03-10", "§7A Self-adjoint and normal operators", ["la_adj", "la_sa"]],
-    ["2027-03-12", "§7B The spectral theorem", ["la_spectral", "la_final"]]
+    ["2027-03-12", "§7B The spectral theorem", ["la_spectral", "la_final"]],
+    ["2027-03-16", "Final exam, Tuesday 3:00–5:30 pm", []]
   ].map(function (c) { return { date: c[0], topic: c[1], lessons: c[2], hw: c[3] || "" }; });
 
   /* ================= reference ================= */
@@ -511,7 +512,7 @@
     blurb: "MATH 250, Winter 2027. Starts from no linear algebra and no proof experience. Do each lesson before its class, then read the section in Axler.",
     lessons: LA_LESSONS, path: PATH, drills: LA_DRILLS, formulas: FORMULAS, glossary: GLOSSARY, boards: BOARDS, classes: CLASSES,
     syllabus: { instructor: "Alex Heaton", meets: "Mon, Wed, Fri 3:10–4:20 pm, West Hall 226", office: "Tue, Thu 2:30–3:30 pm",
-      notes: ["To earn a B− or higher you need at least a B− on the midterm or the final, in addition to the overall grade.", "Reading quizzes open most classes. Completing one on time usually earns full credit; the three lowest are dropped. An unexcused absence earns a zero.", "For each problem set, prepare exactly three of the assigned problems to explain at the whiteboard without notes.", "Missing five or fewer classes does not directly affect the grade. Six caps it at B−.", "The final exam time follows Lawrence's exam schedule. Later problem sets are announced in class: they are not on the syllabus."] },
+      notes: ["To earn a B− or higher you need at least a B− on the midterm or the final, in addition to the overall grade.", "Reading quizzes open most classes. Completing one on time usually earns full credit; the three lowest are dropped. An unexcused absence earns a zero.", "For each problem set, prepare exactly three of the assigned problems to explain at the whiteboard without notes.", "Missing five or fewer classes does not directly affect the grade. Six caps it at B−.", "The final is Tuesday, March 16, 3:00–5:30 pm, from the registrar's Winter 2027 schedule for MWF 3:10 classes. To ask for another time, contact the instructor by Friday of week 9 (March 5). Later problem sets are announced in class: they are not on the syllabus."] },
     reading: [
       { g: "The course book", items: [
         ["Axler, Linear Algebra Done Right, 4th edition", "The required text, free from the author.", "https://linear.axler.net/LADR4e.pdf"],

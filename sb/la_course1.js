@@ -55,7 +55,7 @@ function laAdd(id, due, sec, title, sub, gist, blocks, key, how) {
         ["Reading quizzes", "25%", "Recall of the reading, at the start of most classes. Usually completion; occasionally graded for accuracy. Three lowest dropped.", "The lesson for that class, then its recall card in reviews"],
         ["Homework presentations", "25%", "Explaining three problems per set at a whiteboard without notes", "Apply › Whiteboard"],
         ["Midterm, Mon Feb 8", "25%", "The schedule reaches §3E by then", "Stage 3's review, Apply › Timed set"],
-        ["Final", "25%", "The course", "The last review, Apply › Timed set"]
+        ["Final, Tue Mar 16, 3:00 pm", "25%", "The course", "The last review, Apply › Timed set"]
       ], "To earn a B− or higher you need at least a B− on the midterm or the final, as well as the overall grade."),
       Ex("How to do one class", [
         "<b>Two days before:</b> do the lesson here first. It gives you the idea in plain words and one or two examples.",

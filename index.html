@@ -2330,12 +2330,13 @@ var SCHOOL_COURSES = [
     color: "var(--purple)", glyph: "λ",
     blurb: "A lesson for every section on the syllabus, starting from no linear algebra and no proofs, with generated problems, whiteboard proofs and a plan paced to each class.",
     textbook: "Axler, Linear Algebra Done Right (4th ed.)",
-    termStart: "2027-01-04", termEnd: "2027-03-12",
+    termStart: "2027-01-04",
     keyDates: [
       { date: "2027-01-04", label: "First class · 3:10–4:20 pm", kind: "info" },
       { date: "2027-02-05", label: "Practice midterm (ungraded)", kind: "info" },
       { date: "2027-02-08", label: "Midterm · in class, 3:10–4:20 pm", kind: "exam" },
-      { date: "2027-03-12", label: "Last class (the final's date is on Lawrence's exam schedule)", kind: "info" }
+      { date: "2027-03-12", label: "Last class", kind: "info" },
+      { date: "2027-03-16", label: "Final Exam · 3:00–5:30 pm", kind: "exam" }
     ],
     links: [["Learn", "learn"], ["Syllabus", "syllabus"], ["Practice", "practice"], ["Whiteboard", "apply/board"], ["Timed set", "apply/timed"], ["Level", "level"], ["Library", "library"]],
     gradeWeights: [["Midterm", 25], ["Final", 25], ["Reading quizzes", 25], ["Homework presentations", 25]]
@@ -2343,10 +2344,10 @@ var SCHOOL_COURSES = [
 ];
 /* the class calendar of a native course */
 function schClasses(course) { var c = course.native && typeof COURSES !== "undefined" ? COURSES[course.native] : null; return c && c.classes || []; }
-/* over: two weeks past its last known date. A finished course goes behind the ones in term */
+/* over: past its last known date, the final. A finished course goes behind the ones in term */
 function schDone(course, now) {
-  var last = course.termEnd || (course.keyDates || []).reduce(function (a, k) { return k.date > a ? k.date : a; }, course.termStart);
-  return schDaysUntil(last, now) < (course.termEnd ? -14 : 0);
+  var last = (course.keyDates || []).reduce(function (a, k) { return k.date > a ? k.date : a; }, course.termStart);
+  return schDaysUntil(last, now) < 0;
 }
 function schOrder(now) {
   var d = function (c) { return schDone(c, now) ? 1 : 0; };
@@ -2448,7 +2449,6 @@ function schNativeItems(course, R, now, exam) {
     items.push({ kind: "lesson", id: L.id, min: lessonMinutes(L) + 6, label: L.title, href: schLink(course, "learn/" + L.id), why: d < 0 ? "Behind: this was for " + L.due.slice(5) + " (" + L.sec + "). Later lessons lean on it." : d <= 1 ? "For class " + (d ? "tomorrow" : "today") + " (" + L.sec + "). Then read the section." : (L.sec === "Before class" ? "Background the book assumes" : L.sec) + ", for class in " + d + " days. One at a time keeps you ahead." });
   });
   if (exam && exam.days <= 14) items.push({ kind: "apply", id: "timed", min: exam.days <= 3 ? 40 : 25, label: exam.label.split("·")[0].trim() + (exam.days ? " in " + exam.days + " day" + (exam.days === 1 ? "" : "s") : " today") + ": timed set", href: schLink(course, "apply/timed"), why: "Twelve mixed problems, then two proofs without hints." });
-  else if (!schDone(course, now) && schDaysUntil(course.termEnd, now) <= 7) items.push({ kind: "apply", id: "timed", min: 25, label: "Final exam: timed set", href: schLink(course, "apply/timed"), why: "Twelve mixed problems, then two proofs without hints. The final's date is on Lawrence's exam schedule." });
   /* a proof out loud every other day, on something already learned */
   var bd = c.boards.filter(function (b) { return R.done(b.lesson) && !(R.boards[b.id] >= 1); })[0];
   if (bd && schDayDiff(now, R.boardLast) >= 2) items.push({ kind: "apply", id: "board", min: 10, label: "Whiteboard: " + bd.title, href: schLink(course, "apply/board/" + bd.id), why: "Give this proof out loud with no notes, as in the homework presentations." });
@@ -8738,7 +8738,7 @@ function laAdd(id, due, sec, title, sub, gist, blocks, key, how) {
         ["Reading quizzes", "25%", "Recall of the reading, at the start of most classes. Usually completion; occasionally graded for accuracy. Three lowest dropped.", "The lesson for that class, then its recall card in reviews"],
         ["Homework presentations", "25%", "Explaining three problems per set at a whiteboard without notes", "Apply › Whiteboard"],
         ["Midterm, Mon Feb 8", "25%", "The schedule reaches §3E by then", "Stage 3's review, Apply › Timed set"],
-        ["Final", "25%", "The course", "The last review, Apply › Timed set"]
+        ["Final, Tue Mar 16, 3:00 pm", "25%", "The course", "The last review, Apply › Timed set"]
       ], "To earn a B− or higher you need at least a B− on the midterm or the final, as well as the overall grade."),
       Ex("How to do one class", [
         "<b>Two days before:</b> do the lesson here first. It gives you the idea in plain words and one or two examples.",
@@ -9675,7 +9675,7 @@ function laAdd(id, due, sec, title, sub, gist, blocks, key, how) {
     "Symmetric real matrix: real eigenvalues, perpendicular eigenvectors, always diagonalizable."
   ]);
 
-  LA_LESSONS.la_final = { id: "la_final", mode: "mixed", pass: 9, of: 12, due: "2027-03-12", sec: "Before the final", title: "Final review", sub: "The whole course as one story", gist: "The final date comes from Lawrence's exam schedule for a MWF 3:10 class. It is not on the syllabus, so look it up and put it in your calendar.",
+  LA_LESSONS.la_final = { id: "la_final", mode: "mixed", pass: 9, of: 12, due: "2027-03-12", sec: "Before the final", title: "Final review", sub: "The whole course as one story", gist: "The final is Tuesday, March 16, 3:00 to 5:30 pm, four days after the last class.",
     blocks: [
       Ex("The story", [
         "A vector space is anywhere you can add and scale.",
@@ -9780,7 +9780,8 @@ function laAdd(id, due, sec, title, sub, gist, blocks, key, how) {
     ["2027-03-05", "§6C Orthogonal complements and minimization", ["la_proj"]],
     ["2027-03-08", "Chapter 6 review notes", ["la_rev6"]],
     ["2027-03-10", "§7A Self-adjoint and normal operators", ["la_adj", "la_sa"]],
-    ["2027-03-12", "§7B The spectral theorem", ["la_spectral", "la_final"]]
+    ["2027-03-12", "§7B The spectral theorem", ["la_spectral", "la_final"]],
+    ["2027-03-16", "Final exam, Tuesday 3:00–5:30 pm", []]
   ].map(function (c) { return { date: c[0], topic: c[1], lessons: c[2], hw: c[3] || "" }; });
 
   /* ================= reference ================= */
@@ -9857,7 +9858,7 @@ function laAdd(id, due, sec, title, sub, gist, blocks, key, how) {
     blurb: "MATH 250, Winter 2027. Starts from no linear algebra and no proof experience. Do each lesson before its class, then read the section in Axler.",
     lessons: LA_LESSONS, path: PATH, drills: LA_DRILLS, formulas: FORMULAS, glossary: GLOSSARY, boards: BOARDS, classes: CLASSES,
     syllabus: { instructor: "Alex Heaton", meets: "Mon, Wed, Fri 3:10–4:20 pm, West Hall 226", office: "Tue, Thu 2:30–3:30 pm",
-      notes: ["To earn a B− or higher you need at least a B− on the midterm or the final, in addition to the overall grade.", "Reading quizzes open most classes. Completing one on time usually earns full credit; the three lowest are dropped. An unexcused absence earns a zero.", "For each problem set, prepare exactly three of the assigned problems to explain at the whiteboard without notes.", "Missing five or fewer classes does not directly affect the grade. Six caps it at B−.", "The final exam time follows Lawrence's exam schedule. Later problem sets are announced in class: they are not on the syllabus."] },
+      notes: ["To earn a B− or higher you need at least a B− on the midterm or the final, in addition to the overall grade.", "Reading quizzes open most classes. Completing one on time usually earns full credit; the three lowest are dropped. An unexcused absence earns a zero.", "For each problem set, prepare exactly three of the assigned problems to explain at the whiteboard without notes.", "Missing five or fewer classes does not directly affect the grade. Six caps it at B−.", "The final is Tuesday, March 16, 3:00–5:30 pm, from the registrar's Winter 2027 schedule for MWF 3:10 classes. To ask for another time, contact the instructor by Friday of week 9 (March 5). Later problem sets are announced in class: they are not on the syllabus."] },
     reading: [
       { g: "The course book", items: [
         ["Axler, Linear Algebra Done Right, 4th edition", "The required text, free from the author.", "https://linear.axler.net/LADR4e.pdf"],

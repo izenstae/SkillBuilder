@@ -58,7 +58,7 @@ var bi = {}; c.boards.forEach(function (b) { ok(!bi[b.id], "board id once: " + b
 c.formulas.forEach(function (f) { ok(c.lessonById[f.lesson], "card lesson " + f.id); tex(f.f, f.id); tex(f.note, f.id); });
 c.glossary.forEach(function (g) { ok(c.lessonById[g[3]], "glossary lesson " + g[0]); ok(g[2].indexOf("\\") < 0, "glossary is plain text: " + g[0]); });
 /* the syllabus: every lesson hangs on one class, on its own due date, and the path is in class order */
-var on = {}; c.classes.forEach(function (k) { ok([1, 3, 5].indexOf(ctx.schLocalDate(k.date).getDay()) >= 0, k.date + " is a Mon, Wed or Fri"); k.lessons.forEach(function (id) { ok(c.lessonById[id] && c.lessonById[id].due === k.date, id + " is due " + k.date); on[id] = 1; }); });
+var on = {}; c.classes.forEach(function (k) { if (/^Final exam/.test(k.topic)) ok(k.date === "2027-03-16" && ctx.schLocalDate(k.date).getDay() === 2, "the final is Tuesday, March 16"); else ok([1, 3, 5].indexOf(ctx.schLocalDate(k.date).getDay()) >= 0, k.date + " is a Mon, Wed or Fri"); k.lessons.forEach(function (id) { ok(c.lessonById[id] && c.lessonById[id].due === k.date, id + " is due " + k.date); on[id] = 1; }); });
 c.lessonList.forEach(function (L, i) { ok(on[L.id], L.id + " is on the syllabus"); ok(!i || c.lessonList[i - 1].due <= L.due, L.id + " in date order"); });
 /* the planner: from any start before class, doing just what the plan asks finishes each lesson no later than the day before its class, never more than 3 a day */
 var sc = ctx.SCHOOL_COURSES.filter(function (x) { return x.id === "math250"; })[0];

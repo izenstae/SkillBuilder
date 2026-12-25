@@ -46,12 +46,13 @@ var SCHOOL_COURSES = [
     color: "var(--purple)", glyph: "λ",
     blurb: "A lesson for every section on the syllabus, starting from no linear algebra and no proofs, with generated problems, whiteboard proofs and a plan paced to each class.",
     textbook: "Axler, Linear Algebra Done Right (4th ed.)",
-    termStart: "2027-01-04", termEnd: "2027-03-12",
+    termStart: "2027-01-04",
     keyDates: [
       { date: "2027-01-04", label: "First class · 3:10–4:20 pm", kind: "info" },
       { date: "2027-02-05", label: "Practice midterm (ungraded)", kind: "info" },
       { date: "2027-02-08", label: "Midterm · in class, 3:10–4:20 pm", kind: "exam" },
-      { date: "2027-03-12", label: "Last class (the final's date is on Lawrence's exam schedule)", kind: "info" }
+      { date: "2027-03-12", label: "Last class", kind: "info" },
+      { date: "2027-03-16", label: "Final Exam · 3:00–5:30 pm", kind: "exam" }
     ],
     links: [["Learn", "learn"], ["Syllabus", "syllabus"], ["Practice", "practice"], ["Whiteboard", "apply/board"], ["Timed set", "apply/timed"], ["Level", "level"], ["Library", "library"]],
     gradeWeights: [["Midterm", 25], ["Final", 25], ["Reading quizzes", 25], ["Homework presentations", 25]]
@@ -59,10 +60,10 @@ var SCHOOL_COURSES = [
 ];
 /* the class calendar of a native course */
 function schClasses(course) { var c = course.native && typeof COURSES !== "undefined" ? COURSES[course.native] : null; return c && c.classes || []; }
-/* over: two weeks past its last known date. A finished course goes behind the ones in term */
+/* over: past its last known date, the final. A finished course goes behind the ones in term */
 function schDone(course, now) {
-  var last = course.termEnd || (course.keyDates || []).reduce(function (a, k) { return k.date > a ? k.date : a; }, course.termStart);
-  return schDaysUntil(last, now) < (course.termEnd ? -14 : 0);
+  var last = (course.keyDates || []).reduce(function (a, k) { return k.date > a ? k.date : a; }, course.termStart);
+  return schDaysUntil(last, now) < 0;
 }
 function schOrder(now) {
   var d = function (c) { return schDone(c, now) ? 1 : 0; };
@@ -164,7 +165,6 @@ function schNativeItems(course, R, now, exam) {
     items.push({ kind: "lesson", id: L.id, min: lessonMinutes(L) + 6, label: L.title, href: schLink(course, "learn/" + L.id), why: d < 0 ? "Behind: this was for " + L.due.slice(5) + " (" + L.sec + "). Later lessons lean on it." : d <= 1 ? "For class " + (d ? "tomorrow" : "today") + " (" + L.sec + "). Then read the section." : (L.sec === "Before class" ? "Background the book assumes" : L.sec) + ", for class in " + d + " days. One at a time keeps you ahead." });
   });
   if (exam && exam.days <= 14) items.push({ kind: "apply", id: "timed", min: exam.days <= 3 ? 40 : 25, label: exam.label.split("·")[0].trim() + (exam.days ? " in " + exam.days + " day" + (exam.days === 1 ? "" : "s") : " today") + ": timed set", href: schLink(course, "apply/timed"), why: "Twelve mixed problems, then two proofs without hints." });
-  else if (!schDone(course, now) && schDaysUntil(course.termEnd, now) <= 7) items.push({ kind: "apply", id: "timed", min: 25, label: "Final exam: timed set", href: schLink(course, "apply/timed"), why: "Twelve mixed problems, then two proofs without hints. The final's date is on Lawrence's exam schedule." });
   /* a proof out loud every other day, on something already learned */
   var bd = c.boards.filter(function (b) { return R.done(b.lesson) && !(R.boards[b.id] >= 1); })[0];
   if (bd && schDayDiff(now, R.boardLast) >= 2) items.push({ kind: "apply", id: "board", min: 10, label: "Whiteboard: " + bd.title, href: schLink(course, "apply/board/" + bd.id), why: "Give this proof out loud with no notes, as in the homework presentations." });
