@@ -127,7 +127,8 @@ function drawImported(S) {
       var all = [].concat.apply([], parsed).filter(function (c) { return c.ev.length; });
       if (!all.length) { toast("No timed events found in " + (files.length > 1 ? "those files" : "that file") + ". Is it an .ics export?", ""); return; }
       S.cals = icsMerge(S.cals, all, Date.now()); S.at = Date.now(); saveSoon();
-      toast("Imported " + all.map(function (c) { return esc(c.name) + " (" + plural(c.ev.length, "event") + ")"; }).join(", ") + ".", "");
+      var set = Object.assign.apply(null, [{}].concat(all.map(function (c) { return c.setup || {}; }))), said = Object.keys(set).map(function (k) { S[k] = set[k]; return k === "season" ? (set[k] ? "no daily limit, in season" : "daily limits on") : k === "wake" ? "up by " + plFmt(plMins(set[k])) : k === "sleep" ? "latest bedtime " + plFmt(plMins(set[k])) : k === "rest" ? set[k] + " hours of sleep" : "biggest day " + PL_DAYS[set[k]]; });
+      toast("Imported " + all.map(function (c) { return esc(c.name) + " (" + plural(c.ev.length, "event") + ")"; }).join(", ") + "." + (said.length ? " Set: " + esc(said.join(", ")) + "." : ""), "");
       route();
     }).catch(function (e) { toast("Could not read the file: " + esc(e.message || e), ""); });
   };
@@ -137,6 +138,42 @@ function drawImported(S) {
   p.appendChild(row);
   p.appendChild(el("p", "pnote", "<b>Apple Calendar (Mac):</b> select a calendar in the sidebar, then File › Export › Export…; repeat for each calendar and import all the files together. <b>Google Calendar:</b> Settings › Import &amp; export › Export downloads a zip with one .ics per calendar; unzip it and pick them all. <b>Outlook:</b> save the calendar as an .ics file. Times are shown in this device's time zone."));
   return p;
+}
+/* projects: hours a week the planner blocks, with no lessons and no deadline of their own */
+function drawProjects(S) {
+  var p = el("div", "panel"); p.id = "projects"; p.style.marginTop = "16px";
+  p.innerHTML = '<div class="ph"><h3>Projects</h3><span>hours to block every week</span></div><p class="pnote">For work with nothing to study, like a thesis. The planner puts the hours into a few long sessions on the days with the most free time, never on a game or travel day. A missed session moves to the days left in the week. Put the deadlines themselves in your calendar.</p>';
+  var save = function () { S.at = Date.now(); saveSoon(); route(); };
+  (S.projects || []).forEach(function (x, i) {
+    var row = el("div", "row projrow"); row.style.cssText = "align-items:flex-end;margin-bottom:12px";
+    var field = function (label, type, key, width) {
+      var w = el("div", "field"), id = "proj_" + x.id + "_" + key, inp = el("input"); w.style.cssText = "margin:0;" + width; w.innerHTML = '<label class="f" for="' + esc(id) + '">' + label + '</label>';
+      inp.id = id; inp.type = type; inp.value = x[key] == null ? "" : x[key]; if (type === "number") { inp.min = 0; inp.max = 40; inp.step = 0.5; }
+      inp.onchange = function () {
+        if (type === "number") x[key] = Math.max(0, Math.min(40, +inp.value || 0)); else if (key === "n" && !inp.value.trim()) { inp.value = x.n; return; } else x[key] = inp.value.trim();
+        save();
+      };
+      w.appendChild(inp); row.appendChild(w);
+    };
+    field("Name", "text", "n", "flex:1 1 220px"); field("Hours a week", "number", "h", "width:110px"); field("First day", "date", "from", "width:150px"); field("Last day", "date", "to", "width:150px");
+    var rm = btn("remove", "ghost sm", function () { S.projects.splice(i, 1); save(); }); rm.setAttribute("aria-label", "Remove " + x.n); row.appendChild(rm);
+    p.appendChild(row);
+  });
+  if (!(S.projects || []).length) p.appendChild(el("p", "pnote", "No projects yet."));
+  p.appendChild(btn("Add a project", "ghost sm", function () { S.projects = (S.projects || []).concat([{ id: "p" + Date.now().toString(36), n: "New project", h: 3, from: todayKey(), to: "" }]); save(); }));
+  return p;
+}
+/* a project on the School page: the week's hours, and the sessions still to come */
+function projectCard(p, today) {
+  var c = el("div", "sch"), over = p.to && p.to < today, soon = p.from && p.from > today, W = plProjectWeek(HUB.plan, soon ? p.from : today, today).filter(function (x) { return x.id === p.id; })[0];
+  if (over || !W) return null;
+  var next = Object.keys(W.days).sort().filter(function (k) { return !(k === today && ((plWorked[p.id] || {})[k] > 0)); });
+  c.style.marginBottom = "16px";
+  c.innerHTML = '<div class="code">Project</div><h2>' + esc(p.n) + '</h2><p class="pnote">Nothing to study here, only time to protect. Its sessions are in your plan like any class work.</p><div class="stats"><div class="stat"><b>' + plHours(W.done) + '</b><span>done ' + (soon ? "so far" : "this week") + '</span></div><div class="stat"><b>' + plHours(W.goal) + '</b><span>goal for the ' + (soon ? "first week" : "week") + '</span></div></div>' +
+    '<div class="panel tight"><div class="ph"><h3>Sessions ' + (soon ? "in the first week" : "left this week") + '</h3><a href="#/calendar/settings">Change the hours ›</a></div><div class="clist">' +
+    (next.length ? next.map(function (k) { return '<div><span>' + (k === today ? "Today" : plKeyDate(k).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })) + '</span><b>' + fmtMin(W.days[k]) + '</b></div>'; }).join("") : '<div><span>' + (W.done >= W.goal ? "This week's hours are done." : "No sessions left this week.") + '</span></div>') + '</div>' +
+    (W.short >= 15 ? '<p class="pnote">' + plHours(Math.round(W.short)) + ' of the goal has no free time this week.</p>' : "") + '</div>';
+  return c;
 }
 function drawCalSettings(box) {
   var S = HUB.plan;
@@ -158,6 +195,7 @@ function drawCalSettings(box) {
   wk.appendChild(form);
   box.appendChild(wk);
   box.appendChild(drawImported(S));
+  box.appendChild(drawProjects(S));
   box.appendChild(drawWhoop());
   var st = el("div", "panel"); st.style.marginTop = "16px"; st.innerHTML = '<div class="ph"><h3>Daily budget</h3><span>how much the planner may ask of a day</span></div>';
   var g = el("div", "grid3");
@@ -172,6 +210,8 @@ function drawCalSettings(box) {
   g.appendChild(num("Cap on game and travel days", "gameCap", 0, 300, 5, "Short reviews, a page or two and what school needs. Nothing new. An event named game, vs, away, bus or flight counts, or pick Game or travel for it."));
   g.appendChild(num("Cap on heavy days (5+ busy hours)", "heavyCap", 5, 300, 5, ""));
   }
+  var bw = el("div", "field"); bw.innerHTML = '<label class="f" for="bigday">Biggest day of the week</label><select id="bigday"><option value="">none, spread it evenly</option>' + PL_DAYS.map(function (n, i) { return '<option value="' + i + '">' + n + '</option>'; }).join("") + '</select><div class="hint">Gets the longest project session, the school lessons that could go on any day, one more new lesson and extra reading. Sleep that night is protected like any other.</div>';
+  var bs = bw.querySelector("select"); bs.value = S.big == null ? "" : String(S.big); bs.onchange = function () { S.big = bs.value === "" ? null : +bs.value; S.at = Date.now(); saveSoon(); route(); }; g.appendChild(bw);
   g.appendChild(num("New lessons a day, at most", "newPerDay", 0, 6, 1, "Across every skill, never two in one skill. Two is a cautious default: no study fixes the number, but it keeps the reviews from piling up."));
   var hw = el("div", "field"); hw.innerHTML = '<label class="f" for="holdnew">New lessons and the reviews they bring</label><select id="holdnew"><option value="1">add a lesson when its reviews will fit</option><option value="0">always add lessons</option></select><div class="hint">A new lesson waits when the next five weeks cannot hold the reviews it brings. While a skill has more reviews due than one sitting can finish, it gets a second sitting in place of a new lesson, and no skill starts new lessons. School courses are never held.</div>';
   var hs = hw.querySelector("select"); hs.value = S.hold === false ? "0" : "1"; hs.onchange = function () { S.hold = hs.value === "1"; S.at = Date.now(); saveSoon(); }; g.appendChild(hw);
@@ -199,7 +239,7 @@ function drawCalSettings(box) {
   var names = { review: "reviews", lesson: "lessons", card: "flashcards", conv: "conversations", listen: "dictation", write: "writing", play: "games", rush: "tactics rush", timed: "timed sets", board: "whiteboard", recall: "recall" }, rows = Object.keys(HUB.pace).filter(function (k) { return HUB.pace[k].n; }).sort();
   var rp = pmReadPace(PM), wt = (pmActive(PM) || {}).id; if (wt) rp.per = pmReadPace(PM, wt).per;
   pc.innerHTML += '<div class="clist"><div><span>Reading<small>' + (rp.n ? plural(rp.n, "sitting") + " timed" : "a starting guess: time a sitting on Polymath, Today") + "</small></span><b>" + Math.round(rp.per * 10) / 10 + " min a page</b></div></div>";
-  pc.innerHTML += rows.length ? '<div class="clist">' + rows.map(function (k) { var p = k.split(":"), t = p[0] === "math340" ? "MATH 340" : p[0] === "math250" ? "MATH 250" : trackName(p[0]); return "<div><span>" + esc(t) + " " + (names[p[1]] || "") + "<small>" + plural(HUB.pace[k].n, "session") + " timed</small></span><b>" + (Math.round(100 * paceFactor(HUB.pace, k)) / 100) + "× the base estimate</b></div>"; }).join("") + "</div>" : '<div class="empty">Nothing timed yet. Finish one review session and it starts adjusting.</div>';
+  pc.innerHTML += rows.length ? '<div class="clist">' + rows.map(function (k) { var p = k.split(":"), t = p[0] === "math340" ? "MATH 340" : (SCHOOL_COURSES.filter(function (x) { return x.native === p[0]; })[0] || { code: trackName(p[0]) }).code; return "<div><span>" + esc(t) + " " + (names[p[1]] || "") + "<small>" + plural(HUB.pace[k].n, "session") + " timed</small></span><b>" + (Math.round(100 * paceFactor(HUB.pace, k)) / 100) + "× the base estimate</b></div>"; }).join("") + "</div>" : '<div class="empty">Nothing timed yet. Finish one review session and it starts adjusting.</div>';
   box.appendChild(pc);
   var pv = el("div", "panel"); pv.style.marginTop = "16px";
   pv.innerHTML = '<div class="ph"><h3>Each day, as set</h3></div><div class="clist">' + plWeekLines(S).map(function (d) { return '<div><span>' + d.name + '<small>' + (d.busy.length ? d.busy.map(function (b) { return esc(b.n) + " " + plFmt(b.f) + "–" + plFmt(b.t); }).join(", ") : "nothing fixed") + ' · free: ' + (d.free.length ? d.free.map(function (f) { return plFmt(f.f) + "–" + plFmt(f.t); }).join(", ") : "none") + '</small></span><b>' + d.budget.minutes + ' min' + (d.budget.why ? " · " + esc(d.budget.why) : "") + '</b></div>'; }).join("") + '</div>';
@@ -263,24 +303,25 @@ function drawSchool(box, id, page) {
   if (sc && sc.native) { location.replace(schLink(sc, page || "learn")); return; }
   if (sc) { drawSchoolCourse(box, sc, page); return; }
   box.innerHTML = '<div class="vhead"><div><h1>School</h1><p>Your courses come first on every day. Each has its lessons or flashcards, generated problems and timed rehearsals here; the hub reads what is due and the key dates and puts them at the front of the plan. Add a course as the term adds one.</p></div></div>';
-  var now = Date.now();
+  var now = Date.now(); projectWorked();
   schOrder(now).forEach(function (sc) {
     var R = schQuota(sc, schoolRead(sc), now), dm = schDemand(sc, R, now), nc = R.native && COURSES[sc.native];
     var p = el("div", "sch"); p.style.marginBottom = "16px";
     p.innerHTML = '<div class="code">' + esc(sc.code) + ' · ' + esc(sc.term) + (sc.school ? ' · ' + esc(sc.school) : '') + '</div><h2>' + esc(sc.name) + '</h2><p class="pnote">' + esc(sc.blurb) + (sc.textbook ? " Textbook: " + esc(sc.textbook) + "." : "") + '</p>' +
-      (nc ? '<div class="stats"><div class="stat"><b class="' + (R.due ? "mid" : "hi") + '">' + R.due + '</b><span>reviews due</span></div><div class="stat"><b>' + courseLessonsPassed(nc) + ' / ' + courseLessonsTotal(nc) + '</b><span>lessons</span></div><div class="stat"><b>' + Object.keys(R.boards).filter(function (k) { return R.boards[k] >= 1; }).length + ' / ' + nc.boards.length + '</b><span>proofs given cleanly</span></div><div class="stat"><b>' + Math.round(100 * R.mastery) + '%</b><span>drill mastery</span></div><div class="stat"><b>' + (schDaysUntil(sc.termStart, now) > 0 ? schDaysUntil(sc.termStart, now) + ' d' : dm.week) + '</b><span>' + (schDaysUntil(sc.termStart, now) > 0 ? 'until class starts' : 'week of term') + '</span></div></div>' :
+      (nc ? '<div class="stats"><div class="stat"><b class="' + (R.due ? "mid" : "hi") + '">' + R.due + '</b><span>reviews due</span></div><div class="stat"><b>' + courseLessonsPassed(nc) + ' / ' + courseLessonsTotal(nc) + '</b><span>lessons</span></div>' + (nc.boards ? '<div class="stat"><b>' + Object.keys(R.boards).filter(function (k) { return R.boards[k] >= 1; }).length + ' / ' + nc.boards.length + '</b><span>proofs given cleanly</span></div>' : '') + '<div class="stat"><b>' + Math.round(100 * R.mastery) + '%</b><span>drill mastery</span></div><div class="stat"><b>' + (schDaysUntil(sc.termStart, now) > 0 ? schDaysUntil(sc.termStart, now) + ' d' : dm.week) + '</b><span>' + (schDaysUntil(sc.termStart, now) > 0 ? 'until class starts' : 'week of term') + '</span></div></div>' :
       '<div class="stats"><div class="stat"><b class="' + (R.due ? "mid" : "hi") + '">' + R.due + '</b><span>cards due</span></div><div class="stat"><b class="' + (R.misses ? "lo" : "hi") + '">' + R.misses + '</b><span>to redo</span></div><div class="stat"><b>' + Math.round(100 * R.mastery) + '%</b><span>deck mastery</span></div><div class="stat"><b>' + R.streak + '</b><span>day streak</span></div><div class="stat"><b>' + (R.lastExam ? Math.round(100 * R.lastExam.score) + "%" : "–") + '</b><span>last timed sitting</span></div><div class="stat"><b>' + dm.week + '</b><span>week of term</span></div></div>');
-    var todayP = el("div", "panel tight"); todayP.innerHTML = '<div class="ph"><h3>Today for this course</h3><span>first in the plan</span></div><div class="clist">' + dm.items.map(function (it) { return '<div><span><a href="' + it.href + '" style="text-decoration:none;color:var(--bone)">' + esc(it.label) + '</a><small>' + esc(it.why) + '</small></span><b>' + it.min + ' min</b></div>'; }).join("") + (dm.items.length ? '' : '<div><span>Nothing due today<small>You are ahead of the next class. Reading its section in the book is the best use of extra time.</small></span></div>') + '</div>';
+    var todayP = el("div", "panel tight"); todayP.innerHTML = '<div class="ph"><h3>Today for this course</h3><span>first in the plan</span></div><div class="clist">' + dm.items.map(function (it) { return '<div><span><a href="' + it.href + '" style="text-decoration:none;color:var(--bone)">' + esc(it.label) + '</a><small>' + esc(it.why) + '</small></span><b>' + it.min + ' min</b></div>'; }).join("") + (dm.items.length ? '' : '<div><span>Nothing due today<small>You are ahead of the next class. ' + (nc && !nc.classes ? "Extra time is best spent on the lessons already passed." : "Reading its section in the book is the best use of extra time.") + '</small></span></div>') + '</div>';
     p.appendChild(todayP);
     var dates = el("div", "panel tight"); dates.style.marginTop = "10px";
     var dl = (sc.keyDates || []).map(function (k) { var dd = schDaysUntil(k.date, now); return { k: k, dd: dd }; }).filter(function (x) { return x.dd >= -7; });
-    dates.innerHTML = '<div class="ph"><h3>Key dates</h3><span>from the syllabus</span></div><div class="dates">' + dl.map(function (x) { return '<div><span class="dd">' + x.k.date.slice(5) + '</span><span>' + esc(x.k.label) + ' <span class="tag">' + x.k.kind + '</span></span><span class="in' + (x.dd >= 0 && x.dd <= 3 ? " soon" : "") + '">' + (x.dd < 0 ? Math.abs(x.dd) + " days ago" : x.dd === 0 ? "today" : x.dd === 1 ? "tomorrow" : "in " + x.dd + " days") + '</span></div>'; }).join("") + (dm.quiz ? '<div><span class="dd">quiz</span><span>' + esc(schQuizName(sc, dm.quiz)) + ' <span class="tag">quiz</span></span><span class="in' + (dm.quiz.days <= 2 ? " soon" : "") + '">' + (dm.quiz.days === 0 ? "today" : dm.quiz.days === 1 ? "tomorrow" : "in " + dm.quiz.days + " days") + '</span></div>' : "") + '</div>' + (sc.gradeWeights ? '<p class="pnote">Grade: ' + sc.gradeWeights.map(function (w) { return esc(w[0]) + " " + w[1] + "%"; }).join(" · ") + '</p>' : "");
+    dates.innerHTML = '<div class="ph"><h3>Key dates</h3><span>' + (nc && !nc.classes ? "no syllabus yet" : "from the syllabus") + '</span></div><div class="dates">' + dl.map(function (x) { return '<div><span class="dd">' + x.k.date.slice(5) + '</span><span>' + esc(x.k.label) + ' <span class="tag">' + x.k.kind + '</span></span><span class="in' + (x.dd >= 0 && x.dd <= 3 ? " soon" : "") + '">' + (x.dd < 0 ? Math.abs(x.dd) + " days ago" : x.dd === 0 ? "today" : x.dd === 1 ? "tomorrow" : "in " + x.dd + " days") + '</span></div>'; }).join("") + (dm.quiz ? '<div><span class="dd">quiz</span><span>' + esc(schQuizName(sc, dm.quiz)) + ' <span class="tag">quiz</span></span><span class="in' + (dm.quiz.days <= 2 ? " soon" : "") + '">' + (dm.quiz.days === 0 ? "today" : dm.quiz.days === 1 ? "tomorrow" : "in " + dm.quiz.days + " days") + '</span></div>' : "") + '</div>' + (sc.gradeWeights ? '<p class="pnote">Grade: ' + sc.gradeWeights.map(function (w) { return esc(w[0]) + " " + w[1] + "%"; }).join(" · ") + '</p>' : "");
     p.appendChild(dates);
     if (R.weak && R.weak.length) { var wk = el("div", "panel tight"); wk.style.marginTop = "10px"; wk.innerHTML = '<div class="ph"><h3>Weakest topics</h3><span>first-try accuracy, recent answers weighted</span></div><div class="clist">' + R.weak.map(function (w) { var g = (typeof MATH340 !== "undefined") ? MATH340.units.flatMap(function (u) { return u.generators || []; }).filter(function (x) { return x.id === w.id; })[0] : null; return '<div><span>' + esc(g ? g.name : w.id) + '</span><b>' + w.correct + ' / ' + w.attempts + '</b></div>'; }).join("") + '</div>'; p.appendChild(wk); }
     var links = el("div", "links"); schoolPages(sc).forEach(function (pg) { var a = el("a", "", esc(pg.title)); a.href = schLink(sc, pg.id); links.appendChild(a); }); p.appendChild(links);
     var row = el("div", "row"); row.style.marginTop = "12px"; var open = el("a", "act go", "Open " + esc(sc.code)); open.href = schLink(sc, nc ? "learn" : "dashboard"); row.appendChild(open); p.appendChild(row);
     box.appendChild(p);
   });
+  (HUB.plan.projects || []).forEach(function (p) { var c = p.h > 0 && projectCard(p, todayKey()); if (c) box.appendChild(c); });
   var add = el("div", "panel"); add.innerHTML = '<div class="ph"><h3>Adding a course</h3></div><p class="pnote">New coursework is added as it arrives: a chapter or homework set goes into the course\'s own <code>data/</code> folder, and a new course is one entry in <code>sb/school.js</code> plus its folder under <code>school/</code>. The hub, the calendar and the sync pick it up on the next build. See <code>docs/ADDING_A_COURSE.md</code>.</p>';
   box.appendChild(add);
 }

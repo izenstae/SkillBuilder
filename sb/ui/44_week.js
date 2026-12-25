@@ -42,6 +42,7 @@ function schQuota(sc, R, now) {
     var k = plKeyAdd(key, i), wd = plKeyDate(k).getDay(), rev = mine.filter(function (x) { return i ? x.day === i : x.day <= 0; }).reduce(function (a, x) { return a + x.min; }, 0) + (i ? 0 : (((plog[key] || {}).by || {})[c.id] || {}).r / 60 || 0);
     var sit = Math.min(schSit(), rev), room = plBudget(S, wd, k, key).minutes - sit - before.reduce(function (a, m) { return a + m[i]; }, 0);
     sits.push(sit);
+    if (plBig(S, wd) && !plGameDay(S, wd, k)) room *= 2;   /* a lesson that could go on any day goes on the big one */
     if (!i) room = Math.min(room, plFree(S, wd, k).reduce(function (a, w) { return a + Math.max(0, w.t - Math.max(w.f, nowMin)); }, 0));   /* late in the evening there is only the evening */
     rooms.push(room);
   }
@@ -97,7 +98,7 @@ function weekPlan(now, far, lessonsToo) {   /* lessonsToo: far, but with new les
     field: function (i, prev) { var F = pmPractice(plKeyAdd(key, i)), k = plKeyDate(plKeyAdd(key, i)).getDay(); return k ? F : pmPractice(plKeyAdd(key, i), prev.blocks.filter(function (b) { return plLive(b) && (b.kind === "field" || F.by.indexOf(b.skill) >= 0); }).reduce(function (a, b) { return a + b.min; }, 0)); },
     reviewsOf: function (k, id) { var x = courses[k]; return x && x.c && x.c.lessonById[id] ? lessonItems(x.c, x.c.lessonById[id], look) : []; },
     fixed: function (i, st) {
-      var dk = plKeyAdd(key, i), t = schNoon(plKeyDate(dk)), out = assignBlocks(S, dk, key);
+      var dk = plKeyAdd(key, i), t = schNoon(plKeyDate(dk)), out = assignBlocks(S, dk, key).concat(projectBlocks(S, dk, key));
       Object.keys(courses).forEach(function (k) {
         var x = courses[k]; if ((S.priority[k] == null ? 4 : S.priority[k]) === 0) return;
         var due = st.due(k), again = st.left(k); again.forEach(function (id) { delete x.done[id]; });
@@ -150,9 +151,10 @@ function weekLine(W) {
 }
 /* what a day holds, in a few words */
 function weekGist(x) {
-  var B = x.plan.blocks.filter(function (b) { return plLive(b) && !b.nofit; }), out = [], by = {}, name = { review: "reviews", lesson: "lesson", field: "field practice", apply: "applied session", practice: "free practice", homework: "homework", assignment: "assignments" };
+  var B = x.plan.blocks.filter(function (b) { return plLive(b) && !b.nofit; }), out = [], by = {}, name = { review: "reviews", lesson: "lesson", field: "field practice", apply: "applied session", practice: "free practice", homework: "homework", assignment: "assignments", project: "project session" };
   B.forEach(function (b) { by[b.kind] = (by[b.kind] || 0) + 1; });
   if (by.assignment || by.homework) out.push(by.assignment ? "assignments" : "homework");
+  if (by.project) out.push(name.project);
   if (by.review) out.push("reviews");
   if (by.lesson) out.push(plural(by.lesson, "lesson"));
   if (x.pages) out.push(plural(x.pages, "page") + (x.pages > x.goal && x.goal ? " (" + (x.pages - x.goal) + " ahead)" : ""));

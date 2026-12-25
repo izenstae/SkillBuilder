@@ -57,12 +57,30 @@ var SCHOOL_COURSES = [
     ],
     links: [["Learn", "learn"], ["Syllabus", "syllabus"], ["Practice", "practice"], ["Whiteboard", "apply/board"], ["Timed set", "apply/timed"], ["Level", "level"], ["Library", "library"]],
     gradeWeights: [["Midterm", 25], ["Final", 25], ["Reading quizzes", 25], ["Homework presentations", 25]]
+  },
+  {
+    /* native, from the catalog description: no syllabus yet, so lesson dates are a suggested pace (no `classes` in the course) */
+    id: "stat455", native: "stat455", code: "STAT 455", name: "Advanced Statistical Modeling", term: "Winter 2027", school: "Lawrence University",
+    color: "var(--blue)", glyph: "σ",
+    blurb: "Generalized linear models, mixed and hierarchical models, time series and spatial models, starting from ordinary regression. Built from the catalog description, so the order and dates will change once the syllabus arrives.",
+    termStart: "2027-01-04",
+    keyDates: [
+      { date: "2027-01-04", label: "First class · 9:50–11:00 am", kind: "info" },
+      { date: "2027-03-12", label: "Last class", kind: "info" },
+      { date: "2027-03-17", label: "Last day of final exams", kind: "info" }
+    ],
+    links: [["Learn", "learn"], ["Practice", "practice"], ["Timed set", "apply/timed"], ["Level", "level"], ["Library", "library"]]
   }
 ];
 /* a course marked past leaves School, the plan, the calendar and the badges. Its pages still open at their old
    address and its saved progress stays in backups and sync, so nothing is lost */
 var SCHOOL_PAST = SCHOOL_COURSES.filter(function (c) { return c.past; });
 SCHOOL_COURSES = SCHOOL_COURSES.filter(function (c) { return !c.past; });
+/* work with a weekly goal and nothing to study: the planner blocks its hours (plProjectWeek in sb/planner.js).
+   These are the starting values. The hours, the dates and the list itself are settings, in Calendar > Week & settings */
+var SCHOOL_PROJECTS = [
+  { id: "senior", n: "Senior project (ECON 602 + STAT 698)", h: 6, from: "2027-01-04", to: "2027-03-12" }
+];
 /* the class calendar of a native course */
 function schClasses(course) { var c = course.native && typeof COURSES !== "undefined" ? COURSES[course.native] : null; return c && c.classes || []; }
 /* over: past its last known date, the final. A finished course goes behind the ones in term */
@@ -171,16 +189,16 @@ function schFull(L) { return Math.max(5, Math.round(lessonFull(L) * (typeof HUB 
 function schSit() { return typeof HUB !== "undefined" && HUB && HUB.plan && HUB.plan.season ? 50 : 25; }
 function schNativeItems(course, R, now, exam) {
   var c = COURSES[course.native], items = [];
-  if (R.due) items.push({ kind: "review", min: Math.max(5, Math.min(schSit(), Math.round(R.dueMin || R.due * 0.5))), total: Math.round(R.dueMin || R.due * 0.5), label: "Review " + R.due + " skill" + (R.due === 1 ? "" : "s") + schInAll(R.dueMin || R.due * 0.5), href: schLink(course, "practice"), why: "Due today. Definitions and problem types you can recall without looking are what the reading quiz asks for." });
+  if (R.due) items.push({ kind: "review", min: Math.max(5, Math.min(schSit(), Math.round(R.dueMin || R.due * 0.5))), total: Math.round(R.dueMin || R.due * 0.5), label: "Review " + R.due + " skill" + (R.due === 1 ? "" : "s") + schInAll(R.dueMin || R.due * 0.5), href: schLink(course, "practice"), why: schClasses(course).length ? "Due today. Definitions and problem types you can recall without looking are what the reading quiz asks for." : "Due today. Recalling it now is what makes it last." });
   var todo = c.lessonList.filter(function (L) { return passable(L) && L.due && !R.done(L.id); });
   todo.slice(0, R.quota != null ? R.quota : schPace(todo, R.passedToday, now)).forEach(function (L) {
-    var d = schDaysUntil(L.due, now);
-    items.push({ kind: "lesson", id: L.id, min: schFull(L), label: L.title, href: schLink(course, "learn/" + L.id), why: d < 0 ? "Behind: this was for " + L.due.slice(5) + " (" + L.sec + "). Later lessons lean on it." : d <= 1 ? "For class " + (d ? "tomorrow" : "today") + " (" + L.sec + "). Then read the section." : (L.sec === "Before class" ? "Background the book assumes" : L.sec) + ", for class in " + d + " days. One at a time keeps you ahead." });
+    var d = schDaysUntil(L.due, now), free = !schClasses(course).length;   /* no syllabus yet: the dates are a suggested pace */
+    items.push({ kind: "lesson", id: L.id, min: schFull(L), label: L.title, href: schLink(course, "learn/" + L.id), why: free ? "Suggested pace until the syllabus arrives (" + L.sec + ")." + (d < 0 ? " Later lessons lean on it." : " One at a time keeps you ahead.") : d < 0 ? "Behind: this was for " + L.due.slice(5) + " (" + L.sec + "). Later lessons lean on it." : d <= 1 ? "For class " + (d ? "tomorrow" : "today") + " (" + L.sec + "). Then read the section." : (L.sec === "Before class" ? "Background the book assumes" : L.sec) + ", for class in " + d + " days. One at a time keeps you ahead." });
   });
-  if (exam && exam.days <= 14) items.push({ kind: "apply", id: "timed", min: schApply(exam.days <= 3 ? 40 : 25, "math250:timed"), label: exam.label.split("·")[0].trim() + (exam.days ? " in " + exam.days + " day" + (exam.days === 1 ? "" : "s") : " today") + ": timed set", href: schLink(course, "apply/timed"), why: "Twelve mixed problems, then two proofs without hints." });
+  if (exam && exam.days <= 14) items.push({ kind: "apply", id: "timed", min: schApply(exam.days <= 3 ? 40 : 25, course.native + ":timed"), label: exam.label.split("·")[0].trim() + (exam.days ? " in " + exam.days + " day" + (exam.days === 1 ? "" : "s") : " today") + ": timed set", href: schLink(course, "apply/timed"), why: "Twelve mixed problems" + (c.boards ? ", then two proofs without hints." : ", with the topic hidden.") });
   /* a proof out loud every other day, on something already learned */
-  var bd = c.boards.filter(function (b) { return R.done(b.lesson) && !(R.boards[b.id] >= 1); })[0];
-  if (bd && schDayDiff(now, R.boardLast) >= 2) items.push({ kind: "apply", id: "board", min: schApply(10, "math250:board"), label: "Whiteboard: " + bd.title, href: schLink(course, "apply/board/" + bd.id), why: "Give this proof out loud with no notes, as in the homework presentations." });
+  var bd = (c.boards || []).filter(function (b) { return R.done(b.lesson) && !(R.boards[b.id] >= 1); })[0];
+  if (bd && schDayDiff(now, R.boardLast) >= 2) items.push({ kind: "apply", id: "board", min: schApply(10, course.native + ":board"), label: "Whiteboard: " + bd.title, href: schLink(course, "apply/board/" + bd.id), why: "Give this proof out loud with no notes, as in the homework presentations." });
   return items;
 }
 /* what the course needs today, for the planner and the Home page */
@@ -205,4 +223,4 @@ function schDemand(course, R, now) {
   return { items: items, exam: exam, hw: hw, quiz: quiz, week: schWeekOf(course, now) };
 }
 
-if (typeof module !== "undefined") module.exports = { SCHOOL_COURSES: SCHOOL_COURSES, SCHOOL_PAST: SCHOOL_PAST, SCHOOL_APPS: SCHOOL_APPS, schLink: schLink, SCH_INTERVALS: SCH_INTERVALS, schDone: schDone, schOrder: schOrder, schPace: schPace, schQuizName: schQuizName, schLocalDate: schLocalDate, schDayDiff: schDayDiff, schDaysUntil: schDaysUntil, schWeekOf: schWeekOf, schNextQuiz: schNextQuiz, schRead: schRead, schDemand: schDemand };
+if (typeof module !== "undefined") module.exports = { SCHOOL_COURSES: SCHOOL_COURSES, SCHOOL_PAST: SCHOOL_PAST, SCHOOL_PROJECTS: SCHOOL_PROJECTS, SCHOOL_APPS: SCHOOL_APPS, schLink: schLink, SCH_INTERVALS: SCH_INTERVALS, schDone: schDone, schOrder: schOrder, schPace: schPace, schQuizName: schQuizName, schLocalDate: schLocalDate, schDayDiff: schDayDiff, schDaysUntil: schDaysUntil, schWeekOf: schWeekOf, schNextQuiz: schNextQuiz, schRead: schRead, schDemand: schDemand };

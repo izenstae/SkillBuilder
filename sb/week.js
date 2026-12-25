@@ -196,11 +196,12 @@ function plWeekNotes(W, extra) {
   return out;
 }
 
-/* what one day's plan asks for, to compare with what was done. Homework and assignments are left out: nothing times them */
+/* what one day's plan asks for, to compare with what was done. Homework and assignments are left out: nothing times them.
+   A project session counts, because ticking it records its minutes */
 function plAsk(plan) {
   var by = {}, p = 0, add = function (k, m) { if (m > 0) { by[k] = (by[k] || 0) + m; p += m; } };
   Object.keys(plan.done || {}).forEach(function (k) { if ((plan.demand || {})[k]) add(k, plan.done[k]); });
-  plan.blocks.forEach(function (b) { if (plLive(b) && !plOutside(b)) add(b.skill, b.min); });
+  plan.blocks.forEach(function (b) { if (plLive(b) && (b.kind === "project" || !plOutside(b))) add(b.skill, b.min); });
   Object.keys(by).forEach(function (k) { by[k] = Math.round(by[k]); });
   return { p: Math.round(p), by: by };
 }
