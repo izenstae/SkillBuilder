@@ -2026,7 +2026,7 @@ function icsEventKind(name, calKind) {
 
 /* Parse a file into calendars: [{ name, ev: [{ n, uid, key, min, dur, r, x, rid }] }]
    today (a "YYYY-MM-DD" key) trims what can no longer matter: events that ended before it. */
-/* a file made for Skill Builder can carry week settings too: "season=1 wake=04:45". Only these few, only with sensible values */
+/* a file made for Skill Builder can carry week settings too: "season=1 wake=06:00". Only these few, only with sensible values */
 var ICS_SETUP = {
   season: [/^[01]$/, function (v) { return v === "1"; }], wake: [/^([01]\d|2[0-3]):[0-5]\d$/, String], sleep: [/^([01]\d|2[0-3]):[0-5]\d$/, String],
   rest: [/^([5-9]|10|11)(\.5)?$/, Number], big: [/^[0-6]$/, Number]
