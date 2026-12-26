@@ -77,7 +77,7 @@ function gemForm(p, again) {
     var same = had && $("gemsame").checked, cost = same ? hand.cost : foNum(c.value); if (c.value.trim() && !(cost > 0)) { note.textContent = "Enter the cost as a number, or leave it empty."; c.focus(); return; }
     if (lifeHold) { lifeSave(); return; } b.disabled = true; note.textContent = "Asking Gemini."; gemTried = Date.now();
     var x = await canvasAsk("/gemini/setup", JSON.stringify({ key: k.value.trim(), secret: s.value.trim(), cost: cost > 0 ? cost : null })); b.disabled = false;
-    if (!x.j || gemTake(x.j) < 0) { note.textContent = x.err === "offline" || x.err === "sources" ? (x.err === "offline" ? "The connector could not be reached. Try again." : "Gemini did not answer. Try again in a minute.") : gemSay(x.err); if (x.err === "role" || x.err === "master") s.value = ""; return; }
+    if (!x.j || gemTake(x.j) < 0) { note.textContent = x.err === "offline" || x.err === "sources" ? (x.err === "offline" ? "The connector could not be reached. Try again." : "Gemini did not answer. Try again in a minute.") : gemSay(x.err); if (x.why && /^\w{1,40}$/.test(x.why)) note.textContent += " Its reason: " + x.why + "."; if (x.err === "role" || x.err === "master") s.value = ""; return; }
     k.value = s.value = ""; var none = !gemHeld(); if (same && !none) gemReplace();
     toast("<b>Gemini is connected.</b> " + (none ? "There is no Bitcoin in that account" + (had ? ", so what you typed stays." : " yet.") : "Your Bitcoin now updates by itself."), "goal"); if (document.activeElement) document.activeElement.blur(); lifeRedraw();
   };

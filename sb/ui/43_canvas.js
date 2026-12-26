@@ -18,7 +18,7 @@ function canvasSay(e) {
 }
 async function canvasAsk(route, body) {
   var c = newsCfg();
-  try { var q = await fetch(c.url + route, Object.assign({ headers: { authorization: "Bearer " + c.key }, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }, body == null ? {} : { method: "POST", body: body })), j = await q.json(); return q.ok ? { j: j } : { err: String(j && j.error || "bad") }; } catch (e) { return { err: "offline" }; }
+  try { var q = await fetch(c.url + route, Object.assign({ headers: { authorization: "Bearer " + c.key }, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }, body == null ? {} : { method: "POST", body: body })), j = await q.json(); return q.ok ? { j: j } : { err: String(j && j.error || "bad"), why: String(j && j.why || "") }; } catch (e) { return { err: "offline" }; }
 }
 /* the answer, or null when it is not one */
 function canvasTake(j) {
