@@ -52,7 +52,8 @@ function fnClean(s) { return String(s == null ? "" : s).replace(/\s(ID|INDN|CO I
 var FN_P2P = /\b(zelle|venmo|cash app|paypal|apple cash)\b/;
 /* one key for every visit to the same place: "SQ *BLUE CAFE 0042 APPLETON" and "BLUE CAFE" are both "blue cafe" */
 function fnPayee(n) {
-  var s = String(n).toLowerCase().replace(/^((pos|debit|card|purchase|checkcard|visa|recurring|ach|withdrawal|deposit|authorized on|\d\d\/\d\d)\s+)+/, "").replace(/^(sq|tst|py|sp|paypal|in)\s?\*\s?/, "").replace(/['’]/g, ""), who = FN_P2P.test(s);
+  /* a payment's own code and what it was for are not part of who sent it. Not taken off in fnClean: an entry's id comes from its name */
+  var s = String(n).toLowerCase().replace(/[;,]?\s*conf(irmation)?\s?#\s*\w+;?/, " ").replace(/\s+for ".*$/, "").trim().replace(/^((pos|debit|card|purchase|checkcard|visa|recurring|ach|withdrawal|deposit|authorized on|\d\d\/\d\d)\s+)+/, "").replace(/^(sq|tst|py|sp|paypal|in)\s?\*\s?/, "").replace(/['’]/g, ""), who = FN_P2P.test(s);
   var w = s.replace(/[^\p{L}\p{N}& ]+/gu, " ").split(" ").filter(function (x) { return x && !/\d/.test(x) && !/^(the|store|inc|llc|co|com|www|usa?)$/.test(x); });
   return w.slice(0, who || w[0] === "online" ? 5 : w[1] === "of" || w[0] === "payment" ? 4 : 2).join(" ") || s.trim().slice(0, 30) || "unnamed";
 }
@@ -248,8 +249,9 @@ function fnLoose(T, accts, payees) {
   var k = {}; fnAccts(accts).forEach(function (a) { k[a.id] = a.k; }); var bank = function (t) { return k[t.a] === "cash" || k[t.a] === "save"; };
   return T.filter(function (t) { return bank(t) && t.v > 0 && t.c === "move" && !FN_CARD.test(t.n.toLowerCase()) && fnGuessed(t, payees) && !T.some(function (o) { return o.a !== t.a && k[o.a] && Math.abs(o.v + t.v) < .005 && Math.abs(fnDiff(o.d, t.d)) <= 6; }); });
 }
-/* is there an income to measure costs against? Not before you start, nor while next to nothing comes in */
-function fnEarly(start, S, U) { return !!start || (U ? U.rev < U.cost / 4 && S.rev < S.cost / 4 : S.rev < S.cost / 4); }
+/* is there an income of your own to measure costs against? Not before you start, nor while next to nothing but family money comes in */
+function fnFamily(S) { return ((S.secs ? S.secs.rev : []).filter(function (r) { return r.id === "family"; })[0] || { v: 0 }).v; }
+function fnEarly(start, S, U) { var now = S.rev - fnFamily(S); return !!start || (U ? U.rev - (U.by && U.by.family || 0) < U.cost / 4 && now < S.cost / 4 : now < S.cost / 4); }
 /* cash you can use: what is in the bank, less what the cards are owed, less what comes back before money next comes in
    (or in the next 30 days). { cash, card, bills, list, free, till, pay, day: the oldest balance in it }, or null without a bank balance */
 function fnFree(B, reps, pay, today) {
@@ -350,5 +352,5 @@ function fnQuick(s) { var m = /^\s*([+-]?)\s*\$?\s*(\d[\d,]*(?:\.\d{1,2})?|\.\d{
 
 if (typeof module !== "undefined") {
   if (typeof foRows === "undefined") { var foRows = require("./folio.js").foRows, foNum = require("./folio.js").foNum; }
-  module.exports = { FN_LINES: FN_LINES, fnLines: fnLines, fnClean: fnClean, fnPayee: fnPayee, fnGuess: fnGuess, fnSpan: fnSpan, fnAdd: fnAdd, fnList: fnList, fnIn: fnIn, fnState: fnState, fnMonths: fnMonths, fnWho: fnWho, fnFull: fnFull, fnUsual: fnUsual, fnBal: fnBal, fnSheet: fnSheet, fnAcctId: fnAcctId, fnBudget: fnBudget, fnRepeats: fnRepeats, fnPlan: fnPlan, fnAhead: fnAhead, fnPayday: fnPayday, fnDue: fnDue, fnPaid: fnPaid, fnFree: fnFree, fnPaste: fnPaste, FN_CARD: FN_CARD, fnNextMonth: fnNextMonth, fnRatios: fnRatios, fnAdvice: fnAdvice, fnDate: fnDate, fnOpen: fnOpen, fnRead: fnRead, fnTake: fnTake, fnPairs: fnPairs, fnStore: fnStore, fnGuessed: fnGuessed, fnStart: fnStart, fnLoose: fnLoose, fnEarly: fnEarly, fnPaysCard: fnPaysCard, fnQuick: fnQuick, fnRound: fnRound, fnAccts: fnAccts, FN_NONE: FN_NONE };
+  module.exports = { FN_LINES: FN_LINES, fnLines: fnLines, fnClean: fnClean, fnPayee: fnPayee, fnGuess: fnGuess, fnSpan: fnSpan, fnAdd: fnAdd, fnList: fnList, fnIn: fnIn, fnState: fnState, fnMonths: fnMonths, fnWho: fnWho, fnFull: fnFull, fnUsual: fnUsual, fnBal: fnBal, fnSheet: fnSheet, fnAcctId: fnAcctId, fnBudget: fnBudget, fnRepeats: fnRepeats, fnPlan: fnPlan, fnAhead: fnAhead, fnPayday: fnPayday, fnDue: fnDue, fnPaid: fnPaid, fnFree: fnFree, fnPaste: fnPaste, FN_CARD: FN_CARD, fnNextMonth: fnNextMonth, fnRatios: fnRatios, fnAdvice: fnAdvice, fnDate: fnDate, fnOpen: fnOpen, fnRead: fnRead, fnTake: fnTake, fnPairs: fnPairs, fnStore: fnStore, fnGuessed: fnGuessed, fnStart: fnStart, fnLoose: fnLoose, fnEarly: fnEarly, fnFamily: fnFamily, fnPaysCard: fnPaysCard, fnQuick: fnQuick, fnRound: fnRound, fnAccts: fnAccts, FN_NONE: FN_NONE };
 }
