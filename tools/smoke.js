@@ -91,6 +91,16 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.evaluate(r => { skills["chess:chfork"] = Object.assign({}, r); }, oldRec); await drillOne("chfork");
   ok(await page.evaluate(r => { const s = skills["chess:chfork"]; return q.tier === 4 && s.box === r.box && s.due === r.due && s.n === r.n; }, oldRec), "a well-known drill from before opens at full difficulty with its schedule untouched");
   await page.evaluate(() => { delete skills["chess:chfork"]; delete skills["chess:chbest"]; });
+  /* the school drills have the same steps, their hints are typeset, and a timed set asks at full difficulty */
+  await page.evaluate(() => { cp = null; sess = null; freeSel.course = "math250"; freeSel.modes = { ftlm: 1 }; goDrill(); }); await page.waitForTimeout(150);
+  for (let i = 0; i < 12 && !(await page.evaluate(() => /\\\(/.test(q.hints[0].x))); i++) await page.evaluate(() => next());
+  ok(await page.evaluate(() => q.tier === 1 && q.kind === "choice" && q.options.length <= 3 && !!document.querySelector("#help .katex") && document.getElementById("help").textContent.indexOf("\\(") < 0), "a MATH 250 drill opens guided, with its hint typeset");
+  await page.click('.ease button[data-ease="3"]'); await page.waitForTimeout(100);
+  for (let i = 0; i < 12 && !(await page.evaluate(() => /\\\(/.test(q.hints[0].x))); i++) { await page.evaluate(() => { askAgain = q.skill; next(); }); }
+  await page.click(".easehint"); ok(await page.evaluate(() => q.tier === 3 && !!document.querySelector("#help .katex")), "a hint opened by hand is typeset too");
+  await page.evaluate(() => { easeWant = {}; startTimedSet(COURSES.stat455, ["stat455:lm", "stat455:odds", "stat455:glm"]); }); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => q.tier === 4 && !q.hints.length && document.querySelector(".ease button").disabled), "a timed set asks at full difficulty");
+  await page.evaluate(() => { sess = null; });
   await drillOne("chvalue"); ok(await page.evaluate(() => document.getElementById("ease").hidden), "a drill without steps shows no control");
   /* a vocabulary checkpoint in Hebrew */
   await go("#/c/he/learn/he_v1"); await page.click("text=Start checkpoint"); await page.waitForTimeout(200);
