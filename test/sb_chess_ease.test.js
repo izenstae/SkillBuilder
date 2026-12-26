@@ -7,8 +7,8 @@ vm.createContext(ctx);
 });
 var n = 0, fails = 0, t0 = Date.now();
 function ok(c, m) { n++; if (!c) { fails++; console.log("  FAIL " + m); } }
-function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-var rnd = mulberry32(99);
+var steady = require("./steady.js");
+var rnd = steady.rnd(99);
 var sansOf = function (s) { return ctx.chLegal(s).map(function (m) { return ctx.chSan(s, m); }); };
 
 /* the bank, both ways up */
@@ -31,7 +31,7 @@ ok(["free", "save", "quiet", "fork", "tactic", "mate1", "mate2"].every(function 
 var modes = Object.keys(ctx.CH_DRILLS).filter(function (m) { return ctx.CH_DRILLS[m].eased; }), slow = 0, slowest = "";
 ok(modes.length === 22 && !ctx.CH_DRILLS.chnot.eased, "the drills from the first tactics on have steps (" + modes.length + ")");
 modes.forEach(function (m) { for (var tier = 1; tier <= 4; tier++) for (var i = 0; i < (tier === 4 ? 1 : 12); i++) {
-  var t1 = Date.now(), q = ctx.skQuestion("chess:" + m, { rnd: rnd, caps: {}, tierOf: function () { return tier; } }), d = Date.now() - t1, at = m + " at step " + tier;
+  var t1 = steady.cpu(), q = ctx.skQuestion("chess:" + m, { rnd: rnd, caps: {}, tierOf: function () { return tier; } }), d = Math.round(steady.cpu() - t1), at = m + " at step " + tier;
   if (d > slow && tier < 4) { slow = d; slowest = at; }
   ok(q.tier === tier && q.explain.length && !/undefined|NaN/.test(JSON.stringify([q.question, q.explain, q.options, q.hints])), at + " is whole: " + q.question);
   if (q.kind === "choice") ok(q.options.filter(function (o) { return o === q.answer; }).length === 1 && (tier > 1 || q.options.length <= 3), at + " options " + q.options + " hold " + q.answer);

@@ -25,3 +25,4 @@ console.log("mdf (pot/(pot+bet)):"); show("mdf",3);
 console.log("sample (100*(2sd/wr)^2):"); show("sample",3);
 console.log("ror:"); show("ror",3);
 console.log("combos:"); show("combos",4);
+if (bad.length) process.exit(1);

@@ -7,6 +7,7 @@ eval(["engine.js", "range.js", "drills.js", "drills2.js", "holdem.js", "bots.js"
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL " + m); } };
 const C = s => "23456789TJQKA".indexOf(s[0]) + 13 * "cdhs".indexOf(s[1]);
+const { cpu } = require("./steady.js");
 let seed = 7; const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 
 ok(COMBOS.length === 1326, "1326 combos");
@@ -84,9 +85,9 @@ for (let n = 0; n < 150; n++) {
   while (!g.t.hand.over && guard++ < 200) {
     try {
       if (playHeroTurn(g)) {
-        const t1 = Date.now();
+        const t1 = cpu();
         const A = playAnalyze(g);
-        tMax = Math.max(tMax, Date.now() - t1);
+        tMax = Math.max(tMax, cpu() - t1);
         const pickBest = rng() < 0.7;
         const o = pickBest ? A.options.find(x => x.key === A.best) : A.options[(rng() * A.options.length) | 0];
         playHeroAct(g, o.type === "raise" ? { type: "raise", to: o.to } : { type: o.type });
@@ -107,7 +108,7 @@ ok(!errors, "150 hands with the coach: no errors");
 ok(conserved, "chips conserved every hand");
 ok(rangesOk, "tracked ranges never collapse to nothing");
 ok(g.session.hands === 150 && g.session.decisions === decisions, "session counts hands and decisions: " + decisions + " decisions");
-ok(tMax < 2500, "slowest analysis " + tMax + " ms");
+ok(tMax < 2500, "slowest analysis " + Math.round(tMax) + " ms");
 
 /* the spot trainer deals straight into the chosen kind of decision */
 seed = 77;

@@ -87,6 +87,8 @@ npm run serve        # http://localhost:8000
 node tools/smoke.js  # the headless pass (needs Playwright with Chromium)
 ```
 
+`test/run.js` runs the suites side by side and finds every `test/*.test.js` by itself; `node test/run.js sb_chess_drills` runs one. Under it `test/steady.js` fixes the luck and the date, and `tools/smoke.js` does the same in the browser, so a run gives the same result every time. `TEST_SEED`, `TEST_NOW` and `TEST_TICK` change them. A failure prints the values that repeat it. Every night `.github/workflows/explore.yml` runs everything with fresh luck and the real date, and opens an issue if a question turns out wrong.
+
 The hub's suites: `sb_chess.test.js` (perft against the published counts, SAN, mates, grading), `sb_planner.test.js` (windows, budgets, the plan's ordering and caps, the forecast), `sb_week.test.js` (lessons and pages move to days with room and never past a class, reviews stay on theirs, backlogs roll on), `sb_ics.test.js` (.ics parsing, recurrence, moved and cancelled occurrences, deadlines, imported busy time, assignment work and the dynamic budget in the planner), `sb_lang.test.js` (every lesson of every language resolves, every drill and every word at every box produces a gradable question, the level model), `sb_chess_drills.test.js` (every lesson has a board drill, curated puzzles verified by the engine, generated mates really mate, forks really fork, pins are pins and line tactics win material, the structure definitions on known positions, the square rule agrees with a search, a full graded game), `sb_sync.test.js` (the merge is commutative and idempotent, a wipe wins), `sb_quant.test.js` (every game, Zetamac's exact ranges, the 80 in 8's options).
 
 ## Adding content
@@ -95,7 +97,7 @@ Math 340 content is added week by week into `school/math340/data/` with no chang
 
 ## Deploy
 
-Push to `main`. The workflow builds, runs every test suite, assembles the site (the hub, `poker/`, `school/math340/`) and publishes it to GitHub Pages. The first time, set **Settings → Pages → Source** to **GitHub Actions**.
+Push to `main`. The workflow builds, runs every test suite, assembles the site (the hub, `poker/`, `school/math340/`) and publishes it to GitHub Pages. If a publish fails, an issue assigned to the repository's owner says so, and it closes after the next one that works. The first time, set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## License
 
