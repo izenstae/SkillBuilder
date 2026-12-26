@@ -88,7 +88,7 @@ async function remindOff(id, note) {
 async function remindTest(note) {
   var d = RM.got && RM.got.devices.filter(function (x) { return x.id === remindCfg().id; })[0]; if (!d) return; note.textContent = "Sending.";
   var r = await remindCall("/push/test", { id: d.id, body: await rmLock(d, rmNote({ id: "test", title: "This is a reminder from Ascend", body: "Deadlines, wind-down and big releases will look like this.", go: "#/reminders" }, location.origin + location.pathname)) });
-  note.textContent = r.err ? remindSay(r.err) : "Sent. It should arrive within a few seconds. If it does not, check Settings, Notifications, Ascend, and any Focus that is on.";
+  note.textContent = r.err ? remindSay(r.err) + (r.status ? " It answered with code " + (+r.status || 0) + "." : "") : "Sent. It should arrive within a few seconds. If it does not, check Settings, Notifications, Ascend, and any Focus that is on.";
 }
 
 /* ---- the page ---- */
@@ -103,7 +103,16 @@ function drawReminders(box) {
   function steps(list) { var o = el("ol", "steps"); list.forEach(function (x) { o.appendChild(el("li", "", x)); }); h.appendChild(o); }
   var say = "Deadlines, your wind-down time and the big economic releases, at most " + set.max + " a day and never while you sleep, train or sit in class.";
   if (STORE.kind !== "local") p.textContent = "This browser is not saving anything, so it cannot sign up. Open Ascend in a normal window.";
-  else if (!c.url) { p.textContent = say + " They come through your news connector, which is free and set up once."; var a = el("a", "act go", "Set up the connector"); a.href = "#/world/setup"; row.appendChild(a); }
+  else if (!c.url) {
+    /* usually set up already, on another device: its address comes with sync and the passphrase */
+    var lk = lifeState(), have = "Your news connector sends them. "; p.textContent = have + (lk === "locked" ? "It is set up on another device: enter your passphrase once here and it connects by itself."
+      : !sync.token ? "If it is already set up on another device, turn on sync here with the same token, then enter your passphrase. It connects by itself."
+      : lk === "open" ? "Its address has not reached this device yet. Open Ascend on the device where your news works and press Sync now there, then here."
+      : "To bring it here from another device, choose a passphrase there and sync, then enter the same passphrase here.");
+    if (sync.token && lk === "open") row.appendChild(btn("Sync now", "go", async function () { note.textContent = "Syncing."; await syncNow("by hand"); if (view !== "reminders") return; if (newsCfg().url) route(); else note.textContent = sync.state === "error" ? "Sync failed: " + sync.msg : "Synced, but the address is not there yet."; }));
+    else { var l = el("a", "act go", lk === "locked" ? "Enter your passphrase" : !sync.token ? "Turn on sync" : "Open the sync page"); l.href = "#/sync"; row.appendChild(l); }
+    if (lk !== "locked") { var a = el("a", "act", "I have no connector yet"); a.href = "#/world/setup"; row.appendChild(a); }
+  }
   else if (mine) {
     p.textContent = L.length ? "Next: " + remindWhen(L[0].at) + ". " + L[0].title + "." : "Nothing to remind you of in the next two weeks.";
     row.appendChild(btn("Send a test", "go", function () { remindTest(note); })); row.appendChild(btn("Turn off here", "", function () { remindOff(remindCfg().id, note); }));
@@ -139,4 +148,11 @@ function drawReminders(box) {
   if (c.url && Date.now() - RM.asked > 60000) { RM.asked = Date.now(); remindFresh(); }
 }
 async function remindFresh() { await remindAsk(); if (view === "reminders" && !(document.activeElement && document.activeElement.id.indexOf("rm_") === 0)) route(); }
+/* the way in from Tasks and Sync, on a device that could get reminders and does not yet */
+function remindMine() { var id = remindCfg().id; return !!id && !!newsCfg().url && (!RM.got || RM.got.devices.some(function (d) { return d.id === id; })); }
+function drawRemindCta(box) {
+  if (STORE.kind !== "local" || remindMine() || remindBlock() === "none") return;
+  var g = guessDevice(), a = el("a", "rmcta", '<span class="rmbell" aria-hidden="true">' + BELL + "</span><span><b>Get notifications on this " + (/^(iPhone|iPad|Mac)$/.test(g) ? g : "device") + '</b><small>Deadlines, wind-down and big economic releases.</small></span><i class="act">Set up</i>');
+  a.href = "#/reminders"; a.style.setProperty("--tc", "var(--k-life)"); a.style.setProperty("--on", "var(--o-life)"); box.appendChild(a);
+}
 function drawRemindLink() { var p = el("section", "panel"); p.style.marginTop = "16px"; p.innerHTML = '<div class="ph"><h3>Reminders</h3></div><p class="pnote">Deadlines, wind-down and big economic releases on your phone, with a daily limit.</p>'; var a = el("a", "act sm", "Open reminders"); a.href = "#/reminders"; a.style.marginTop = "12px"; p.appendChild(a); return p; }
