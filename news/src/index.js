@@ -7,11 +7,13 @@
    GET /latest  (key) headlines, prices with a year behind them, and the economic calendar
    GET /live    (key) the prices of this moment, at most ten seconds old
    GET /day?id=spy  (key) one price through its last trading day
+   GET /holdings?s=AAPL,BRK.B  (key) prices for the Portfolio page
 
    Two free keys of your own switch on the rest: FINNHUB_KEY for US prices in real time, FRED_KEY for the figures in the
    economic calendar. Without them, prices are Yahoo's, which can lag, and the calendar has dates only.
    One Durable Object keeps the last good copy. A source that fails keeps what it last gave, with its own older date. */
 import { schedule, figures, shown, nyDay } from "./econ.js";
+import { holdings, tickers } from "./holdings.js";
 
 const DJ = "https://feeds.content.dowjones.io/public/rss/";
 export const FEEDS = [
@@ -99,7 +101,7 @@ async function load(url) {
   return r.text();
 }
 export class Store {
-  constructor(ctx, env) { this.db = ctx.storage; this.env = env; this.run = this.ask = this.now = null; }
+  constructor(ctx, env) { this.db = ctx.storage; this.env = env; this.run = this.ask = this.now = null; this.held = new Map(); }
   async fetch(req) {
     const url = new URL(req.url), route = req.method + " " + url.pathname;
     const head = { "cache-control": "no-store", "access-control-allow-origin": new URL(this.env.APP_URL).origin, "vary": "Origin", "x-content-type-options": "nosniff" };
@@ -117,6 +119,7 @@ export class Store {
       const id = url.searchParams.get("id"); if (!Object.hasOwn(PRICES, id)) return json({ error: "path" }, 404);
       try { return json({ id, h: parseDay(JSON.parse(await load("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(PRICES[id]) + "?range=1d&interval=5m"))) }); } catch (e) { return json({ error: "sources" }, 502); }
     }
+    if (route === "GET /holdings") return json({ quotes: await holdings(tickers(url.searchParams.get("s")), this.held, load, Date.now(), parsePrice) });
     if (route !== "GET /latest") return json({ error: "path" }, 404);
     /* two devices asking at once share one round of fetches */
     this.run = this.run || this.latest().finally(() => { this.run = null; });

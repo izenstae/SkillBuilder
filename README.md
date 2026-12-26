@@ -19,6 +19,7 @@ Each section's title opens its own page.
 - **Recovery and sleep** from WHOOP, kept in that browser only.
 - **Markets**: live prices while the page is open. The Markets page has a graph and one plain sentence for every number.
 - **Economic calendar**: today's releases with their times, then their figures once they are out, each against the one before and with a graph of its past.
+- **Portfolio**: import the positions file you download from Schwab, and add your Bitcoin. It shows what it is worth, the day's change and your mix. Amounts stay hidden until you ask, the file is read on your device, and there is no link to your Schwab login.
 - **News**: headlines from The Wall Street Journal and ESPN. Stories open on their own sites.
 - **Study**: what to do next, the day to scale, and Skill Builder's tracks.
 

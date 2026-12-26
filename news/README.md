@@ -14,4 +14,6 @@ The app shows these steps under News, Sources.
 
 On another device, enter the same address and `APP_KEY`. Never put a key in this repository.
 
+For the Portfolio page the app asks it for prices by ticker (`/holdings`). It is never sent how much you hold, and it stores neither the tickers nor the prices.
+
 How fresh it is: live prices are at most ten seconds old when the app asks, and it asks every 15 seconds while they are on screen. A release is checked every minute in the two hours after its time, and shows as soon as FRED has it. Headlines refresh every half hour. Index levels come from Yahoo Finance, which has no official free service: they can run some minutes behind, and the app does not call them live.
