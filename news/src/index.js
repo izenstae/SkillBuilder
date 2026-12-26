@@ -23,9 +23,9 @@ export const FEEDS = [
   { k: "tech", s: "WSJ", id: "wsj-tech", u: DJ + "RSSWSJD", n: 5 },
   { k: "hockey", s: "ESPN", id: "espn-nhl", u: "https://www.espn.com/espn/rss/nhl/news", n: 5 }
 ];
-export const PRICES = { spx: "^GSPC", vix: "^VIX", oil: "CL=F", usd: "DX-Y.NYB", btc: "BTC-USD", spy: "SPY", qqq: "QQQ", dia: "DIA", iwm: "IWM", tlt: "TLT", gld: "GLD", uso: "USO", uup: "UUP" };
+export const PRICES = { spx: "^GSPC", ndq: "^IXIC", dji: "^DJI", rut: "^RUT", vix: "^VIX", oil: "CL=F", usd: "DX-Y.NYB", btc: "BTC-USD", spy: "SPY", qqq: "QQQ", dia: "DIA", iwm: "IWM", tlt: "TLT", gld: "GLD", uso: "USO", uup: "UUP" };
 /* the funds Finnhub gives in real time. Its free plan allows 60 calls a minute; eight every ten seconds stay under that */
-const FUNDS = ["spy", "qqq", "dia", "iwm", "tlt", "gld", "uso", "uup"], INDEXES = ["spx", "vix", "oil", "usd"];
+const FUNDS = ["spy", "qqq", "dia", "iwm", "tlt", "gld", "uso", "uup"], INDEXES = ["spx", "ndq", "dji", "rut", "vix", "oil", "usd"];
 const FRESH = 30 * 60 * 1000, OLD = 7 * 864e5, LIVE = 10 * 1000, YAHOO = 60 * 1000;
 const chart = (id, range) => "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(PRICES[id]) + "?range=" + range + "&interval=1d";
 

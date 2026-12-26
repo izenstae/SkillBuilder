@@ -52,7 +52,7 @@ function worldNum(q, long) {
   var S = WORLD_SERIES[q.id], c = wdChange(q);
   return '<a class="wn" href="#/world/n/' + q.id + '" data-q="' + q.id + '"' + (long ? ' data-long="1"' : "") + '><span>' + S.n + "</span><b>" + wdFmt(q.id, q.v) + "</b><small>" + (c ? '<i class="' + (c.dir > 0 ? "up" : c.dir < 0 ? "down" : "") + '">' + (c.dir > 0 ? "▲ " : c.dir < 0 ? "▼ " : "") + c.text + "</i>" : "") + "<em>" + (long && S.about ? S.about + ", " : "") + (WORLD_MONTHLY[q.id] ? plKeyDate(q.d).toLocaleDateString(undefined, { month: "long" }) : worldWhen(q)) + "</em></small></a>";
 }
-var WORLD_MONTHLY = { cpi: 1, unrate: 1, jobs: 1 }, WORLD_ORDER = ["spy", "qqq", "btc", "vix", "y10", "oil", "spx", "iwm", "dia", "tlt", "gld", "uso", "uup", "usd", "ffr", "cpi", "unrate", "jobs"];
+var WORLD_MONTHLY = { cpi: 1, unrate: 1, jobs: 1 }, WORLD_ORDER = ["spx", "ndq", "dji", "rut", "vix", "y10", "btc", "oil", "usd", "ffr", "cpi", "spy", "qqq", "iwm", "dia", "tlt", "gld", "uso", "uup", "unrate", "jobs"];   /* the first six are on the front page: indexes, and never a fund in place of one */
 function worldNums(W, n) { var by = {}; W.quotes.concat(W.macro).forEach(function (q) { by[q.id] = q; }); return WORLD_ORDER.filter(function (k) { return by[k]; }).slice(0, n || 99).map(function (k) { return by[k]; }); }
 function worldStory(n) { return '<a class="story" href="' + esc(n.u) + '" target="_blank" rel="noopener"><span class="sk k-' + n.k + '">' + WORLD_NEWS[n.k] + "</span><span><b>" + esc(n.t) + "</b>" + (n.x ? "<p>" + esc(n.x) + "</p>" : "") + "<small>" + esc(n.s) + (n.at ? ", " + fmtAgo(n.at) : "") + "</small></span></a>"; }
 /* a spread of the day for the front page: the newest of each section first, then the newest of the rest */
@@ -132,10 +132,10 @@ function worldChart(h, o) {
   s.onpointermove = s.onpointerdown = function (e) { var r = s.getBoundingClientRect(), x = W * (e.clientX - r.left) / r.width - L; at(Math.max(0, Math.min(n, o.bar ? Math.floor(x / slot) : Math.round(x / slot))), true); }; s.onpointerleave = function () { at(n); }; at(n); return f;
 }
 /* the lines worth measuring against, and which numbers are changes */
-var WORLD_REF = { cpi: [2, "2%, the Fed's aim for PCE"], vix: [20, "20, about its long-run average"] }, WORLD_PRICE = { spx: 1, oil: 1, usd: 1, btc: 1, spy: 1, qqq: 1, dia: 1, iwm: 1, tlt: 1, gld: 1, uso: 1, uup: 1 };
+var WORLD_REF = { cpi: [2, "2%, the Fed's aim for PCE"], vix: [20, "20, about its long-run average"] }, WORLD_PRICE = { spx: 1, ndq: 1, dji: 1, rut: 1, oil: 1, usd: 1, btc: 1, spy: 1, qqq: 1, dia: 1, iwm: 1, tlt: 1, gld: 1, uso: 1, uup: 1 };
 function worldOpts(id, small) { return { name: WORLD_SERIES[id].n, fmt: function (v) { return wdFmt(id, v); }, when: function (k) { return worldMonth(id, k); }, bar: id === "jobs", ref: WORLD_REF[id], since: !!WORLD_PRICE[id], small: small, least: Math.pow(10, -WORLD_SERIES[id].dp) }; }
 /* on the Markets page: each number with its graph and one sentence about it */
-var WORLD_GROUPS = [["Stocks", ["spx", "spy", "qqq", "iwm", "dia", "vix"]], ["Rates", ["y10", "ffr", "tlt"]], ["Oil, gold, the dollar and Bitcoin", ["oil", "gld", "btc", "usd", "uso", "uup"]], ["The economy", ["cpi", "unrate", "jobs"]]];
+var WORLD_GROUPS = [["Stocks", ["spx", "ndq", "dji", "rut", "vix", "spy", "qqq", "dia", "iwm"]], ["Rates", ["y10", "ffr", "tlt"]], ["Oil, gold, the dollar and Bitcoin", ["oil", "gld", "btc", "usd", "uso", "uup"]], ["The economy", ["cpi", "unrate", "jobs"]]];
 function worldGraphs(box, W) {
   var by = {}; worldNums(W).forEach(function (q) { by[q.id] = q; });
   WORLD_GROUPS.forEach(function (G) {
