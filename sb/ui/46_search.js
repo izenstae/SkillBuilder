@@ -71,8 +71,8 @@ function fndDraw() {
   if (!toks.length) {
     say.textContent = "";
     var g = el("div", "ftiles"); g.setAttribute("role", "group"); g.setAttribute("aria-label", "Open a track");
-    ["poker"].concat(hubSkills(), ["quant", "polymath"], SCHOOL_COURSES.map(function (s) { return "school:" + s.id; })).forEach(function (k) {
-      var it = { k: k, href: k === "quant" ? "#/quant" : trackHref(k) }, a = el("a", "frow ftile", '<span aria-hidden="true">' + trackGlyph(k) + "</span><b>" + esc(k === "quant" ? "Quant games" : trackName(k)) + "</b>"), i = fndHits.length;
+    ["poker"].concat(hubSkills(), ["polymath"], SCHOOL_COURSES.map(function (s) { return "school:" + s.id; })).forEach(function (k) {
+      var it = { k: k, href: trackHref(k) }, a = el("a", "frow ftile", '<span aria-hidden="true">' + trackGlyph(k) + "</span><b>" + esc(trackName(k)) + "</b>"), i = fndHits.length;
       a.href = it.href; a.id = "fnd_" + i; a.tabIndex = -1; a.setAttribute("role", "option"); paint(a, k); a.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); fndGo(it); }; fndHits.push(it); g.appendChild(a);
     });
     box.appendChild(g); fndPick = -1; $("findin").removeAttribute("aria-activedescendant"); return;

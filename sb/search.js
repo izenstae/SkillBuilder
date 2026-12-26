@@ -97,7 +97,7 @@ function fndCourse(c, code) {
   var out = [], at = "#/c/" + c.id, names = [c.name].concat(code ? [code] : []), says = code || c.name;
   var put = function (o) { o.k = c.id; out.push(o); };
   put({ kind: "page", title: c.name, sub: code ? code + ", its lessons in order" : c.tagline || "Its lessons in order", alt: code ? [code] : [], href: at, w: 8 });
-  var tabs = [["practice", "Practice", "Reviews due and free practice"], ["apply", "Apply", "Use it in a real setting"], ["level", "Level", "Where you stand"], ["library/cards", "Reference cards", ""], ["library/glossary", "Glossary", ""], ["library/reading", "Reading list", ""]];
+  var tabs = [["practice", "Practice", "Reviews due and free practice"], ["apply", c.kind === "quant" ? "Games" : "Apply", "Use it in a real setting"], ["level", "Level", "Where you stand"], ["library/cards", "Reference cards", ""], ["library/glossary", "Glossary", ""], ["library/reading", "Reading list", ""]];
   if (c.classes) tabs.unshift(["syllabus", "Syllabus", "Every class with its lessons and homework"]);
   tabs.forEach(function (t) { put({ kind: "page", title: c.name + ": " + t[1], sub: t[2] || says, alt: names.map(function (n) { return n + " " + t[1]; }), href: at + "/" + t[0], w: -2 }); });
   c.stages.forEach(function (S) { S.lessons.forEach(function (L) { put({ kind: "lesson", title: L.title, sub: says + ", stage " + S.n + ". " + (L.gist || ""), alt: [L.sub, L.sec].filter(Boolean), body: fndBlocks(L), href: at + "/learn/" + L.id }); }); });

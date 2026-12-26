@@ -2,7 +2,7 @@
 var vm = require("vm"), fs = require("fs"), path = require("path");
 var ctx = { console: console, Math: Math, Date: Date, String: String, Object: Object, Array: Array, RegExp: RegExp, JSON: JSON, Number: Number, parseFloat: parseFloat, parseInt: parseInt, isFinite: isFinite, Error: Error, Int8Array: Int8Array, Infinity: Infinity };
 vm.createContext(ctx);
-["chess.js", "lang.js", "core.js", "chess_drills.js", "chess_more.js", "chess_course.js"].forEach(function (f) {
+["chess.js", "lang.js", "core.js", "chess_drills.js", "chess_more.js", "chess_mid.js", "chess_course.js"].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../sb", f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f });
 });
 var n = 0, fails = 0;
@@ -77,7 +77,7 @@ cases.forEach(function (c) {
 });
 /* every drill: many questions, right answer grades right */
 var c = ctx.COURSES.chess;
-ok(c.stages.length === 8, "chess has 8 stages");
+ok(c.stages.length === 9, "chess has 9 stages");
 Object.keys(c.drills).forEach(function (m) {
   var N = m === "chmate2" ? 3 : m === "chbest" ? 4 : 25;
   for (var k = 0; k < N; k++) {

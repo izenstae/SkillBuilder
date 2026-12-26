@@ -2793,7 +2793,7 @@ var PL_DAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 var PL_KINDS = { class: "Class", hockey: "Hockey", game: "Game or travel", work: "Work", other: "Busy" };
 /* every track the planner knows, with its starting priority (3 focus, 2 normal, 1 light, 0 paused);
    a track missing from a saved priority map counts as 2, the same as the settings page shows it */
-var PL_TRACKS = [["poker", 2], ["chess", 2], ["sv", 3], ["he", 3], ["es", 3], ["polymath", 2]];
+var PL_TRACKS = [["poker", 2], ["chess", 2], ["sv", 3], ["he", 3], ["es", 3], ["polymath", 2], ["quant", 1]];
 var PL_PRIORITY_DEFAULT = 2;
 
 function plDefault() {
@@ -4906,6 +4906,9 @@ function hsCanon(x) {
      sequences   the next term, at the difficulty of the firms' number
                  logic tests
      estimate, percent, odds   warm-ups for the rest of a screen
+   Every game has four steps. Full is the real thing; Guided, Easy and
+   Medium use smaller numbers and plainer kinds of question, with their
+   own targets and their own records. The lessons are in quant_course.js.
    A game is a few minutes, no stakes: it lives outside the daily
    budget. Progress is the score over time against a fixed target.
    ============================================================ */
@@ -4938,6 +4941,63 @@ var QT_GAMES = [
     set: { kinds: ["dice2", "coinN", "ev", "cards", "cond", "odds"] } }
 ];
 
+/* ---- the steps: 1 Guided, 2 Easy, 3 Medium, 4 Full (the game above, unchanged) ----
+   A run on a lower step is stored under its own ver, 100 + step, so it never mixes with the real game's median or best. */
+var QT_STEPS = {
+  sprint: [
+    { target: 25, about: "(2–20) + (2–20), (2–5) × (2–10), and both in reverse", set: { add: [2, 20], mulA: [2, 5], mulB: [2, 10] } },
+    { target: 35, about: "(2–50) + (2–50), (2–9) × (2–12), and both in reverse", set: { add: [2, 50], mulA: [2, 9], mulB: [2, 12] } },
+    { target: 45, about: "(2–100) + (2–100), (2–12) × (2–25), and both in reverse", set: { add: [2, 100], mulA: [2, 12], mulB: [2, 25] } }],
+  optiver: [
+    { target: 14, count: 20, secs: 240, about: "20 questions in 4 minutes: small sums, products and divisions", set: { small: 1, kinds: ["mul", "add", "div"] } },
+    { target: 28, count: 40, secs: 360, about: "40 questions in 6 minutes: adds percentages and easy decimals", set: { small: 1, kinds: ["mul", "add", "div", "pct", "dec"] } },
+    { target: 44, count: 60, secs: 420, about: "60 questions in 7 minutes: full-size numbers, no fractions yet", set: { kinds: ["mul", "add", "div", "dec", "pct", "miss"] } }],
+  sequences: [
+    { target: 12, about: "one steady rule: add, multiply, or sum of the last two", set: { kinds: ["lin", "geo2", "fib"] } },
+    { target: 14, about: "adds squares, growing differences and larger ratios", set: { kinds: ["lin", "geo", "squares", "diff2", "fib"] } },
+    { target: 15, about: "adds alternating rules and primes", set: { kinds: ["geo", "squares", "diff2", "alt", "fib", "primes"] } }],
+  estimate: [
+    { target: 14, about: "within 10%: products, divisions, square roots", set: { tol: 0.1, kinds: ["prod", "div", "sqrt"] } },
+    { target: 15, about: "within 7%: adds questions about everyday sizes", set: { tol: 0.07, kinds: ["prod", "div", "sqrt", "fermi"] } },
+    { target: 16, about: "within 5%: every kind", set: { tol: 0.05, kinds: ["prod", "sqrt", "div", "pow", "fermi"] } }],
+  percent: [
+    { target: 16, about: "percent of a number, and simple ratios", set: { kinds: ["of", "ratio"] } },
+    { target: 18, about: "adds percent change", set: { kinds: ["of", "ratio", "change"] } },
+    { target: 20, about: "adds working back to the original", set: { kinds: ["of", "ratio", "change", "reverse"] } }],
+  odds: [
+    { target: 14, about: "one die, a few coins, one card", set: { kinds: ["dice1", "coin", "cards"] } },
+    { target: 15, about: "two dice, cards, odds, and expected value", set: { kinds: ["dice2", "cards", "odds", "ev"] } },
+    { target: 16, about: "adds exact numbers of heads and drawing without putting back", set: { kinds: ["dice2", "coinN", "ev", "cards", "cond"] } }]
+};
+var QT_STEP_NAMES = ["", "Guided", "Easy", "Medium", "Full"], QT_TOP = 4;
+/* what a median on each step counts toward the quant level, as a share of the real game */
+var QT_STEP_WORTH = [0, 0.25, 0.45, 0.7, 1];
+/* the method for each kind of question, shown under it on the first step */
+var QT_TIPS = {
+  "+": "Tens first, then ones.", "−": "Count up from the smaller number.", "×": "Split the bigger number into tens and ones.", "÷": "Which number times the divisor gives this?",
+  mul: "Split into tens and ones. Then check the last digit.", add: "Hundreds, tens, ones, from the left.", div: "Try each option times the divisor.", pct: "10% first, then build.", dec: "Multiply as whole numbers, then place the point.",
+  lin: "Look at the differences.", geo: "Divide each number by the one before.", geo2: "Divide each number by the one before.", fib: "Add the last two or three numbers.",
+  prod: "Round one up and the other down.", sqrt: "Which two squares is it between?",
+  of: "10% first. Or turn it round: a% of b is b% of a.", ratio: "Add the parts, find one part, then take the larger share.",
+  dice1: "Count the faces you want, over 6.", coin: "Halve once for each coin.", cards: "Count the cards, over 52. Each card is about 2%."
+};
+function qtVer(G, step) { return step >= QT_TOP ? G.ver : 100 + step; }
+/* a game at one of its steps: the same object with that step's settings, target and record */
+function qtAt(gameId, step) {
+  var G = qtGame(gameId), d = G && step < QT_TOP && QT_STEPS[gameId][step - 1];
+  return !G ? G : d ? Object.assign({}, G, d, { step: step, ver: qtVer(G, step) }) : Object.assign({}, G, { step: QT_TOP });
+}
+function qtRunsAt(S, gameId, step, n) { return qtRuns(S, qtAt(gameId, step), n); }
+function qtMedian(runs) { var a = runs.slice(-5).map(function (r) { return r.score; }).sort(function (x, y) { return x - y; }); return a.length ? a[a.length >> 1] : 0; }
+/* the step to offer: where the last run was, one up once the last three runs there have a median at the target. Nothing played: Guided */
+function qtStepFor(S, gameId) {
+  var G = qtGame(gameId), last = null;
+  (S && S.runs || []).forEach(function (r) { if (r.g !== gameId) return; for (var k = 1; k <= QT_TOP; k++) if (r.tier === qtVer(G, k)) last = k; });
+  if (!last) return 1;
+  var at = qtAt(gameId, last), three = qtRuns(S, at, 3);
+  return last < QT_TOP && three.length === 3 && qtMedian(three) >= at.target ? last + 1 : last;
+}
+
 function qtRnd(ctx) { return (ctx && ctx.rnd) || Math.random; }
 function qtInt(rnd, a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
 function qtPick(rnd, a) { return a[(rnd() * a.length) | 0]; }
@@ -4957,11 +5017,13 @@ function qtSprint(T, rnd) {
   return { q: (e * f) + " ÷ " + e, a: f, kind: "÷", expl: (e * f) + " ÷ " + e + " = " + f };
 }
 var QT_PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103];
-var QT_POLY_KINDS = { squares: 1, diff2: 1, sqPlus: 1 };
+var QT_POLY_KINDS = { lin: 1, squares: 1, diff2: 1, sqPlus: 1 };
 function qtDiff(a) { return a.slice(1).map(function (x, i) { return x - a[i]; }); }
 function qtSequence(T, rnd) {
   var kind = qtPick(rnd, T.kinds), s = [], n = 5, i, expl, next, cur;
-  if (kind === "geo") { var r = qtPick(rnd, [3, -2, 4, -3, 5]), g1 = qtInt(rnd, 1, 7); for (i = 0; i <= n; i++) s.push(g1 * Math.pow(r, i)); expl = "ratio " + r; }
+  if (kind === "lin") { var ld = qtPick(rnd, [2, 3, 4, 5, 6, 7, 8, 9, 11, 12, -3, -4, -6, -7]), l0 = qtInt(rnd, 1, 40); for (i = 0; i <= n; i++) s.push(l0 + ld * i); expl = ld < 0 ? "take away " + (-ld) + " each time" : "add " + ld + " each time"; }
+  else if (kind === "geo2") { var r2 = qtPick(rnd, [2, 3]), g2 = qtInt(rnd, 1, 9); for (i = 0; i <= n; i++) s.push(g2 * Math.pow(r2, i)); expl = "ratio " + r2; }
+  else if (kind === "geo") { var r = qtPick(rnd, [3, -2, 4, -3, 5]), g1 = qtInt(rnd, 1, 7); for (i = 0; i <= n; i++) s.push(g1 * Math.pow(r, i)); expl = "ratio " + r; }
   else if (kind === "squares") { var k0 = qtInt(rnd, 3, 14), cube = rnd() < 0.4; if (cube) k0 = qtInt(rnd, 2, 7); for (i = 0; i <= n; i++) s.push(cube ? Math.pow(k0 + i, 3) : (k0 + i) * (k0 + i)); expl = cube ? "consecutive cubes" : "consecutive squares"; }
   else if (kind === "diff2") { var d1 = qtInt(rnd, -4, 9) || 1, dd = qtInt(rnd, 2, 7); cur = qtInt(rnd, -10, 30); var step = d1; for (i = 0; i <= n; i++) { s.push(cur); cur += step; step += dd; } expl = "the differences grow by " + dd + " each time"; }
   else if (kind === "alt") { var m = qtPick(rnd, [2, 3, -2]), p = qtInt(rnd, -9, 11) || 4; cur = qtInt(rnd, 2, 12); for (i = 0; i <= n; i++) { s.push(cur); cur = i % 2 === 0 ? cur * m : cur + p; } expl = "alternate: × " + m + ", then " + (p < 0 ? "− " + (-p) : "+ " + p); }
@@ -5015,11 +5077,11 @@ function qtGcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a %
 function qtFr(n, d) { if (d < 0) { n = -n; d = -d; } var g = qtGcd(n, d); return { n: n / g, d: d / g }; }
 function qtFrStr(f) { return f.d === 1 ? String(f.n) : f.n + "/" + f.d; }
 function qtNum(v) { return String(+(+v).toFixed(6)); }
-function qtOptiver(rnd) {
-  var kind = qtPick(rnd, ["mul", "add", "div", "dec", "decdiv", "frac", "miss", "pct"]), q, ans, alts, frac = false, x, y, z;
-  if (kind === "mul") { x = qtInt(rnd, 12, 99); y = qtInt(rnd, 12, 99); q = x + " × " + y; ans = x * y; alts = [ans + 10, ans - 10, ans + x, ans - y, ans + 100, ans - 2]; }
-  else if (kind === "add") { x = qtInt(rnd, 1000, 9999); y = qtInt(rnd, 100, 4999); var plus = rnd() < 0.5; if (!plus && y > x) { z = x; x = y; y = z; } q = x + (plus ? " + " : " − ") + y; ans = plus ? x + y : x - y; alts = [ans + 10, ans - 10, ans + 100, ans - 100, ans + 1, ans - 1]; }
-  else if (kind === "div") { x = qtInt(rnd, 3, 19); y = qtInt(rnd, 12, 199); q = (x * y) + " ÷ " + x; ans = y; alts = [y + 1, y - 1, y + 2, y - 2, y + 10, y - 10]; }
+function qtOptiver(T, rnd) {
+  var small = T && T.small, kind = qtPick(rnd, T && T.kinds || ["mul", "add", "div", "dec", "decdiv", "frac", "miss", "pct"]), q, ans, alts, frac = false, x, y, z;
+  if (kind === "mul") { x = small ? qtInt(rnd, 3, 12) : qtInt(rnd, 12, 99); y = small ? qtInt(rnd, 12, 49) : qtInt(rnd, 12, 99); q = x + " × " + y; ans = x * y; alts = [ans + 10, ans - 10, ans + x, ans - y, ans + 100, ans - 2]; }
+  else if (kind === "add") { x = small ? qtInt(rnd, 60, 480) : qtInt(rnd, 1000, 9999); y = small ? qtInt(rnd, 15, 290) : qtInt(rnd, 100, 4999); var plus = rnd() < 0.5; if (!plus && y > x) { z = x; x = y; y = z; } q = x + (plus ? " + " : " − ") + y; ans = plus ? x + y : x - y; alts = [ans + 10, ans - 10, ans + 100, ans - 100, ans + 1, ans - 1]; }
+  else if (kind === "div") { x = small ? qtInt(rnd, 3, 9) : qtInt(rnd, 3, 19); y = small ? qtInt(rnd, 12, 49) : qtInt(rnd, 12, 199); q = (x * y) + " ÷ " + x; ans = y; alts = [y + 1, y - 1, y + 2, y - 2, y + 10, y - 10]; }
   else if (kind === "dec") { x = qtPick(rnd, [0.2, 0.25, 0.4, 0.5, 0.75, 1.5, 2.5, 0.04, 0.06, 0.08, 0.12, 0.15, 1.25, 3.5]); y = qtPick(rnd, [1.6, 2.4, 3.2, 12, 36, 48, 0.8, 4.5, 120, 0.6, 7.2, 64]); q = qtNum(x) + " × " + qtNum(y); ans = x * y; alts = [ans * 10, ans / 10, ans + x, ans - x, ans * 100, ans + y / 10]; }
   else if (kind === "decdiv") { z = qtInt(rnd, 2, 19); y = qtPick(rnd, [0.003, 0.004, 0.006, 0.008, 0.02, 0.05, 0.12, 0.3, 0.7]); x = z * y; q = qtNum(x) + " ÷ " + qtNum(y); ans = z; alts = [z * 10, z / 10, z + 1, z - 1, z * 100, z + 2]; }
   else if (kind === "frac") {
@@ -5033,7 +5095,7 @@ function qtOptiver(rnd) {
     else { x = qtPick(rnd, [4, 8, 5, 12, 16, 25]); z = qtInt(rnd, 3, 60) / qtPick(rnd, [4, 8]); q = "? ÷ " + x + " = " + qtNum(z); ans = x * z; }
     alts = [ans * 10, ans / 10, ans + 0.1, ans - 0.1, ans + 1, ans - 1];
   }
-  else { x = qtPick(rnd, [12.5, 15, 35, 45, 65, 85, 7.5, 2.5, 17.5]); y = qtPick(rnd, [240, 360, 480, 640, 720, 880, 1200, 160]); q = qtNum(x) + "% of " + y; ans = x * y / 100; alts = [ans * 10, ans / 10, ans + 10, ans - 5, ans + 1, ans * 2]; }
+  else { x = qtPick(rnd, small ? [5, 10, 15, 20, 25, 30, 50, 75] : [12.5, 15, 35, 45, 65, 85, 7.5, 2.5, 17.5]); y = qtPick(rnd, [240, 360, 480, 640, 720, 880, 1200, 160]); q = qtNum(x) + "% of " + y; ans = x * y / 100; alts = [ans * 10, ans / 10, ans + 10, ans - 5, ans + 1, ans * 2]; }
   var key = function (v) { return frac ? qtFrStr(v) : qtNum(v); }, seen = {}, opts = [ans], pos = (frac ? ans.n / ans.d : ans) > 0;
   seen[key(ans)] = 1;
   /* distractors stay positive when the answer is, so a sign never gives the answer away */
@@ -5044,8 +5106,8 @@ function qtOptiver(rnd) {
   return { q: q, a: frac ? ans.n / ans.d : ans, show: key(ans), choices: labels, ci: ci, kind: kind, expl: q + " = " + key(ans) };
 }
 function qtQuestion(gameId, ctx) {
-  var G = qtGame(gameId), T = G.set, rnd = qtRnd(ctx);
-  var q = gameId === "sprint" ? qtSprint(T, rnd) : gameId === "optiver" ? qtOptiver(rnd) : gameId === "sequences" ? qtSequence(T, rnd) : gameId === "estimate" ? qtEstimate(T, rnd) : gameId === "percent" ? qtPercent(T, rnd) : qtOdds(T, rnd);
+  var G = qtAt(gameId, ctx && ctx.step || QT_TOP), T = G.set, rnd = qtRnd(ctx);
+  var q = gameId === "sprint" ? qtSprint(T, rnd) : gameId === "optiver" ? qtOptiver(T, rnd) : gameId === "sequences" ? qtSequence(T, rnd) : gameId === "estimate" ? qtEstimate(T, rnd) : gameId === "percent" ? qtPercent(T, rnd) : qtOdds(T, rnd);
   q.game = gameId;
   return q;
 }
@@ -5062,9 +5124,9 @@ function qtCheck(q, raw) {
 /* ---- scores ---- */
 function qtNew() { return { runs: [], tier: {}, best: {} }; }
 function qtRuns(S, G, n) { return (S && S.runs || []).filter(function (r) { return r.g === G.id && r.tier === G.ver; }).slice(-(n || 60)); }
-function qtBest(S, gameId) { var G = qtGame(gameId); return (S && S.best && S.best[gameId + ":" + G.ver]) || 0; }
-function qtRecord(S, gameId, score, n, now) {
-  var G = qtGame(gameId);
+function qtBest(S, gameId, step) { var G = qtAt(gameId, step || QT_TOP); return (S && S.best && S.best[gameId + ":" + G.ver]) || 0; }
+function qtRecord(S, gameId, score, n, now, step) {
+  var G = qtAt(gameId, step || QT_TOP);
   S.runs.push({ t: now, g: gameId, tier: G.ver, score: score, n: n });
   if (S.runs.length > 2000) S.runs.splice(0, S.runs.length - 2000);
   var key = gameId + ":" + G.ver, prev = S.best[key];
@@ -5073,16 +5135,17 @@ function qtRecord(S, gameId, score, n, now) {
   return { median: last.length >= 5 ? last[2] : null, target: G.target, best: S.best[key], newBest: prev == null ? score > 0 : score > prev };
 }
 /* runs of the current settings only; older runs from the easier ladder stay in S.runs but are not shown */
-function qtHistory(S, gameId, n) { return qtRuns(S, qtGame(gameId), n); }
+function qtHistory(S, gameId, n, step) { return qtRuns(S, qtAt(gameId, step || QT_TOP), n); }
 function qtPlayedToday(S, dayKey, keyFn) { return (S && S.runs || []).some(function (r) { return keyFn(r.t) === dayKey; }); }
-/* the overall quant level: the recent median of each game against its target */
+/* the overall quant level: the recent median of each game against its target. A lower step counts for part of the game, and only the best step counts */
 var QT_LEVELS = [{ min: 0, name: "Counting on fingers" }, { min: 15, name: "Warming up" }, { min: 30, name: "Quick" }, { min: 50, name: "Fast" }, { min: 70, name: "Second nature" }, { min: 90, name: "Quant" }];
 function qtLevel(S) {
   var sum = 0, detail = [];
   QT_GAMES.forEach(function (G) {
-    var last = qtRuns(S, G, 5).map(function (r) { return r.score; }).sort(function (a, b) { return a - b; });
-    var med = last.length ? last[last.length >> 1] : 0;
-    sum += Math.max(0, Math.min(1, med / G.target)); detail.push([G.name, "median " + med + " of " + G.target + (last.length < 5 ? " (" + last.length + " of 5 runs)" : "")]);
+    var best = 0, at = QT_TOP;
+    for (var k = QT_TOP; k >= 1; k--) { var A = qtAt(G.id, k), v = QT_STEP_WORTH[k] * Math.max(0, Math.min(1, qtMedian(qtRuns(S, A, 5)) / A.target)); if (v > best) { best = v; at = k; } }
+    var B = qtAt(G.id, at), last = qtRuns(S, B, 5);
+    sum += best; detail.push([G.name, last.length ? (at < QT_TOP ? QT_STEP_NAMES[at] + ": " : "") + "median " + qtMedian(last) + " of " + B.target + (last.length < 5 ? " (" + last.length + " of 5 runs)" : "") : "not played yet"]);
   });
   var score = 100 * sum / QT_GAMES.length, L = QT_LEVELS[0];
   for (var i = 0; i < QT_LEVELS.length; i++) if (score >= QT_LEVELS[i].min) L = QT_LEVELS[i];
@@ -5091,6 +5154,7 @@ function qtLevel(S) {
 }
 var QT_PLAN = [
   { title: "How it works", body: "The games follow the practice sites and the formats applicants report. Arithmetic is Zetamac's default game: (2–100) + (2–100), subtraction as addition in reverse, (2–12) × (2–100), division as multiplication in reverse, two minutes, and a right answer moves on the moment it is typed, with no Enter and no skipping. The Optiver game follows the commonly reported 80 in 8: 80 questions in eight minutes, +1 for right and −1 for wrong; here each has four options, which may not match the real test. There is nothing to lose here: no XP penalty, no streak, no place in the daily budget." },
+  { title: "The steps", body: "Each game has four steps. Guided uses small numbers and shows the method under each question; Easy and Medium add kinds of question and larger numbers; Full is the real format. Three runs with a median at the target and the next step is offered. You can play any step at any time, and each keeps its own scores." },
   { title: "The plan", body: "One game a day before the first real session, Zetamac most often: it is the most widely practised of these games and the one that transfers to the others. Once a week play the full 80 in 8. Once a week, look at the history chart and the per-operation breakdown and pick the weak operation for an extra run." },
   { title: "Techniques, in the order to learn them", body: "Addition: left to right, tens first, say the running total. Subtraction: add up from the smaller number (47 to 50 is 3, to 83 is 36). Multiplication: break one factor (7 × 86 = 7 × 80 + 7 × 6), squares near 50 and 100, the difference of squares (48 × 52 = 2500 − 4). Division: find the quotient's first digit, multiply back, subtract. Decimals: count the decimal places, multiply as integers, put them back; for 0.078 ÷ 0.006 move both points until the divisor is whole (78 ÷ 6). Fractions: common denominator, then reduce. Sequences: check differences, then ratios, then second differences, then the odd and even places separately." },
   { title: "Targets", body: "Zetamac default in two minutes: the target here is 60. Applicants on forums often describe scores around 50 as decent and 70+ as strong, but firms do not publish cut-offs. Optiver 80 in 8: the target here is 60; pass lines are not published, and the numbers applicants report vary widely." }
@@ -7161,6 +7225,460 @@ var CH_MORE = {
 };
 
 /* ============================================================
+   CHESS: the middlegame
+   Three drills and their lessons: forcing a defender away from its
+   job, breaking through to a castled king, and turning a plan into a
+   move when nothing is forced. The positions come from games
+   Stockfish 18 played against itself for this app and from castled
+   positions with a few men moved, each one then checked at depth 18
+   (plans at depth 16), so the accepted moves really are the good ones.
+   The lessons are merged into the course by chess_course.js; the words
+   for the easier steps are in chess_ease.js.
+   ============================================================ */
+
+/* the position with the side to move at the bottom, half the time from the other side; turn() carries a square or a move over */
+function chdMidPos(fen, rnd) {
+  var flip = typeof chMirrorFen === "function" && rnd() < 0.5;
+  return { s: chFromFen(flip ? chMirrorFen(fen + " 0 1") : fen + " 0 1"), turn: function (x) { return flip ? chMirrorSan(x) : x; } };
+}
+/* the first step or two take the plainer half of a list, Medium any of it, Full the harder half */
+function chdMidPick(list, plain, tier, rnd) { var few = list.filter(plain), hard = list.filter(function (e) { return !plain(e); }); return chdPick(tier <= 2 ? few : tier === 3 ? list : hard, rnd); }
+function chdLineOf(san, first) {   /* a line of moves with its numbers, from the side to move */
+  return san.map(function (m, i) { var n = 1 + Math.floor((i + (first > 0 ? 0 : 1)) / 2); return (first > 0 ? i % 2 === 0 : i % 2 === 1) ? n + "." + m : i === 0 ? "1…" + m : m; }).join(" ");
+}
+
+/* [position, accepted moves, the line, the piece forced away, what it was guarding, 1 if it ends in mate] */
+var CH_DEFLECT = [
+  ["3q1rk1/1pp1b1pp/1n2p3/p4p2/3P1Bb1/2P3N1/PP2QPPP/RN1r1RK1 b - - 0", "Bxe2", "Bxe2 Nxe2 Rxf1+ Kxf1 g5", "g3", "f1", 0],
+  ["r1bq2k1/1pp1b1pp/4p3/p4p2/3P1B2/2P3N1/PP2QPPP/RNnr1RK1 b - - 0", "Nxe2+", "Nxe2+ Nxe2 Rxf1+ Kxf1 g5", "g3", "f1", 0],
+  ["8/pp6/6p1/r5k1/3p4/1P1Pq2Q/Pr3P1R/R4K2 b - - 0", "Rxf2+", "Rxf2+ Rxf2 Qxh3+ Kg1 Qe3", "h2", "h3", 0],
+  ["r5k1/1p3ppp/p1n1b3/3p4/P4NP1/QP2P2P/5P1r/2RBqRK1 b - - 2", "Rh1+", "Rh1+ Kxh1 Qxf1+ Kh2 Qxf2+", "g1", "f1", 0],
+  ["3R3r/Q4qk1/Pn6/1r2p1pp/1N6/6P1/4PP1P/5K2 w - - 2", "Qxf7+", "Qxf7+ Kxf7 Rxh8 Rxb4 Rb8", "g7", "h8", 0],
+  ["1k1r3r/1p1n2p1/pBnpp3/4p2q/2NpP3/P1PP4/1P3PKP/1R1Q3R w - - 0", "Qxh5", "Qxh5 Rxh5 Bxd8 d5 exd5", "h8", "d8", 0],
+  ["2rb2k1/pp3ppp/5n2/4Nq2/P1pP2b1/5BBP/2r2PP1/2RQR1K1 b - - 7", "Rxc1", "Rxc1 Qxc1 Bxf3 Nxf3 b6", "d1", "f3", 0],
+  ["r3rqk1/ppn2pbN/2p2n1Q/2B1p3/3pP3/P2P3P/1PP2P1N/R3K3 w Q - 0", "Nxf6+", "Nxf6+ Bxf6 Bxf8 Re6 Kd2", "g7", "f8", 0],
+  ["b4rk1/R4pp1/1B3b1p/p3p2q/8/PP2PN1P/4QPPr/4R1K1 b - - 0", "Rxh3", "Rxh3 gxh3 Bxf3 Qf1 Rb8", "g2", "f3", 0],
+  ["rnbq1rk1/p1Bp2pp/1p3n2/2ppb3/8/1P2PR1N/P1P1BPPP/R2QK3 w Q - 0", "Bxd8", "Bxd8 Rxd8 Rxf6 Bb7 Rf5", "f8", "f6", 0],
+  ["1n2rrk1/ppqR1ppp/2p1bn2/4bRQ1/4P3/2N2N2/PPB3PP/2B1K3 w - - 0", "Rxc7", "Rxc7 Bxc7 Rxf6 Bd8 e5", "e5", "f6", 0],
+  ["1kNr3r/1p1nB1p1/p1npp3/q2Qp3/3pP3/P1PP4/1P3PKP/1R5R w - - 0", "Qxa5", "Qxa5 Nxa5 Bxd8 Rxd8 Nxd6", "c6", "d8", 0],
+  ["r1q1k3/4pp2/1p1pn1p1/2p1b2P/4P3/P7/QPPP1NPP/R1B1rRK1 b q - 0", "Bxh2+", "Bxh2+ Kxh2 Rxf1 Nh3 gxh5", "g1", "f1", 0],
+  ["r1b2rk1/p1q1bpp1/1pn1p2p/3n4/1pPN1R2/3PP2P/PB2BPP1/1N1Q1RK1 b - - 0", "Nxf4", "Nxf4 exf4 Nxd4 Bxd4 Qxf4", "e3", "d4", 0],
+  ["1r2n1k1/1pb3p1/4p2p/1rpbPp2/3pNPP1/1P1P1B2/2PqQ2P/R1B2R1K b - - 3", "Qxe2", "Qxe2 Bxe2 fxe4 dxe4 Bxe4+", "f3", "e4", 0],
+  ["3b1rk1/pp1B1ppp/b1r2n2/2N3B1/P1pP4/q6P/5PP1/2RQR1K1 w - - 7", "Bxc6", "Bxc6 bxc6 Nxa6 Ba5 Bxf6", "b7", "a6", 0],
+  ["r3Rrk1/1pq1ppb1/2p1b1p1/p2nn2p/3P4/PP2PN1P/1B1NBPP1/3QK2R w K - 0", "Rxf8+", "Rxf8+ Bxf8 dxe5 Bh6 O-O", "g7", "e5", 0],
+  ["r1b1q1k1/ppp3p1/2nbRn1p/4pp2/3Br3/P1NPPN1P/1PP1QPP1/2K2BR1 w - - 0", "Rxe8+", "Rxe8+ Nxe8 dxe4 exd4 exd4", "f6", "e4", 0],
+  ["4k1r1/pp3p1p/2b3p1/r7/5Q2/4P3/PPP1qPPP/b1KR1B1R b - - 0", "Bxb2+", "Bxb2+ Kxb2 Qxd1 Bc4 Qd7", "c1", "d1", 0],
+  ["1k1r3r/1p3np1/p1nppB2/qQ2p3/3pP3/P1PP2N1/1P3PKP/1R5R w - - 0", "Qxa5", "Qxa5 Nxa5 Bxd8 Rxd8 h4", "c6", "d8", 0],
+  ["r3k1r1/pp3p1p/2b3p1/8/5Q2/2b1P3/PPP1qPPP/2KR1B1R b q - 0", "Bxb2+", "Bxb2+ Kxb2 Qxd1 Bc4 Qd7", "c1", "d1", 0],
+  ["4r3/Bpk2ppp/2p1bn2/4p3/P3p3/2P3P1/B1P1rP1P/R3R1K1 b - - 0", "Rxe1+", "Rxe1+ Rxe1 Bxa2 a5 Nd7", "a1", "a2", 0],
+  ["2r2rk1/3N1R1p/1p2p1p1/3n1p2/3P4/P1b1P2P/1P3PP1/2B1R1K1 w - - 0", "Rxf8+", "Rxf8+ Rxf8 bxc3 Rd8 c4", "c8", "c3", 0],
+  ["1r1rn1k1/Npb3pb/4p2p/2pRPp2/3p1PP1/1P1P1B2/2P1Qq1P/R1B4K b - - 3", "Qxe2", "Qxe2 Bxe2 Rxd5 Nb5 fxg4", "f3", "d5", 0],
+  ["2rr2k1/2Rqbppp/1p2p2B/1P1QP3/3p3P/8/1P3PP1/5RK1 w - - 0", "Qxd7", "Qxd7 Rxd7 Rxc8+ Bd8 Bd2", "d8", "c8", 0],
+  ["r3k3/p2npp2/2ppb1p1/2n4p/5RB1/1PB1P1qP/P1PPrPP1/R2Q2K1 b q - 0", "Rxf2", "Rxf2 Rxf2 hxg4 d3 gxh3", "f4", "g4", 0],
+  ["4k2r/4pp2/1p1p2p1/2p1bn1P/3rP3/P1Q5/1PPP1NPP/R1B1qRK1 b k - 0", "Bxh2+", "Bxh2+ Kxh2 Qxf1 Nh3 Nh4", "g1", "f1", 0],
+  ["r1bq2k1/1ppQb1pp/1nR1p3/p1r2p2/3P4/B1P3N1/PP3PPP/RN4K1 w - - 0", "Qxd8+", "Qxd8+ Bxd8 Rxc5 Nd7 Rb5", "e7", "c5", 0],
+  ["4k1r1/pp2qp1p/6p1/8/6r1/2bbP3/PPPQ1PPP/2KR1B1R b - - 0", "Bxd2+", "Bxd2+ Rxd2 Bxf1 Rxf1 Rxg2", "d1", "f1", 0],
+  ["r3k1r1/pp3p1p/2b3p1/8/5Q2/b2qP3/PPP2PPP/2KR1B1R b q - 0", "Bxb2+", "Bxb2+ Kxb2 Qxd1 Bc4 Qd7", "c1", "d1", 0],
+  ["r1b1qrk1/ppp3p1/2nb1nQp/3Npp2/8/P1NPP2P/1PPB1PP1/2KR1BR1 w - - 0", "Nxf6+", "Nxf6+ Rxf6 Qxe8+ Rf8 Qh5", "f8", "e8", 0],
+  ["2r3k1/3qbppp/1p2pB2/1PRrP3/3p3P/5Q2/1P3PP1/5RK1 w - - 0", "Rxc8+", "Rxc8+ Qxc8 Bxe7 h6 Qd3", "d7", "e7", 0],
+  ["r1b2rk1/1pp1b1pp/4p3/p4p2/3P1B2/2P1n1N1/PP2QPPP/RN1q1RK1 b - - 0", "Qxe2", "Qxe2 Nxe2 Nxf1 Kxf1 c5", "g3", "f1", 0],
+  ["r3k2r/1p1b1R2/p1n1p3/3p1R2/P2Pp1Bb/1P2p2P/2q3P1/2BQ1NK1 b - - 6", "Qxd1", "Qxd1 Bxd1 exf5 Rg7 Bf2+", "g4", "f5", 0],
+  ["1qQr1rk1/1pR1Bppp/p1pn4/3p4/1P3P2/4P2B/P4P1P/1R2K3 w - - 0", "Qxb8", "Qxb8 Rxb8 Bxd6 Rfd8 Be7", "d8", "d6", 0],
+  ["r2qkb1r/pp1b1ppp/4p3/2p1N3/R1pP4/2NnP1n1/PP2BPPP/R1BQ2K1 b kq - 3", "Nxe2+", "Nxe2+ Qxe2 Bxa4 Nxa4 Nxe5", "d1", "a4", 0],
+  ["b1r2rk1/R4pp1/1B5p/p3p1q1/8/PP2PN1P/3bQPP1/4R1K1 b - - 0", "Bxf3", "Bxf3 Qxf3 Bxe1 Qe2 Qf6", "e2", "e1", 0],
+  ["4k1r1/pp3p1p/2b1r1p1/8/5Q2/2bqP3/PPP2PPP/2KR1B1R b - - 0", "Bxb2+", "Bxb2+ Kxb2 Qxd1 Qb8+ Qd8", "c1", "d1", 0],
+  ["2r2rk1/R4pp1/1B3b1p/p3p3/3Q4/PP2PN1P/2b2PP1/q3R1K1 b - - 0", "Qxe1+", "Qxe1+ Nxe1 exd4 b4 axb4", "f3", "d4", 0],
+  ["b4rk1/R4pp1/7p/4p3/1B6/P1r1PN1P/3bQPP1/2q1R1K1 b - - 1", "Bxf3", "Bxf3 Qxf3 Qxe1+ Kh2 e4", "e2", "e1", 0],
+  ["r3kb1r/pp2pppp/2p5/3p3q/3P4/4PNnP/PPbBBPP1/R2Q1RK1 b kq - 0", "Bxd1", "Bxd1 Bxd1 Nxf1 Kxf1 e6", "e2", "f1", 0],
+  ["3q2k1/1pp1b1pp/1n2p3/p4p2/3P1Br1/2P2bN1/PP2QPPP/RN1r1RK1 b - - 0", "Bxe2", "Bxe2 Nxe2 Rxf1+ Kxf1 Qd5", "g3", "f1", 0],
+  ["8/pp4r1/6p1/6k1/3p4/1P1P2qQ/Pr3P1R/R4K2 b - - 0", "Rxf2+", "Rxf2+ Rxf2 Qxh3+ Rg2+ Kf4", "h2", "h3", 0],
+  ["3rn1k1/1pb2rpb/2N1p2p/2p1Pp2/3p1PP1/1P1P1B2/2P1Qq1P/R1B2R1K b - - 3", "Qxe2", "Qxe2 Bxe2 bxc6 g5 hxg5", "f3", "c6", 0],
+  ["r1b1qrk1/ppp3p1/2nb1nQp/4pp2/6N1/P2PPN1P/1PPB1PP1/2KR1BR1 w - - 0", "Nxf6+", "Nxf6+ Rxf6 Qxe8+ Rf8 Qh5", "f8", "e8", 0],
+  ["r3rqkB/ppn1bp2/2p1Nn1Q/4p3/3pP3/P1NP3P/1PP2P2/R3K3 w Q - 0", "Nxf8", "Nxf8 Bxf8 Qxf6 Re6 Qf5", "e7", "f6", 0],
+  ["2b3k1/p5p1/4r2p/8/2nP4/2N1R1Qq/PP3P2/4R1K1 b - - 0", "Qxg3+", "Qxg3+ fxg3 Rxe3 Rxe3 Nxe3", "f2", "e3", 0],
+  ["8/ppr5/6p1/6k1/3p4/1P1P2qQ/P2r1P1R/R4K2 b - - 0", "Rxf2+", "Rxf2+ Rxf2 Qxh3+ Kg1 Qe3", "h2", "h3", 0],
+  ["8/pp6/6p1/6k1/2rp4/1P1P2qQ/P3rP1R/R4K2 b - - 0", "Rxf2+", "Rxf2+ Rxf2 Qxh3+ Rg2+ Kf4", "h2", "h3", 0]
+];
+CH_DRILLS.chdeflect = { name: "Deflection", target: 30, gen: function (ctx) {
+  var rnd = chdRnd(ctx), tier = chdTier(ctx);
+  var e = chdMidPick(CH_DEFLECT, function (x) { return x[0].split(" ")[0].replace(/[^a-zA-Z]/g, "").length <= CH_DEFLECT_FEW; }, tier, rnd), P = chdMidPos(e[0], rnd), S = P.s, acc = e[1].split(" ").map(P.turn), line = e[2].split(" ").map(P.turn), d = P.turn(e[3]), t = P.turn(e[4]);
+  var who = CH_NAMES[Math.abs(S.b[chIdx(d)])], prize = CH_NAMES[Math.abs(S.b[chIdx(t)])];
+  return { kind: "move", question: chdSide(S) + " to move. One enemy piece is holding the position together. <b>Force it away</b> from its job.", answer: acc[0], accept: acc, target: 30, board: chdPos(S), elo: tier <= 2 ? 1350 : 1500, marks: [d, t],
+    explain: ["<b>" + acc[0] + "</b> drags the " + who + " off " + d + ", where it was guarding " + t + ". After " + line[1] + ", <b>" + line[2] + "</b> " + (e[5] ? "is mate." : "wins the " + prize + ".") + (acc.length > 1 ? " (Also: " + acc.slice(1).join(", ") + ".)" : ""), "The line: " + chdLineOf(line.slice(0, 5), S.side) + ". Ask what each defender is guarding, then offer it something it has to take."] };
+} };
+var CH_DEFLECT_FEW = 25;
+
+/* [position, accepted moves, the line, moves to mate or 0] */
+var CH_ATTACK = [
+  ["6k1/p4rp1/7p/6n1/3P4/2N3Qq/PP3P2/3RRbK1 b - - 0", "Nf3+", "Nf3+ Qxf3 Rxf3 Re8+ Kh7", 0],
+  ["r1b2k1r/p1BR1ppp/p1pbnN2/3p1n2/8/2NP4/PPP2PPP/3KR3 w - - 0", "Rd8+", "Rd8+ Ke7 Ncxd5+ cxd5 Nxd5#", 3],
+  ["5rk1/ppp1rp2/n6B/1n2P3/3RN3/6PP/PP3P1K/8 w - - 0", "Nf6+", "Nf6+ Kh8 Rg4 Ra8 Bg7#", 3],
+  ["r3kb2/pp3ppp/4pn2/2pbN3/1npP4/2N1Pr1q/PP2BPPP/R1BQ1RK1 b q - 3", "Rg3", "Rg3 Qa4+ Nc6 Qxc6+ bxc6", 0],
+  ["6k1/p5p1/6Np/5rn1/3P4/6Qq/PP3P2/3RR1Kb b - - 0", "Nf3+", "Nf3+ Qxf3 Rg5+ Qg3 Rxg3+ fxg3 Qg2#", 4],
+  ["6k1/ppp1rpB1/n3N1r1/4P3/3R4/6PP/PP3P1K/n7 w - - 0", "Rd8+", "Rd8+ Re8 Rxe8+ Kh7 Rh8#", 3],
+  ["1r5k/p6p/3p2RB/1PpP2PQ/q1P3b1/8/1K6/8 w - - 1", "Bg7+", "Bg7+ Kg8 Be5+ Kf8 Qh6+", 0],
+  ["2b3k1/p4rp1/5Q1p/6n1/3PR2N/7q/PP3P2/4R1K1 w - - 0", "Re8+", "Re8+ Rf8 Rxf8+ Kh7 Qg6#", 3],
+  ["r2Brqk1/ppn2p2/2pb1n1Q/4p3/3pP3/P1NP3P/1PP2P1N/4K2R w - - 0", "Rg1+", "Rg1+ Ng4 Rxg4+ Qg7 Qxg7#", 3],
+  ["r1bq1k1r/p3bpNp/p2p1n2/2p2R2/8/2N5/PPP1QPPP/R1B1K3 w Q - 0", "Bh6", "Bh6 Bxf5 Nxf5+ Ke8 Bg7", 0],
+  ["rnbq1rk1/ppp2ppp/4pn2/2bP1R2/3P4/P1NN3P/1PP2PP1/2BQKB1R w K - 0", "Rxf6", "Rxf6 Bxd4 Rf3 exd5 Nf4", 0],
+  ["1k1r4/1pp1R2p/p4n1r/q4b2/NRP1p1p1/bPQ1P3/3PBPPP/4K3 w - - 0", "Rxb7+", "Rxb7+ Kxb7 Qxa5 Bxe7 Qxf5", 0],
+  ["rn3rk1/ppq2ppp/2p1bn2/2b4Q/4P1R1/2N2N2/PPB3PP/2B1K2R w K - 0", "Rxg7+", "Rxg7+ Kh8 Qxc5 Nbd7 Qg5", 0],
+  ["4k2r/1b4pp/pp3np1/3p3r/P5R1/1PqnPN1P/2P1NPP1/2Q1R1K1 b k - 0", "Qxe1+", "Qxe1+ Qxe1 Nxe1 Nxe1 Nxg4", 0],
+  ["r1bq1rk1/ppp1R1p1/2nb3p/4ppB1/6n1/P1NPPN2/1PP2PPP/3QKBR1 w - - 0", "Rxg7+", "Rxg7+ Kxg7 Bxd8 Rxd8 h3", 0],
+  ["2kr1Q2/pp2rpp1/2pn2p1/3p1q2/1P1P2P1/P1P3KP/5P2/1R3B1R w - - 0", "Qxd8+", "Qxd8+ Kxd8 gxf5 gxf5 Bd3", 0],
+  ["r1b1r1k1/3qbp2/p1n1p1pR/1pppP2p/4BP1P/2P3P1/PPQ1PN2/R1B3K1 w - - 0", "Bxg6", "Bxg6 Rf8 Bxh5 f5 exf6", 0],
+  ["rb3rk1/pb3p1p/5np1/8/2Bq4/8/PPQN1PPP/R1B1R1K1 b - - 2", "Bxh2+", "Bxh2+ Kf1 Qg4 Nf3 Bxf3", 0],
+  ["r1b1k3/p2ppp2/3P1b1p/npp2Q2/3Nr3/Pq6/1PP1PPPP/2KR1BNR b - - 0", "Qa2", "Qa2 e3 Bb7 Bxb5 cxd4", 0],
+  ["r5k1/p2q1ppp/p1pp1b2/2r2R2/3N4/4BQ1P/P1P2P1P/3K3R w - - 0", "Rxf6", "Rxf6 h5 Rf4 Rb8 Nb3", 0],
+  ["rn2kb2/pp2ppp1/2p5/3pN2p/3P4/4P2P/PPbBBPP1/RQr1qRK1 b q - 0", "Qxf1+", "Qxf1+ Bxf1 Rxb1 Rxb1 Bxb1", 0],
+  ["3r1rk1/3qbppp/2p3R1/pp1NP2Q/1Pn4P/4P1P1/P4PK1/2BR4 w - - 0", "Rxg7+", "Rxg7+ Kxg7 Nf6 Bxf6 Rxd7", 0],
+  ["b5k1/R4pp1/5b1p/4pN2/1B2q3/Pr2P2P/1Q1r1PP1/4R1K1 w - - 1", "Rxa8+", "Rxa8+ Qxa8 Qxb3 Rd8 e4", 0],
+  ["1Bk2r1b/1p2r3/p3p3/4n3/P3N3/1P4PP/4B1K1/3R4 w - - 7", "Bd6", "Bd6 Nc6 Bxe7 Nxe7 Bc4", 0],
+  ["5q1k/p5Rp/3p3B/1PpP2P1/2P3bQ/8/1K6/5r2 w - - 1", "Rxh7+", "Rxh7+ Kxh7 Bxf8+ Kg8 Bxd6", 0],
+  ["4kb2/pp2qp1p/6p1/5b2/3Q1n2/2N1r3/PPP1PPPP/2KR1BrR b - - 0", "Rxc3", "Rxc3 bxc3 Qa3+ Kd2 Ne6", 0],
+  ["3b1rk1/pp3ppp/b4n2/4N3/P1pP2r1/qB4BP/5PP1/2RQR1K1 b - - 7", "Rxg3", "Rxg3 Bxc4 Rc3 Rxc3 Qxc3", 0],
+  ["2krQb1r/pq2R3/2ppb3/5ppp/2nPp3/N1P1P2P/1P3PP1/RBB1K3 w Q - 0", "Qxd8+", "Qxd8+ Kxd8 Rxb7 Kc8 Rxa7", 0],
+  ["r1b1r1k1/pp1n1ppp/2pbQn2/2qpp3/2PPBN2/2N1P2P/PP3PP1/R1B1K2R w KQ - 0", "Qxe8+", "Qxe8+ Nxe8 dxc5 Nxc5 cxd5", 0],
+  ["r3r1k1/pp3ppR/2b2n1p/1nBNp3/7b/1P1B2P1/P1PN1P2/2K3R1 w - - 0", "Rxg7+", "Rxg7+ Kxg7 gxh4+ Kh8 Nxf6", 0],
+  ["6k1/4Qn2/p2r2p1/1p6/1q6/3B2P1/1n1R1PK1/6B1 w - - 1", "Bxg6", "Bxg6 Rxg6 Qxb4 Nc4 f3", 0],
+  ["rnbq1rk1/ppp3pp/4p2b/2RpP2Q/3PNp2/1R5P/PPP2PPB/4KB2 w - - 0", "Nf6+", "Nf6+ Rxf6 exf6 Nd7 fxg7", 0],
+  ["r3kb2/pp3p1p/6p1/1r6/5nb1/2Nq4/PPP1PPPP/2KR1BQR b q - 0", "Qxc3", "Qxc3 bxc3 Ba3+ Kd2 O-O-O+", 0],
+  ["b5k1/RQ3pp1/5b1p/4p3/1B2r3/Pr2PN1P/5PP1/q3R1K1 b - - 1", "Qxe1+", "Qxe1+ Nxe1 Bxb7 Rxb7 Rc4", 0],
+  ["r1b2rk1/ppp3p1/1Nnb1n1p/4pp2/2q5/P2PPN1P/1PPBQPP1/2KR1BR1 b - - 0", "Qa2", "Qa2 Bc3 axb6 g4 Nd5", 0],
+  ["b4rk1/R4pp1/1BQ2b1p/p3p2r/8/PP2PN1P/5PP1/1q2R1K1 b - - 0", "Qxe1+", "Qxe1+ Nxe1 Bxc6 Rc7 Bd5", 0],
+  ["2b1k1r1/1p3pp1/7p/p1pB2bn/P7/2PQP1P1/1P1NP2P/R2rqRK1 b - - 0", "Qxf1+", "Qxf1+ Nxf1 Rxd3 exd3 Nf6", 0],
+  ["r4rkN/3qbp2/p1n1p1p1/1pppP1Bp/2b2P1P/2P3P1/PPQ1P1B1/R2R2K1 w - - 0", "Nxg6", "Nxg6 Bxg5 Nxf8 Rxf8 hxg5", 0],
+  ["r1b2rk1/4bp2/p1n1p1p1/1pppPQ1p/5PRP/2P3P1/PP1qPNB1/R1B3K1 w - - 0", "Rxg6+", "Rxg6+ fxg6 Qxg6+ Kh8 Bxd2", 0],
+  ["rn3rk1/1pq1pp2/2p1b1p1/p2n1B1p/3P1b2/PP2PNRP/1B1N1PP1/3QK2R w K - 0", "Rxg6+", "Rxg6+ fxg6 Bxe6+ Kg7 exf4", 0],
+  ["2b3k1/p1N2rp1/6Qp/6n1/3P4/7q/PP3P2/3RR1K1 w - - 0", "Re8+", "Re8+ Rf8 Rxf8+ Kxf8 Qe8#", 3],
+  ["6k1/5n2/p1nQr1p1/1pB5/2q1B3/6P1/5PK1/3R4 w - - 9", "Qf8+", "Qf8+ Kh7 Rh1+ Nh6 Rxh6#", 3],
+  ["1r2kb1r/pp2p3/2p5/3pqpP1/3P1Qn1/1BP1P1P1/PP4P1/RNBb1RK1 b k - 0", "Rh1+", "Rh1+ Kxh1 Qh8+ Kg1 Qh2#", 3],
+  ["3r2k1/1Q2n2p/5p2/p2P2n1/P1B2P2/1P1R2P1/2P1q3/6K1 b - - 0", "Nh3+", "Nh3+ Kh1 Qf1+ Kh2 Qg1+", 0],
+  ["1r1Rrk2/b4ppR/8/2p1p2p/2P4P/p3PKPB/P4P2/8 w - - 0", "Rh8+", "Rh8+ Ke7 Rhxe8+ Kf6 Rd6#", 3],
+  ["r1b2rkB/3qbp2/p1nNp1p1/1pppPR1p/5P1P/2P3P1/PPQ1P1B1/3R2K1 w - - 0", "Rxf7", "Rxf7 Nxe5 fxe5 Kxh8 Qxg6 d4 Rh7#", 4],
+  ["4k1r1/1p1b1p2/4p2B/2p1P2p/4Pbpq/p5n1/P4PPP/R2QRBK1 b - - 0", "Ne2+", "Ne2+ Bxe2 Qxh2+ Kf1 Qh1#", 3],
+  ["2b3k1/p3Rrp1/7p/6nQ/3PN3/7q/PP3P2/4R1K1 w - - 0", "Re8+", "Re8+ Rf8 Nf6+ gxf6 Qg6+ Kh8 Rxf8#", 4],
+  ["5qk1/1Q5p/5p2/p2P1n2/P1B2P1r/1P1n2P1/2P5/5RK1 b - - 0", "Qc5+", "Qc5+ Kg2 Ne1+ Rxe1 Rh2+", 0],
+  ["2r2rk1/pp3ppp/b1B2nR1/b2PN3/PqpQ4/6BP/5PP1/2R3K1 w - - 3", "Rxg7+", "Rxg7+ Kxg7 Nd7 Bd8 Be5", 0],
+  ["r1b2rk1/3qbp1R/p1n1p1p1/1pppPB1p/5PNP/2P3P1/PPQ1P3/R1B3K1 w - - 0", "Bxg6", "Bxg6 Bg5 Bxh5 f5 Rxd7", 0],
+  ["r3k1r1/pp3p1p/2b3p1/8/3b1Q2/4P3/PPP2PPP/2KRqB1R b q - 0", "Bxb2+", "Bxb2+ Kxb2 Qxd1 Bc4 Qd7", 0],
+  ["1rQ2rk1/p4p2/5P2/1ppP1P1p/2P1N3/4P2q/1P6/2K4R w - - 0", "Qxf8+", "Qxf8+ Kxf8 Rxh3 Ke8 Rxh5", 0],
+  ["rn3rkN/1pq1ppb1/2p1b1p1/p2nR2p/3P4/PP2P2P/1B1NBPP1/2RQK3 w - - 0", "Nxg6", "Nxg6 fxg6 Rxe6 Kf7 Re4", 0],
+  ["1r3k2/3npp1p/3n1Rp1/p2P4/2N3P1/rPp2B2/P4P1P/2R3K1 w - - 3", "Rxd6", "Rxd6 Raxb3 axb3 exd6 Rxc3", 0],
+  ["4k2r/4pp2/1p1p2pq/2p1br1P/4P3/P7/1PPPQNPP/R1B1nRK1 b k - 0", "Bxh2+", "Bxh2+ Kh1 Rxh5 Nh3 Rxh3", 0],
+  ["r3k2r/pppRbppp/4pn2/3pq3/3P1n2/1P2P2P/P1P1NPP1/1NBQ1RK1 b kq - 0", "Nxh3+", "Nxh3+ gxh3 Qg5+ Ng3 Nxd7", 0],
+  ["2r2rk1/pp3ppp/b3Rn2/3PNB2/Pqp5/4R1BP/3b1PP1/3Q2K1 w - - 3", "Rxf6", "Rxf6 Bxe3 fxe3 Qa3 Qh5", 0],
+  ["rnbq1rk1/ppp1R1pp/2N1p1Qb/3pP3/3P1p2/7P/PPP2PPB/4KB1R w K - 0", "Qxh6", "Qxh6 gxh6 Nxd8 Rxd8 Rxc7", 0],
+  ["3r2kn/1Q5p/5p2/p2P4/P1B2P2/1P4Pq/2P3n1/5RK1 b - - 0", "Ne3", "Ne3 d6+ Nxc4 bxc4 Qxg3+", 0],
+  ["rnbq2k1/pppp1ppp/4pn2/2PQ4/2P3Rr/5N2/PP2PPPP/1NB1KB1R w K - 0", "Rxg7+", "Rxg7+ Kh8 Qd3 Kxg7 Nxh4", 0],
+  ["3rkb2/pp4pp/2p1p3/1bP5/4NP2/1Pr5/P1NP1nB1/2KR3R b - - 0", "Rxc2+", "Rxc2+ Kxc2 Bd3+ Kb2 Nxe4", 0],
+  ["rQ3rk1/pb3pbp/3B1np1/8/2Bq1N2/8/PP3PPP/R3R1K1 w - - 2", "Bxf7+", "Bxf7+ Kh8 Bxf8 Rxb8 Bxg7+", 0],
+  ["1kb3Rr/2p3pp/1p1p4/p1b2P2/2P5/P2P4/1P1BqPPP/3NR1K1 w - - 0", "Rxc8+", "Rxc8+ Kxc8 Rxe2 Bd4 Kf1", 0],
+  ["b5k1/R3Bpp1/5bNp/4p3/4q3/Pr2P2P/r3QPP1/4R1K1 w - - 1", "Rxa8+", "Rxa8+ Qxa8 Qxa2 Rxa3 Qxa3", 0],
+  ["1nbq1rk1/pppQ1ppp/3Rpn2/2bPN3/3P3r/P1N4P/1PP2PP1/2B1KB1R w K - 0", "Qxf7+", "Qxf7+ Rxf7 Rxd8+ Rf8 Rxc8", 0],
+  ["r3kb2/pp2qppp/2n5/2pp1b2/6nP/4PN2/PPPN1PPr/RBBQR1K1 b q - 0", "Rh1+", "Rh1+ Kxh1 Nxf2+ Kg1 Nxd1", 0],
+  ["r3kb2/pp2qp1p/2b3p1/4R3/3Q1nr1/2N5/PPP1PPPP/2K2B1R b q - 0", "Nd3+", "Nd3+ cxd3 Rxd4 Rxe7+ Bxe7", 0],
+  ["1n2rBk1/pp3pp1/5n1p/4p1b1/3r4/1P1B2P1/P1PNNP2/1bKR2R1 b - - 0", "Rxd3", "Rxd3 f4 Bxc2 Kxc2 Re3", 0],
+  ["r4rk1/1pp1b1pp/1n2p3/p4p2/3P1B2/2Pb2N1/PP2QPPP/RNq2RK1 b - - 0", "Qxf1+", "Qxf1+ Kxf1 Bxe2+ Nxe2 Rfc8", 0],
+  ["r3k3/pp2bpp1/2n1b2p/1pn2q2/3N3N/P5rP/1PPP1PP1/R1BQ1RK1 b q - 0", "Rxg2+", "Rxg2+ Nxg2 Nxd4 f3 Qxc2", 0],
+  ["b4rk1/R4pp1/7p/4p3/3bq2B/P3PNrP/4QPP1/4R1K1 b - - 1", "Rxg2+", "Rxg2+ Kxg2 Bxa7 Bg3 Rc8", 0],
+  ["r1bq2k1/1p1n1ppp/p3pn2/2b5/4p3/2NB1r1N/PPPBQPPP/R4RK1 b - - 0", "Rxh3", "Rxh3 Bxe4 Rh5 g4 Nxe4", 0],
+  ["4k2r/4pp2/1p1p2p1/2prb2P/4Pn2/PQ1q4/1PPP1NPP/R1B2RK1 b k - 0", "Ne2+", "Ne2+ Kh1 Ng3+ hxg3 Qxf1+", 0],
+  ["2r2rk1/pp3ppp/b2Q1nNB/b2P4/Pqp5/4RB1P/5PP1/2R3K1 w - - 3", "Ne7+", "Ne7+ Kh8 Bxg7+ Kxg7 Nf5+", 0],
+  ["r2Q1rk1/pb3p1p/5np1/3R2b1/3q4/8/PP1N1PPP/R1B2BK1 w - - 2", "Qxf8+", "Qxf8+ Rxf8 Rxd4 Nd5 Nc4", 0],
+  ["6k1/ppp1rpB1/n7/1N2P3/4R3/6PP/PP3P1K/n5r1 w - - 0", "Bf6", "Bf6 Rf1 Kg2 Nc5 Kxf1", 0],
+  ["6k1/p5p1/7p/3r4/3PN3/6Qq/PP3P1n/3RR1Kb b - - 0", "Nf3+", "Nf3+ Qxf3 Bxf3 Nf6+ gxf6", 0],
+  ["r1bN1rk1/3qbp2/p1n1pRp1/1pppP2p/5P1P/2P3P1/PPQ1P1B1/2BR2K1 w - - 0", "Rxg6+", "Rxg6+ fxg6 Qxg6+ Kh8 Qh6+", 0],
+  ["2r2rk1/pp2Bppp/b3Qb2/3P3B/P1p3P1/8/5PP1/6K1 w - - 1", "Bxf7+", "Bxf7+ Kh8 Bxf6 c3 Bxc3", 0],
+  ["4r2k/1bb1Np2/1p2Rp1p/1Pp2P1P/2P1p3/4P1P1/2B1K3/8 w - - 7", "Ng6+", "Ng6+ Kg7 Rxe8 Bd6 Bxe4", 0],
+  ["r1b1Nrk1/3qbp2/p1n1pRp1/1pppP2p/5P1P/2P3P1/PPQ1P1B1/R1B3K1 w - - 0", "Rxg6+", "Rxg6+ Kh7 Rg7+ Kh6 Qh7#", 3],
+  ["r1q2rkB/pp1nbppp/4pnR1/2pp3Q/3P4/1P2P2P/P1PNNPP1/2R3K1 w - - 0", "Qh6", "Qh6 Ne8 Rxg7+ Nxg7 Qxg7#", 3],
+  ["6k1/1B3nB1/p1n1r1p1/1pQ5/2q5/6P1/5PK1/3R4 w - - 9", "Qf8+", "Qf8+ Kh7 Rh1+ Qh4 Rxh4+ Nh6 Rxh6#", 4],
+  ["1kbB3r/2p1N1pp/Rp1p4/p1b2P2/2P2R2/P2P4/1P2qPPP/6K1 w - - 0", "Nc6+", "Nc6+ Kb7 Ra7+ Kxc6 Rxc7#", 3],
+  ["1kbBr3/2p3pp/Rp1p4/p1b1NP2/2P5/P2P4/1P2qPPP/2R3K1 w - - 0", "Nc6+", "Nc6+ Kb7 Ra7+ Kxc6 Rxc7#", 3],
+  ["1r2n1k1/Np2q1pb/4p2p/2p1Pp2/3p1PP1/RP1P1B1r/2P1Qb1P/2B2R1K b - - 3", "Rxh2+", "Rxh2+ Kxh2 Qh4+ Kg2 Qg3+ Kh1 Qh3#", 4],
+  ["1r2kb2/pp2p3/2p3q1/3p1pP1/3PRQn1/1BP1P1Pr/PP4P1/RNBb2K1 b - - 0", "Rh1+", "Rh1+ Kxh1 Qh5+ Kg1 Qh2+ Kf1 Qh1#", 4],
+  ["2N2rk1/ppp2p2/n7/4P1B1/3R4/6PP/PP1r1P1K/n7 w - - 0", "Ne7+", "Ne7+ Kg7 Bf6+ Kh7 Rh4#", 3],
+  ["r3r1k1/p2qBppp/p1pp1bQ1/N7/8/7P/PRP2P1P/3K3R w - - 0", "Qxf6", "Qxf6 Rxe7 Rg1 g6 Rb7", 0],
+  ["rn2r1k1/pp3pp1/2b2n1p/4p2N/3B3b/1P1B2P1/P1PN1P2/2KR2R1 w - - 0", "Nxg7", "Nxg7 Kxg7 gxh4+ Kh8 Bb2", 0],
+  ["3r1rk1/3qbppp/2p5/pp2P3/1PnB2QP/2N1P1P1/P4PK1/3R1R2 w - - 0", "e6", "e6 Qxd4 exf7+ Rxf7 Rxd4", 0],
+  ["5rk1/pp3ppp/b4n2/b2PN3/Pqp3r1/4RBBP/5PP1/2RQ2K1 b - - 3", "Rxg3", "Rxg3 fxg3 Qc5 Qe2 Bb6", 0],
+  ["1n3rk1/1pq1ppb1/r1pRb1p1/p2n3p/3P4/PP2PN1P/1B1NBPP1/3QK2R w K - 0", "Rxe6", "Rxe6 fxe6 Bxa6 Nxa6 Qb1", 0],
+  ["8/5pk1/Q1b2p1p/4p3/3Rq3/P1r1PN1P/5PPr/4R1K1 b - - 3", "Rxg2+", "Rxg2+ Kxg2 Qxf3+ Kf1 exd4", 0],
+  ["4kb2/1pqb1p2/4p2B/2prP2p/3nP1p1/p7/P4PPP/R2QRBK1 b - - 0", "Nf3+", "Nf3+ Qxf3 gxf3 Bxf8 Kxf8", 0],
+  ["2r2rk1/ppq2ppp/b3Rn2/3BN3/P1pP3B/2b4P/5PP1/3QR1K1 w - - 2", "Rxf6", "Rxf6 Bxe1 Bxf7+ Rxf7 Rxf7", 0],
+  ["1r2k3/1ppb1p2/p3p1p1/1p2bq1p/3P1B1P/P1P2Nr1/1P3PP1/R3QRK1 b - - 0", "Rxg2+", "Rxg2+ Kxg2 Bxf4 Nh2 e5", 0],
+  ["rn2r1k1/pp3pp1/2b4p/2B1p1R1/2n4b/1P1B2P1/P1PNNP2/2K3R1 w - - 0", "Rxg7+", "Rxg7+ Kxg7 gxh4+ Kf6 Bxc4", 0],
+  ["b5k1/R4pp1/r6p/4p3/1B2q1rb/P3PN1P/4QPP1/4R1K1 b - - 1", "Rxg2+", "Rxg2+ Kxg2 Rxa7 Rc1 Bd5", 0],
+  ["r3kb2/pp1b1ppp/4p3/2p1N1nq/1npP4/2N1P3/PP2BPPP/R1BQrRK1 b q - 3", "Nh3+", "Nh3+ gxh3 Qg5+ Bg4 Rxd1", 0],
+  ["r1Q1rqk1/ppn1Bp2/2pb4/4p3/3pPR2/P1NP3P/1PP2P1N/4Kn2 w - - 0", "Rg4+", "Rg4+ Kh8 Bf6+ Qg7 Bxg7+", 0],
+  ["2r2rk1/ppq2ppp/b3Rn2/4N2Q/P1pP3B/5B1P/5PP1/R1b3K1 w - - 2", "Rxf6", "Rxf6 g6 Qg4 Bh6 Bd5", 0],
+  ["3qk2r/np1p1ppp/p3p3/2pr3b/3bP3/5NP1/PPP1PPBP/R1BQ1RK1 b k - 0", "Bxf2+", "Bxf2+ Kxf2 Rxd1 Rxd1 f6", 0],
+  ["1k6/1pp4p/p4n1r/q4b2/1NP1p1p1/bPQ1P2r/3PBPPP/1R2K2R w K - 0", "Nc6+", "Nc6+ bxc6 Qxa5 Rxh2 Rxh2", 0],
+  ["1r1q3k/p6p/3p4/1PpP2P1/2P3bB/4Q2R/1K6/8 w - - 1", "g6", "g6 Qf8 Qc3+ Kg8 gxh7+", 0],
+  ["6k1/1B3n2/p1n1rQp1/1p6/8/4q1P1/5PK1/2BR4 w - - 9", "Qxf7+", "Qxf7+ Kxf7 Bxe3 a5 Rd5", 0],
+  ["r3k3/pp2qp1p/1r4pQ/8/3b4/1b2P3/PPP2PPP/2KR1B1R b q - 0", "Bxb2+", "Bxb2+ Kd2 O-O-O+ Ke2 Bc4+", 0],
+  ["8/R4pk1/Q4p1p/4p3/4qrb1/P3PNrP/5PP1/4R1K1 b - - 3", "Rxg2+", "Rxg2+ Kf1 Rxf2+ Kg1 R2xf3", 0],
+  ["rnbq1rk1/ppp1R1pp/1b2p3/3pP3/B2PNp2/7P/PPP2PPB/3QK2R w K - 0", "Nf6+", "Nf6+ Rxf6 exf6 g6 Re8+", 0],
+  ["4k2r/pp1Rqp1p/2b3p1/8/r2Q1n2/2N5/PPP1PPPP/b1KR1B2 b k - 0", "Bxb2+", "Bxb2+ Kb1 Rxd4 Rxe7+ Kxe7", 0],
+  ["2b3k1/ppp3pr/2nb1n1p/1r2pp2/q7/P1NPPN1P/1PPBQPP1/2KR1BR1 b - - 0", "Qxa3", "Qxa3 Be1 Qxb2+ Kd2 Rb3", 0],
+  ["2kr4/pp2rpp1/1Qpn2p1/1B1p4/qP1P2P1/P1P3KP/5P1R/7R w - - 0", "Qxd8+", "Qxd8+ Kxd8 Bxa4 Ne4+ Kg2", 0],
+  ["2rr2k1/3q1ppp/1p2pbR1/1P2P3/3p3P/5Q2/1P1B1PP1/5RK1 w - - 0", "Rxf6", "Rxf6 d3 Rf4 Rc2 Rd1", 0],
+  ["4q1kn/7p/5p1Q/p2P3n/P1B2P2/1P4P1/2P5/3r1RK1 b - - 0", "Qe3+", "Qe3+ Kh1 Nxg3+ Kg2 Rd2+", 0],
+  ["r1bq1k1r/p3bpNp/pn1p4/2p1Q3/8/4N3/PPP2PPP/R1B1K2R w KQ - 0", "Ne6+", "Ne6+ fxe6 Qxh8+ Kf7 Qxh7+", 0],
+  ["r3kb2/pp3p1p/4q1p1/8/3Q1n2/1rNb3B/PPP1PPPP/2KR3R b q - 0", "Rxc3", "Rxc3 Bxe6 Nxe2+ Kd2 Rxc2+", 0],
+  ["6k1/p4rp1/7p/2R3n1/3P4/2N3Qq/PP3P2/4R1Kb b - - 0", "Nf3+", "Nf3+ Qxf3 Bxf3 Re8+ Kh7", 0],
+  ["6k1/1B2QnB1/p1n3p1/1pr5/2q5/6P1/5PK1/3R4 w - - 9", "Qf8+", "Qf8+ Kh7 Bxc6 Rh5 Bf3", 0],
+  ["6k1/pR1r1p2/5P2/1ppPQP1p/q1P1N3/4P3/rP6/2K5 b - - 0", "Ra1+", "Ra1+ Kd2 Qd1+ Kc3 Rc1#", 3],
+  ["1rR5/R4pk1/Q1b2p1p/4p3/8/P3PN1P/4qPPr/6K1 b - - 3", "Rxg2+", "Rxg2+ Kh1 Qd1+ Kxg2 Qxf3+ Kf1 Qd1#", 4],
+  ["1n3rk1/ppp1rp2/7B/4P3/3R2N1/6PP/PP3P1K/n7 w - - 0", "Nf6+", "Nf6+ Kh8 Rg4 Rxe5 Bg7#", 3],
+  ["4N1k1/p5p1/2b4p/3r2n1/3P4/6Qq/PP3P2/3RR1K1 b - - 0", "Nf3+", "Nf3+ Qxf3 Rg5+ Qg3 Qh1#", 3],
+  ["4Nrk1/ppp1rp2/n6B/4P3/2R5/6PP/PP3P1K/n7 w - - 0", "Nf6+", "Nf6+ Kh8 Rg4 Rxe5 Bg7#", 3],
+  ["6k1/p5p1/5q1p/6n1/3P4/R1N3Q1/PP2bP1r/4R1K1 b - - 0", "Nf3+", "Nf3+ Qxf3 Bxf3 Re8+ Kh7", 0],
+  ["5qkn/1Q5p/5p2/p2P4/P4P1r/1P4P1/2P5/3n1RKB b - - 0", "Qc5+", "Qc5+ Kg2 Qxc2+ Kf3 Qd3+", 0],
+  ["4k1r1/1p1b1p2/4p2B/2p1P2p/2RnP1p1/p1b5/P1q2PPP/3QRBK1 b - - 0", "Nf3+", "Nf3+ Qxf3 gxf3 Rc1 Qxa2", 0],
+  ["1qb3k1/p4rpR/7p/6n1/3P1R2/2N3Q1/PP3P2/6K1 w - - 0", "Rxg7+", "Rxg7+ Rxg7 Rf8+ Kh7 Rh8+", 0],
+  ["2b1kb2/p2ppp2/3P3p/npp2Q2/2rq2r1/P5N1/1PP1PPPP/2KR1BNR b - - 0", "Nb3+", "Nb3+ Kb1 Qxd1+ Ka2 Nd2", 0],
+  ["8/R4pk1/Q1br1p1p/4p3/2q3r1/P3PN1P/5PP1/4R1K1 b - - 3", "Rxg2+", "Rxg2+ Kxg2 Bxf3+ Kxf3 Rxa6", 0],
+  ["rnbq1rk1/ppp3pp/4pR1b/3pP3/3PNp1B/7P/PPP2PP1/R2QKB2 w Q - 0", "Rxh6", "Rxh6 Qe8 Nf6+ Rxf6 Bxf6", 0],
+  ["4k2r/np1pbppp/p1B1p3/2p5/3rP2q/5NP1/PPP1PP1P/R1BQ1RKb b k - 0", "Qh3", "Qh3 Bxd7+ Rxd7 Kxh1 Rxd1", 0],
+  ["rnb1QrkB/pppp1ppp/4pn2/2P5/2P5/q4N2/PP2PPPP/RN2KB1R w KQ - 0", "Qxf8+", "Qxf8+ Kxf8 Nxa3 Na6 Nc2", 0],
+  ["2kr4/pp3pp1/2pnR1p1/r2pR3/qP1P2P1/P1P3KP/5P2/2Q2B2 w - - 0", "Rxd6", "Rxd6 Rxd6 bxa5 Qxa5 Kg2", 0],
+  ["r1bq1rk1/1p1n1ppp/p3pnB1/2b3BQ/4p3/2N4N/PPP2PPP/R4RK1 w - - 0", "Bxh7+", "Bxh7+ Kh8 Qh4 e3 fxe3", 0],
+  ["2rr2k1/3qbppp/1p2p2B/1P2P2R/R2p1Q1P/8/1P3PP1/6K1 w - - 0", "Bxg7", "Bxg7 Qc7 Kh2 Qc1 Qg4", 0],
+  ["6k1/p4p2/5P2/1ppP1P1p/2P1N3/3rP3/1P1r4/qQK4R b - - 0", "Rd1+", "Rd1+ Rxd1 Rxd1+ Kxd1 Qxb1+", 0],
+  ["1r2k1r1/1ppb1p2/pQ2p1p1/1pb4p/3P1B1P/P1P2N2/1P3PP1/R2q1RK1 b - - 0", "Qxf1+", "Qxf1+ Rxf1 Bxb6 Bg5 Bc6", 0],
+  ["r3kb2/1p1b1R2/p3p3/3p3r/P2Pp1Bq/1P2p2P/6P1/R1BQ1NKn b - - 6", "Nf2", "Nf2 Rxf8+ Kxf8 Qe2 Qxg4", 0],
+  ["1k1r3r/1p1nB1p1/pQnpp3/4p1q1/2RpP3/P1PP2N1/1P3PKP/7R w - - 0", "Qxd8+", "Qxd8+ Nxd8 Bxg5 b5 Rb4", 0],
+  ["r1b1k2r/p2n1pp1/1p2p2p/3p4/2PP1n2/1P1BbN1P/P2NqPP1/R1BQ1RK1 b kq - 0", "Bxf2+", "Bxf2+ Kh2 Qxd1 Rxd1 Nxd3", 0],
+  ["rnbq1rk1/p2p2pp/1p3nB1/2ppb2R/8/1P2P2N/PBP2PPP/3QK2R w K - 0", "Bxh7+", "Bxh7+ Nxh7 Qxd5+ Rf7 Bxe5", 0],
+  ["4k1r1/1p1bbp2/4p2B/2p1P2p/3nP1pq/p7/P4PPP/RB1QR1K1 b - - 0", "Nf3+", "Nf3+ Kf1 Qxh2 Ke2 Nxe1", 0],
+  ["5rkB/ppp2p2/n7/r3P3/5R2/6PP/PP2NP1K/n7 w - - 0", "Bf6", "Bf6 Ra4 Rxa4 Nb4 Rxb4", 0],
+  ["4k3/Bb4pp/ppn2np1/2rpp3/P4r1q/1P2PN1P/2P1NPP1/R1Q1R1K1 b - - 0", "Rxf3", "Rxf3 gxf3 Nxa7 Qb2 Nd7", 0],
+  ["6k1/5n2/p2r2pn/1p4B1/1q6/3B2P1/5PK1/3Q1R2 w - - 1", "Be7", "Be7 Nf5 Bxd6 Qxd6 Bxf5", 0],
+  ["2r3k1/1r1NR1bp/1p2p1p1/3n1p2/3P4/P3P2P/1P3PP1/2B1R1K1 w - - 0", "Nf6+", "Nf6+ Bxf6 Rxb7 Rc2 Rd1", 0],
+  ["4k1r1/pp3p1p/2b3p1/8/2q2QB1/r1b1P3/PPP2PPP/2KR3R b - - 0", "Bxb2+", "Bxb2+ Kd2 Bc3+ Kc1 Qxf4", 0],
+  ["4k1r1/1pp2p2/p3p1p1/1p1R1qrp/3P1B1P/P1P1bN2/1P2bPP1/4QRK1 b - - 0", "Rxg2+", "Rxg2+ Kxg2 Qg4+ Bg3 Bxf3+", 0],
+  ["r3r1k1/p4ppp/pqpp1b2/4Q3/3N3B/7P/PRP2P1P/3K3R w - - 0", "Qxe8+", "Qxe8+ Rxe8 Rxb6 axb6 Bxf6", 0],
+  ["5rk1/pp3ppp/bB6/3P1r2/Pbp3P1/5B2/5PP1/3Q2K1 b - - 1", "Rxf3", "Rxf3 gxf3 axb6 f4 Rd8", 0],
+  ["2r2rk1/ppq1bppp/b3Qn2/4N3/P1pP4/5B1P/5PPB/R3R1K1 w - - 2", "Nxf7", "Nxf7 Rxf7 Bxc7 Rxc7 d5", 0],
+  ["r4rk1/1pq1ppbR/2p1b1p1/p2n3p/3PN3/PP2PNnP/1B2BPP1/3QK2R w K - 0", "Rxg7+", "Rxg7+ Kxg7 Nxg3 Nxe3 Qd2", 0],
+  ["1r2k3/1pp2p2/p3pbp1/1p2q2p/3PbB1P/P1P2N2/1P3PPr/R3QRK1 b - - 0", "Rxg2+", "Rxg2+ Kxg2 Qxf4 Rg1 Qxf3+", 0],
+  ["r1b1k3/ppp1qpp1/1n1b1n1p/2r1p3/4R3/P1N1P2P/1PPBQPP1/2KR1BN1 b q - 0", "Rxc3", "Rxc3 Bxc3 Nxe4 Ba5 Nf6", 0],
+  ["r1q1k3/4pp2/1p1p1bp1/2p4P/4P3/P2n2rR/1PPPQNPP/R1B3K1 b q - 0", "Rxg2+", "Rxg2+ Kxg2 Nf4+ Kf3 Nxe2", 0],
+  ["1k1r3r/ppp1p2b/1R1Bq2P/5p2/1PP1p1P1/P7/4QPB1/R3K3 w Q - 0", "Bxc7+", "Bxc7+ Kxc7 Rxe6 Kd7 O-O-O+", 0],
+  ["r1bqk3/np1pbppp/p1B1p3/2p5/4P3/2r2NP1/PPP1PP1P/R1BQ1RK1 b q - 0", "Rxf3", "Rxf3 exf3 Nxc6 f4 g6", 0],
+  ["r3kb2/pppbpp1p/2n3p1/3B4/2pPn2q/4PNrP/PP3PP1/RNBQ1RK1 b q - 0", "Rxg2+", "Rxg2+ Kxg2 Qxh3+ Kg1 Qg4+", 0],
+  ["b1rq2k1/p1b2rp1/n6p/1p6/3PQ3/N6P/PPB2PP1/R3R1K1 w - - 0", "Qh7+", "Qh7+ Kf8 Qh8#", 2],
+  ["5rk1/ppp2p2/n5N1/4P1B1/3R4/6PP/PP2rP1K/n7 w - - 0", "Ne7+", "Ne7+ Kh7 Rh4+ Kg7 Bf6#", 3],
+  ["6k1/1B3n2/pRn3pB/1p6/2q5/Q5P1/5PK1/1r6 w - - 9", "Qf8+", "Qf8+ Kh7 Qg7#", 2],
+  ["6k1/1B1QBn2/p1n1r1p1/1p5R/2q5/6P1/5PK1/8 w - - 9", "Qe8+", "Qe8+ Kg7 Qf8#", 2],
+  ["4Nrk1/ppp1rp2/n6B/4P3/3R4/6PP/PP3P1K/n7 w - - 0", "Nf6+", "Nf6+ Kh8 Rg4 Rxe5 Bg7#", 3],
+  ["6k1/5n2/p1n1r1pB/1p5R/2q5/Q5P1/2B2PK1/8 w - - 9", "Qf8+", "Qf8+ Kh7 Qg7#", 2],
+  ["5rk1/pp2bppp/5n2/4N3/P1pP3B/5BqP/5PPr/R2QRbK1 b - - 2", "Rxg2+", "Rxg2+ Bxg2 Qxg2#", 2],
+  ["r4rk1/1b1p1np1/p1q1pQNp/1p3pR1/1b5P/8/PP1B1P2/1R3BK1 w - - 0", "Ne7+", "Ne7+ Bxe7 Qxg7#", 2],
+  ["r3k2r/ppp1bppp/4pn2/3p4/3P4/1P2P1qP/P1P1NPPn/RNBQ1RK1 b kq - 0", "Nf3+", "Nf3+ Kh1 Qh2#", 2],
+  ["r1b2k2/p1NR1ppp/p1pbn3/3p1nBr/8/2NP4/PPP2PPP/3KR3 w - - 0", "Rd8+", "Rd8+ Nxd8 Re8#", 2],
+  ["6k1/p4rp1/7p/8/3P4/2N3Qq/PP3Pbn/3RR1K1 b - - 0", "Nf3+", "Nf3+ Qxf3 Qh1#", 2],
+  ["5rk1/p4p2/5P2/1ppPQP1p/2P5/4P3/qP2r3/1NK4R w - - 0", "Qg3+", "Qg3+ Kh8 Rxh5#", 2],
+  ["1r1RNrk1/p4p2/5P2/1ppPQP1p/2P5/4P3/qP6/2K5 w - - 0", "Qg3+", "Qg3+ Kh7 Qg7#", 2],
+  ["r3k2r/1p3pp1/p3p3/1p1p3p/3PbPq1/P1B1P1bP/1P4P1/1N1RQRK1 b kq - 0", "Bh2+", "Bh2+ Kxh2 Qxg2#", 2],
+  ["6kr/5n2/p1n3pB/1p6/2q3B1/Q5P1/5PK1/3R4 w - - 9", "Qf8+", "Qf8+ Kh7 Qg7#", 2],
+  ["2Q2rk1/p4p2/2R2P2/1ppPNP1p/2P5/4P3/qP3r2/2K5 w - - 0", "Qxf8+", "Qxf8+ Kh7 Qg7#", 2],
+  ["r1b3k1/1q1Qrppp/pn2p1P1/3pbPRP/1p1N4/8/PPP2PB1/K1NR4 w - - 0", "Qd8+", "Qd8+ Re8 Qxe8#", 2],
+  ["rn2Nrk1/pp2bpp1/2b1p2p/3n2N1/7P/1P1B4/PBP2PP1/R3K1R1 w Q - 0", "Bh7+", "Bh7+ Kh8 Bxg7#", 2],
+  ["2r3k1/p1b2rp1/n3B2p/1p2q3/3P4/N6P/PP1Q1PP1/R2bR1K1 b - - 0", "Qh2+", "Qh2+ Kf1 Qh1#", 2],
+  ["6k1/p4pp1/3p3R/1R1K2P1/1P6/P5r1/8/1N2r3 w - - 1", "Rb8+", "Rb8+ Re8 Rxe8#", 2],
+  ["rnR2rk1/pp3pp1/2b1pB1p/3n2N1/7P/1P1B4/P1PN1PPb/R3K3 w Q - 0", "Bh7+", "Bh7+ Kh8 Rxf8#", 2],
+  ["1r1r2k1/p1N2p2/5P2/1ppPQP1p/2P5/4P3/qP6/2K4R w - - 0", "Qg3+", "Qg3+ Kf8 Qg7#", 2],
+  ["3r1rk1/p3Rp2/3Q1P2/1ppP1P1p/2P1N3/4P3/qP6/2K5 w - - 0", "Qg3+", "Qg3+ Kh7 Qg7#", 2],
+  ["6k1/1B3n2/pqn1r1pB/1p6/8/Q5P1/5PK1/3R4 w - - 9", "Qf8+", "Qf8+ Kh7 Qg7#", 2],
+  ["4k1r1/pp3p1p/2b3p1/6r1/5Q2/2b1P3/PPP2PPP/2KRqB1R b - - 0", "Bd2+", "Bd2+ Kb1 Qxd1#", 2],
+  ["4kbr1/1p3p2/4p2B/2p1P2p/3nP1p1/p5q1/P3bPPP/R2QRBK1 b - - 0", "Nf3+", "Nf3+ Kh1 Qxh2#", 2],
+  ["3N1rk1/ppp1rpB1/n7/4P2R/8/6PP/PP3P1K/n7 w - - 0", "Bf6", "Bf6 Rxe5 Rh8#", 2],
+  ["6k1/4Qn2/p2r2pB/1p2n3/1q6/6P1/3R1PK1/5B2 w - - 1", "Qf8+", "Qf8+ Kh7 Qg7#", 2],
+  ["r3k3/ppp1qppN/1n1b1n1p/4p3/8/P1N1P2P/1PPBQPP1/rbKR1B1R b q - 0", "Ba2+", "Ba2+ Nb1 Rxb1#", 2],
+  ["r3rqk1/ppn2p2/2pb3Q/2B1p3/3pP3/P1NP1R1P/1PP2P1N/3nK3 w - - 0", "Rg3+", "Rg3+ Qg7 Qxg7#", 2],
+  ["1r3rkN/p4p1R/5P2/1ppP1P1p/2P5/4P3/qPQ5/2K5 w - - 0", "Qg2+", "Qg2+ Kxh7 Qg7#", 2],
+  ["6k1/2n2n2/p3r1pB/1pQ4B/2q5/6P1/5PK1/3R4 w - - 9", "Qf8+", "Qf8+ Kh7 Qg7#", 2],
+  ["1rBRrk2/b4pp1/7R/2p1p2p/2P4P/p3PKP1/P4P2/8 w - - 0", "Rh8+", "Rh8+ Ke7 Rhxe8+ Kf6 Rd6#", 3],
+  ["6kB/1B3n1R/p1n1r1p1/1p6/2q5/Q5P1/5PK1/8 w - - 9", "Rg7+", "Rg7+ Kxh8 Qf8#", 2],
+  ["2b3k1/p4rp1/7p/5Qn1/3P4/2N4q/PP3P2/3RR1K1 w - - 0", "Re8+", "Re8+ Rf8 Rxf8#", 2],
+  ["r4rk1/1b1p1np1/p1q1p1Qp/1p3p2/4N2P/6b1/PP1B1P2/1R2RBK1 w - - 0", "Nf6+", "Nf6+ Kh8 Qh7#", 2],
+  ["1rb1kb1r/pp2p3/2p5/3pqpP1/3P1Qn1/1BP1P1P1/PP4P1/R1BN1RK1 b k - 0", "Rh1+", "Rh1+ Kxh1 Qh8+ Kg1 Qh2#", 3],
+  ["r3k3/pp3p1p/6p1/8/5Q2/2b1P1r1/PPP2PPP/1bKRqB1R b q - 0", "Bd2+", "Bd2+ Kxb1 Qxd1#", 2],
+  ["5rk1/p2r1p1N/3R1P2/1ppPQP1p/2P5/4P3/qP6/2K5 w - - 0", "Qg3+", "Qg3+ Kh8 Qg7#", 2],
+  ["r1b1Nrk1/3qbp2/p1n1p1pR/1pppP2p/5P1P/2P3P1/PPQ1P1B1/R1B3K1 w - - 0", "Rxg6+", "Rxg6+ Kh8 Rh6+ Kg8 Qh7#", 3],
+  ["5k2/5p1p/r5p1/3pn3/p5Pr/PP5P/5PR1/R4BK1 b - - 0", "Nf3+", "Nf3+ Kh1 Rxh3+ Rh2 Rxh2#", 3],
+  ["r1b3k1/1qQ1rppp/pn2pbP1/3p1P1P/1p1N4/1R6/PPP2PB1/K1NR4 w - - 0", "Qd8+", "Qd8+ Re8 Qxe8#", 2],
+  ["5rk1/pp1n1ppp/4pn2/2pp4/3Pq1r1/BP2P1bP/P1PNNPP1/2RQ1RK1 b - - 0", "Bh2+", "Bh2+ Kxh2 Qxg2#", 2],
+  ["4k2r/1pR2pp1/p1N1p3/1p1pr2p/3PbPq1/P1B1P1bP/1P4P1/4QRK1 b k - 0", "Bh2+", "Bh2+ Kxh2 Qxg2#", 2]
+];
+CH_DRILLS.chattack = { name: "Attack the king", target: 35, gen: function (ctx) {
+  var rnd = chdRnd(ctx), tier = chdTier(ctx), e = chdMidPick(CH_ATTACK, function (x) { return x[3] === 2 || x[3] === 3; }, tier, rnd), P = chdMidPos(e[0], rnd), S = P.s, acc = e[1].split(" ").map(P.turn), line = e[2].split(" ").map(P.turn), m = chParseSan(S, acc[0]), k = chName(chKingSq(S, -S.side));
+  var given = Math.abs(m.piece), sac = CH_POINTS[given] > CH_POINTS[Math.abs(m.cap)] && line[1] && line[1].indexOf("x") >= 0 && line[1].replace(/[+#]/g, "").slice(-2) === chName(m.to);
+  return { kind: "move", question: chdSide(S) + " to move. The enemy king has castled, but it is not safe. " + (tier <= 2 && e[3] ? "<b>Force mate in " + e[3] + ".</b> Play the first move." : "<b>Find the move that breaks through.</b>"), answer: acc[0], accept: acc, target: 35, board: chdPos(S), elo: tier <= 2 ? 1450 : 1650, marks: [chName(m.from), k],
+    explain: ["<b>" + acc[0] + "</b>" + (sac ? " gives up the " + CH_NAMES[given] + " to open the king. " : ". ") + (e[3] ? "It forces mate in " + e[3] + "." : "Every other move is about two pawns worse, or more.") + (acc.length > 1 ? " (Also: " + acc.slice(1).join(", ") + ".)" : ""), "The line: " + chdLineOf(line, S.side) + ". Checks first, then captures next to the king, then a quiet move that brings one more attacker."] };
+} };
+
+/* nothing is forced: [position, then plan: the moves that carry it out within a third of a pawn of the best move, plans that are possible but not good here].
+   A move that fits the plan but is worse is left out of every list. */
+var CH_PLAN_NAMES = {
+  file: ["Put a rook on an open file", "An open file has no pawns on it. A rook there looks into the enemy position; first to take it usually keeps it."],
+  seventh: ["Bring a rook to the seventh rank", "On the seventh (the second, for Black) a rook attacks pawns that cannot run and shuts in the king."],
+  outpost: ["Settle a knight on an outpost", "A square guarded by your pawn that no enemy pawn can ever attack. A knight there is hard to shift."],
+  passer: ["Push the passed pawn", "No enemy pawn can stop it, so a piece has to. Every step ties the defender down more."],
+  king: ["Bring the king toward the centre", "With the queens gone the king is a strong piece. In the centre it helps your pawns and attacks theirs."],
+  block: ["Blockade the passed pawn", "A piece right in front of a passed pawn stops it, and a knight or bishop does it best."]
+};
+var CH_PLANS = [
+  ["2r1r1k1/pp1b1ppp/1q2pn2/8/3N4/4PB1P/PP1Q1PP1/R2R2K1 w - - 12", { file: "Rac1" }, []],
+  ["2r3k1/5ppb/1p1p1qn1/1NpP4/1pP2P1p/7P/1PQ1N1R1/2K3R1 b - - 3", { file: "Ra8" }, []],
+  ["1k2r1r1/8/1p3qNp/p4pbP/P2p1p2/N2R4/1P5Q/2K3R1 b - - 0", { seventh: "Re2" }, []],
+  ["8/2pk4/3r1p2/P6p/1P3RpP/2K5/8/8 b - - 0", { king: "Ke6" }, ["seventh", "passer"]],
+  ["rnb1kn1r/4ppb1/2p3p1/p3P2p/Pp3P1P/4B3/1PPKN1P1/R4BNR w kq - 2", { file: "Rd1" }, []],
+  ["2r1k3/p2n1p2/p3p3/6p1/2PPPqP1/5P2/PQ6/2R1N1K1 b - - 0", { file: "Rb8" }, ["block"]],
+  ["8/6pk/4pp2/8/2r1P1P1/B7/4R1K1/8 b - - 3", { king: "Kg6" }, ["seventh"]],
+  ["4R3/5n1k/2r5/p5p1/1p6/6P1/3B1P1K/8 w - - 0", { king: "Kg2" }, ["seventh"]],
+  ["2rq2k1/pbb2rp1/n3B2p/1p6/3P4/N6P/PP1Q1PP1/R3R1K1 b - - 0", { block: "Bd5" }, []],
+  ["4k3/8/3BBp1p/4p1p1/6P1/3K3P/8/7r w - - 3", { king: "Ke4" }, []],
+  ["4r2k/1bb2p2/1p3p1p/1Pp2P1P/2P1p3/4P1P1/2BNK3/7R w - - 7", { file: "Rd1 Ra1" }, []],
+  ["1q4k1/p3bp1p/Qnr1p1p1/3p4/1P6/P2B2PP/1B3P2/4R1K1 w - - 4", { block: "Bd4", file: "Rc1" }, []],
+  ["2k4r/1p5p/p1p1qpp1/2Pp4/3P3P/1P1BQ1Pb/P4P1K/7R w - - 4", { file: "Re1" }, []],
+  ["2b1qk2/1p1p1pp1/2n4r/r5Np/1pBp1Q1P/8/PP3PP1/2R2RK1 b - - 5", { file: "Re6" }, ["passer"]],
+  ["B5k1/5p2/1p3p1p/1Pp2P1P/2P3P1/2b1P3/3r4/4RK2 b - - 8", { king: "Kg7" }, []],
+  ["8/kp6/p1p2P2/2Pp2r1/3Pq3/1P4P1/P4QR1/6K1 b - - 2", { file: "Rh5" }, []],
+  ["1r6/R4pk1/Q1b2p1p/4p3/4q3/P1r1PN1P/5PP1/4R1K1 b - - 3", { seventh: "Rb2 Rc2" }, ["block"]],
+  ["b2r4/p5k1/4P1p1/2q1Np1p/2B2P2/bR4P1/P3Q2K/8 w - - 2", { passer: "e7" }, []],
+  ["6k1/1B3n2/p1n1r1p1/1p6/2q5/Q5P1/5PK1/2BR4 b - - 9", { passer: "a5 b4" }, ["seventh"]],
+  ["4k3/2p2p2/p1pr2p1/7p/2P1KP1P/3R4/P1P5/8 b - - 0", { king: "Ke7 Kd7" }, []],
+  ["8/1kpr1p2/6p1/7p/2R3rP/P1R5/1P6/1K6 w - - 4", { king: "Kc2", passer: "a4" }, ["file"]],
+  ["2R5/1p1k1p2/4p2R/2P1n2P/1p6/1K6/7r/8 w - - 2", { file: "Rg8 Ra8" }, ["seventh"]],
+  ["8/8/4p2R/1P6/3k4/r7/8/5K2 w - - 0", { seventh: "Rh7", king: "Kg2 Kf2 Ke2", passer: "b6" }, []],
+  ["r4nRR/1p2kp2/3Np2p/2P1P2P/1p6/3K4/1r6/8 b - - 0", { passer: "b3" }, ["seventh", "file"]],
+  ["3r2k1/p3npp1/1p2p3/7p/3P3P/5P2/PP1N1P2/2R3K1 w - - 2", { seventh: "Rc7" }, ["king"]],
+  ["2kr4/pp2rpp1/2pn2p1/3p4/qP1P2P1/P1P3KP/5P2/1RQ2B1R b - - 0", { file: "Rde8" }, ["seventh", "outpost"]],
+  ["8/5p2/8/8/R6K/1r3k1P/8/8 w - - 3", { king: "Kg5", seventh: "Ra7" }, []],
+  ["8/2b2bk1/6p1/7p/4p3/R3K2P/P5P1/8 b - - 1", { king: "Kf6" }, []],
+  ["r7/3nkp1p/6p1/8/pP1p2P1/P2B3P/5P2/R5K1 w - - 1", { file: "Rc1" }, ["king", "passer"]],
+  ["2K5/8/p3k1p1/2P2p1p/r7/2R5/8/8 b - - 1", { file: "Re4 Rd4 Rb4", passer: "g5 a5 h4 f4" }, ["king", "seventh"]],
+  ["8/5p2/4k3/p3P3/7K/1P1R3P/1P3r2/8 b - - 0", { file: "Rg2 Rc2" }, []],
+  ["5k2/5p2/1pB2p1p/1Pp2P1P/2P3P1/4P3/1br5/4RK2 b - - 14", { king: "Kg7 Ke7", file: "Rd2" }, []],
+  ["7k/5R2/1p3p1p/2pBbP1P/1r4P1/3KP3/8/8 b - - 0", { file: "Ra4", seventh: "Rb2", passer: "b5" }, []],
+  ["8/p3rpp1/6k1/R5P1/PP6/8/6K1/RN1r4 w - - 1", { file: "Rc5" }, []],
+  ["8/2k5/R7/6p1/P3K2p/1b5P/3b2P1/8 w - - 17", { passer: "a5" }, ["file"]],
+  ["2rb1rk1/pp3ppp/b4n2/4N3/P1pP4/q4BBP/5PP1/2RQR1K1 w - - 7", { passer: "d5" }, []],
+  ["8/6k1/5p1p/p1B1p1p1/r7/3BK2P/5PP1/8 b - - 1", { seventh: "Ra2" }, ["file"]],
+  ["3r4/4k2p/6p1/1B3p2/pP1p2P1/P4n1P/5P2/3R1K2 w - - 0", { king: "Kg2" }, ["block", "file"]],
+  ["Q4b2/4kp2/4pr2/1P6/5P1P/8/KP6/2r5 w - - 16", { passer: "b6" }, []],
+  ["2rq1rk1/p3p1bp/1n4p1/3P1p2/2bP4/2N1PN1P/PP1B1KP1/R2QR3 w - - 0", { file: "Rc1" }, ["outpost"]],
+  ["1r1qk2r/3nppbp/b1pp2p1/1n6/3P4/P2BPN1P/3N1PP1/R1BQR1K1 w k - 2", { file: "Rb1", passer: "a4" }, []],
+  ["7N/6p1/2b5/4k2P/1P3R1P/5P2/1r6/5K2 w - - 9", { seventh: "Rf7" }, ["file", "passer"]],
+  ["8/8/8/p5p1/1b2k3/1Np1P1P1/P1P3P1/3K4 w - - 4", { king: "Ke2" }, ["outpost"]],
+  ["r4rk1/pb3pbp/5np1/8/2Bq4/8/PPQN1PPP/R1B1R1K1 b - - 2", { file: "Rac8" }, []],
+  ["6k1/R5p1/5p2/1b5P/1P6/4rP1P/7N/7K w - - 0", { king: "Kg2" }, []],
+  ["8/1p6/p2Rp2k/P6P/1P4p1/8/4r3/7K w - - 3", { seventh: "Rd7" }, []],
+  ["8/pp2q3/6p1/6k1/3p4/1P1P3Q/P2rrP1R/R4K2 w - - 0", { file: "Rc1" }, []],
+  ["r3k2r/1pq1bppp/p1b3n1/2p1P3/P2nP3/2NP1N2/1P1BB1PP/R2Q1RK1 w kq - 4", { outpost: "Nd5" }, []],
+  ["8/6pk/5p2/7p/1P1B4/3bPP1P/4rbPN/1R5K w - - 10", { file: "Rd1 Rc1 Ra1" }, ["passer"]],
+  ["3r4/2pkn1r1/1p3R2/p2pP3/b6p/P1PB1N1P/2P4K/4R3 b - - 4", { file: "Rdg8" }, []],
+  ["r3k2r/p1qnbppp/b7/2pQ4/2N5/1P2P2P/P4PPN/R1B2RK1 b kq - 0", { file: "Rd8" }, []],
+  ["r5k1/pp3ppp/1qb1pn2/8/8/1N1QPB1P/PP3PP1/2R3K1 b - - 0", { file: "Rd8" }, []],
+  ["8/2R5/8/6p1/3k1p2/7P/2p1KP2/2r5 w - - 26", { king: "Kf3" }, ["file"]],
+  ["8/6p1/r4pk1/4p3/4P1P1/8/3BK1R1/8 w - - 28", { file: "Rh2", king: "Kf3 Ke3 Kd3" }, []],
+  ["1r1b4/2pb1pk1/pPn4p/4p1p1/P7/4BB1P/1P1N1PP1/3R1K2 b - - 0", { outpost: "Nd4" }, []],
+  ["2r2rk1/ppq1bppp/b4n2/4N3/P1pP3B/5B1P/5PP1/R2QR1K1 b - - 2", { file: "Rfe8", passer: "c3" }, ["block"]],
+  ["8/2r3p1/5p1k/4p3/4P1P1/6K1/1B2R3/8 w - - 10", { king: "Kf3", file: "Rd2" }, []],
+  ["5R2/7k/5p1p/1ppBbP1P/6P1/3KP3/8/6r1 w - - 2", { file: "Rd8 Ra8", king: "Ke4" }, ["block"]],
+  ["8/2R2pk1/4b1p1/3p3p/p7/4bNnP/P1B3P1/4K3 b - - 1", { outpost: "Ne4", passer: "d4" }, []],
+  ["8/R4ppk/8/1P2r1P1/P7/8/R6K/1r6 b - - 0", { king: "Kg6" }, ["file"]],
+  ["6r1/2p1n3/k3P3/pp6/2p2R1p/P1P2BrP/4R2K/8 w - - 1", { seventh: "Rf7", file: "Rf2" }, []],
+  ["N7/8/6bp/2k5/5K1P/8/8/8 w - - 2", { king: "Ke5" }, []],
+  ["2b1qk1r/1p1p1pp1/2nP4/r6p/1p1p4/5N2/PP1QBPPP/2R1K2R b K - 1", { passer: "d3" }, ["file"]],
+  ["6k1/4Qn2/p2r2p1/1p2n3/1q6/3B2P1/3R1PK1/2B5 b - - 1", { passer: "a5" }, ["outpost"]],
+  ["2k2r2/1p2r3/pB2p3/4n3/P3N3/bP4PP/4B1K1/3R4 w - - 7", { passer: "h4" }, ["seventh"]],
+  ["r3k2r/ppnbqp1p/2p2npQ/3p4/2PP4/1PN2N1P/P1B2PP1/R4K1R w kq - 2", { file: "Re1" }, []],
+  ["6k1/5p2/2r4p/7p/4P2P/3r2P1/2p2P2/2R1R1K1 b - - 0", { seventh: "Rd2" }, ["king", "file"]],
+  ["2r2rk1/pp3ppp/b4b2/3P4/P1p3P1/5BB1/5PP1/3Q2K1 w - - 1", { passer: "d6" }, []],
+  ["8/1r6/1P5k/5pp1/8/8/1R2K3/8 b - - 2", { king: "Kg7 Kg6", passer: "g4 f4" }, ["file"]],
+  ["5k2/5p2/1pB2p1p/1Pp1bP1P/2r3P1/4P3/4K3/3R4 b - - 3", { king: "Kg7", file: "Ra4" }, []],
+  ["b1r2rk1/R4pp1/1B3b1p/p3p3/4q3/PP2PN1P/4QPP1/4R1K1 b - - 0", { seventh: "Rc2" }, ["file"]],
+  ["8/3k4/p7/1pP3KP/7P/N1r5/7n/6R1 w - - 0", { passer: "h6" }, ["king"]],
+  ["6k1/p2qbp1p/Qn4p1/3pp3/1P6/P2BB1PP/5PK1/8 b - - 2", { passer: "d4" }, ["outpost"]],
+  ["2r3k1/p4pp1/3p4/1R1K2P1/1P6/P7/8/RN2r3 w - - 1", { seventh: "Rb7" }, ["file"]],
+  ["2rr2k1/3qbppp/1p2p3/1P2P3/R2p3P/5Q2/1P1B1PP1/5RK1 w - - 0", { file: "Rc1 Rfa1" }, ["seventh"]],
+  ["r1bqk2r/1p1p1pbp/4p1p1/3nP3/P1Bp4/N7/2PBQPPP/R3K2R b KQkq - 1", { outpost: "Nc3" }, []],
+  ["8/p2n4/7k/PP6/2B5/3p4/5K2/8 b - - 3", { king: "Kg7 Kg6 Kg5", passer: "d2" }, []],
+  ["5rk1/2n1nppp/1qp5/r2pP3/1p1P1NP1/1P3P2/3Q2KP/1N1R1R2 b - - 8", { file: "Rfa8" }, ["outpost", "seventh"]],
+  ["rr3k2/3npp1p/3n2p1/p2P4/2N3P1/1Pp2B2/P4P1P/2R1R1K1 b - - 3", { passer: "c2" }, []],
+  ["8/R4pp1/6k1/1P1r4/Pr6/8/R6K/8 w - - 2", { file: "Re7 Rc7 Re2 Rc2", king: "Kg3 Kg2" }, ["passer"]],
+  ["r3kb1r/1p1b1R2/p1n1p3/3p4/P2Pp1Bq/1P2p2P/6P1/R1BQ1NK1 w - - 6", { passer: "g3" }, ["block"]],
+  ["2bq3k/1p4pp/3p4/pB1Ppr2/P4P2/1PQ5/6P1/5RK1 w - - 2", { file: "Rc1" }, []],
+  ["8/r5p1/5p2/4p1Pk/4P3/8/3B1K2/6R1 w - - 3", { king: "Kf3 Ke3", file: "Rd1 Rc1 Rb1" }, []],
+  ["R3rk2/5p1p/p3r1p1/4P3/8/1P2R2P/KP4P1/8 w - - 5", { seventh: "Ra7" }, ["file"]],
+  ["2rq1rk1/3bp1bp/4pnp1/3p4/1P6/4QN2/PB1N1PPP/R4RK1 b - - 6", { seventh: "Rc2", passer: "d4" }, ["block"]],
+  ["8/4kp2/p7/4P3/4K2p/1P2R2P/1P3r2/8 w - - 4", { file: "Rd3 Rc3" }, []],
+  ["3R4/5pk1/1p3p1p/1PpBbP1P/6P1/4PK2/3r4/8 w - - 10", { seventh: "Rd7", king: "Ke4" }, ["block"]],
+  ["5rk1/2n1nppp/1qp5/3pP3/1p1P2P1/1P2QP2/6NP/rN1R1R1K b - - 14", { file: "Rfa8", outpost: "Nb5" }, ["seventh"]],
+  ["8/4p1kp/pr4p1/R4pN1/2bP4/P3P2P/6P1/6K1 w - - 6", { file: "Rc5" }, ["king"]],
+  ["r2qkb1r/pp1b1ppp/4pn2/2p1N3/1npP4/2N1P3/PP2BPPP/R1BQ1RK1 b kq - 3", { outpost: "Nd3" }, []],
+  ["8/5bk1/R7/6p1/7p/4K2P/P5Pb/8 w - - 0", { king: "Ke4 Kd4", passer: "a3 a4" }, ["seventh", "file"]],
+  ["8/8/8/1P1r1ppk/Pr6/8/R1R3K1/8 w - - 0", { passer: "a5" }, ["king", "seventh"]],
+  ["8/1R3pk1/4b1p1/b2p3p/4n3/p4N1P/P1B1K1P1/8 w - - 0", { block: "Nd4" }, []],
+  ["8/2p3R1/k7/P6p/1PK3pP/8/8/7r b - - 10", { king: "Kb7", seventh: "Rh2", file: "Rf1 Re1 Rd1", passer: "g3" }, []],
+  ["8/8/5k2/p5pQ/4p3/4P2p/8/4KB1q b - - 3", { passer: "a4 h2" }, []],
+  ["3r2k1/p4pp1/8/2R1K1P1/1P6/P7/8/RN1r4 w - - 9", { seventh: "Rc7" }, []],
+  ["2r3k1/2pR1ppp/p1p5/8/8/2P2P1P/P1P1r3/2K4R w - - 2", { file: "Rhd1" }, ["king"]],
+  ["8/p7/5n1k/7p/PPBp4/8/6K1/8 w - - 0", { king: "Kf3" }, ["block"]],
+  ["8/2p2p2/p1K1k1p1/7p/P1P2r1P/2R5/8/8 b - - 1", { king: "Ke5", passer: "f5" }, ["file", "seventh"]],
+  ["rr3k2/5p1p/3p2p1/p2Pn3/6P1/1PR2B2/P4P1P/4R1K1 b - - 2", { file: "Rc8" }, []],
+  ["2r2rk1/pp3ppp/b4n2/b2PN3/Pqp5/4RBBP/5PP1/2RQ2K1 w - - 3", { passer: "d6" }, []],
+  ["6k1/bp1B1p1p/5p2/8/P3p3/4P1P1/r4P2/1R4K1 b - - 2", { king: "Kg7" }, ["file"]],
+  ["r3knR1/1p3p2/2r1p2p/1p1pP2P/8/2PKP3/1P1N4/7R b - - 0", { seventh: "Ra2" }, ["file"]]
+];
+CH_DRILLS.chplan = { name: "From plan to move", target: 30, gen: function (ctx) {
+  var rnd = chdRnd(ctx), tier = chdTier(ctx), kinds = Object.keys(CH_PLAN_NAMES).filter(function (k) { return CH_PLANS.some(function (e) { return e[1][k]; }); }), k = chdPick(kinds, rnd);
+  var e = chdPick(CH_PLANS.filter(function (x) { return x[1][k]; }), rnd), P = chdMidPos(e[0], rnd), S = P.s, acc = e[1][k].split(" ").map(P.turn), N = CH_PLAN_NAMES[k], m = chParseSan(S, acc[0]);
+  var wrong = lgShuffle(Object.keys(CH_PLAN_NAMES).filter(function (x) { return !e[1][x] && e[2].indexOf(x) < 0; }), rnd).slice(0, 3);
+  var tail = ["<b>" + acc.join("</b> or <b>") + "</b>. " + N[1], "No tactics here, so improve something: a rook without an open file, a knight without a good square, a passed pawn that can move, a king that is no longer in danger."];
+  if (tier >= 3 && wrong.length >= 2 && rnd() < 0.5) return { kind: "choice", question: chdSide(S) + " to move. Nothing is forced. Which of these plans can you <b>start right now</b>?", options: lgShuffle([N[0]].concat(wrong.map(function (x) { return CH_PLAN_NAMES[x][0]; })), rnd), answer: N[0], target: 30, board: chdPos(S), explain: tail };
+  return { kind: "move", question: chdSide(S) + " to move. Nothing is forced. The plan: <b>" + N[0].toLowerCase() + "</b>. Find a move that does it <b>safely</b>.", answer: acc[0], accept: acc, target: 25, board: chdPos(S), elo: 1250, marks: [chName(m.from), chName(m.to)], explain: tail };
+} };
+
+/* the lessons, by id; chess_course.js adds them and places them in the path */
+Object.assign(CH_MORE, {
+  ch_deflect: { id: "ch_deflect", mode: "chdeflect", pass: 6, of: 8, title: "Deflection", sub: "Pull the defender off its job", gist: "Remove the guard took the defender. Deflection makes it leave: you offer it something it cannot refuse, and what it was guarding falls.",
+    blocks: [
+      { t: "p", x: "Most positions hold together because one piece is doing a job: guarding the queen, covering the back rank, blocking a file. If you give a check or a capture that this very piece has to answer, it leaves, and the job is left undone. You often pay for it, sometimes with a rook, because what falls is worth more." },
+      { t: "board", fen: "3r2k1/5pp1/3q3p/8/8/3Q3P/5PP1/4R1K1 w - - 0 1", caption: "Taking on d6 only trades queens. But the rook on d8 has two jobs: it guards the queen and the back rank. After Re8+ it has to take, and then Qxd6 wins the queen for a rook. (Blocking with the queen on f8 loses even more: Rxd8.)", mark: ["d8", "d6"] },
+      { t: "rule", x: "what is this piece guarding? → what must it answer? → offer that\ntwo jobs for one piece: attack both", note: "A piece with two jobs is overloaded. In Remove the guard you took the defender; here you make it move instead." },
+      { t: "ex", title: "How to see it", facts: [["You want", "something you cannot take yet"], ["In the way", "one defender"]], steps: ["Name the defender and its job.", "Look for checks and captures on squares that only this piece can deal with.", "Picture it there. Is the job still done?", "Then count: what you gave, what you win."], punch: "If anything else can answer your check, it is not a deflection. Look at every reply before you give material away." },
+      { t: "key", x: "Find the defender doing an important job. Force it to move with a check or capture it must answer. Then take what it was guarding." },
+      { t: "how", drill: "Deflection", ask: "Play the move that forces the defender away.", steps: ["What would you like to take or check, if one piece were not there?", "Which piece is that? What could you offer it?", "Play it out: it takes, you take. What did each side win?"], tip: "On Guided the defender and the thing it guards are marked." }
+    ] },
+  ch_attack: { id: "ch_attack", mode: "chattack", pass: 6, of: 8, title: "Attacking the castled king", sub: "Bring more, open lines, then strike", gist: "A castled king is safe behind three pawns until you have more attackers near it than it has defenders. Then a sacrifice opens the door.",
+    blocks: [
+      { t: "p", x: "Count before you attack. How many of your pieces can reach the king's side in a move or two, and how many of theirs defend it? With two more than they have, sacrifices start to work. With fewer you only lose material. If you do not have enough, the attacking move is a quiet one that brings another piece." },
+      { t: "tbl", head: ["Weak point", "Why", "Typical blow"], rows: [["h7 (h2)", "only the king guards it once the knight on f6 is gone", "bishop takes with check, then knight and queen"], ["g7 (g2)", "the king's front door", "knight or bishop takes, or queen and bishop on one diagonal"], ["f7 (f2)", "guarded by rook and king", "knight or rook takes to open the king"], ["the back rank", "the pawns shut the king in", "a rook or queen check"]] },
+      { t: "board", fen: "rnbq1rk1/pp1n1ppp/4p3/2ppP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1", caption: "The classic one, called the Greek gift. The knight has left f6, so only the king guards h7. Bxh7+ Kxh7, Ng5+ Kg8, Qh5 threatens mate on h7. Black has to give the queen for the knight on g5 to stop it. White had three attackers ready: bishop, knight and queen.", mark: ["d3", "h7"] },
+      { t: "rule", x: "more attackers than defenders near the king\nan open line toward it\nchecks first, so they have no time to defend", note: "If both sides castled on the same side, attack with pieces. If on opposite sides, throw your pawns forward: they open files and your own king does not need them." },
+      { t: "warn", x: "An attack on the wing works best when the centre is closed or yours. If they can open the centre, they usually get there first." },
+      { t: "key", x: "Count attackers and defenders near the king. Bring one more before you strike. Then look at checks and captures on the squares next to the king." },
+      { t: "how", drill: "Attack the king", ask: "Find the move that breaks through.", steps: ["Which of your pieces point at the king? Which squares beside it are guarded only by the king?", "Try each check and each capture there, sacrifices too.", "After the king takes or runs, what is your next check? Follow it to mate or a won piece."], tip: "The first two steps are forced mates in two or three. Medium and Full add sacrifices that win without an immediate mate." }
+    ] },
+  ch_plan: { id: "ch_plan", mode: "chplan", pass: 6, of: 8, title: "From plan to move", sub: "What to do when nothing is forced", gist: "Most moves in a game are not tactics. When there is nothing to win and nothing to save, find the piece that could do more and give it a job.",
+    blocks: [
+      { t: "p", x: "First the safety check: checks, captures and threats for both sides. If that shows nothing, stop calculating and look at the position. The pawns tell you where: which files are open, which squares can no pawn attack, which pawn has nobody in front of it. A plan is a sentence with a square in it. “Improve my position” is not a plan. “Rook to the d-file, then to d7” is." },
+      { t: "tbl", head: ["You see", "Plan", "First move"], rows: [["A file with no pawns", "Take it with a rook, then double", "the rook that does least"], ["A square no enemy pawn can attack, guarded by your pawn", "Put a knight there", "the knight's first hop"], ["A pawn with no enemy pawn ahead of it or beside its path", "Push it, with a rook behind", "one step, if it is safe there"], ["Their passed pawn", "Block it with a knight or bishop", "the square in front of it"], ["The queens are off", "Bring the king to the centre", "one step toward it"], ["Your rook can reach the seventh", "Go there", "attack pawns and shut in the king"]] },
+      { t: "board", fen: "1r3rk1/p2n1ppp/1p2p3/3p4/3P4/1P2PN2/P4PPP/R4RK1 w - - 0 1", caption: "Nothing can be taken and nobody threatens anything. The c-file has no pawns and no rook stands on it yet. So: a rook to c1, now, before Black plays the same move to c8. Either rook will do.", mark: ["c1", "c8"] },
+      { t: "rule", x: "nothing forced → which piece does least? → where would it do most?\nthen: is the first step safe?", note: "The engine often finds several moves equally good here. That is normal. What costs games is drifting without any plan, or a good plan played with one careless move." },
+      { t: "warn", x: "Check your planned move like any other: what can they take, check or threaten after it?" },
+      { t: "key", x: "No tactics: read the pawns, pick the piece that does least, name its best square, and check that the first step is safe." },
+      { t: "how", drill: "From plan to move", ask: "Play a move that carries out the plan, or name the plan that fits.", steps: ["Find what the plan is about: the open file, the free square, the pawn, the king.", "Which moves do it? There may be two or three.", "Leave out those that lose something. Any of the rest is right."], tip: "On Medium and Full you are sometimes asked for the plan itself: rule out the ones no legal move can start." }
+    ] }
+});
+
+/* ============================================================
    EASIER CHESS DRILLS
    Each drill from the first tactics on, asked at one of the four
    steps in src/ease.js. The lower steps use positions from natural
@@ -7198,6 +7716,9 @@ var CH_CUES = {
   chfork: "Try each knight jump. From where it lands, does it hit two of these at once: king, queen, rook?",
   chsafe: "For each piece ask: who could take back on that square? Then count the points, one capture at a time.",
   chguard: "Which enemy piece do you already attack? Which single piece protects it? Take that protector.",
+  chdeflect: "Find the piece that is holding things together. Which check or capture must that very piece answer?",
+  chattack: "Look at the squares beside their king. Try every check there, then every capture, even ones that cost a piece.",
+  chplan: "Find what the plan is about: the file, the square, the pawn or the king. Then ask if the first step is safe.",
   chline: "Find the enemy king, then look along its files, ranks and diagonals. What else stands on that line?",
   chmate1: "Look only at checks. For each one: can the king step away, can anything block, can anything capture?",
   chmate2: "Start with checks, then moves that take the king's last squares. After each, picture every reply.",
@@ -7625,13 +8146,14 @@ Object.keys(CH_CUES).concat("chtactics", "chendgame").forEach(function (mode) { 
       { t: "key", x: "Deliberate practice, not hours. Goal, focus, feedback, stretch. Representations are the result." }
     ] });
 
-  Object.keys(CH_MORE).forEach(function (id) { add(CH_MORE[id]); });   /* chess_more.js */
+  Object.keys(CH_MORE).forEach(function (id) { add(CH_MORE[id]); });   /* chess_more.js, chess_mid.js */
 
   var PATH = [
     { title: "The board", sub: "Rules and notation", blurb: "The names of the squares, how each piece moves, and how games end.", ids: ["ch_board", "ch_pieces", "ch_check"] },
     { title: "Material", sub: "The count", blurb: "What the pieces are worth, how to count a position in ten seconds, and the habit that wins the most beginner games: seeing which pieces nobody guards.", ids: ["ch_value", "ch_count", "ch_safe"] },
     { title: "Tactics", sub: "Forks, pins, mates", blurb: "The patterns that decide most games, easiest first: forks, line tactics, mate in one, the basic mates, Fischer's back-rank mates, mate in two, and removing the guard. Then Bain's mixed catalogue and finding the best move by checks, captures, threats.", ids: ["ch_fork", "ch_pin", "ch_mate1", "ch_kq", "ch_bk_fischer", "ch_mate2", "ch_guard", "ch_bk_bain", "ch_best"] },
     { title: "Openings", sub: "Principles and families", blurb: "Centre, development, king safety, and the sixteen openings you will actually meet. With Chernev's thirty-three master games explained move by move, and how to learn from your own games.", ids: ["ch_openprin", "ch_games", "ch_bk_chernev", "ch_openings"] },
+    { title: "Middlegame", sub: "Attack and plans", blurb: "What to do once the pieces are out: pull a defender off its job, break through to a castled king, and, when nothing is forced, find a plan and the move that starts it.", ids: ["ch_deflect", "ch_attack", "ch_plan"] },
     { title: "Endgames", sub: "Technique", blurb: "The square rule, the opposition, and the two rook endings every player must know. Then Silman's course by rating class.", ids: ["ch_square", "ch_opp", "ch_rook", "ch_bk_silman_end"] },
     { title: "Strategy", sub: "Pawns and pieces", blurb: "Pawn structure as the long-term truth, and how to judge each piece's quality. With Nimzowitsch's My System and Silman's imbalances.", ids: ["ch_pawns", "ch_bk_nimzo", "ch_pieces2", "ch_bk_silman_reassess"] },
     { title: "Calculation and the numbers", sub: "Thinking, Elo, engines", blurb: "The calculation method from Kotov, de Groot on how masters see, then the mathematics of rating and how to read an engine's evaluation and your own accuracy.", ids: ["ch_calc", "ch_bk_kotov", "ch_bk_degroot", "ch_elo", "ch_eval"] },
@@ -7659,6 +8181,9 @@ Object.keys(CH_CUES).concat("chtactics", "chendgame").forEach(function (mode) { 
     ["discovered attack", ["discovery", "discovered check"], "Moving a piece off a line so the piece behind it attacks.", "ch_pin"],
     ["loose piece", ["loose", "hanging"], "An unguarded piece: it can be taken for nothing once attacked, and it is the usual target of a fork.", "ch_safe"],
     ["remove the guard", ["removing the defender", "overloaded"], "Taking, chasing or overloading the only piece that protects another.", "ch_guard"],
+    ["deflection", ["deflect", "deflects"], "Forcing a piece to leave the square or the job it is needed for, usually with a check or a capture it has to answer.", "ch_deflect"],
+    ["Greek gift", [], "The bishop sacrifice on h7 (or h2) against a castled king, followed by a knight check on g5 and the queen on h5.", "ch_attack"],
+    ["blockade", ["blockader", "blockades"], "A piece standing right in front of a passed pawn, so it cannot move.", "ch_plan"],
     ["back rank", ["back-rank mate"], "The first or eighth rank; a king trapped there by its own pawns is mated by a rook or queen.", "ch_check"],
     ["stalemate", [], "No legal move and not in check: a draw.", "ch_check"],
     ["tempo", ["tempi"], "One move's worth of time. Gaining a tempo means making a useful move that forces the opponent to waste one.", "ch_openprin"],
@@ -14208,6 +14733,609 @@ var ES_MORE = (function () {
 })();
 
 /* ============================================================
+   QUANT, THE COURSE: the drills
+   One drill per lesson: arithmetic by method, probability, expected
+   value, betting, and market making. Each is a family of questions
+   with fresh numbers, and every answer is computed, never typed in.
+   Before each question stands [step, hint]: the first difficulty
+   step that may ask it, and its help (steppedDrill, in core.js).
+   The timed games are in quant.js and keep their own scores.
+   ============================================================ */
+var QF_DRILLS = (function () {
+  var D = {};
+  function ri(r, a, b) { return a + Math.floor(r() * (b - a + 1)); }
+  function pick(r, a) { return a[Math.floor(r() * a.length)]; }
+  function rd(x, d) { var k = Math.pow(10, d == null ? 2 : d); return Math.round((x + (x < 0 ? -1e-9 : 1e-9)) * k) / k; }
+  function C(n, k) { var x = 1; for (var i = 0; i < k; i++) x = x * (n - i) / (i + 1); return Math.round(x); }
+  function gcd(a, b) { return b ? gcd(b, a % b) : Math.abs(a); }
+  function fr(n, d) { var g = gcd(n, d); return d / g === 1 ? String(n / g) : n / g + "/" + d / g; }
+  function money(x) { return (x < 0 ? "−$" : "$") + String(Math.abs(rd(x, 2))); }
+  function neg(x) { return String(x).replace("-", "−"); }
+  function num(q, a, ex, tol, unit) { var o = { kind: "num", question: q, answer: a, tol: tol || 1e-9, explain: [].concat(ex) }; if (unit) o.unit = unit; return o; }
+  function pc(q, p, ex) { return num(q + " <small>(as a percent, to within half a point)</small>", rd(100 * p, 1), ex, 0.5, "%"); }
+  function choice(r, q, a, wrong, ex) {
+    var seen = {}; seen[a] = 1;
+    return { kind: "choice", question: q, options: lgShuffle([a].concat(wrong.filter(function (x) { if (seen[x]) return false; seen[x] = 1; return true; }).slice(0, 3)), r), answer: a, explain: [].concat(ex) };
+  }
+  function mc(q, a, wrong, ex) { return function (r) { return choice(r, q, a, wrong, ex); }; }
+  function tf(q, truth, ex) { return function () { return { kind: "choice", question: "<b>True or false?</b> " + q, options: ["True", "False"], answer: truth ? "True" : "False", explain: [].concat(ex) }; }; }
+  function drill(id, name, target, list) { D[id] = steppedDrill(name, target, list); }
+
+  /* ================= arithmetic, by method ================= */
+  drill("qadd", "Adding and subtracting", 8, [
+    [1, "Tens first, then ones. Say the running total, not the digits."],
+    function (r) { var a = ri(r, 12, 60), b = ri(r, 11, 39); return num(a + " + " + b, a + b, a + " + " + (b - b % 10) + " = " + (a + b - b % 10) + ", then + " + b % 10 + " = " + (a + b) + "."); },
+    [1, "Count up from the smaller number to the next ten, then the rest of the way."],
+    function (r) { var a = ri(r, 13, 48), d = ri(r, 12, 45), t = Math.ceil(a / 10) * 10; return num((a + d) + " − " + a, d, "Count up: " + a + " to " + t + " is " + (t - a) + ", to " + (a + d) + " is " + (a + d - t) + " more. Together " + d + "."); },
+    [1, "One number is just under a round one. Add the round one and give back the difference."],
+    function (r) { var a = ri(r, 24, 88), k = pick(r, [1, 2, 3]), b = pick(r, [30, 40, 50, 60, 70]) - k; return num(a + " + " + b, a + b, "Add " + (b + k) + " and take " + k + " back: " + (a + b + k) + " − " + k + " = " + (a + b) + "."); },
+    [2, "Hundreds, then tens, then ones."],
+    function (r) { var a = ri(r, 120, 780), b = ri(r, 110, 690); return num(a + " + " + b, a + b, a + " + " + (b - b % 100) + " = " + (a + b - b % 100) + ", + " + (b % 100 - b % 10) + " = " + (a + b - b % 10) + ", + " + b % 10 + " = " + (a + b) + "."); },
+    [2, "Count up to the next hundred, then the rest."],
+    function (r) { var a = ri(r, 113, 489), d = ri(r, 105, 460), t = Math.ceil(a / 100) * 100; return num((a + d) + " − " + a, d, d >= t - a ? "Count up: " + a + " to " + t + " is " + (t - a) + ", then " + (a + d - t) + " more. Together " + d + "." : (a + d) + " − " + a + " = " + d + "."); },
+    [3, "Line up the decimal points: whole numbers first, then the hundredths."],
+    function (r) { var a = ri(r, 1105, 7895), b = ri(r, 1105, 4895); return num(rd(a / 100) + " + " + rd(b / 100), rd((a + b) / 100), "In hundredths, " + a + " + " + b + " = " + (a + b) + ", which is " + rd((a + b) / 100) + "."); }
+  ]);
+  drill("qmul", "Multiplying and dividing", 12, [
+    [1, "Split the two-digit number: tens times the factor, ones times the factor, add."],
+    function (r) { var a = ri(r, 3, 9), b = ri(r, 12, 49), t = b - b % 10; return num(a + " × " + b, a * b, a + " × " + t + " = " + a * t + ", " + a + " × " + b % 10 + " = " + a * (b % 10) + ". Together " + a * b + "."); },
+    [1, "Times 5 is half of times 10. Times 25 is a quarter of times 100."],
+    function (r) { var five = r() < 0.5, b = five ? 2 * ri(r, 12, 48) : 4 * ri(r, 4, 24); return num((five ? 5 : 25) + " × " + b, (five ? 5 : 25) * b, five ? "Half of " + b * 10 + " is " + b * 5 + "." : "A quarter of " + b * 100 + " is " + b * 25 + "."); },
+    [1, "Which multiple of the divisor is just below? Take it away and divide what is left."],
+    function (r) { var a = ri(r, 3, 9), b = ri(r, 12, 39), t = b - b % 10; return num(a * b + " ÷ " + a, b, a + " × " + t + " = " + a * t + ", leaving " + (a * b - a * t) + ", which is " + a + " × " + b % 10 + ". So " + b + "."); },
+    [2, "Both numbers sit the same distance from a round one: the round one squared, minus that distance squared."],
+    function (r) { var m = pick(r, [20, 30, 40, 50, 60, 70]), d = ri(r, 1, 6); return num((m - d) + " × " + (m + d), m * m - d * d, m + "² − " + d + "² = " + m * m + " − " + d * d + " = " + (m * m - d * d) + "."); },
+    [2, "To multiply by 11, write the sum of the digits between them, and carry if it reaches ten."],
+    function (r) { var b = ri(r, 12, 98); return num("11 × " + b, 11 * b, "10 × " + b + " + " + b + " = " + 11 * b + "."); },
+    [2, "Round one factor to a friendly number, then correct for what you added."],
+    function (r) { var a = pick(r, [19, 29, 39, 49, 21, 31, 41, 51]), b = ri(r, 6, 24), n = Math.round(a / 10) * 10; return num(a + " × " + b, a * b, n + " × " + b + " = " + n * b + (a < n ? ", minus " : ", plus ") + b + " = " + a * b + "."); },
+    [3, "Split the smaller factor into tens and ones, and keep the first product in your head."],
+    function (r) { var a = ri(r, 23, 89), b = ri(r, 13, 29), t = b - b % 10; return num(a + " × " + b, a * b, a + " × " + t + " = " + a * t + ", " + a + " × " + b % 10 + " = " + a * (b % 10) + ". Together " + a * b + "."); },
+    [3, "Move both points the same way until the divisor is whole."],
+    function (r) { var z = ri(r, 4, 19), y = pick(r, [3, 4, 6, 7, 8, 12]), k = pick(r, [100, 1000]); return num(rd(z * y / k, 4) + " ÷ " + rd(y / k, 4), z, "Move both points: " + z * y + " ÷ " + y + " = " + z + "."); }
+  ]);
+  var FP = [["1/2", 50], ["1/4", 25], ["3/4", 75], ["1/5", 20], ["2/5", 40], ["3/5", 60], ["1/8", 12.5], ["3/8", 37.5], ["5/8", 62.5], ["7/8", 87.5], ["1/3", 33.3], ["2/3", 66.7], ["1/6", 16.7], ["5/6", 83.3], ["1/9", 11.1], ["1/7", 14.3], ["1/12", 8.3], ["1/11", 9.1]];
+  drill("qpct", "Fractions and percentages", 12, [
+    [1, "Learn these by heart. Start from 1/2 = 50, 1/4 = 25, 1/8 = 12.5, 1/3 = 33.3."],
+    function (r) { var f = pick(r, FP); return num(f[0] + " as a percent? <small>(to within half a point)</small>", f[1], f[0] + " = " + f[1] + "%.", 0.5, "%"); },
+    [1, "10% is the number with its point moved one place. Build the rest from it."],
+    function (r) { var p = pick(r, [5, 15, 20, 30, 40]), n = 20 * ri(r, 3, 24); return num(p + "% of " + n, p * n / 100, "10% is " + n / 10 + ", so " + p + "% is " + p * n / 100 + "."); },
+    [1, "a% of b is the same as b% of a. Turn it round if that is easier."],
+    function (r) { var b = pick(r, [50, 25, 20, 75]), a = 4 * ri(r, 3, 22); return num(a + "% of " + b, a * b / 100, "The same as " + b + "% of " + a + ", which is " + a * b / 100 + "."); },
+    [2, "Change divided by where it started, never by where it ended."],
+    function (r) { var f = pick(r, [40, 50, 80, 120, 200, 250]), k = pick(r, [-50, -25, -20, -10, 10, 20, 25, 30, 50]), t = f * (100 + k) / 100; return num("A price goes from " + f + " to " + t + ". Percent change?", k, "(" + t + " − " + f + ") ÷ " + f + " = " + neg(k) + "%.", 0.5, "%"); },
+    [2, "After a cut of p%, what is left is (100 − p)% of the original. Divide by it."],
+    function (r) { var o = pick(r, [40, 60, 80, 120, 150, 200, 240]), p = pick(r, [10, 20, 25, 40, 50]), a = o * (100 - p) / 100; return num("After a " + p + "% cut it costs " + a + ". What did it cost before?", o, a + " ÷ " + (100 - p) / 100 + " = " + o + ". Adding " + p + "% back would give " + rd(a * (100 + p) / 100) + ", which is wrong."); },
+    [3, "Multiply the factors: up 20% is × 1.2, down 20% is × 0.8."],
+    function (r) { var p = pick(r, [10, 20, 30, 40, 50]), a = rd(-p * p / 100, 1); return num("A stock rises " + p + "% and then falls " + p + "%. Overall percent change?", a, (1 + p / 100) + " × " + rd(1 - p / 100) + " = " + rd(1 - p * p / 10000, 4) + ", so " + neg(a) + "%. Up and down by the same percent always loses.", 0.05, "%"); }
+  ]);
+  drill("qest", "Estimating", 15, [
+    [1, "Round both to one or two figures. If one goes up, let the other go down."],
+    function (r) { var a = ri(r, 21, 98), b = ri(r, 21, 98); return num(a + " × " + b + " ≈ ? <small>(within 10%)</small>", a * b, "Rounded: " + Math.round(a / 10) * 10 + " × " + Math.round(b / 10) * 10 + " = " + Math.round(a / 10) * Math.round(b / 10) * 100 + ". Exact: " + a * b + ".", a * b * 0.1); },
+    [1, "Which two squares is it between? Go the matching share of the way."],
+    function (r) { var k = ri(r, 5, 19), n = k * k + ri(r, 1, 2 * k), v = Math.sqrt(n); return num("√" + n + " ≈ ? <small>(within 0.3)</small>", rd(v), k + "² = " + k * k + " and " + (k + 1) + "² = " + (k + 1) * (k + 1) + ". Going " + (n - k * k) + " of the " + (2 * k + 1) + " steps gives about " + rd(k + (n - k * k) / (2 * k + 1), 1) + "; exact " + rd(v) + ".", 0.3); },
+    [1, "Replace the divisor with a number that goes in nicely."],
+    function (r) { var b = ri(r, 12, 48), a = ri(r, 1000, 9000); return num(a + " ÷ " + b + " ≈ ? <small>(within 10%)</small>", rd(a / b, 1), "Exact: " + rd(a / b, 1) + ". Rounding both numbers the same way keeps the ratio close.", a / b * 0.1); },
+    [2, "Money doubles in about 72 ÷ rate years."],
+    function (r) { var p = pick(r, [2, 3, 4, 6, 8, 9, 12]); return num("At " + p + "% a year, about how many years until money doubles? <small>(within 1)</small>", 72 / p, "The rule of 72: 72 ÷ " + p + " = " + 72 / p + ". Exact: " + rd(Math.log(2) / Math.log(1 + p / 100), 1) + ".", 1); },
+    [2, "Round to a few powers of ten, multiply, then ask if the size is sensible."],
+    function (r) { var c = pick(r, [["seconds are in a day", 86400, "60 × 60 × 24, about 25 × 3600 = 90,000."], ["hours are in a year", 8760, "24 × 365, about 25 × 350 = 8,750."], ["minutes are in a week", 10080, "60 × 24 × 7, about 1,440 × 7."], ["weeks are in 20 years", 1043, "52 × 20 = 1,040."], ["heartbeats are in a day at 70 a minute", 100800, "70 × 1,440."], ["seconds are in a year", 31536000, "86,400 × 365, about 3 × 10⁷. Worth remembering."]]); return num("About how many " + c[0] + "? <small>(within 15%)</small>", c[1], c[2] + " Exact: " + c[1].toLocaleString("en-US") + ".", c[1] * 0.15); },
+    [3, "2¹⁰ is about a thousand, so every ten doublings add three zeros."],
+    function (r) { var k = ri(r, 11, 24); return num("2<sup>" + k + "</sup> ≈ ? <small>(within 10%)</small>", Math.pow(2, k), "2<sup>10</sup> ≈ 1,000, so 2<sup>" + k + "</sup> ≈ " + (k >= 20 ? Math.pow(2, k - 20) + " million" : Math.pow(2, k - 10) + " thousand") + ". Exact: " + Math.pow(2, k).toLocaleString("en-US") + ".", Math.pow(2, k) * 0.1); }
+  ]);
+
+  /* ================= probability ================= */
+  drill("qcount", "Counting outcomes", 20, [
+    [1, "Two dice have 36 equally likely outcomes. List the pairs that make the sum."],
+    function (r) { var s = ri(r, 2, 12), w = 6 - Math.abs(7 - s); return num("Two dice. How many of the 36 outcomes add to <b>" + s + "</b>?", w, "The ways climb from 1 at a sum of 2 to 6 at a sum of 7 and fall back to 1 at 12. For " + s + ": " + w + "."); },
+    [1, "Favourable faces over six."],
+    function (r) { var k = ri(r, 2, 6); return pc("One die. Chance of <b>" + k + " or more</b>?", (7 - k) / 6, (7 - k) + " of 6 faces: " + fr(7 - k, 6) + " = " + rd(100 * (7 - k) / 6, 1) + "%."); },
+    [1, "Count the cards. Watch for a card counted twice."],
+    function (r) { var c = pick(r, [["an ace", 4, "Four aces."], ["a heart", 13, "Thirteen hearts."], ["a king or a queen", 8, "Four of each."], ["a face card", 12, "J, Q, K in four suits."], ["a spade or an ace", 16, "13 spades and the 3 aces that are not spades."], ["a red card or a king", 28, "26 red cards and the 2 black kings."]]); return pc("One card from a full deck. Chance of <b>" + c[0] + "</b>?", c[1] / 52, c[2] + " " + c[1] + " ÷ 52 = " + rd(100 * c[1] / 52, 1) + "%."); },
+    [2, "Independent events: multiply."],
+    function (r) { var a = ri(r, 2, 6), b = ri(r, 2, 6); return pc("One die twice. Chance the first is at least " + a + " <b>and</b> the second at least " + b + "?", (7 - a) * (7 - b) / 36, (7 - a) + "/6 × " + (7 - b) + "/6 = " + rd(100 * (7 - a) * (7 - b) / 36, 1) + "%."); },
+    [2, "The larger of two is at most k only when both are at most k."],
+    function (r) { var k = ri(r, 2, 5); return pc("Two dice. Chance the <b>larger</b> one is at most " + k + "?", k * k / 36, "Both must be at most " + k + ": (" + k + "/6)² = " + rd(100 * k * k / 36, 1) + "%."); },
+    [3, "At most k, take away at most k − 1."],
+    function (r) { var k = ri(r, 2, 6); return pc("Two dice. Chance the larger one is <b>exactly</b> " + k + "?", (2 * k - 1) / 36, "At most " + k + " happens " + k * k + " ways, at most " + (k - 1) + " happens " + (k - 1) * (k - 1) + ". The difference is " + (2 * k - 1) + " of 36."); }
+  ]);
+  drill("qcomb", "Choosing", 20, [
+    [1, "Order does not matter: n × (n − 1) ÷ 2 pairs."],
+    function (r) { var n = ri(r, 4, 14); return num("In how many ways can you choose <b>2</b> people from " + n + "?", C(n, 2), n + " × " + (n - 1) + " ÷ 2 = " + C(n, 2) + "."); },
+    [1, "Everyone in a different place: multiply down."],
+    function (r) { var n = ri(r, 3, 6), f = 1; for (var i = 2; i <= n; i++) f *= i; return num("In how many orders can " + n + " people stand in a line?", f, n + "! = " + f + "."); },
+    [1, "Choose which of the flips are heads, out of 2ⁿ sequences."],
+    function (r) { var n = ri(r, 3, 5), k = ri(r, 1, n - 1); return pc(n + " fair coins. Chance of exactly <b>" + k + "</b> heads?", C(n, k) / Math.pow(2, n), "C(" + n + "," + k + ") ÷ 2<sup>" + n + "</sup> = " + C(n, k) + " ÷ " + Math.pow(2, n) + "."); },
+    [2, "Choosing k to take is the same as choosing the rest to leave."],
+    function (r) { var n = ri(r, 6, 12), k = pick(r, [3, n - 2, n - 1]); return num("C(" + n + ", " + k + ") = ?", C(n, k), "C(" + n + "," + k + ") = C(" + n + "," + (n - k) + ") = " + C(n, k) + "."); },
+    [2, "Ways to choose each kind, multiplied, over all the ways."],
+    function (r) { var a = ri(r, 3, 6), b = ri(r, 3, 6); return pc("A team of 2 is drawn from " + a + " juniors and " + b + " seniors. Chance of <b>one of each</b>?", a * b / C(a + b, 2), a + " × " + b + " = " + a * b + " mixed pairs of C(" + (a + b) + ",2) = " + C(a + b, 2) + "."); },
+    [3, "Choose the k successes, then multiply their chances and the misses' chances."],
+    function (r) { var n = ri(r, 3, 6), k = ri(r, 1, 2), p = pick(r, [0.2, 0.25, 0.4, 1 / 3]), v = C(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k), ps = p === 1 / 3 ? "1/3" : String(p); return pc("Each of " + n + " shots scores with chance " + ps + ". Chance of exactly " + k + " goal" + (k > 1 ? "s" : "") + "?", v, "C(" + n + "," + k + ") × " + ps + "<sup>" + k + "</sup> × " + (p === 1 / 3 ? "(2/3)" : rd(1 - p)) + "<sup>" + (n - k) + "</sup> = " + rd(100 * v, 1) + "%."); }
+  ]);
+  drill("qnot", "At least one", 20, [
+    [1, "Find the chance of none, and take it from 1."],
+    function (r) { var n = ri(r, 2, 5); return pc(n + " fair coins. Chance of <b>at least one</b> head?", 1 - Math.pow(0.5, n), "No heads: 1/" + Math.pow(2, n) + ". So 1 − 1/" + Math.pow(2, n) + "."); },
+    [1, "No six on one die: 5/6. No six on all of them: multiply."],
+    function (r) { var n = ri(r, 2, 6); return pc("Roll a die " + n + " times. Chance of <b>at least one six</b>?", 1 - Math.pow(5 / 6, n), "1 − (5/6)<sup>" + n + "</sup> = " + rd(100 * (1 - Math.pow(5 / 6, n)), 1) + "%. Not " + n + "/6: that counts double sixes twice."); },
+    [1, "Is it easier to count the event or its opposite?"],
+    mc("You want the chance that at least one of 10 parts is faulty. What is the quick way?", "1 − the chance that none is faulty", ["Add up the chances of 1, 2, …, 10 faulty parts", "10 × the chance that one is faulty", "The chance that all are faulty"], "None faulty is one case; at least one is ten."),
+    [2, "All of them must fail for none to work."],
+    function (r) { var p = pick(r, [0.6, 0.7, 0.8, 0.9]), n = ri(r, 2, 3); return pc(n + " alarms each go off with chance " + p + ", independently. Chance that at least one does?", 1 - Math.pow(1 - p, n), "All fail: " + rd(1 - p) + "<sup>" + n + "</sup> = " + rd(Math.pow(1 - p, n), 4) + "."); },
+    [2, "Second person misses the first birthday, third misses both, and so on."],
+    function (r) { var n = ri(r, 3, 5), v = 1; for (var i = 0; i < n; i++) v *= (12 - i) / 12; return pc(n + " people, every birth month equally likely. Chance that <b>at least two share</b> a month?", 1 - v, "All different: " + Array.apply(null, Array(n)).map(function (_, i) { return (12 - i) + "/12"; }).join(" × ") + " = " + rd(100 * v, 1) + "%. Take it from 100%."); },
+    [3, "Set 1 − (miss)ⁿ to a half, and count how many multiplications it takes."],
+    function (r) { var c = pick(r, [["a six with one die", 5 / 6, 4], ["a double six with two dice", 35 / 36, 25], ["a head with a coin", 1 / 2, 1], ["an ace, drawing one card and putting it back each time", 12 / 13, 9], ["a five or a six with one die", 2 / 3, 2]]); return num("How many tries until the chance of at least one success passes (or reaches) 50%, for " + c[0] + "?", c[2], "The miss chance is " + rd(c[1], 3) + ", and " + rd(c[1], 3) + "<sup>" + c[2] + "</sup> = " + rd(Math.pow(c[1], c[2]), 3) + " is the first at or below a half."); }
+  ]);
+  drill("qcond", "Conditional probability", 25, [
+    [1, "Cross out the outcomes the news rules out, then count again."],
+    function (r) { var k = ri(r, 2, 5), n = 7 - k; return pc("A die was rolled and it shows <b>" + k + " or more</b>. Chance it is a six?", 1 / n, "The faces " + k + " to 6 are left, " + n + " of them, equally likely."); },
+    [1, "One card is gone. How many are left, and how many of the kind you want?"],
+    function (r) { var a = ri(r, 3, 7), b = ri(r, 2, 6); return pc("A bag has " + a + " red and " + b + " blue balls. You draw a red one and keep it. Chance the next is red?", (a - 1) / (a + b - 1), "Now " + (a - 1) + " red of " + (a + b - 1) + "."); },
+    [1, "P(A and B) = P(A) × P(B given A)."],
+    function (r) { var a = ri(r, 3, 7), b = ri(r, 2, 6), n = a + b; return pc(a + " red and " + b + " blue balls, two drawn without putting back. Chance <b>both are red</b>?", a * (a - 1) / (n * (n - 1)), a + "/" + n + " × " + (a - 1) + "/" + (n - 1) + "."); },
+    [2, "List the pairs with the given sum. Those are now all the outcomes there are."],
+    function (r) { var s = pick(r, [5, 6, 7, 8, 9]), ways = 6 - Math.abs(7 - s), k = pick(r, [4, 5]); if (s - k < 1 || s - k > 6) k = 4; var h = s === 2 * k ? 1 : 2; return pc("Two dice add to <b>" + s + "</b>. Chance that one of them is a <b>" + k + "</b>?", h / ways, ways + " pairs add to " + s + ", and " + h + " of them " + (h > 1 ? "have" : "has") + " a " + k + "."); },
+    [2, "Four equally likely families: BB, BG, GB, GG. Which does the news remove?"],
+    function (r) { return r() < 0.5 ? pc("A family has two children and <b>at least one</b> is a girl. Chance both are girls? <small>(each child a girl with chance 1/2)</small>", 1 / 3, "BG, GB, GG are left, and one of the three is two girls.") : pc("A family has two children and the <b>older</b> is a girl. Chance both are girls? <small>(each child a girl with chance 1/2)</small>", 1 / 2, "GB and GG are left. News about one named child says nothing about the other."); },
+    [3, "Split by case: chance of the case × chance of winning in it, and add."],
+    function (r) { var a = pick(r, [0.3, 0.4, 0.6, 0.7]), x = pick(r, [0.8, 0.7, 0.6]), y = pick(r, [0.2, 0.3, 0.4]), v = a * x + (1 - a) * y; return pc("A team plays at home with chance " + a + ". It wins " + x * 100 + "% of home games and " + y * 100 + "% away. Chance it wins?", v, a + " × " + x + " + " + rd(1 - a) + " × " + y + " = " + rd(v, 3) + "."); }
+  ]);
+  drill("qbayes", "Bayes' rule", 40, [
+    [1, "Imagine 1,000 people and count: how many have it and test positive, how many do not and test positive?"],
+    function (r) { var p = pick(r, [1, 2, 5, 10]), s = pick(r, [90, 80, 100]), f = pick(r, [5, 10, 20]), t = 10 * p * s / 100, w = (1000 - 10 * p) * f / 100; return pc(p + "% of people have a condition. The test finds " + s + "% of them, and is wrongly positive for " + f + "% of the healthy. You test positive. Chance you have it?", t / (t + w), "Of 1,000 people, " + 10 * p + " have it and " + rd(t, 1) + " of them test positive. Of the " + (1000 - 10 * p) + " healthy, " + rd(w, 1) + " test positive. " + rd(t, 1) + " ÷ " + rd(t + w, 1) + "."); },
+    [1, "Weight each explanation by how well it predicts what you saw."],
+    function (r) { var n = ri(r, 1, 4), k = Math.pow(2, n); return pc("One of two coins is picked at random: one is fair, the other has <b>two heads</b>. It lands heads " + (n === 1 ? "once" : n + " times in a row") + ". Chance it is the two-headed one?", k / (k + 1), "The two-headed coin does this for sure, the fair one with chance 1/" + k + ". So 1 ÷ (1 + 1/" + k + ") = " + k + "/" + (k + 1) + "."); },
+    [1, "If the condition is rare, most positives come from the large healthy group."],
+    mc("A disease affects 1 person in 1,000. A test is 99% right for everyone. You test positive. How worried should you be?", "Not very: about 9% likely", ["Very: 99% likely", "About 50% likely", "It cannot be worked out"], "Of 100,000 people, 100 have it and 99 test positive; 999 of the healthy test positive too. 99 ÷ 1,098 ≈ 9%."),
+    [2, "Odds after = odds before × how much likelier the evidence is under one story."],
+    function (r) { var a = ri(r, 1, 3), b = ri(r, 2, 5), L = ri(r, 2, 6); return pc("Before the news, the odds that a rumour is true are " + a + " to " + b + ". The news is " + L + " times as likely if it is true. Chance it is true now?", a * L / (a * L + b), "Odds become " + a * L + " to " + b + ", which is " + a * L + " ÷ " + (a * L + b) + "."); },
+    [2, "Each box is picked equally often. Which one shows gold more often?"],
+    function (r) { var a = ri(r, 2, 5), b = 6 - a > 0 ? ri(r, 1, 5) : 1; return pc("Box A holds " + a + " gold coins of 6, box B holds " + b + " of 6. You pick a box at random and draw gold. Chance it was box A?", a / (a + b), "Equal starting chances, so compare how often each shows gold: " + a + " against " + b + "."); },
+    [3, "The host's door depends on where the prize is. That is what carries the information."],
+    mc("Three doors, one prize. You pick door 1. The host, who knows, opens an empty door and offers a switch. What wins more often?", "Switching wins 2/3", ["It makes no difference, 1/2 each", "Staying wins 2/3", "Switching wins 1/3"], "Your door keeps its 1/3. The host never opens the prize, so the other 2/3 all sits on the last door.")
+  ]);
+
+  /* ================= expected value ================= */
+  drill("qev", "Expected value", 20, [
+    [1, "Each payoff times its chance, all added."],
+    function (r) { var w = 10 * ri(r, 2, 12), p = pick(r, [10, 20, 25, 30, 40, 50]), c = ri(r, 2, 20); return num("Pay " + money(c) + " to win " + money(w) + " with chance " + p + "%. Expected profit, in dollars?", rd(w * p / 100 - c), p / 100 + " × " + w + " − " + c + " = " + neg(rd(w * p / 100 - c)) + ".", 0.01); },
+    [1, "The average of the faces: halfway between the lowest and the highest."],
+    function (r) { var n = pick(r, [4, 6, 8, 10, 12, 20]); return num("A fair die with faces 1 to " + n + ". Expected roll?", (n + 1) / 2, "(1 + " + n + ") ÷ 2 = " + (n + 1) / 2 + "."); },
+    [1, "The fair price is the expected payoff."],
+    function (r) { var k = ri(r, 1, 4); return num("A die pays you its face in dollars, but nothing on " + (k === 1 ? "a 1" : "1 to " + k) + ". What is the fair price?", rd((21 - k * (k + 1) / 2) / 6), "The faces that pay add to " + (21 - k * (k + 1) / 2) + ". Divide by 6: " + rd((21 - k * (k + 1) / 2) / 6) + ".", 0.01); },
+    [2, "Break-even chance = cost ÷ payoff."],
+    function (r) { var w = 20 * ri(r, 2, 10), p = pick(r, [10, 20, 25, 40, 50, 60, 75]); return num("A ticket costs " + money(w * p / 100) + " and pays " + money(w) + " if you win. How often must it win to break even?", p, w * p / 100 + " ÷ " + w + " = " + p + "%.", 0.5, "%"); },
+    [2, "A certain amount and a gamble are compared by their expected values first."],
+    function (r) { var a = 10 * ri(r, 3, 9), w = 100 * ri(r, 1, 3), p = pick(r, [20, 30, 40, 50, 60]), e = w * p / 100; if (e === a) a += 5; return choice(r, "Take " + money(a) + " for sure, or " + money(w) + " with chance " + p + "%? By expected value alone:", e > a ? "The gamble" : "The sure amount", [e > a ? "The sure amount" : "The gamble", "They are equal"], "The gamble is worth " + money(e) + " on average, against " + money(a) + "."); },
+    [3, "Value the last draw first, then ask what you would do before it."],
+    function (r) { var a = ri(r, 2, 5), b = ri(r, 2, 5), n = a + b; return num("Draw two balls without putting back from " + a + " red and " + b + " blue. Each red pays $" + 6 + ". Expected total, in dollars?", rd(12 * a / n), "Each draw is red with chance " + a + "/" + n + ", the second one too, before you know the first. 2 × " + a + "/" + n + " × 6 = " + rd(12 * a / n) + ".", 0.01); }
+  ]);
+  drill("qlin", "Adding expectations", 25, [
+    [1, "The expected sum is the sum of the expectations."],
+    function (r) { var n = ri(r, 2, 12); return num("Roll " + n + " ordinary dice. Expected total?", 3.5 * n, n + " × 3.5 = " + 3.5 * n + "."); },
+    [1, "Expected number = number of tries × chance of each."],
+    function (r) { var n = 6 * ri(r, 2, 10); return num("Roll a die " + n + " times. Expected number of sixes?", n / 6, n + " × 1/6 = " + n / 6 + "."); },
+    [1, "Does adding averages need independence?"],
+    tf("The expected value of a sum equals the sum of the expected values even when the parts depend on each other.", true, "That is linearity, and it is why it is the most useful fact in this course. Products are different: those need independence."),
+    [2, "Give each person a yes/no. What is the chance for one of them?"],
+    function (r) { var n = ri(r, 5, 40); return num(n + " people throw their hats in a box and each takes one at random. Expected number who get <b>their own</b>?", 1, "Each does with chance 1/" + n + ", and there are " + n + " of them: 1, whatever the number."); },
+    [2, "Count neighbouring pairs, and the chance that one pair differs."],
+    function (r) { var n = 2 * ri(r, 3, 15) + 1; return num("Flip a fair coin " + n + " times. Expected number of <b>changes</b> (a flip different from the one before)?", (n - 1) / 2, (n - 1) + " neighbouring pairs, each different with chance 1/2."); },
+    [3, "For each box: the chance it stays empty. Then add over the boxes."],
+    function (r) { var n = ri(r, 3, 6), k = ri(r, 2, 5), v = n * Math.pow((n - 1) / n, k); return num(k + " balls are dropped at random into " + n + " boxes. Expected number of <b>empty</b> boxes? <small>(within 0.05)</small>", rd(v), "Each box is missed by every ball with chance (" + (n - 1) + "/" + n + ")<sup>" + k + "</sup>. Times " + n + " = " + rd(v) + ".", 0.05); }
+  ]);
+  drill("qwait", "Waiting times", 25, [
+    [1, "If each try works with chance p, you wait 1 ÷ p tries on average."],
+    function (r) { var c = pick(r, [["a six with one die", 6], ["a head with a coin", 2], ["an ace, one card at a time, putting it back", 13], ["a double six with two dice", 36], ["a double with two dice", 6], ["a heart, putting the card back each time", 4], ["a sum of 7 with two dice", 6]]); return num("On average, how many tries until " + c[0] + "?", c[1], "The chance is 1/" + c[1] + ", so " + c[1] + " tries."); },
+    [1, "Turn the chance upside down."],
+    function (r) { var p = pick(r, [5, 10, 20, 25, 40, 50, 80]); return num("A trade fills with chance " + p + "% each minute. Expected minutes until it fills?", 100 / p, "1 ÷ " + p / 100 + " = " + 100 / p + "."); },
+    [1, "Do the dice remember?"],
+    tf("You have rolled ten times without a six. The expected number of further rolls until a six is now less than 6.", false, "Each roll is new, so the wait starts again: still 6."),
+    [2, "Wait for the first, then for the second: add the two waits."],
+    function (r) { var k = ri(r, 2, 5); return num("Expected number of rolls until you have seen " + k + " sixes in all?", 6 * k, k + " waits of 6 each."); },
+    [2, "Once you hold some kinds, a new one comes with chance (kinds missing) ÷ (all kinds)."],
+    function (r) { var n = pick(r, [2, 3, 4, 6]), v = 0; for (var i = 1; i <= n; i++) v += n / i; return num("Cards come in " + n + " kinds, equally likely. Expected packs of one card until you have <b>all " + n + "</b>? <small>(within 0.1)</small>", rd(v), Array.apply(null, Array(n)).map(function (_, i) { return i ? n + "/" + (n - i) : "1"; }).join(" + ") + " = " + rd(v) + ".", 0.1); },
+    [3, "Let E be the wait. Write what the first flips lead to, and solve."],
+    mc("Expected number of fair coin flips until <b>two heads in a row</b>?", "6", ["4", "8", "5"], "E = 1/2 (E + 1) + 1/4 (E + 2) + 1/4 × 2: a tail costs one flip, a head then a tail costs two, two heads finish. That gives E = 6. For head then tail it is 4.")
+  ]);
+  /* the value of an n-sided die with k rolls, stopping when you like */
+  function reroll(n, k) { var v = (n + 1) / 2; for (var j = 1; j < k; j++) { var s = 0; for (var f = 1; f <= n; f++) s += Math.max(f, v); v = s / n; } return v; }
+  drill("qstop", "When to stop", 35, [
+    [1, "Keep a roll only if it beats what a fresh roll is worth."],
+    function (r) { var n = pick(r, [6, 8, 10, 12, 20]), least = Math.floor((n + 1) / 2) + 1; return num("A die with faces 1 to " + n + " pays its face in dollars. You may roll again once. What is the <b>lowest</b> face you should keep?", least, "A new roll is worth " + (n + 1) / 2 + ", so keep " + least + " and up."); },
+    [1, "What is a second roll worth on average?"],
+    function (r) { var f = ri(r, 1, 6); return choice(r, "One ordinary die, paid by its face, one reroll allowed. You rolled a <b>" + f + "</b>. What now?", f > 3 ? "Keep it" : "Roll again", [f > 3 ? "Roll again" : "Keep it", "It makes no difference"], "A fresh roll is worth 3.5. " + f + " is " + (f > 3 ? "more" : "less") + "."); },
+    [1, "Work from the end: what is the last chance worth?"],
+    mc("Why do you solve a stopping problem from the last step backwards?", "At the last step there is nothing left to decide, so its value is known", ["Because the last step matters most", "Because the first roll is random", "Because money later is worth less"], "The value of the last step becomes the number to beat one step earlier."),
+    [2, "Half the time you keep a good roll, the rest you take 3.5. Average the two."],
+    function (r) { var n = pick(r, [4, 6, 8, 10]), v = reroll(n, 2); return num("A die with faces 1 to " + n + " pays its face; you may reroll <b>once</b>. What is the game worth with best play? <small>(within 0.03)</small>", rd(v), "Keep faces above " + (n + 1) / 2 + ", otherwise take the fresh roll worth " + (n + 1) / 2 + ". The average is " + rd(v) + ".", 0.03); },
+    [2, "With three rolls the first must beat the two-roll game, which is worth 4.25."],
+    mc("Up to three rolls of an ordinary die, paid by the last one. Which first rolls do you keep?", "5 and 6", ["4, 5 and 6", "Only 6", "3 and up"], "Two rolls are worth 4.25, so a 4 is not enough. The three-roll game is worth 4.67."),
+    [3, "The chance of the next step paying, against losing what you already hold."],
+    function (r) { var p = pick(r, [[1, 6], [1, 4], [1, 10], [1, 5]]), g = ri(r, 2, 10), lim = g * (p[1] - 1); return num("Each roll wins you $" + g + ", but with chance " + p[0] + "/" + p[1] + " you lose <b>everything you hold</b> instead and stop. At what total, in dollars, are you indifferent between rolling and stopping?", lim, "Rolling at total T gains " + (p[1] - 1) + "/" + p[1] + " × " + g + " and loses 1/" + p[1] + " × T. They are equal at T = " + g + " × " + (p[1] - 1) + " = " + lim + ". Below it roll, above it stop."); }
+  ]);
+  drill("qvar", "Variance", 30, [
+    [1, "The standard deviation is the square root of the variance."],
+    function (r) { var s = ri(r, 2, 15); return num("A result has variance " + s * s + ". Its standard deviation?", s, "√" + s * s + " = " + s + "."); },
+    [1, "Independent results: variances add. Standard deviations do not."],
+    function (r) { var c = pick(r, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15]]); return num("Two independent bets have standard deviations " + c[0] + " and " + c[1] + ". Standard deviation of the total?", c[2], "√(" + c[0] * c[0] + " + " + c[1] * c[1] + ") = " + c[2] + ", not " + (c[0] + c[1]) + "."); },
+    [1, "A hundred times the bets gives ten times the spread."],
+    function (r) { var n = pick(r, [4, 9, 16, 25, 100]), s = ri(r, 2, 12); return num("One bet has a standard deviation of $" + s + ". For the total of " + n + " independent ones, in dollars?", s * Math.sqrt(n), s + " × √" + n + " = " + s * Math.sqrt(n) + ". The expected profit grows " + n + " times, the spread only " + Math.sqrt(n) + " times."); },
+    [2, "Double the stake: the spread doubles and the variance is four times as large."],
+    function (r) { var k = ri(r, 2, 5), v = ri(r, 2, 12); return num("A bet has variance " + v + ". You multiply the stake by " + k + ". New variance?", k * k * v, k + "² × " + v + " = " + k * k * v + "."); },
+    [2, "For n yes/no tries: the variance is n × p × (1 − p)."],
+    function (r) { var c = pick(r, [[100, 0.5, 5], [400, 0.5, 10], [100, 0.2, 4], [100, 0.1, 3], [900, 0.5, 15], [25, 0.2, 2]]); return num(c[0] + " tries, each a success with chance " + c[1] + ". Standard deviation of the number of successes?", c[2], "√(" + c[0] + " × " + c[1] + " × " + rd(1 - c[1]) + ") = " + c[2] + "."); },
+    [3, "How many standard deviations from the average? Two is unusual, three is rare."],
+    function (r) { var c = pick(r, [[100, 5], [400, 10], [900, 15], [2500, 25]]), z = ri(r, 1, 4); return num("A fair coin gives " + (c[0] / 2 + z * c[1]) + " heads in " + c[0] + " flips. How many standard deviations above the average is that?", z, "The average is " + c[0] / 2 + " and the standard deviation √" + c[0] + " ÷ 2 = " + c[1] + ". So " + z + (z >= 3 ? ": doubt the coin." : z === 2 ? ": about one time in forty." : ": quite ordinary.")); }
+  ]);
+
+  /* ================= betting ================= */
+  drill("qodds", "Odds, price and edge", 20, [
+    [1, "Odds of a to b against mean b chances in a + b."],
+    function (r) { var a = ri(r, 1, 9), b = pick(r, [1, 1, 1, 2]); if (a === b) a++; return pc("Odds of <b>" + a + " to " + b + " against</b>. What chance is that?", b / (a + b), b + " ÷ (" + a + " + " + b + ")."); },
+    [1, "Decimal odds are what one dollar becomes. Turn them upside down."],
+    function (r) { var d = pick(r, [1.25, 1.5, 2, 2.5, 3, 4, 5, 8, 10]); return pc("Decimal odds of <b>" + d + "</b>. What chance do they imply?", 1 / d, "1 ÷ " + d + " = " + rd(100 / d, 1) + "%."); },
+    [1, "In a yes/no market the price in cents is the chance in percent."],
+    function (r) { var p = 5 * ri(r, 3, 17), y = p + pick(r, [-10, -5, 5, 10]); return choice(r, "A contract pays $1 if it rains. It trades at <b>" + p + " cents</b> and you believe the chance is <b>" + y + "%</b>. What do you do?", y > p ? "Buy" : "Sell", [y > p ? "Sell" : "Buy", "Nothing: it is fair"], "It is worth " + y + " cents to you, " + Math.abs(y - p) + (y > p ? " more" : " less") + " than the price."); },
+    [2, "Edge = your chance × payoff − price."],
+    function (r) { var p = 5 * ri(r, 4, 15), y = p + ri(r, 2, 12), n = 10 * ri(r, 2, 20); return num("You buy " + n + " contracts that pay $1 at " + p + " cents, and the true chance is " + y + "%. Expected profit in dollars?", rd(n * (y - p) / 100), n + " × (" + y + " − " + p + ") cents = " + money(n * (y - p) / 100) + ".", 0.01); },
+    [2, "Profit if right × chance, minus stake × chance of being wrong."],
+    function (r) { var d = pick(r, [1.5, 2, 2.5, 3, 4]), p = pick(r, [30, 40, 50, 60, 70]), e = rd(100 * (p / 100 * d - 1)); return num("You bet $100 at decimal odds " + d + ". You win " + p + "% of the time. Expected profit in dollars?", e, p / 100 + " × " + 100 * d + " − 100 = " + neg(e) + ".", 0.01); },
+    [3, "Add up what the two prices imply. Whatever is over 100% is the bookmaker's."],
+    function (r) { var a = pick(r, [1.8, 1.9, 1.91, 1.95]), v = rd(100 * (2 / a - 1), 1); return num("Both sides of a coin toss are offered at decimal odds " + a + ". By how many points do the implied chances add to more than 100?", v, "2 × " + rd(100 / a, 1) + " = " + rd(200 / a, 1) + ", so " + v + " points over.", 0.2); }
+  ]);
+  drill("qarb", "Arbitrage", 30, [
+    [1, "One of the two must happen, so together they must pay $1."],
+    function (r) { var y = ri(r, 35, 60), s = pick(r, [-6, -4, -3, 3, 4, 6]), n = 100 - y + s; return choice(r, "YES costs " + y + " cents and NO costs " + n + " cents. Exactly one pays $1. Is there a free profit in <b>buying both</b>?", s < 0 ? "Yes, " + -s + " cents a pair" : "No, it costs " + s + " cents a pair", [s < 0 ? "No, it costs " + -s + " cents a pair" : "Yes, " + s + " cents a pair", "It depends on who wins"], "Both cost " + (y + n) + " cents and pay 100 whatever happens."); },
+    [1, "What do you pay in all, and what is certain to come back?"],
+    function (r) { var a = ri(r, 25, 40), b = ri(r, 25, 35), c = ri(r, 15, 100 - a - b - 2); return num("Three teams, one winner. Contracts paying $1 cost " + a + ", " + b + " and " + c + " cents. Sure profit in cents from buying all three?", 100 - a - b - c, "They cost " + (a + b + c) + " together and exactly one pays 100."); },
+    [1, "Is the profit there in every outcome?"],
+    mc("What makes a trade an arbitrage?", "It cannot lose in any outcome, and wins in at least one", ["Its expected value is positive", "It wins most of the time", "Its price is below your own estimate"], "Positive expected value is an edge. Arbitrage does not need a forecast at all."),
+    [2, "Buy where it is cheap, sell where it is dear, and take off the costs."],
+    function (r) { var a = ri(r, 40, 90), d = ri(r, 3, 9), f = ri(r, 1, 2); return num("The same share is offered at $" + a + " in one place and bid at $" + (a + d) + " in another. Each trade costs $" + f + ". Profit per share, in dollars?", d - 2 * f, (a + d) + " − " + a + " − 2 × " + f + " = " + neg(d - 2 * f) + ". Two trades, so the cost is paid twice."); },
+    [2, "If A happens, B must have happened too. Which one can never be worth more?"],
+    function (r) { var a = ri(r, 40, 60), d = ri(r, 3, 12); return choice(r, "“Wins the final” trades at " + a + " cents and “reaches the final”, for the same team, at " + (a - d) + ". What is the free trade?", "Buy “reaches”, sell “wins”", ["Buy “wins”, sell “reaches”", "Buy both", "None: they are different events"], "Winning needs reaching, so “reaches” is worth at least as much. You collect " + d + " cents now, and “reaches” pays whenever “wins” does."); },
+    [3, "Split the money so that every outcome pays the same."],
+    function (r) { var a = pick(r, [2.2, 2.5, 3]), b = pick(r, [2, 2.2, 2.5]), s = 100 * (1 / a) / (1 / a + 1 / b); return num("One bookmaker offers " + a + " on one side, another offers " + b + " on the other. Of $100 in all, how many dollars go on the <b>first</b> side for the same payout either way? <small>(within 0.5)</small>", rd(s), "Stakes in the ratio 1/" + a + " to 1/" + b + ". " + rd(s) + " × " + a + " = " + rd(s * a) + " whichever side wins.", 0.5); }
+  ]);
+  drill("qkelly", "How much to bet", 30, [
+    [1, "At even money: twice your chance, minus one."],
+    function (r) { var p = 5 * ri(r, 11, 16); return num("Even money, and you win " + p + "% of the time. What share of your bankroll does Kelly say to bet?", 2 * p - 100, "2 × " + p + "% − 100% = " + (2 * p - 100) + "%.", 0.5, "%"); },
+    [1, "No edge, no bet."],
+    function (r) { var p = 5 * ri(r, 6, 10); return num("Even money, and you win " + p + "% of the time. What percent of your bankroll should you bet?", 0, "At " + p + "% there is no edge at even money" + (p < 50 ? ", and the formula goes below zero" : "") + ". Do not bet.", 0.01, "%"); },
+    [1, "A run of losses at a big share of the bankroll is hard to climb out of."],
+    mc("Why not bet everything on a favourable bet every time?", "One loss ends the game, and over many rounds a loss is certain to come", ["The expected value becomes negative", "The odds change with the stake", "Favourable bets do not exist"], "Betting all of it has the highest expected value each round and leaves you broke almost surely. Growth, not expected value, decides how much."),
+    [2, "Edge ÷ odds: (chance × net payoff − chance of losing) ÷ net payoff."],
+    function (r) { var b = pick(r, [2, 3, 4]), p = pick(r, [40, 50, 60]), k = (p / 100 * b - (1 - p / 100)) / b; return num("A bet pays " + b + " to 1 and wins " + p + "% of the time. Kelly share of the bankroll? <small>(within half a point)</small>", rd(100 * k, 1), "(" + p / 100 + " × " + b + " − " + rd(1 - p / 100) + ") ÷ " + b + " = " + rd(k, 3) + ".", 0.5, "%"); },
+    [2, "Multiply the factors, do not add the percents."],
+    function (r) { var p = pick(r, [10, 20, 30, 40, 50]); return num("You lose " + p + "% of your bankroll. What percent gain brings you back? <small>(within half a point)</small>", rd(100 * (100 / (100 - p) - 1), 1), "100 ÷ " + (100 - p) + " = " + rd(100 / (100 - p), 3) + ".", 0.5, "%"); },
+    [3, "Your estimate of the edge is itself uncertain."],
+    mc("Why do many professionals bet half of what Kelly says?", "Three quarters of the growth for half the swings, and it forgives an edge you overestimated", ["It doubles the growth", "Kelly is only right for casinos", "It removes the risk"], "Betting too much hurts more than betting too little: at twice Kelly the long-run growth falls to about zero.")
+  ]);
+
+  /* ================= market making ================= */
+  drill("qquote", "Bid, ask and edge", 20, [
+    [1, "You buy at the ask and sell at the bid. The maker does the opposite."],
+    function (r) { var b = ri(r, 20, 90), w = ri(r, 1, 5), buy = r() < 0.5; return num("The market is <b>" + b + " at " + (b + w) + "</b>. You want to " + (buy ? "buy" : "sell") + " right now. What price do you get?", buy ? b + w : b, buy ? "You buy from the maker's offer, " + (b + w) + "." : "You sell to the maker's bid, " + b + "."); },
+    [1, "Halfway between the bid and the ask."],
+    function (r) { var b = ri(r, 20, 90), w = 2 * ri(r, 1, 5); return num("A market is " + b + " at " + (b + w) + ". What is the mid?", b + w / 2, "(" + b + " + " + (b + w) + ") ÷ 2 = " + (b + w / 2) + "."); },
+    [1, "Compare your fair value with the price you would actually get."],
+    function (r) { var b = ri(r, 20, 80), w = ri(r, 2, 6), k = pick(r, [-1, 0, 1]), f = k < 0 ? b - ri(r, 1, 6) : k > 0 ? b + w + ri(r, 1, 6) : b + w / 2, ans = k > 0 ? "Buy at " + (b + w) : k < 0 ? "Sell at " + b : "Do nothing"; return choice(r, "The market is " + b + " at " + (b + w) + ". You think it is worth <b>" + f + "</b>. What do you do?", ans, ["Buy at " + (b + w), "Sell at " + b, "Do nothing"], k ? "Your edge is " + (k > 0 ? f - b - w : b - f) + " a unit." : "Fair value is inside the market, so either trade loses on average."); },
+    [2, "Half the width each time, if fair value stays in the middle."],
+    function (r) { var f = ri(r, 30, 90), h = ri(r, 1, 4), n = ri(r, 3, 20); return num("Fair value is " + f + " and you quote " + (f - h) + " at " + (f + h) + ". " + n + " people buy from you and " + n + " sell to you, one unit each. Your profit?", 2 * h * n, n + " round trips of " + 2 * h + " each."); },
+    [2, "You sold at your ask. What was it worth?"],
+    function (r) { var f = ri(r, 30, 90), h = ri(r, 1, 5), n = ri(r, 2, 10), m = ri(r, 1, 9) * (r() < 0.5 ? 1 : -1); return num("You quote " + (f - h) + " at " + (f + h) + " and sell " + n + ". The thing turns out to be worth " + (f + m) + ". Your profit?", n * (h - m), n + " × (" + (f + h) + " − " + (f + m) + ") = " + neg(n * (h - m)) + "."); },
+    [3, "Best bid is the highest, best ask the lowest."],
+    function (r) { var f = ri(r, 40, 80), a = ri(r, 1, 3), b = ri(r, 4, 7), c = ri(r, 1, 3), d = ri(r, 4, 7); return num("One maker shows " + (f - a) + " at " + (f + b) + ", another " + (f - d) + " at " + (f + c) + ". How wide is the best market you can trade against?", a + c, "Best bid " + (f - a) + ", best ask " + (f + c) + "."); }
+  ]);
+  drill("qmake", "Make a market", 35, [
+    [1, "First the expected value. Then an equal step down and up."],
+    function (r) { var n = ri(r, 2, 6), w = 2 * ri(r, 1, 2), f = 3.5 * n; return choice(r, "Make a market, " + w + " wide, on the total of <b>" + n + " dice</b>.", (f - w / 2) + " at " + (f + w / 2), [(f) + " at " + (f + w), (f - w) + " at " + f, (f - w / 2 + 2) + " at " + (f + w / 2 + 2)], "The expected total is " + f + ". Go " + w / 2 + " each side."); },
+    [1, "What is it worth on average? That is the middle of your market."],
+    function (r) { var n = pick(r, [10, 20, 30, 40]), h = ri(r, 1, 3); return num("You make a market on the number of heads in " + n + " fair flips, " + 2 * h + " wide. What is your <b>bid</b>?", n / 2 - h, "Fair is " + n / 2 + ", so " + (n / 2 - h) + " at " + (n / 2 + h) + "."); },
+    [1, "The less you know, the further away you want to trade."],
+    mc("Which of these deserves the <b>widest</b> market?", "The number of windows in a building you have never seen", ["The total of two dice", "The number of heads in ten flips", "The number of cards in a shuffled full deck"], "Width pays you for what you do not know. For the deck you could quote 52 at 52."),
+    [2, "Average card value with ace 1, jack 11, queen 12, king 13 is 7."],
+    function (r) { var n = ri(r, 2, 5), v = ri(r, 1, 13), m = rd(v + (n - 1) * (364 - v) / 51, 1); return num("Cards count 1 (ace) to 13 (king). " + n + " cards are dealt and you see one of them, a <b>" + v + "</b>. Middle of your market on the total? <small>(within 0.3)</small>", m, v + " plus " + (n - 1) + " × " + rd((364 - v) / 51, 2) + " for the unseen, about 7 each. " + m + ".", 0.3); },
+    [2, "Fix the part you know. Average the part you do not."],
+    function (r) { var n = ri(r, 3, 6), k = ri(r, 1, n - 1), s = 0, a = []; for (var i = 0; i < k; i++) { var x = ri(r, 1, 6); a.push(x); s += x; } return num(n + " dice are rolled. You see " + a.join(", ") + ". Middle of your market on the total?", s + 3.5 * (n - k), s + " so far, and " + (n - k) + " × 3.5 to come."); },
+    [3, "Add the variances: 35/12 for each die, about 2.9."],
+    function (r) { var n = pick(r, [3, 12, 27, 48]), v = Math.sqrt(n * 35 / 12); return num("Standard deviation of the total of " + n + " dice, to judge how wide to go? <small>(within 0.3)</small>", rd(v, 1), "√(" + n + " × 2.92) = " + rd(v, 1) + ". The average is " + 3.5 * n + ".", 0.3); }
+  ]);
+  drill("qadverse", "What a trade tells you", 35, [
+    [1, "They wanted to buy at your price. What might they know?"],
+    function (r) { var b = r() < 0.5, k = ri(r, 2, 5); return choice(r, "You quote 48 at 52 and someone who may know more than you " + (b ? "buys" : "sells") + " " + k + " times in a row. Where should your next market go?", b ? "Higher" : "Lower", [b ? "Lower" : "Higher", "The same place"], "Each " + (b ? "buy" : "sale") + " is evidence that fair value is " + (b ? "above" : "below") + " your " + (b ? "ask" : "bid") + "."); },
+    [1, "Who is glad to trade with you when your price is wrong?"],
+    mc("What is <b>adverse selection</b>?", "The people most eager to trade with you are the ones who know your price is wrong", ["Choosing the worst of several markets", "Losing money to fees", "Trading too rarely"], "You win a little from people who do not know, and lose more to people who do."),
+    [1, "If half the traders know the truth, you lose on their half."],
+    mc("Traders turn out to know more than you thought. What do you do with your market?", "Make it wider", ["Make it tighter", "Quote more size", "Keep it: the average is unchanged"], "A wider market pays you more from the uninformed, to cover what you lose to the informed."),
+    [2, "Average over the values that would make them buy."],
+    function (r) { var a = pick(r, [10, 20, 30]), h = pick(r, [2, 3, 4]), hi = a + 10, ask = a + 5 + h; return num("The value is equally likely to be any <b>whole number from " + a + " to " + hi + "</b>. A trader who knows it buys from you at " + ask + ", so the value is above " + ask + ". What is it worth on average now?", (ask + 1 + hi) / 2, "Only " + (ask + 1) + " to " + hi + " are left: the middle is " + (ask + 1 + hi) / 2 + ". You sold it for " + ask + "."); },
+    [2, "Weight each kind of trader by how often they come."],
+    function (r) { var p = pick(r, [10, 20, 25, 40]), w = ri(r, 1, 3), l = w + ri(r, 2, 8), e = rd(((100 - p) * w - p * l) / 100); return num(p + "% of your customers are informed and cost you " + l + " a trade; the rest earn you " + w + ". Average profit per trade?", e, rd(1 - p / 100) + " × " + w + " − " + p / 100 + " × " + l + " = " + neg(e) + ".", 0.01); },
+    [3, "Bayes: high and low start equal. Who buys when it is high, who when it is low?"],
+    function (r) { var p = pick(r, [20, 40, 50, 60]), h = (100 + p) / 2; return num("A share is worth 0 or 100, equally likely. " + p + "% of traders know which; the rest buy or sell at random. Someone <b>buys</b>. What is it worth now?", h, "When it is worth 100 a buy comes with chance " + p / 100 + " + " + rd(1 - p / 100) + "/2 = " + h / 100 + ", when 0 with chance " + rd(1 - h / 100) + ". So " + h + ". That is where your ask has to be to break even.", 0.5); }
+  ]);
+  drill("qinv", "Inventory and hedging", 30, [
+    [1, "You hold too much. Do you want to buy or sell next?"],
+    function (r) { var L = r() < 0.5; return choice(r, "You make markets around a fair value of 50 and are now " + (L ? "<b>long</b>, holding far more than you want" : "<b>short</b>, having sold far more than you own") + ". How do you move your quotes?", L ? "Lower both, to sell sooner" : "Raise both, to buy sooner", [L ? "Raise both, to buy sooner" : "Lower both, to sell sooner", "Widen both by the same amount and wait"], "Moving both prices makes the side you need more attractive. It is called skewing."); },
+    [1, "Units held × the change in price."],
+    function (r) { var n = 10 * ri(r, 1, 20), m = ri(r, 1, 9) * (r() < 0.5 ? 1 : -1), L = r() < 0.5; return num("You are " + (L ? "long" : "short") + " " + n + " and the price " + (m > 0 ? "rises" : "falls") + " by " + Math.abs(m) + ". Your profit?", (L ? 1 : -1) * n * m, (L ? "" : "−") + n + " × " + neg(m) + " = " + neg((L ? 1 : -1) * n * m) + "."); },
+    [1, "What do you lose if the price runs away from you?"],
+    mc("Your edge per trade is small and positive. Why not let your position grow without limit?", "One large move against a big position can cost more than all the edge you earned", ["The edge turns negative with size", "Position limits are only a legal rule", "Big positions pay more fees"], "The edge comes in slowly. The risk of the position is there all at once."),
+    [2, "Sell enough of the related thing to cancel the move."],
+    function (r) { var d = pick(r, [0.25, 0.4, 0.5, 0.6, 0.75]), n = 100 * ri(r, 1, 8); return num("You hold " + n + " options that each move <b>" + d + "</b> for a move of 1 in the share. How many shares do you sell so that small moves cancel?", n * d, n + " × " + d + " = " + n * d + ". The " + d + " is called delta."); },
+    [2, "Two positions in things that move together: subtract."],
+    function (r) { var a = 10 * ri(r, 5, 20), b = 10 * ri(r, 1, 4); return num("You are long " + a + " of a fund and short " + b + " of another fund that tracks exactly the same index at the same price. What is your net position?", a - b, a + " − " + b + " = " + (a - b) + " long. The rest is hedged."); },
+    [3, "Total cost ÷ total units."],
+    function (r) { var p = ri(r, 40, 60), n = 10 * ri(r, 1, 5), m = 10 * ri(r, 1, 5), q = p + 2 * ri(r, 1, 4), v = (n * p + m * q) / (n + m); return num("You buy " + n + " at " + p + " and " + m + " at " + q + ". At what price do you break even on the lot? <small>(within 0.05)</small>", rd(v), "(" + n * p + " + " + m * q + ") ÷ " + (n + m) + " = " + rd(v) + ".", 0.05); }
+  ]);
+
+  return D;
+})();
+
+/* ============================================================
+   QUANT, THE COURSE: lessons, path, cards and glossary
+   From fast arithmetic to making a market, for someone who has
+   never seen probability used for money. The drills are in
+   quant_drills.js; the timed games (quant.js) are the Apply tab.
+   ============================================================ */
+(function () {
+  var L = {};
+  function add(o) { L[o.id] = o; }
+  function p(x) { return { t: "p", x: x }; }
+  function rule(x, note) { return { t: "rule", x: x, note: note }; }
+  function key(x) { return { t: "key", x: x }; }
+  function warn(x) { return { t: "warn", x: x }; }
+  function tbl(head, rows) { return { t: "tbl", head: head, rows: rows }; }
+  function ex(title, facts, steps, punch) { return { t: "ex", title: title, facts: facts, steps: steps, punch: punch }; }
+  function how(drill, ask, steps, tip) { return { t: "how", drill: drill, ask: ask, steps: steps, tip: tip }; }
+  function lesson(id, mode, title, sub, gist, blocks) { add({ id: id, mode: mode, pass: 8, of: 10, title: title, sub: sub, gist: gist, blocks: blocks }); }
+
+  /* ---- stage 0: arithmetic ---- */
+  lesson("qf_add", "qadd", "Adding and subtracting in your head", "Left to right, and counting up", "School teaches you to add from the right, on paper. In your head it is faster from the left, and subtraction is faster as addition.", [
+    p("Work from the big digits down. For 47 + 38, say 77, then 85. You hold one running number instead of a column of digits and carries, and the first thing you say is already nearly right."),
+    p("Turn subtraction round. For 83 − 47, ask what takes 47 to 83: 3 to reach 50, then 33 more, so 36. There is nothing to borrow."),
+    rule("47 + 38:  47 → 77 → 85\n83 − 47:  47 → 50 is 3, 50 → 83 is 33: 36\n56 + 39:  56 + 40 − 1 = 95", "When a number ends in 7, 8 or 9, add the round number above it and give back the difference."),
+    ex("Three digits", [["Work out", "364 + 278"], ["Then", "642 − 278"]], ["364 + 200 = 564.", "+ 70 = 634.", "+ 8 = 642.", "For 642 − 278: 22 to reach 300, then 342 more, so 364."], "Say the totals, not the steps: 564, 634, 642."),
+    key("Add from the left and say the running total. Subtract by counting up from the smaller number through the next round one."),
+    how("Adding and subtracting", "Type the answer.", ["Adding: tens first, then ones.", "Subtracting: count up to the next ten, then the rest.", "Ends in 7, 8 or 9: round up, then give back."], "Being right matters first. Speed comes by itself after a few hundred, and the Arithmetic game measures it.")
+  ]);
+  lesson("qf_mul", "qmul", "Multiplying and dividing in your head", "Split, round, and use squares", "Every product you meet can be split into two easy ones. A few shortcuts handle the rest.", [
+    p("To multiply, split one factor: 7 × 86 is 7 × 80 plus 7 × 6, so 560 + 42 = 602. If a factor is close to a round number, round it and correct: 19 × 14 is 20 × 14 minus 14."),
+    rule("split:  7 × 86 = 560 + 42 = 602\nround:  19 × 14 = 280 − 14 = 266\nsquares:  48 × 52 = 50² − 2² = 2496\n× 5 is half of × 10 · × 25 is a quarter of × 100", "The square trick works when two numbers sit the same distance either side of a round one."),
+    p("To divide, build up to the number: for 252 ÷ 7, 7 × 30 = 210 leaves 42, which is 7 × 6, so 36. With decimals, move both points the same way until the divisor is whole: 0.078 ÷ 0.006 is 78 ÷ 6 = 13."),
+    warn("If your tables up to 12 × 12 are not instant, start there. Everything here leans on them."),
+    key("Split a factor into tens and ones, or round it and correct. Same distance from a round number: square it and take off the distance squared."),
+    how("Multiplying and dividing", "Type the answer.", ["Is a factor near a round number? Round and correct.", "Are both the same distance from one? Use the squares.", "Otherwise split into tens and ones."], "Check the last digit: 7 × 86 must end in the 2 of 7 × 6.")
+  ]);
+  lesson("qf_pct", "qpct", "Fractions, decimals and percentages", "One number, three costumes", "One eighth, 0.125 and 12.5% are the same number. Knowing the common ones by heart saves more time than any trick.", [
+    tbl(["Fraction", "Percent", "Fraction", "Percent"], [["1/2", "50", "1/3", "33.3"], ["1/4", "25", "1/6", "16.7"], ["1/5", "20", "1/7", "14.3"], ["1/8", "12.5", "1/9", "11.1"], ["1/10", "10", "1/11", "9.1"], ["1/16", "6.25", "1/12", "8.3"]]),
+    p("Two facts do most of the work. First, a% of b is the same as b% of a, so 16% of 25 is 25% of 16, which is 4. Second, percentage changes multiply. A rise of 20% is × 1.2 and a fall of 20% is × 0.8, and together × 0.96: you have lost 4%."),
+    rule("change = (new − old) ÷ old\nbefore a cut of p%:  price ÷ (1 − p/100)\ntwo changes:  multiply the factors", "To undo a 20% cut you divide by 0.8, which is a rise of 25%."),
+    warn("“From 40% to 50%” is a rise of 10 percentage points and of 25 percent. Say which you mean."),
+    key("a% of b = b% of a. Changes multiply: + p% is × (1 + p/100). Divide by the starting value, never by the final one."),
+    how("Fractions and percentages", "Type the number.", ["10% first, then build from it.", "For a change: difference ÷ start.", "For “what was it before”: divide by what is left."], "Learn the table cold. It turns up in every probability question that follows.")
+  ]);
+  lesson("qf_est", "qest", "Estimating", "Close enough, fast", "Traders and interviewers both ask for a good number now, not a perfect one later.", [
+    p("Round to one or two figures, and round in opposite directions when you multiply: 63 × 78 is about 60 × 80 = 4,800, and the true value is 4,914. When you divide, round both the same way."),
+    rule("√n: find the squares on either side and go part of the way\n√70: 64 and 81, so 8 + 6/17 ≈ 8.35\ndoubling time ≈ 72 ÷ rate in percent\n2¹⁰ ≈ 1,000", "These four cover most of what is asked."),
+    p("For a question with no given numbers, a Fermi question, break it into factors you can guess, and guess each to within a factor of two. High and low guesses tend to cancel."),
+    ex("How many piano tuners in a city of 3 million?", [["Households", "about 1.2 million"], ["With a piano", "1 in 20"], ["Tunings", "one a year"]], ["60,000 pianos, so 60,000 tunings a year.", "A tuner does 4 a day, 250 days a year: 1,000.", "So about 60 tuners."], "Say the factors out loud. The interviewer grades those, not the 60."),
+    key("Round in opposite directions to multiply, in the same direction to divide. 72 ÷ rate = years to double. 2¹⁰ ≈ 1,000."),
+    how("Estimating", "Get within the stated range.", ["Round to one or two figures.", "Do the easy sum.", "Ask if the true answer is above or below, and nudge."], "Then play the Estimation game, which wants 3%.")
+  ]);
+
+  /* ---- stage 1: probability ---- */
+  lesson("qf_count", "qcount", "Counting outcomes", "Favourable over possible", "When every outcome is equally likely, a probability is a count divided by a count. Most mistakes are in the counting.", [
+    p("Two dice give 6 × 6 = 36 equally likely outcomes. A sum of 7 can be made six ways (1+6, 2+5, 3+4 and the same reversed), so its chance is 6/36 = 1/6. A sum of 12 has one way. The sums themselves are not equally likely, and treating them as if they were is the classic error."),
+    tbl(["Sum", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"], [["Ways", "1", "2", "3", "4", "5", "6", "5", "4", "3", "2", "1"]]),
+    rule("P = favourable ÷ possible, if all are equally likely\nA and B, independent:  multiply\nA or B:  add, then take away what you counted twice", "A spade or an ace: 13 + 4 − 1 = 16 cards."),
+    p("For the larger of two dice, count “at most”. Both are at most 4 in 4 × 4 = 16 ways. Both are at most 3 in 9 ways. So the larger is exactly 4 in 16 − 9 = 7 ways."),
+    key("List what is equally likely, then count. And: multiply if independent. Or: add, minus the overlap. Two dice: 7 has six ways, 2 and 12 have one."),
+    how("Counting outcomes", "Give the count or the chance in percent.", ["What are the equally likely outcomes? How many?", "Count the ones you want, each once.", "Divide, and turn it into a percent."], "36 is about 2.8% each: five ways is 14%, six ways is 17%.")
+  ]);
+  lesson("qf_comb", "qcomb", "Choosing", "Orders, pairs and C(n, k)", "How many ways can it happen? Counting without listing is one formula and one question: does the order matter?", [
+    p("In a line, order matters: n people can stand in n! = n × (n − 1) × … × 1 orders. In a team it does not. Picking 2 from n gives n × (n − 1) ordered picks, and each pair was counted twice, so n(n − 1)/2."),
+    rule("order matters:  n! for all of them\norder does not:  C(n, k) = n! ÷ (k! (n − k)!)\nC(n, 2) = n(n − 1)/2 · C(n, k) = C(n, n − k)", "C(10, 8) looks long. It is C(10, 2) = 45."),
+    ex("Exactly 2 heads in 4 flips", [["Sequences", "2⁴ = 16"], ["With 2 heads", "C(4, 2) = 6"]], ["Choose which 2 of the 4 flips are heads: 6 ways.", "Each sequence has chance 1/16.", "6/16 = 37.5%."], "With an uneven chance p, each sequence has chance p² (1 − p)², and there are still 6 of them."),
+    key("Order matters: factorials. Order does not: C(n, k), and C(n, 2) = n(n − 1)/2. Exactly k successes: C(n, k) × pᵏ × (1 − p)ⁿ⁻ᵏ."),
+    how("Choosing", "Count, or give the chance in percent.", ["Does the order matter?", "Choose the places for the successes.", "Multiply by the chance of one such sequence."], "Two groups: multiply the ways to choose from each.")
+  ]);
+  lesson("qf_not", "qnot", "At least one", "Count the opposite", "“At least one” has many cases. “None” has one. Work out none and subtract.", [
+    p("What is the chance of at least one six in four rolls? Not 4/6. Adding counts the rolls with two sixes twice. No six at all is 5/6 each time, so (5/6)⁴ = 48%, and at least one is 52%."),
+    rule("P(at least one) = 1 − P(none)\nindependent:  1 − (1 − p)ⁿ", "The same move answers “do any two share”: one minus the chance that all are different."),
+    ex("Birthdays", [["People", "23"], ["Question", "do any two share a birthday?"]], ["The second misses the first with chance 364/365, the third misses both with 363/365, and so on.", "All 23 different: about 49%.", "So a shared birthday is a little more likely than not."], "There are 253 pairs among 23 people. That is why it is so soon."),
+    key("At least one = 1 − none. For n independent tries: 1 − (1 − p)ⁿ."),
+    how("At least one", "Give the chance in percent.", ["Say the opposite in words: none, or all different.", "Multiply the chances of missing.", "Subtract from 100%."], "If p is small, 1 − (1 − p)ⁿ is close to n × p. It is always a little less.")
+  ]);
+  lesson("qf_cond", "qcond", "Conditional probability", "What the news rules out", "New information removes some outcomes. What is left becomes the whole world, and you count again.", [
+    p("A die shows at least 4. What is the chance of a six? The news leaves 4, 5 and 6, so 1/3. P(A given B) means: of the times B happens, how often does A happen too?"),
+    rule("P(A given B) = P(A and B) ÷ P(B)\nP(A and B) = P(A) × P(B given A)\nP(A) = sum over the cases of P(case) × P(A in that case)", "The last line, splitting into cases, solves most two-stage problems."),
+    p("Drawing without putting back is conditional at every step. From 5 red and 3 blue, two reds have chance 5/8 × 4/7 = 36%, not (5/8)² = 39%."),
+    warn("How you learned something matters. “At least one of the two is a girl” leaves BG, GB, GG: chance 1/3 for two girls. “The older one is a girl” leaves GB and GG: 1/2."),
+    key("Given B: throw away everything outside B and recount. Without putting back: multiply, with one fewer each time. Two stages: split into cases and add."),
+    how("Conditional probability", "Give the chance in percent.", ["Write down what is still possible.", "Are those outcomes equally likely? Then count.", "Otherwise split into cases, multiply along each, and add."], "If your answer did not change, ask whether the news really said nothing. Sometimes it did not.")
+  ]);
+  lesson("qf_bayes", "qbayes", "Bayes' rule", "Turning evidence round", "You know how likely the evidence is under each story. Bayes tells you how likely each story is, given the evidence.", [
+    p("A condition affects 1 person in 100. A test finds 90% of cases and gives a false alarm to 5% of healthy people. You test positive. Picture 1,000 people: 10 have it and 9 of them test positive; 990 do not, and about 50 of them test positive. So of 59 positives, 9 are real: 15%."),
+    rule("odds after = odds before × likelihood ratio\nlikelihood ratio = P(evidence if true) ÷ P(evidence if false)", "Here: 1 to 99, times 90/5 = 18, gives 18 to 99, which is 15%."),
+    ex("A suspicious coin", [["Coins", "one fair, one two-headed"], ["You see", "three heads in a row"]], ["Odds before: 1 to 1.", "Three heads: certain with the fake, 1/8 with the fair one. Ratio 8.", "Odds after: 8 to 1, so 8/9 = 89% fake."], "Each further head doubles the odds."),
+    warn("A strong test for a rare thing still gives mostly false alarms. Always ask how common it was to begin with."),
+    key("Odds after = odds before × (how likely the evidence is if true ÷ if false). When in doubt, imagine 1,000 people and count."),
+    how("Bayes' rule", "Give the updated chance in percent.", ["Take 1,000 cases and split them by the starting chance.", "In each group, how many show the evidence?", "Your story's count over the total."], "The same rule sets a market maker's price after a trade, later in this course.")
+  ]);
+
+  /* ---- stage 2: expected value ---- */
+  lesson("qf_ev", "qev", "Expected value", "What it is worth on average", "The average result if you could repeat a gamble for ever. It is the fair price, and the first thing a trader works out.", [
+    p("Multiply each payoff by its chance and add. A ticket that pays $50 with chance 20% is worth $10. Pay less and you gain on average; pay more and you lose. Nobody receives $10 on any single ticket: it describes the long run."),
+    rule("EV = Σ chance × payoff\nprofit on average = EV − price\nbreak-even chance = price ÷ payoff", "A die averages 3.5, the middle of 1 and 6."),
+    ex("A die game", [["You roll", "one die"], ["It pays", "its face in dollars, but nothing on a 1"]], ["The faces that pay: 2 + 3 + 4 + 5 + 6 = 20.", "20 ÷ 6 = $3.33.", "At $3 it is a good game, at $3.50 a bad one."], "Always turn the question into: what would I pay for this?"),
+    warn("Expected value ignores risk. How much to stake on a good bet is a separate question, in the next stage."),
+    key("EV = each payoff × its chance, added up. That is the fair price. Your edge is EV minus what you pay."),
+    how("Expected value", "Give the value, price or chance.", ["List the outcomes with their chances. Do they add to 1?", "Multiply and add.", "Subtract the price if they ask for profit."], "Poker's pot odds are the break-even line of this lesson.")
+  ]);
+  lesson("qf_lin", "qlin", "Adding expectations", "The fact that needs no independence", "The expected value of a sum is the sum of the expected values, always. Hard counting problems fall apart when you use it.", [
+    p("Ten dice total 35 on average, because each gives 3.5. No list of sums is needed. What makes this so strong is that it holds even when the parts affect each other."),
+    p("So break a count into yes/no questions, one for each person, pair or place, and add up their chances. Thirty people take a hat at random. How many get their own on average? Each does with chance 1/30, and there are 30 of them, so 1. It does not matter that their luck is tangled together."),
+    rule("E[X + Y] = E[X] + E[Y], always\nexpected count = sum of the chances of each one", "Products are different: E[XY] = E[X] × E[Y] needs independence."),
+    key("Expected totals add, dependent or not. To count something on average, ask the chance for each one and add."),
+    how("Adding expectations", "Give the expected number.", ["What are you counting?", "Break it into single yes/no pieces.", "Find the chance of one piece and add over all of them."], "If the question says “expected number of”, try this first.")
+  ]);
+  lesson("qf_wait", "qwait", "Waiting times", "One over p", "If something happens with chance p at each try, it takes 1/p tries on average. Harder waits are built from that.", [
+    p("A six takes 6 rolls on average, an ace 13 draws if you put the card back. The dice do not remember: after ten misses the expected wait is still 6."),
+    rule("average wait = 1 ÷ p\nseveral successes: add the waits\nall n kinds:  n/n + n/(n − 1) + … + n/1", "To see all six faces of a die takes 6/6 + 6/5 + 6/4 + 6/3 + 6/2 + 6/1 = 14.7 rolls."),
+    ex("Two heads in a row", [["Call the average wait", "E"]], ["Tail first (1/2): one flip wasted, start again: E + 1.", "Head then tail (1/4): two wasted: E + 2.", "Two heads (1/4): done in 2.", "E = (E + 1)/2 + (E + 2)/4 + 2/4, so E = 6."], "Head then tail takes only 4: after a head, another head does not throw you back to the start."),
+    key("Average wait = 1/p, and it starts afresh every time. For patterns: write what each first step leads to and solve for E."),
+    how("Waiting times", "Give the average number of tries.", ["What is the chance at one try? Turn it upside down.", "Several stages: add the waits.", "A pattern: set up an equation from the first flips."], "This is the interview question, in a dozen disguises.")
+  ]);
+  lesson("qf_stop", "qstop", "When to stop", "Work backwards", "You may take what you have or try again. Compare it with what trying again is worth, starting from the end.", [
+    p("One die pays its face, and you may reroll once. The second roll is worth 3.5, so keep 4, 5 and 6 and reroll the rest. Half the time you keep an average of 5, half the time you get 3.5: the game is worth 4.25."),
+    p("Now allow three rolls. After the first you still hold a two-roll game worth 4.25, so a 4 is no longer good enough. Keep only 5 and 6, and the value rises to 4.67. Each level hands its value to the one before."),
+    rule("keep it if it beats the value of going on\nstart at the last step, where nothing is left to decide", "The same reasoning prices an option you may exercise early."),
+    ex("Push your luck", [["Each roll", "wins $5, but on a 1 you lose all"], ["You hold", "$20"]], ["Going on gains 5/6 × 5 = $4.17.", "It risks 1/6 × 20 = $3.33.", "Go on. At $25 the two are equal, and above that you stop."], "The more you hold, the more you have to lose."),
+    key("Solve from the end. Stop when what you hold beats the value of going on."),
+    how("When to stop", "Give the value, or the point where you stop.", ["What is the last chance worth?", "One step earlier: keep what beats that.", "Average the kept values and the value of going on."], "Two rolls: 4.25. Three rolls: 4.67. Worth remembering.")
+  ]);
+  lesson("qf_var", "qvar", "Variance", "How far from average", "Two bets with the same expected value can feel nothing alike. Variance measures how far results spread.", [
+    p("Variance is the average squared distance from the mean, and its square root, the standard deviation, is in the same units as the result. For independent results the variances add. Standard deviations do not: spreads of 3 and 4 make 5."),
+    rule("Var(X + Y) = Var(X) + Var(Y), if independent\nn bets:  profit × n, spread × √n\nn yes/no tries:  √(n p (1 − p))", "A die has variance 35/12, about 2.9, and a standard deviation of 1.7."),
+    p("That is why an edge needs volume. One bet with an edge of $1 and a spread of $20 is noise. After 400 of them you expect $400 with a spread of 20 × 20 = $400. After 10,000 it is $10,000 against $2,000."),
+    ex("Is the coin fair?", [["Flips", "400"], ["Heads", "230"]], ["Average 200, spread √400 ÷ 2 = 10.", "230 is 3 standard deviations up.", "By luck a coin does that about once in 700 tries."], "Beyond 2 is unusual, beyond 3 is a reason to look."),
+    key("Independent variances add. n bets: n times the profit, √n times the spread. Fair coin, n flips: spread √n ÷ 2."),
+    how("Variance", "Give the variance or the standard deviation.", ["Which do they ask for? One is the square of the other.", "Add variances, never standard deviations.", "Total of n: multiply the spread by √n."], "Doubling the stake doubles the spread. Two separate bets only multiply it by 1.4.")
+  ]);
+
+  /* ---- stage 3: betting ---- */
+  lesson("qf_odds", "qodds", "Odds, price and edge", "A price is a probability", "Every price on an uncertain thing states a chance. Turn it into one, compare it with yours, and trade the difference.", [
+    tbl(["Written as", "Means", "Chance"], [["3 to 1 against", "win 3 for each 1 staked", "1/4 = 25%"], ["Decimal 4.0", "get back 4 for each 1", "1/4 = 25%"], ["25 cents", "a contract that pays $1", "25%"]]),
+    p("If you believe the chance is 35% and the contract costs 25 cents, it is worth 35 cents to you, and your edge is 10 cents. If you believe 15%, you sell it. The price does not have to be wrong by much, but your number has to be better than the market's, and usually it is not."),
+    rule("implied chance = 1 ÷ decimal odds\nedge = your chance × payoff − price", "A bookmaker's chances add to more than 100%. The excess is their margin: 1.91 on both sides implies 52.4% twice, 4.7 points over."),
+    warn("Before you trust your number over the price, ask what the people on the other side might know."),
+    key("Price in cents = chance in percent. Edge = your chance × payoff − price. Buy when it is above zero, sell when it is below."),
+    how("Odds, price and edge", "Convert, or say what you would do.", ["Turn the price into a chance.", "Compare it with the true or believed one.", "Multiply the gap by the size."], "At decimal odds 1.91 you must win 52.4% of the time just to break even.")
+  ]);
+  lesson("qf_arb", "qarb", "Arbitrage", "Money without a forecast", "When prices disagree with each other, you can lock in a profit and not care what happens.", [
+    p("YES at 46 cents and NO at 51 cents cost 97 together, and one of them always pays 100. Buy both and you make 3 whatever happens. You needed no opinion about the event, only to notice that the prices do not fit."),
+    rule("things that must pay the same must cost the same\nif A cannot happen without B, B is worth at least as much as A", "Winning the final needs reaching it, so “reaches” can never be cheaper than “wins”."),
+    ex("Two bookmakers", [["Side one", "2.10 at the first"], ["Side two", "2.05 at the second"]], ["Implied: 47.6% + 48.8% = 96.4%, less than 100.", "Stake in the ratio 1/2.10 to 1/2.05: $49.40 and $50.60.", "Either way about $103.70 comes back for $100."], "Below 100 across the best prices: arbitrage. Above it: somebody's margin."),
+    warn("Real ones are small and brief, and fees, limits or one side failing to trade can turn them into a loss. Check that both sides are really there."),
+    key("Arbitrage wins or breaks even in every outcome. Add the best prices of all outcomes: below 100, buy them all."),
+    how("Arbitrage", "Find the sure profit, or say there is none.", ["List every outcome.", "What do you pay, and what comes back in each?", "If the least that comes back is more than you paid, take it."], "“Very likely to win” is an edge, not an arbitrage.")
+  ]);
+  lesson("qf_kelly", "qkelly", "How much to bet", "Kelly, and why less is fine", "A good bet at the wrong size still ruins you. Kelly gives the size that grows a bankroll fastest.", [
+    p("Money compounds, so what matters over many bets is the product of the results, not the sum. Lose 50% and you need to gain 100% to be back. The Kelly share is the stake that makes the long-run growth largest."),
+    rule("at even money:  2p − 1\nat b to 1:  (p × b − (1 − p)) ÷ b", "Win 55% at even money: bet 10%. Win 40% at 2 to 1: (0.8 − 0.6) ÷ 2 = 10%."),
+    tbl(["You bet", "Long-run growth", "Swings"], [["Half Kelly", "three quarters of the best", "half as large"], ["Kelly", "the best possible", "large: a halving is likely at some point"], ["Twice Kelly", "about zero", "very large"], ["Everything", "ruin", "certain"]]),
+    p("You never know p exactly. If you think you win 55% and really win 52%, full Kelly is two and a half times too much. That is why careful players bet half or less."),
+    key("Kelly at even money = 2p − 1 of the bankroll. No edge, no bet. Half Kelly keeps three quarters of the growth with half the swings."),
+    how("How much to bet", "Give the share of the bankroll.", ["Is there an edge at all? If not, 0.", "Even money: 2p − 1.", "Otherwise: expected profit per dollar ÷ the net odds."], "The bankroll rules in Poker come from the same mathematics.")
+  ]);
+
+  /* ---- stage 4: market making ---- */
+  lesson("qf_quote", "qquote", "Bid, ask and edge", "Two prices, not one", "A market maker offers to buy at one price and to sell at a slightly higher one, and earns the gap when people trade both ways.", [
+    p("“48 at 52” means: I buy at 48, I sell at 52. The 48 is the bid, the 52 is the ask or offer, 4 is the width or spread, and 50 is the mid. If you want to trade now, you get the worse side: you buy at 52 and sell at 48."),
+    rule("you, trading now:  buy at the ask, sell at the bid\nthe maker:  the other side of both\nmaker's edge per trade = half the width, if fair value is in the middle", "Sell at 52 something worth 50, and you made 2 on average."),
+    ex("Should you trade?", [["Market", "48 at 52"], ["You think it is worth", "55"]], ["Buying costs 52.", "It is worth 55 to you.", "Edge: 3 a unit. Buy."], "If you had said 51, neither side is good: buying at 52 loses 1 and selling at 48 loses 3."),
+    key("Bid: where they buy. Ask: where they sell. Buy only if fair value is above the ask, sell only if it is below the bid."),
+    how("Bid, ask and edge", "Say the price, the trade or the profit.", ["Which side are you: the maker or the one who trades now?", "Buying now is at the ask, selling now at the bid.", "Profit = value − price if you bought, price − value if you sold."], "Say it aloud as they do in interviews: 48 at 52, ten up means ten units on each side.")
+  ]);
+  lesson("qf_make", "qmake", "Make me a market", "Fair value first, then width", "“Make me a market on the total of three dice.” The interviewer wants a bid and an ask, and to see how you got them.", [
+    p("First the expected value: 3 × 3.5 = 10.5. That is your middle. Then the width: how unsure are you, and how much might the other side know? For three dice nobody knows more than you, so 10 at 11 is fine. For the number of windows in a building, go wide."),
+    rule("middle = expected value, with everything you can see\nwidth grows with your uncertainty and with what others may know", "Whatever you can see, count exactly. Average only the rest."),
+    ex("Some dice are shown", [["Dice", "4, of which you see a 6 and a 5"]], ["Seen: 11.", "Two to come: 7.", "Fair value 18, so perhaps 17.5 at 18.5."], "New information moves the middle at once. Before you saw any it was 14."),
+    p("Be ready to trade on your own numbers. If you say 10 at 11 and they buy at 11, you have sold. If that worries you, the market was too tight or in the wrong place."),
+    key("Middle = expected value given what you see. Then step out equally on both sides: a little if you are sure, far if you are not."),
+    how("Make a market", "Give the middle, the bid or the whole market.", ["Add what is known.", "Add the average of what is not.", "Go half the width down for the bid and up for the ask."], "A die: 3.5. A card, ace 1 to king 13: 7. A coin: a half. Those three build most of the games.")
+  ]);
+  lesson("qf_adverse", "qadverse", "What a trade tells you", "Adverse selection", "If someone is eager to buy at your price, ask why. The trades you get are not a fair sample.", [
+    p("You quote 48 at 52 and somebody buys. They might simply want it. Or they know it is worth 60. You cannot tell, but on average buyers know something, so your fair value should go up a little after a buy and down after a sale. Leave the price alone and those who know better will keep buying until it hurts."),
+    ex("Bayes at work", [["Value", "0 or 100, equally likely"], ["Traders", "40% know it, 60% guess"], ["What happens", "someone buys"]], ["If it is worth 100: a buy has chance 0.4 + 0.3 = 0.7.", "If it is worth 0: only the guessers buy, 0.3.", "Odds 7 to 3, so it is now worth 70."], "So your first ask has to be 70 to break even, and your bid 30. That spread comes from information alone."),
+    rule("after a buy:  up · after a sale:  down\nmore informed traders:  wider", "Winning an auction carries the same message: everyone else thought it was worth less."),
+    key("A trade is evidence. Move your price toward the side that traded, and quote wider when others may know more than you."),
+    how("What a trade tells you", "Say where the price goes, or its new value.", ["Who would make this trade? In which cases?", "Weight the cases by how likely the trade was in each.", "That average is your new fair value."], "It is the Bayes lesson, with money on it.")
+  ]);
+  lesson("qf_inv", "qinv", "Inventory and hedging", "Do not marry the position", "A market maker wants the spread, not a bet on the price. When a position builds up, lean your quotes or hedge it.", [
+    p("After ten sales in a row you are short ten. Your edge is locked in only if the price stays, and the position is now a bet you did not choose. So you skew: raise both prices a little. Your bid becomes attractive to sellers and your ask less attractive to buyers, and the position shrinks."),
+    rule("long too much:  lower both prices\nshort too much:  raise both prices\nprofit = position × change in price", "You give up a little edge to carry less risk."),
+    p("Or hedge: take the opposite position in something that moves with it. If an option moves half as much as its share, a delta of 0.5, then 200 options are balanced by selling 100 shares. Small moves cancel, and the edge you traded for is what remains."),
+    warn("A hedge is as good as the link between the two things. When it breaks, you have two problems instead of one."),
+    key("Too long: lower both quotes. Too short: raise both. Hedge with the opposite position in something that moves the same way."),
+    how("Inventory and hedging", "Say how the quotes move, or give the number.", ["Are you long or short?", "Which trade do you want next? Make it more attractive.", "To hedge: units × how much each one moves."], "In an interview game, say your position out loud after every trade. Losing track of it is the usual way to lose.")
+  ]);
+
+  /* ---- stage 5: the screen ---- */
+  add({ id: "qf_screen", mode: "none", title: "The tests and the interview", sub: "What they ask, and how to train for it", gist: "Most trading firms start with a timed arithmetic or sequence test, then move to probability questions and a market-making game.",
+    blocks: [
+      tbl(["Round", "What it looks like", "Train it with"], [["Online test", "Arithmetic at speed, number sequences, sometimes both", "The games, at your step, once a day"], ["Phone", "Two or three probability or expected value questions, answered aloud", "Probability and Expected value here, out loud"], ["On site", "Make me a market, betting games with dice and cards, harder puzzles", "Betting and pricing, Market making"]]),
+      p("Formats differ between firms and change from year to year, and firms do not publish pass marks. Read what the firm itself sends you before you believe a forum, this page included."),
+      p("Think aloud. State the simple version first, give an estimate, then work it out. A wrong answer with clear steps can be corrected with a hint. A silent wrong answer cannot."),
+      { t: "ex", title: "An answer that works", facts: [["They ask", "I roll two dice and pay you the larger one. What would you pay?"]], steps: ["“It is above 3.5 and below 6. I would guess about 4.5.”", "“The larger is exactly k in 2k − 1 of 36 ways.”", "“So 1 + 6 + 15 + 28 + 45 + 66 = 161, over 36, about 4.47.”"], punch: "The estimate came first, the count checked it, and every step could be followed." },
+      { t: "warn", x: "If you do not know, say what you would need to know. Bluffing a probability in front of traders ends badly." },
+      key("Estimate first, then count, and say every step out loud.")
+    ] });
+  add({ id: "qf_path", mode: "none", title: "The way on", sub: "From here to expert", gist: "What this course covers, what it does not, and where to take each part next.",
+    blocks: [
+      tbl(["Next", "Why", "Where"], [["Every drill here at Full", "They are the vocabulary for everything else", "Practice"], ["Games at Full, five runs at the target", "Speed only counts at the real settings", "Apply"], ["Calculus-based probability", "Densities, joint distributions, limit theorems", "Blitzstein and Hwang; the Harvard Stat 110 lectures are free"], ["Hard puzzles", "Interview rounds go well past this course", "Zhou's green book; Mosteller's fifty problems"], ["Regression and time series", "The daily tools of a quantitative researcher", "STAT 455 in School"], ["Code", "Simulating a game checks your answer and is asked for", "Python: estimate each answer here by simulation"]]),
+      p("A good habit: whenever a drill surprises you, simulate it. Ten lines of Python and 100,000 trials settle any argument about probability, and writing them teaches you what the question really says."),
+      key("Full step here, targets in the games, then a real probability book with its exercises, and simulate whatever you do not believe.")
+    ] });
+
+  var PATH = [
+    { title: "Arithmetic", sub: "By method, then by speed", blurb: "Adding from the left, splitting products, the fractions worth knowing by heart, and estimating. The games turn it into speed.", ids: ["qf_add", "qf_mul", "qf_pct", "qf_est"] },
+    { title: "Probability", sub: "Counting to Bayes", blurb: "Equally likely outcomes, choosing, at least one, what news does to a chance, and turning evidence round.", ids: ["qf_count", "qf_comb", "qf_not", "qf_cond", "qf_bayes"] },
+    { title: "Expected value", sub: "What it is worth", blurb: "Averages as fair prices, why they always add, waiting times, when to stop, and how far results spread.", ids: ["qf_ev", "qf_lin", "qf_wait", "qf_stop", "qf_var"] },
+    { title: "Betting and pricing", sub: "Edge and size", blurb: "Prices as probabilities, profits that need no forecast, and how much of your bankroll a good bet deserves.", ids: ["qf_odds", "qf_arb", "qf_kelly"] },
+    { title: "Market making", sub: "Two prices", blurb: "Bid and ask, making a market on anything, what a trade tells you about your price, and handling the position you end up with.", ids: ["qf_quote", "qf_make", "qf_adverse", "qf_inv"] },
+    { title: "The way in", sub: "Tests, interviews, and beyond", blurb: "How firms test, how to answer out loud, and what to study after this.", ids: ["qf_screen", "qf_path"] }
+  ];
+  var FORMULAS = [
+    { id: "qf_bayes_f", name: "Bayes in odds", topic: "Probability", lesson: "qf_bayes", f: "odds after = odds before × P(evidence if true) ÷ P(evidence if false)", anchors: [["1 to 99, ratio 18", "18 to 99, 15%"]] },
+    { id: "qf_least_f", name: "At least one", topic: "Probability", lesson: "qf_not", f: "1 − (1 − p)ⁿ", anchors: [["a six in 4 rolls", "52%"]] },
+    { id: "qf_comb_f", name: "Exactly k of n", topic: "Probability", lesson: "qf_comb", f: "C(n, k) × pᵏ × (1 − p)ⁿ⁻ᵏ", anchors: [["2 heads in 4", "37.5%"]] },
+    { id: "qf_wait_f", name: "Average wait", topic: "Expected value", lesson: "qf_wait", f: "1 ÷ p", anchors: [["a six", "6"], ["two heads in a row", "6 flips"]] },
+    { id: "qf_ev_f", name: "Break-even chance", topic: "Expected value", lesson: "qf_ev", f: "price ÷ payoff", anchors: [["$20 to win $100", "20%"]] },
+    { id: "qf_var_f", name: "Spread of n bets", topic: "Expected value", lesson: "qf_var", f: "spread of one × √n", anchors: [["400 coin flips", "10 heads"]] },
+    { id: "qf_kelly_f", name: "Kelly", topic: "Betting", lesson: "qf_kelly", f: "(p × b − (1 − p)) ÷ b", anchors: [["55% at even money", "10%"]] },
+    { id: "qf_72_f", name: "Rule of 72", topic: "Arithmetic", lesson: "qf_est", f: "years to double ≈ 72 ÷ rate", anchors: [["6%", "12 years"]] }
+  ];
+  var GLOSSARY = [
+    ["expected value", ["EV"], "The average result over many repeats: each payoff times its chance, added up.", "qf_ev"],
+    ["conditional probability", [], "The chance of one thing given that another has happened.", "qf_cond"],
+    ["likelihood ratio", [], "How much more likely the evidence is if a story is true than if it is false.", "qf_bayes"],
+    ["standard deviation", ["standard deviations"], "The usual distance from the average; the square root of the variance.", "qf_var"],
+    ["edge", [], "Your average profit on a trade: what it is worth minus what you pay.", "qf_odds"],
+    ["arbitrage", [], "A set of trades that cannot lose in any outcome and wins in at least one.", "qf_arb"],
+    ["Kelly", [], "The share of a bankroll that makes it grow fastest in the long run.", "qf_kelly"],
+    ["bid", [], "The price at which a market maker buys.", "qf_quote"],
+    ["ask", ["offer"], "The price at which a market maker sells.", "qf_quote"],
+    ["fair value", [], "What something is worth on average, given all you know.", "qf_make"],
+    ["adverse selection", [], "Trading mostly with people who know your price is wrong.", "qf_adverse"],
+    ["skew", ["skewing"], "Moving both quotes to attract the trade that shrinks your position.", "qf_inv"],
+    ["delta", [], "How much an option moves when its share moves by 1.", "qf_inv"]
+  ];
+  registerCourse({
+    id: "quant", name: "Quant", kind: "quant", lang: "en", glyph: "Σ",
+    tagline: "Fast arithmetic, probability, expected value and market making, with the timed games firms screen with.",
+    blurb: "From adding in your head to making a market. Lessons on arithmetic, probability, expected value, betting and market making, each with a drill that starts guided, and the timed games to turn it into speed.",
+    lessons: L, path: PATH, drills: QF_DRILLS, formulas: FORMULAS, glossary: GLOSSARY,
+    ranges: [["Arithmetic", 0, 0], ["Probability and expected value", 1, 2], ["Betting and market making", 3, 4], ["Everything", 0, 5]],
+    reading: [
+      { g: "Free", items: [
+        ["Blitzstein, Statistics 110", "The whole Harvard probability course: lectures, problems and solutions. The best next step after stage 2.", "https://projects.iq.harvard.edu/stat110"],
+        ["Zetamac, Arithmetic Game", "The original of the arithmetic game, with the same default settings.", "https://arithmetic.zetamac.com/"]] },
+      { g: "Books", items: [
+        ["Zhou, A Practical Guide to Quantitative Finance Interviews", "The “green book”: brainteasers, probability and expected value at interview level."],
+        ["Mosteller, Fifty Challenging Problems in Probability", "Short, classic and with full solutions. Many interview questions started here."],
+        ["Blitzstein and Hwang, Introduction to Probability", "The textbook behind Stat 110. Do the exercises."],
+        ["Poundstone, Fortune's Formula", "The story of Kelly, Shannon and Thorp. Read it for how bet sizing was learned the hard way."]] }
+    ],
+    ranks: [{ xp: 0, name: "Newcomer" }, { xp: 300, name: "Counter" }, { xp: 900, name: "Pricer" }, { xp: 2000, name: "Market maker" }, { xp: 4000, name: "Trader" }]
+  });
+})();
+
+/* ============================================================
    LINEAR ALGEBRA (MATH 250): the drills
    One drill per lesson. Each is a family of questions that differ
    in what you have to recognise: computed problems with fresh
@@ -17266,7 +18394,7 @@ function fndCourse(c, code) {
   var out = [], at = "#/c/" + c.id, names = [c.name].concat(code ? [code] : []), says = code || c.name;
   var put = function (o) { o.k = c.id; out.push(o); };
   put({ kind: "page", title: c.name, sub: code ? code + ", its lessons in order" : c.tagline || "Its lessons in order", alt: code ? [code] : [], href: at, w: 8 });
-  var tabs = [["practice", "Practice", "Reviews due and free practice"], ["apply", "Apply", "Use it in a real setting"], ["level", "Level", "Where you stand"], ["library/cards", "Reference cards", ""], ["library/glossary", "Glossary", ""], ["library/reading", "Reading list", ""]];
+  var tabs = [["practice", "Practice", "Reviews due and free practice"], ["apply", c.kind === "quant" ? "Games" : "Apply", "Use it in a real setting"], ["level", "Level", "Where you stand"], ["library/cards", "Reference cards", ""], ["library/glossary", "Glossary", ""], ["library/reading", "Reading list", ""]];
   if (c.classes) tabs.unshift(["syllabus", "Syllabus", "Every class with its lessons and homework"]);
   tabs.forEach(function (t) { put({ kind: "page", title: c.name + ": " + t[1], sub: t[2] || says, alt: names.map(function (n) { return n + " " + t[1]; }), href: at + "/" + t[0], w: -2 }); });
   c.stages.forEach(function (S) { S.lessons.forEach(function (L) { put({ kind: "lesson", title: L.title, sub: says + ", stage " + S.n + ". " + (L.gist || ""), alt: [L.sub, L.sec].filter(Boolean), body: fndBlocks(L), href: at + "/learn/" + L.id }); }); });
@@ -27726,6 +28854,7 @@ function courseLevel(cid) {
     return { name: P.lessons ? "Not yet placed" : "Beginner", about: P.lessons ? (lv ? lv.left : 20) + " more graded decisions at the table place you." : "Start with the first lesson, or take PokerPro's placement test.", index: 0, count: LV_LEVELS.length, score: 0, toNext: 0, detail: [["Lessons passed", P.lessons + " of " + POKER_TOTAL_LESSONS]] };
   }
   if (c.kind === "school") return mathLevel(c);
+  if (c.kind === "quant") { var Q = qtLevel(HUB.quant); Q.detail = Q.detail.concat([["Lessons passed", courseLessonsPassed(c) + " of " + courseLessonsTotal(c)]]); return Q; }
   if (c.kind === "lang") return langLevel(c, { skills: skills, progress: progress, plog: plog, applyScores: applyScores(cid), hours: loggedHours(cid) });
   if (c.kind === "chess") {
     var S = HUB.chess ? chlSummary(HUB.chess) : null, lessons = courseLessonsPassed(c);
@@ -28551,8 +29680,7 @@ function drawSkills(box) {
   }
   var P = pokerRead();
   card("poker", "♠", "Poker", "Playing optimally: the maths from pot odds to CFR solvers, a graded table.", courseLevel("poker"), [P.lessons + " of " + POKER_TOTAL_LESSONS + " lessons", P.due + " due", P.auto + " skills automatic"], TRACK_COLOR.poker, "#/poker", P.due);
-  hubSkills().forEach(function (cid) { var c = COURSES[cid], d = dueIds(cid).length; card(cid, c.glyph, c.name, c.tagline, courseLevel(cid), [courseLessonsPassed(c) + " of " + courseLessonsTotal(c) + " lessons", d + " due", courseSkillIds(cid).filter(function (id) { return skills[id].box >= 6; }).length + " automatic"], c.color, "#/c/" + cid, d); });
-  var ql = qtLevel(HUB.quant); card("quant", "Σ", "Quant games", "Zetamac arithmetic, the Optiver 80 in 8, sequences, estimation, percentages and odds. No stakes.", ql, [plural((HUB.quant.runs || []).length, "run"), "Zetamac best " + qtBest(HUB.quant, "sprint")], TRACK_COLOR.quant, "#/quant", 0);
+  hubSkills().forEach(function (cid) { var c = COURSES[cid], d = dueIds(cid).length; card(cid, c.glyph, c.name, c.tagline, courseLevel(cid), [courseLessonsPassed(c) + " of " + courseLessonsTotal(c) + " lessons", d + " due", courseSkillIds(cid).filter(function (id) { return skills[id].box >= 6; }).length + " automatic"].concat(cid === "quant" ? ["Zetamac best " + qtBest(HUB.quant, "sprint")] : []), c.color, "#/c/" + cid, d); });
   var pmc = pmCardData(); card("polymath", pmc.glyph, "Polymath", "Real depth in two distant fields, a sample of many others, and the notes that connect them.", { name: "Reading: " + pmc.lv, count: 10, index: Math.floor(10 * Math.min(1, pmc.bar)) - 1, plain: true }, [pmc.meta, plural(pmQueue(PM).length, "book") + " queued"], pmc.color, "#/polymath", pmc.due);
   box.appendChild(grid);
   var T = sbTrophies(trophySummary()), got = T.filter(function (t) { return t.got; });
@@ -28569,7 +29697,7 @@ function drawCourse(box, cid, tab, arg) {
   var head = el("div", "chead flood" + (tab === "learn" ? "" : " slim"));
   head.innerHTML = '<div class="cg" aria-hidden="true">' + c.glyph + '</div><div><div class="crumbs">' + homeCrumb(c) + '<span>›</span>' + esc(c.name) + '</div><h1>' + esc(c.name) + '</h1><p>' + esc(c.blurb) + '</p><div class="cmeta"><span>Level: <b>' + esc(lv.name) + '</b></span><span>Lessons: <b>' + courseLessonsPassed(c) + ' / ' + courseLessonsTotal(c) + '</b></span><span>Due today: <b>' + due + '</b></span><span>XP: <b>' + xpOf(plog, cid).toLocaleString() + '</b> · ' + esc(rankIn(c.ranks, xpOf(plog, cid)).name) + '</span></div></div>';
   box.appendChild(head);
-  var tabs = [["learn", "Learn"], ["practice", "Practice"], ["apply", "Apply"], ["level", "Level"], ["library", "Library"]];
+  var tabs = [["learn", "Learn"], ["practice", "Practice"], ["apply", c.kind === "quant" ? "Games" : "Apply"], ["level", "Level"], ["library", "Library"]];
   if (c.classes) tabs.splice(1, 0, ["syllabus", "Syllabus"]);
   var nav = el("nav", "subnav"); nav.innerHTML = tabs.map(function (t) { return '<a href="#/c/' + cid + '/' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === "practice" && due ? ' <span class="nbadge">' + due + '</span>' : '') + '</a>'; }).join("");
   box.appendChild(nav);
@@ -28783,13 +29911,13 @@ function drawPractice(box, c, sub) {
 function drawLevel(box, c) {
   var lv = courseLevel(c.id);
   var hero = el("div", "lvhero");
-  hero.innerHTML = '<div class="lvrate">' + (lv.score ? Math.round(lv.score) : "–") + '<small>' + (c.kind === "lang" ? "CEFR score" : c.kind === "school" ? "of 100" : "rating") + '</small></div><div><div class="lvname">' + esc(lv.name) + '</div><div class="lvabout">' + esc(lv.about) + '</div><div class="lvbar"><span style="width:' + Math.round(100 * Math.max(0, Math.min(1, lv.toNext))) + '%"></span></div><div class="lvcap">' + (lv.next ? Math.round(100 * lv.toNext) + "% of the way to " + esc(lv.next.name) : "the top level") + '</div></div>';
+  hero.innerHTML = '<div class="lvrate">' + (lv.score ? Math.round(lv.score) : "–") + '<small>' + (c.kind === "lang" ? "CEFR score" : c.kind === "school" || c.kind === "quant" ? "of 100" : "rating") + '</small></div><div><div class="lvname">' + esc(lv.name) + '</div><div class="lvabout">' + esc(lv.about) + '</div><div class="lvbar"><span style="width:' + Math.round(100 * Math.max(0, Math.min(1, lv.toNext))) + '%"></span></div><div class="lvcap">' + (lv.next ? Math.round(100 * lv.toNext) + "% of the way to " + esc(lv.next.name) : "the top level") + '</div></div>';
   box.appendChild(hero);
   var g = el("div", "grid2");
   var d = el("div", "panel"); d.innerHTML = '<div class="ph"><h3>What the level is made of</h3></div><div class="clist">' + lv.detail.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b>" + esc(String(x[1])) + "</b></div>"; }).join("") + '</div>' +
-    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and ' + (c.boards ? "proofs given cleanly at the whiteboard" : "your best timed set") + ' 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : "");
+    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and ' + (c.boards ? "proofs given cleanly at the whiteboard" : "your best timed set") + ' 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : c.kind === "quant" ? '<p class="pnote">Each game counts one sixth: your median of the last five runs against its target. A run at Guided is worth up to 25% of the game, Easy 45%, Medium 70% and Full all of it. The lessons are counted beside it, not in it.</p>' : "");
   g.appendChild(d);
-  var lad = el("div", "panel"); var L = c.kind === "lang" ? LG_CEFR : c.kind === "chess" ? CHL_LEVELS : c.kind === "school" ? c.stages.map(function (S) { return { name: S.title, about: S.blurb }; }) : [];
+  var lad = el("div", "panel"); var L = c.kind === "lang" ? LG_CEFR : c.kind === "chess" ? CHL_LEVELS : c.kind === "school" ? c.stages.map(function (S) { return { name: S.title, about: S.blurb }; }) : c.kind === "quant" ? QT_LEVELS.map(function (x) { return { name: x.name, about: "from " + x.min + " of 100" }; }) : [];
   lad.innerHTML = '<div class="ph"><h3>The ladder</h3></div><div class="ladder">' + L.map(function (x, i) { return '<div class="' + (i === lv.index ? "cur" : i < lv.index ? "done" : "") + '"><b>' + esc(x.name) + '</b><span>' + esc(x.about) + '</span></div>'; }).join("") + '</div>';
   g.appendChild(lad); box.appendChild(g);
   if (c.kind === "lang") drawImmersionLog(box, c);
@@ -28943,8 +30071,7 @@ function homeTracks(now) {
   var out = [];
   schOrder(now).forEach(function (sc) { var R = schoolRead(sc), dm = schDemand(sc, R, now), before = schDaysUntil(sc.termStart, now); out.push({ k: "school:" + sc.id, name: sc.code, lv: dm.exam ? dm.exam.label.split("·")[0].trim() + " in " + dm.exam.days + " d" : schDone(sc, now) ? "Finished" : before > 0 ? "Starts in " + before + " d" : "Week " + dm.week, meta: R.native ? courseLessonsPassed(COURSES[sc.native]) + " of " + courseLessonsTotal(COURSES[sc.native]) + " lessons" : R.has ? Math.round(100 * R.mastery) + "% mastered" : "no progress saved yet", due: R.due + R.misses, bar: R.mastery }); });
   var P = pokerRead(); out.push({ k: "poker", name: "Poker", lv: courseLevel("poker").name, meta: P.lessons + " of " + POKER_TOTAL_LESSONS + " lessons", due: P.due, bar: P.lessons / POKER_TOTAL_LESSONS });
-  hubSkills().forEach(function (cid) { var c = COURSES[cid], n = courseLessonsPassed(c), all = courseLessonsTotal(c); out.push({ k: cid, name: c.name, lv: courseLevel(cid).name, meta: n + " of " + all + " lessons", due: dueIds(cid).length, bar: n / all }); });
-  var ql = qtLevel(HUB.quant); out.push({ k: "quant", name: "Quant", lv: ql.name, meta: qtPlayedToday(HUB.quant, todayKey(), dayKey) ? "played today" : "a 2-minute warm-up", due: 0, bar: ql.score / 100 });
+  hubSkills().forEach(function (cid) { var c = COURSES[cid], n = courseLessonsPassed(c), all = courseLessonsTotal(c); out.push({ k: cid, name: c.name, lv: courseLevel(cid).name, meta: n + " of " + all + " lessons" + (cid === "quant" && qtPlayedToday(HUB.quant, todayKey(), dayKey) ? ", played today" : ""), due: dueIds(cid).length, bar: n / all }); });
   out.push(pmCardData());
   return out;
 }
@@ -28952,7 +30079,7 @@ function drawTiles(box, now) {
   var s = el("section"); s.innerHTML = '<div class="sech2"><h3><a href="#/skills">Skill Builder</a></h3></div>';
   var g = el("div", "tiles");
   homeTracks(now).forEach(function (t) {
-    var a = el("a", "tile"); a.href = t.k === "quant" ? "#/quant" : trackHref(t.k); paint(a, t.k); a.title = t.name + ": " + t.lv + ", " + t.meta + (t.due ? ", " + t.due + " due" : "");
+    var a = el("a", "tile"); a.href = trackHref(t.k); paint(a, t.k); a.title = t.name + ": " + t.lv + ", " + t.meta + (t.due ? ", " + t.due + " due" : "");
     a.innerHTML = '<span class="tg" aria-hidden="true">' + trackGlyph(t.k) + "</span><b>" + esc(t.name) + "</b><small>" + esc(t.lv) + '</small><span class="tb"><i style="width:' + Math.round(100 * Math.min(1, t.bar)) + '%"></i></span>' + (t.due ? '<span class="td">' + t.due + '</span>' : "");
     g.appendChild(a);
   });
@@ -31111,67 +32238,70 @@ document.addEventListener("keydown", function (e) { if (view === "school" && sch
 window.addEventListener("beforeunload", function (e) { if (Object.keys(SCHOOL_APPS).some(function (id) { return SCHOOL_APPS[id].inProgress(); })) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ============================================================ QUANT ============================================================ */
-var qrun = null, qwait = null;
+var qrun = null, qwait = null, qstep = {};   /* qstep: the step picked for a game this visit; otherwise qtStepFor decides */
+function qtStepNow(gid) { return qstep[gid] || qtStepFor(HUB.quant, gid); }
 function qtClock(ms) { var t = Math.ceil(ms / 1000); return t >= 60 ? Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2) : String(t); }
-function drawQuant(box, gid) {
+function drawQuant(box, gid, inCourse) {
   var S = HUB.quant;
   if (!gid) {
     var lv = qtLevel(S);
-    box.innerHTML = '<div class="vhead"><div><h1>Quant games</h1><p>Timed games like the ones quant firms screen with: Zetamac\'s arithmetic at its default settings and the Optiver 80 in 8 as applicants report it, plus sequences, estimation, percentages and odds. No stakes; your score over time is the progress.</p></div></div>';
-    var hero = el("div", "hero"); hero.innerHTML = '<div class="kick">Level: ' + esc(lv.name) + '</div><h2>' + (qtPlayedToday(S, todayKey(), dayKey) ? "Played today. Another run is free." : "One game today, before the first real session") + '</h2><p>Zetamac is the one that transfers most; play the 80 in 8 once a week. A run is not counted against your study budget.</p>'; box.appendChild(hero);
+    if (!inCourse) box.innerHTML = '<div class="vhead"><div><h1>Quant games</h1><p>Timed games like the ones quant firms screen with: Zetamac\'s arithmetic at its default settings and the Optiver 80 in 8 as applicants report it, plus sequences, estimation, percentages and odds. No stakes; your score over time is the progress.</p></div></div>';
+    var hero = el("div", "hero"); hero.innerHTML = '<div class="kick">Level: ' + esc(lv.name) + '</div><h2>' + (qtPlayedToday(S, todayKey(), dayKey) ? "Played today. Another run is free." : "One game today, before the first real session") + '</h2><p>Zetamac is the one that transfers most; play the 80 in 8 once a week. Each game starts at the step that fits your last runs. A run is not counted against your study budget.</p>'; box.appendChild(hero);
     var grid = el("div", "qgrid");
-    QT_GAMES.forEach(function (G) { var hist = qtHistory(S, G.id, 5).map(function (r) { return r.score; }); var a = el("a", "qcard"); a.href = "#/quant/" + G.id; a.innerHTML = '<b>' + esc(G.name) + '</b><span>' + esc(G.blurb) + '</span><div class="qb">' + esc(G.about) + '</div><span>target ' + G.target + ' · best ' + qtBest(S, G.id) + ' · last: ' + (hist.length ? hist.join(", ") : "none yet") + '</span>'; grid.appendChild(a); });
+    QT_GAMES.forEach(function (G0) { var st = qtStepNow(G0.id), G = qtAt(G0.id, st), hist = qtHistory(S, G.id, 5, st).map(function (r) { return r.score; }); var a = el("a", "qcard"); a.href = "#/quant/" + G.id; a.innerHTML = '<b>' + esc(G.name) + ' <small class="tag">' + QT_STEP_NAMES[st] + '</small></b><span>' + esc(G.blurb) + '</span><div class="qb">' + esc(G.about) + '</div><span>target ' + G.target + ' · best ' + qtBest(S, G.id, st) + ' · last: ' + (hist.length ? hist.join(", ") : "none yet") + '</span>'; grid.appendChild(a); });
     box.appendChild(grid);
     var plan = el("div", "panel"); plan.style.marginTop = "16px"; plan.innerHTML = '<div class="ph"><h3>The plan</h3></div>' + QT_PLAN.map(function (p) { return '<p class="pnote"><b>' + esc(p.title) + '.</b> ' + esc(p.body) + '</p>'; }).join(""); box.appendChild(plan);
     var det = el("div", "panel"); det.style.marginTop = "16px"; det.innerHTML = '<div class="ph"><h3>Where you stand</h3><span>score ' + Math.round(lv.score) + ' of 100</span></div><div class="clist">' + lv.detail.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }).join("") + '</div>'; box.appendChild(det);
     return;
   }
-  var G = qtGame(gid); if (!G) { go("#/quant"); return; }
-  box.innerHTML = '<div class="crumbs"><a href="#/quant">Quant games</a><span>›</span>' + esc(G.name) + '</div>';
+  var step = qtStepNow(gid), G = qtAt(gid, step); if (!G) { go("#/quant"); return; }
+  box.innerHTML = '<div class="crumbs"><a href="#/c/quant">Quant</a><span>›</span><a href="#/c/quant/apply">Games</a><span>›</span>' + esc(G.name) + '</div>';
   var host = el("div", "panel"); box.appendChild(host);
   if (!qrun || qrun.g !== gid || qrun.over) {
     var how = G.mc ? "Press 1–4 or click an option; the next question comes straight away. " + G.count + " questions or " + qtClock(G.secs * 1000) + " minutes, whichever comes first; +1 right, −1 wrong."
       : G.noSkip ? "Type the answer; it is taken the moment it is right, no Enter. There is no skipping: keep typing until it is right."
       : "Type the answer; it is taken the moment it is right, no Enter. Press Enter to give up on a question: it shows the right answer and moves on. " + (G.id === "estimate" ? "Within " + Math.round(G.set.tol * 100) + "% counts." : G.id === "percent" ? "Answers to within half a point." : G.id === "odds" ? "Answers to within 0.6." : "Exact answers.");
     host.innerHTML = '<div class="ph"><h3>' + esc(G.name) + '</h3><span>' + esc(G.about) + ' · target ' + G.target + '</span></div><p class="pnote">' + esc(G.blurb) + ' ' + esc(how) + '</p>';
+    var sr = el("nav", "subnav"); sr.setAttribute("aria-label", "Difficulty"); [1, 2, 3, 4].forEach(function (k) { var a = el("a", "", QT_STEP_NAMES[k]); a.href = "#/quant/" + gid; if (k === step) a.setAttribute("aria-current", "page"); a.onclick = function (e) { e.preventDefault(); qstep[gid] = k; route(); }; sr.appendChild(a); }); host.appendChild(sr);
+    if (step < QT_TOP) host.appendChild(el("p", "pnote", "This step: " + esc(G.about) + "." + (step === 1 ? " The method is shown under each question." : "") + " A median of " + G.target + " over three runs moves you up. The settings described above are the Full game."));
     var r = el("div", "row"); r.appendChild(btn("Start (" + (G.secs >= 60 && G.secs % 60 === 0 && G.secs > 120 ? G.secs / 60 + " minutes" : G.secs + " seconds") + ")", "go", function () { startQuant(gid); })); host.appendChild(r);
-    var hist = qtHistory(S, gid, 60);
-    if (hist.length) { var ch = el("div", "panel"); ch.style.marginTop = "16px"; ch.innerHTML = '<div class="ph"><h3>Score over time</h3><span>' + plural(hist.length, "run") + '</span></div>'; ch.appendChild(lineChart(hist.map(function (r, i) { return { x: i, y: r.score, label: r.score + " (" + new Date(r.t).toLocaleDateString() + ")" }; }), { y0: 0 })); ch.appendChild(el("p", "pnote", "Best: " + qtBest(S, gid) + ". Target: " + G.target + ".")); box.appendChild(ch); }
+    var hist = qtHistory(S, gid, 60, step);
+    if (hist.length) { var ch = el("div", "panel"); ch.style.marginTop = "16px"; ch.innerHTML = '<div class="ph"><h3>Score over time</h3><span>' + plural(hist.length, "run") + '</span></div>'; ch.appendChild(lineChart(hist.map(function (r, i) { return { x: i, y: r.score, label: r.score + " (" + new Date(r.t).toLocaleDateString() + ")" }; }), { y0: 0 })); ch.appendChild(el("p", "pnote", "Best: " + qtBest(S, gid, step) + ". Target: " + G.target + ".")); box.appendChild(ch); }
     return;
   }
   drawQuantRun(host);
 }
 function startQuant(gid) {
-  var G = qtGame(gid);
+  var step = qtStepNow(gid), G = qtAt(gid, step);
   clearTimeout(qwait);
-  qrun = { g: gid, t0: Date.now(), end: Date.now() + G.secs * 1000, score: 0, n: 0, q: null, over: false, by: {} };
-  qrun.q = qtQuestion(gid);
+  qrun = { g: gid, step: step, t0: Date.now(), end: Date.now() + G.secs * 1000, score: 0, n: 0, q: null, over: false, by: {} };
+  qrun.q = qtQuestion(gid, qrun);
   route();
 }
 function qtAnswered(ok, shown) {
-  var G = qtGame(qrun.g), q = qrun.q;
+  var G = qtAt(qrun.g, qrun.step), q = qrun.q;
   qrun.n++; if (ok) qrun.score++; else if (G.mc) qrun.score--;
   var k = q.kind; qrun.by[k] = qrun.by[k] || [0, 0]; qrun.by[k][0]++; if (ok) qrun.by[k][1]++;
   var li = el("i", ok ? "" : "no", esc(q.q.replace(" ≈ ?", "").replace(", ?", "")) + (q.q.indexOf("?") >= 0 && q.choices ? " → " : " = ") + esc(q.show || String(Math.round(q.a * 100) / 100)) + (ok ? "" : " (you: " + esc(shown) + ")"));
   $("qlog").prepend(li); $("qscore").textContent = qrun.score;
   if (G.mc && qrun.n >= G.count) { endQuant($("qhost")); return; }
-  qrun.q = qtQuestion(qrun.g);
+  qrun.q = qtQuestion(qrun.g, qrun);
   qtShowQ();
 }
 function qtShowQ() {
-  var q = qrun.q, ask = $("qask"); ask.textContent = q.q; ask.className = "qask" + (q.q.length > 24 ? " sm" : "");
+  var q = qrun.q, ask = $("qask"); ask.textContent = q.q; ask.className = "qask" + (q.q.length > 24 ? " sm" : ""); if ($("qtip")) $("qtip").textContent = QT_TIPS[q.kind] || "";
   var inp = $("qinp"); if (inp) { inp.value = ""; inp.focus(); }
   var box = $("qopts"); if (!box) return;
   box.innerHTML = "";
   q.choices.forEach(function (c, i) { var b = el("button", "qopt", '<span>' + (i + 1) + '</span>' + esc(c)); b.type = "button"; b.onclick = function () { qtPickOpt(i); }; box.appendChild(b); });
-  $("qcount").textContent = (qrun.n + 1) + " of " + qtGame(qrun.g).count;
+  $("qcount").textContent = (qrun.n + 1) + " of " + qtAt(qrun.g, qrun.step).count;
 }
 function qtPickOpt(i) { if (!qrun || qrun.over || !qrun.q.choices || i >= qrun.q.choices.length) return; qtAnswered(qtCheck(qrun.q, i), qrun.q.choices[i]); }
 document.addEventListener("keydown", function (e) { if (!qrun || qrun.over || !qrun.q || !qrun.q.choices || !$("qopts") || e.metaKey || e.ctrlKey || e.altKey) return; var i = "1234".indexOf(e.key); if (i >= 0 && e.key.length === 1) { e.preventDefault(); qtPickOpt(i); } });
 function drawQuantRun(host) {
-  var G = qtGame(qrun.g);
+  var G = qtAt(qrun.g, qrun.step);
   host.id = "qhost";
-  host.innerHTML = '<div class="qclock" id="qclock"></div><div class="qask" id="qask"></div>' +
+  host.innerHTML = '<div class="qclock" id="qclock"></div><div class="qask" id="qask"></div>' + (qrun.step === 1 ? '<p class="pnote" id="qtip" style="text-align:center;margin:0 0 12px"></p>' : "") +
     (G.mc ? '<div class="qopts" id="qopts"></div><p class="hint" style="text-align:center"><span id="qcount"></span> · keys 1–4 · score <b id="qscore">' + qrun.score + '</b></p>'
       : '<div class="qentry"><input id="qinp" type="text" inputmode="' + (G.exact && G.id === "sprint" ? "numeric" : "decimal") + '" autocomplete="off"></div><p class="hint" style="text-align:center">' + (G.noSkip ? "No Enter needed." : "No Enter needed; Enter gives up on a question.") + ' Score <b id="qscore">' + qrun.score + '</b></p>') +
     '<div class="qlog" id="qlog"></div>';
@@ -31194,13 +32324,13 @@ function drawQuantRun(host) {
 function endQuant(host) {
   if (qrun.over) return;
   qrun.over = true; clearTimeout(qwait);
-  var G = qtGame(qrun.g), R = qtRecord(HUB.quant, qrun.g, qrun.score, qrun.n, Date.now()), secs = Math.min(G.secs, Math.round((Date.now() - qrun.t0) / 1000));
+  var G = qtAt(qrun.g, qrun.step), R = qtRecord(HUB.quant, qrun.g, qrun.score, qrun.n, Date.now(), qrun.step), up = qtStepFor(HUB.quant, qrun.g) > qrun.step, secs = Math.min(G.secs, Math.round((Date.now() - qrun.t0) / 1000));
   gmGain(null, Math.max(0, Math.min(15, Math.round(qrun.score / 3))), null); logDay("quant", secs, 0, 0); saveSoon();
   var right = Object.keys(qrun.by).reduce(function (t, k) { return t + qrun.by[k][1]; }, 0);
   host.innerHTML = '<div class="qres"><b>' + qrun.score + '</b><span>' + (G.mc ? right + ' right, ' + (qrun.n - right) + ' wrong of ' + qrun.n + ' answered in ' + qtClock(secs * 1000) + (secs >= 60 ? '' : 's') : 'right in ' + G.secs + ' seconds, ' + qrun.n + ' attempted') + ' · target ' + G.target + (R.newBest ? ' · <b style="font-size:14px;color:var(--gold)">new best</b>' : '') + '</span></div>' +
-    '<p class="pnote" style="text-align:center">' + (R.median != null ? "Median of the last five: " + R.median + " (target " + R.target + ")." : "Five runs set a median; " + (5 - qtHistory(HUB.quant, qrun.g, 5).length) + " more to go.") + '</p>' +
+    '<p class="pnote" style="text-align:center">' + (R.median != null ? "Median of the last five: " + R.median + " (target " + R.target + ")." : "Five runs set a median; " + (5 - qtHistory(HUB.quant, qrun.g, 5, qrun.step).length) + " more to go.") + (up ? " <b>You have the target: " + QT_STEP_NAMES[qrun.step + 1] + " is next.</b>" : "") + '</p>' +
     '<div class="stats">' + Object.keys(qrun.by).map(function (k) { return '<div class="stat"><b>' + qrun.by[k][1] + '/' + qrun.by[k][0] + '</b><span>' + esc(k) + '</span></div>'; }).join("") + '</div>';
-  var r = el("div", "row"); r.style.justifyContent = "center"; r.appendChild(btn("Again", "go", function () { startQuant(qrun.g); })); r.appendChild(btn("All games", "ghost", function () { qrun = null; go("#/quant"); })); host.appendChild(r);
+  var r = el("div", "row"); r.style.justifyContent = "center"; if (up) r.appendChild(btn("Play " + QT_STEP_NAMES[qrun.step + 1], "go", function () { qstep[qrun.g] = qrun.step + 1; startQuant(qrun.g); })); r.appendChild(btn("Again", up ? "ghost" : "go", function () { qstep[qrun.g] = qrun.step; startQuant(qrun.g); })); r.appendChild(btn("All games", "ghost", function () { qrun = null; go("#/c/quant/apply"); })); host.appendChild(r);
 }
 
 /* ============================================================ LIBRARY and METHOD ============================================================ */
@@ -31434,8 +32564,8 @@ function fndDraw() {
   if (!toks.length) {
     say.textContent = "";
     var g = el("div", "ftiles"); g.setAttribute("role", "group"); g.setAttribute("aria-label", "Open a track");
-    ["poker"].concat(hubSkills(), ["quant", "polymath"], SCHOOL_COURSES.map(function (s) { return "school:" + s.id; })).forEach(function (k) {
-      var it = { k: k, href: k === "quant" ? "#/quant" : trackHref(k) }, a = el("a", "frow ftile", '<span aria-hidden="true">' + trackGlyph(k) + "</span><b>" + esc(k === "quant" ? "Quant games" : trackName(k)) + "</b>"), i = fndHits.length;
+    ["poker"].concat(hubSkills(), ["polymath"], SCHOOL_COURSES.map(function (s) { return "school:" + s.id; })).forEach(function (k) {
+      var it = { k: k, href: trackHref(k) }, a = el("a", "frow ftile", '<span aria-hidden="true">' + trackGlyph(k) + "</span><b>" + esc(trackName(k)) + "</b>"), i = fndHits.length;
       a.href = it.href; a.id = "fnd_" + i; a.tabIndex = -1; a.setAttribute("role", "option"); paint(a, k); a.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); fndGo(it); }; fndHits.push(it); g.appendChild(a);
     });
     box.appendChild(g); fndPick = -1; $("findin").removeAttribute("aria-activedescendant"); return;
@@ -31499,6 +32629,7 @@ function drawApply(box, c, arg) {
     return;
   }
   if (c.kind === "school") { drawMathApply(box, c, arg); return; }
+  if (c.kind === "quant") { drawQuant(box, null, true); return; }
   if (c.kind !== "lang") { box.appendChild(el("div", "empty", "Nothing to apply here yet.")); return; }
   var sub = arg || "conv";
   var nav2 = el("nav", "subnav"); nav2.innerHTML = c.apply.map(function (a) { return '<a href="#/c/' + c.id + '/apply/' + a.id + '"' + (sub === a.id ? ' aria-current="page"' : '') + '>' + esc(a.label) + '</a>'; }).join(""); box.appendChild(nav2);
