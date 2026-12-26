@@ -412,7 +412,7 @@ a.ccard{display:flex; flex-direction:column; min-height:236px; background:var(--
 .board.sm{width:min(100%, 300px)} .board.xs{width:220px}
 /* every square is exactly one eighth of the board both ways: rows are fixed fractions and a square never grows to fit its
    glyph (fallback fonts give the piece symbols different heights, which used to stretch some ranks and squash others) */
-.sq{position:relative; display:grid; place-items:center; min-width:0; min-height:0; overflow:hidden; font-size:min(7.5vw, 34px); font-size:11.5cqw; line-height:1; cursor:pointer}
+.sq{position:relative; display:grid; place-items:center; margin:0; min-width:0; min-height:0; overflow:hidden; font-size:min(7.5vw, 34px); font-size:11.5cqw; line-height:1; cursor:pointer}
 .board.sm .sq{font-size:min(6vw, 26px); font-size:11.5cqw} .board.xs .sq{font-size:19px; font-size:11.5cqw}
 .sq.l{background:var(--sq-l)} .sq.d{background:var(--sq-d)}
 /* both sides use the solid glyphs, so a piece's shape never depends on its colour: white is ivory with a black outline,
@@ -421,8 +421,8 @@ a.ccard{display:flex; flex-direction:column; min-height:236px; background:var(--
   color:#16130F; text-shadow:1px 0 0 rgba(255,250,235,.7), -1px 0 0 rgba(255,250,235,.7), 0 1px 0 rgba(255,250,235,.7), 0 -1px 0 rgba(255,250,235,.7), 0 2px 3px rgba(0,0,0,.35)}
 .sq .p.w, .promo .p.w{color:#FFFDF6; text-shadow:1.5px 0 0 #16130F, -1.5px 0 0 #16130F, 0 1.5px 0 #16130F, 0 -1.5px 0 #16130F, 1px 1px 0 #16130F, -1px -1px 0 #16130F, 1px -1px 0 #16130F, -1px 1px 0 #16130F, 0 2px 3px rgba(0,0,0,.4)}
 .sq.sel{box-shadow:inset 0 0 0 3px var(--accent)} .sq.mark{box-shadow:inset 0 0 0 3px var(--accent)} .sq.last{box-shadow:inset 0 0 0 3px rgba(47,92,158,.85)}
-.sq.hint:after{content:""; width:28%; height:28%; border-radius:50%; background:rgba(26,24,20,.35); position:absolute} .sq.hint.cap:after{width:92%; height:92%; background:none; border:4px solid rgba(26,24,20,.35); border-radius:50%}
-.sq.check{background:radial-gradient(circle, rgba(185,50,28,.85) 0, rgba(185,50,28,.4) 60%, transparent 70%)}
+.sq.hint:after{content:""; width:28%; aspect-ratio:1; border-radius:50%; background:rgba(26,24,20,.35); position:absolute} .sq.hint.cap:after{width:92%; background:none; border:4px solid rgba(26,24,20,.35); border-radius:50%}
+.sq.check{background-image:radial-gradient(circle, rgba(185,50,28,.85) 0, rgba(185,50,28,.4) 60%, transparent 70%)}
 .sq .co{position:absolute; left:2px; top:1px; font-size:10px; color:rgba(0,0,0,.6); font-family:var(--sans)} .sq .cf{position:absolute; right:2px; bottom:0; font-size:10px; color:rgba(0,0,0,.6); font-family:var(--sans)}
 .board.nocoords .co,.board.nocoords .cf{display:none}
 #stage .board{margin-bottom:18px} .ask small{display:block; font-family:var(--sans); font-size:11px; color:var(--accent); margin-bottom:6px}
@@ -24115,7 +24115,7 @@ function boardWidget(fen, opts) {
 }
 
 /* ---- Play ---- */
-var game = null, gameBoard = null, gameThinking = false;
+var game = null, gameBoard = null, gameThinking = false, gameTimer = 0;
 function drawPlay(host) {
   host.innerHTML = "";
   var c = COURSES.chess;
@@ -24160,10 +24160,12 @@ function heroPlays(m) {
   engineTurn();
 }
 function engineTurn() {
-  gameThinking = true; $("pFeed") && ($("pFeed").dataset.thinking = "1");
-  setTimeout(function () {
-    if (!game) return;
-    var mv = chEngineMove(game); gameThinking = false;
+  /* one reply at a time: a redraw while the engine thinks restarts its turn, where a second timer would play the hero's move */
+  clearTimeout(gameTimer); gameThinking = true;
+  gameTimer = setTimeout(function () {
+    gameThinking = false;
+    if (!game || game.over || game.s.side === game.color) return;
+    var mv = chEngineMove(game);
     if (mv) gameBoard.set(chToFen(game.s), { last: [chName(mv.from), chName(mv.to)] });
     drawPlaySide();
     if (game.over) finishGame();
