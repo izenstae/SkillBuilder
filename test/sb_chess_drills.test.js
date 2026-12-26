@@ -180,8 +180,9 @@ c.lessonList.forEach(function (L) {
   for (var k = 0; k < 4; k++) { var q = ctx.cpQuestion(c, L, { rnd: rnd, caps: {} }); ok(q && q.answer != null, "checkpoint " + L.id); ok(ctx.gradeAnswer(q, q.answer).ok, "checkpoint right answer ok " + L.id); }
   ctx.lessonSkillIds(c, L).forEach(function (id) { ok(ctx.skInfo(id), "skill " + id); });
 });
-/* play: a short game against level 1, grading every hero move */
-var g = ctx.chPlayNew(1, 1, rnd), moves = 0;
+/* play: a short game against level 1, grading every hero move. Games have a seed of their own: the drills above stop on a clock,
+   so how far they advance rnd depends on the machine, and an unlucky state is a bot mated in five moves */
+var g = ctx.chPlayNew(1, 1, mulberry32(5)), moves = 0;
 while (!g.over && moves < 30) {
   if (g.s.side === g.color) { var legal = ctx.chLegal(g.s); var best = ctx.chSearch(g.s, 2, 50000).move || legal[0]; var j = ctx.chHeroMove(g, best, 3); ok(j && j.grade, "hero move graded " + j.grade); }
   else ctx.chEngineMove(g);
@@ -197,7 +198,7 @@ ok(L.d.every(function (x) { return typeof x.d === "number"; }), "every recorded 
 ok(Math.abs(S.accuracy - acc.accuracy) < 1e-9 && S.acpl != null, "the level summary carries the same accuracy and keeps ACPL");
 /* accuracy anchors and a game of only best moves */
 ok(Math.abs(ctx.chAccuracyOf([0.01, 0.01]) - 95.6) < 0.1 && Math.abs(ctx.chAccuracyOf([0.02]) - 91.4) < 0.1 && Math.abs(ctx.chAccuracyOf([0.05]) - 79.8) < 0.1, "mean drop 1% ≈ 95.6, 2% ≈ 91.4, 5% ≈ 79.8");
-var gb = ctx.chPlayNew(2, 1, rnd);
+var gb = ctx.chPlayNew(2, 1, mulberry32(6));
 for (var bi = 0; bi < 6 && !gb.over; bi++) { if (gb.s.side === gb.color) ctx.chHeroMove(gb, ctx.chSearch(gb.s, 3, 300000).move, 3); else ctx.chEngineMove(gb); }
 var accB = ctx.chAccuracy(gb); ok(gb.n >= 3 && accB.accuracy === 100 && gb.grades.Best === gb.n, "a game of only best moves scores 100 (" + (accB && accB.accuracy) + ", " + gb.grades.Best + "/" + gb.n + " Best)");
 var p0 = L.puzzle; ctx.chlPuzzle(L, 1200, true); ok(L.puzzle > p0, "puzzle rating rises on a solve"); ctx.chlPuzzle(L, 800, false); ok(L.puzzle < p0 + 60, "and falls on a miss");
