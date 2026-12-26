@@ -279,11 +279,12 @@ function gmGoalCheck() {
   gmCheckTrophies();
 }
 function hubTotalXP() { return gmTotal(plog); }
+/* the style is prefixed: a bare "goal" or "trophy" also names a page element, whose colours the message would take */
 function toast(html, cls) {
-  var box = $("toasts"), t = el("div", "toast " + (cls || ""), html);
+  var box = $("toasts"), t = el("div", "toast" + (cls ? " t-" + cls : ""), html);
   box.appendChild(t);
   /* a run of trophies must not cover the page, and must not push out a notice such as the schedule restart */
-  var extra = box.querySelectorAll(".toast.trophy,.toast.xp,.toast.rank"); for (var i = 0; i < extra.length - 3; i++) extra[i].remove();
+  var extra = box.querySelectorAll(".toast.t-trophy,.toast.t-xp,.toast.t-rank"); for (var i = 0; i < extra.length - 3; i++) extra[i].remove();
   setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 450); }, cls === "xp" ? 1600 : 4200);
 }
 function gmRing(frac, size) {

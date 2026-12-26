@@ -70,7 +70,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.evaluate(() => { cp = null; sess = null; });
   /* difficulty: a new drill opens guided, a tap changes it, a hint opens, three right step up, and a record from before keeps its schedule */
   const drillOne = async (m) => { await page.evaluate(m => { cp = null; sess = null; freeSel.course = "chess"; freeSel.modes = { [m]: 1 }; goDrill(); }, m); await page.waitForTimeout(150); };
-  await drillOne("chbest");
+  await go("#/c/chess/practice"); await page.evaluate(() => window.scrollTo(0, 300)); await drillOne("chbest"); ok(await page.evaluate(() => window.scrollY === 0), "a drill opens at the top of the page");
   ok(await page.evaluate(() => q.tier === 1 && !document.getElementById("ease").hidden && document.querySelector(".ease .on").textContent === "Guided" && !document.querySelector(".easehint") && document.querySelectorAll("#stage .sq.mark").length > 0), "a new drill opens guided, with its help showing");
   await page.click('.ease button[data-ease="3"]'); await page.waitForTimeout(150);
   ok(await page.evaluate(() => q.tier === 3 && q.skill === "chess:chbest" && !skills["chess:chbest"] && !!document.querySelector(".easehint")), "a tap asks the same drill at Medium and makes no record by itself");
@@ -132,6 +132,13 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   /* the squares a piece can go to are marked without moving or resizing them */
   const hintSq = await page.evaluate(() => { const box = () => [...document.querySelectorAll("#applyHost .sq")].map(d => { const r = d.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }), before = box(); document.querySelector('#applyHost .sq[data-sq="' + chName(chLegal(game.s)[0].from) + '"]').click(); return { same: box().join("|") === before.join("|"), n: document.querySelectorAll("#applyHost .sq.hint").length }; });
   ok(hintSq.n > 0 && hintSq.same, "play: marking a piece's moves leaves every square in place");
+  /* a message is styled as a message, not as the page element that shares its name */
+  ok(await page.evaluate(() => ["", "goal", "trophy"].every(c => { toast("t", c); const t = document.getElementById("toasts").lastChild, a = t.getAnimations(); a.forEach(x => x.finish()); const s = getComputedStyle(t), ok = s.opacity === "1" && s.display === "block" && s.backgroundColor !== getComputedStyle(document.querySelector(".panel")).backgroundColor; t.remove(); return ok; })), "goal and trophy messages are solid and readable");
+  ok(await page.evaluate(() => { const b = document.getElementById("toasts"); b.innerHTML = ""; toast("keep"); for (let i = 0; i < 6; i++) toast("t" + i, "trophy"); const n = b.children.length, first = b.firstChild.textContent; b.innerHTML = ""; return n === 4 && first === "keep"; }), "a run of trophies keeps three, and leaves a plain notice alone");
+  /* a phone on its side: the whole board fits between the edges of the screen */
+  await page.setViewportSize({ width: 734, height: 343 }); await page.waitForTimeout(80);
+  ok(await page.evaluate(() => { window.scrollTo(0, 1e4); showBoard(); const b = gameBoard.getBoundingClientRect(), n = document.getElementById("nav").getBoundingClientRect(); return b.top >= 0 && b.bottom <= n.top && b.width > 200; }), "play: the whole board fits on a phone held sideways");
+  await page.setViewportSize({ width: 1100, height: 900 });
   /* a redraw while the engine thinks must not let it move twice */
   const plies = await page.evaluate(() => { const n = game.moves.length; heroPlays(chLegal(game.s)[0]); drawPlay($("applyHost")); return n; }); await page.waitForTimeout(1200);
   ok(await page.evaluate(n => game.over || (game.moves.length === n + 2 && game.s.side === game.color), plies), "play: a redraw mid-think gets one engine reply");
