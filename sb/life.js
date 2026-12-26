@@ -10,9 +10,9 @@
           days:  { "YYYY-MM-DD": { at, ok, slip, next } },   an evening's check-in
           feeds: { id: { id, url, k, on, at, del } },    linked calendars (sb/feeds.js). The url is a secret
           weeks: { "YYYY-MM-DD": { k, at } },            the Sunday reset, for the week starting that day
-          links: { news | whoop: { id, url, key, at, del } } }   where your connectors are. Only ever filled in the locked sync
+          links: { news | whoop: { id, url, key, at, del } },     where your connectors are. Only ever filled in the locked sync
                                                                  copy; on a device they are in the connectors' own settings
-          classes, scores, extra                         grades: see sb/grades.js
+          classes, scores, extra }                       grades: see sb/grades.js
    Every record carries `at`, the time it was last edited; the newer
    one wins in a merge, and a removed record stays as a marker.
    This store leaves the device only locked with the person's

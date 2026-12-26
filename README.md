@@ -31,6 +31,8 @@ Each section's title opens its own page.
 
 ![The front page, the Tasks page and a price on an iPhone](docs/img/phone.webp)
 
+**Search** is the magnifier beside the light and dark switch (or `/`, or Cmd K). It finds any lesson, word, term, reference card, task, goal, date, book or page and opens the page at that row. Accents and Hebrew points can be left out, a word is found by its meaning too, and one wrong letter is forgiven. It works offline, and what you type is not kept or sent.
+
 ## Where the news and numbers come from
 
 | | Source | Needs |
@@ -115,6 +117,7 @@ sb/
   life.js               goals, steps, tasks, ideas, check-ins, the Sunday reset, quotes, and their merge
   grades.js             scores, weights, what the final has to be, and which course gets more time
   world.js              news, prices, the economic calendar: their shape, wording and graph rules
+  search.js             what the search box can find, and how answers are ranked
   school.js             the School track: course registry, the SCHOOL_APPS registry the inlined course apps join, reading a course's saved progress, what it needs today
   hubsync.js            the cross-device merge for hub + PokerPro + Math 340 + Polymath state
   quant.js              the quant games, their four steps, scoring, the plan
@@ -152,7 +155,7 @@ node tools/smoke.js  # the headless pass (needs Playwright with Chromium)
 
 `test/run.js` runs the suites side by side and finds every `test/*.test.js` by itself; `node test/run.js sb_chess_drills` runs one. Under it `test/steady.js` fixes the luck and the date, and `tools/smoke.js` does the same in the browser, so a run gives the same result every time. `TEST_SEED`, `TEST_NOW` and `TEST_TICK` change them. A failure prints the values that repeat it. Every night `.github/workflows/explore.yml` runs everything with fresh luck and the real date, and opens an issue if a question turns out wrong.
 
-The hub's suites: `sb_life.test.js` (goals, tasks and their merge), `sb_grades.test.js` (standing, the needed final, extra time in the plan), `sb_world.test.js` (the numbers and the public file), `sb_news.test.js` (the connector), `sb_feeds.test.js` (linked calendars and their connector route), `sb_chess.test.js` (perft against the published counts, SAN, mates, grading), `sb_planner.test.js` (windows, budgets, the plan's ordering and caps, the forecast), `sb_week.test.js` (lessons and pages move to days with room and never past a class, reviews stay on theirs, backlogs roll on), `sb_ics.test.js` (.ics parsing, recurrence, moved and cancelled occurrences, deadlines, imported busy time, assignment work and the dynamic budget in the planner), `sb_lang.test.js` (every lesson of every language resolves, every drill and every word at every box produces a gradable question, the level model), `sb_chess_drills.test.js` (every lesson has a board drill, curated puzzles verified by the engine, generated mates really mate, forks really fork, pins are pins and line tactics win material, the structure definitions on known positions, the square rule agrees with a search, a full graded game), `sb_sync.test.js` (the merge is commutative and idempotent, a wipe wins), `sb_quant.test.js` (every game, Zetamac's exact ranges, the 80 in 8's options).
+The hub's suites: `sb_life.test.js` (goals, tasks and their merge), `sb_grades.test.js` (standing, the needed final, extra time in the plan), `sb_world.test.js` (the numbers and the public file), `sb_news.test.js` (the connector), `sb_feeds.test.js` (linked calendars and their connector route), `sb_search.test.js` (everything is found by its own name, accents, typos), `sb_chess.test.js` (perft against the published counts, SAN, mates, grading), `sb_planner.test.js` (windows, budgets, the plan's ordering and caps, the forecast), `sb_week.test.js` (lessons and pages move to days with room and never past a class, reviews stay on theirs, backlogs roll on), `sb_ics.test.js` (.ics parsing, recurrence, moved and cancelled occurrences, deadlines, imported busy time, assignment work and the dynamic budget in the planner), `sb_lang.test.js` (every lesson of every language resolves, every drill and every word at every box produces a gradable question, the level model), `sb_chess_drills.test.js` (every lesson has a board drill, curated puzzles verified by the engine, generated mates really mate, forks really fork, pins are pins and line tactics win material, the structure definitions on known positions, the square rule agrees with a search, a full graded game), `sb_sync.test.js` (the merge is commutative and idempotent, a wipe wins), `sb_quant.test.js` (every game, Zetamac's exact ranges, the 80 in 8's options).
 
 ## Adding content
 
