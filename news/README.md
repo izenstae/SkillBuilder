@@ -6,6 +6,8 @@ It also fetches the calendars you link under Calendar, Week & settings, since a 
 
 It can also read your scores and grade weights from Canvas, once you connect it on the app's Grades page with your school's Canvas address and an access token. The token opens your whole Canvas account, so it is kept only in this connector's own storage in your Cloudflare account. The connector uses it to read and never sends it back to the app. Schools limit how long a token lasts; when it ends, the Grades page asks for a new one. Disconnect there makes the connector forget it.
 
+It can also read how much Bitcoin you have at the exchange Gemini, and the rewards paid into it, once you connect it on the app's Portfolio page. It accepts only an API key with the Auditor role, which can look but cannot trade or withdraw, and checks that with Gemini before keeping the key in this connector's own storage. The key never goes back to the app. Disconnect makes the connector forget it.
+
 It exists for two reasons. The WSJ's feeds are copyrighted and meant for a reader, and Ascend is a public page, so it must not print them. And the free data services need a key, which a public page cannot hide. Each story opens on wsj.com, where you are signed in. The connector never has your WSJ password.
 
 The app shows these steps under News, Sources.
