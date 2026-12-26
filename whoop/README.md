@@ -1,6 +1,6 @@
 # WHOOP connector
 
-A small private service that brings each morning's recovery score into Skill Builder. It holds the WHOOP client secret and tokens, which a public web page cannot. It runs in your own Cloudflare account. The app receives the recovery score, hours slept and hours needed, and nothing else.
+A small private service that brings each morning's recovery score into Ascend. It holds the WHOOP client secret and tokens, which a public web page cannot. It runs in your own Cloudflare account. The app receives the recovery score, hours slept and hours needed, and nothing else.
 
 The app has these steps with the values filled in: Calendar › Week & settings › WHOOP.
 

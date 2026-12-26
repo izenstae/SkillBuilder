@@ -505,7 +505,7 @@ function planBuild(now, D, ahead, aheadFor, whole, fits) {   /* whole: the day f
     school = school.concat(schoolBlocks(k, D[k].name, D[k].items, sat, R.lastExam && dayKey(R.lastExam.at) === key, R.native));
   });
   var marks = (HUB.gstate.planDone && HUB.gstate.planDone[key]) || {};
-  var plan = plPlan(S, d.getDay(), general, done, key, { fixed: assignBlocks(S, key, key).concat(projectBlocks(S, key, key), school), spent: spent, fits: fits, from: whole ? 0 : d.getHours() * 60 + d.getMinutes(), marked: function (b) { return !!marks[planMarkKey(b)]; } });
+  var plan = plPlan(S, d.getDay(), general, done, key, { fixed: assignBlocks(S, key, key).concat(projectBlocks(S, key, key), school, stepBlocks(key, key)), spent: spent, fits: fits, from: whole ? 0 : d.getHours() * 60 + d.getMinutes(), marked: function (b) { return !!marks[planMarkKey(b)]; } });
   plan.demand = D; plan.done = done;
   plan.blocks.forEach(function (b, i) { b.i = i; });
   return plan;
@@ -525,6 +525,7 @@ function dueWhen(d, today) {
 /* a school course can have several lessons in one day, each marked on its own */
 function planMarkKey(b) { return b.skill + ":" + b.kind + (b.again ? ":again" : "") + (b.school && b.id ? ":" + b.id : ""); }
 function planMark(b) {
+  if (b.kind === "step") { lifeStepTick(b.id); return; }   /* a goal's step keeps its own tick */
   var key = todayKey(), PD = HUB.gstate.planDone || (HUB.gstate.planDone = {}), m = PD[key] || (PD[key] = {});
   m[planMarkKey(b)] = !m[planMarkKey(b)];
   var L = (HUB.gstate.planLog || {})[key];   /* a block ticked by hand counts as its minutes done */

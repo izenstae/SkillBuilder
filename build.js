@@ -33,7 +33,7 @@ console.log("built poker/index.html  " + (poker.length / 1024).toFixed(0) + "kb"
 
 /* ---- the hub ---- */
 const shared = ["srs.js", "ease.js", "ease_ui.js", "game.js", "level.js", "sync.js"].map(f => strip("src", f)).join("\n");
-const sb = ["lang.js", "pace.js", "core.js", "ics.js", "planner.js", "week.js", "school.js", "method.js", "polymath.js", "polymath_seed.js", "hubsync.js", "quant.js", "chess.js", "chess_drills.js", "chess_bank.js", "chess_ease.js", "chess_course.js",
+const sb = ["lang.js", "pace.js", "core.js", "ics.js", "planner.js", "week.js", "school.js", "method.js", "polymath.js", "polymath_seed.js", "life.js", "world.js", "hubsync.js", "quant.js", "chess.js", "chess_drills.js", "chess_bank.js", "chess_ease.js", "chess_course.js",
   "sv_data.js", "sv_course.js", "he_data.js", "he_data2.js", "he_course.js", "es_data.js", "es_course.js",
   "la_drills.js", "la_course1.js", "la_course2.js", "st_drills.js", "st_course.js"].map(f => strip("sb", f)).join("\n");
 /* a course app's stylesheet, scoped to the hub's container for it. Every selector is prefixed with the scope, so the
@@ -99,13 +99,13 @@ function walk(dir, out) {
   }
   return out;
 }
-const core = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./poker/", "./poker/index.html", "./poker/manifest.webmanifest", "./poker/icon.svg", "./poker/icon-180.png", "./school/math340/", "./school/math340/index.html", "./fonts/archivo.woff2", "./fonts/symbols.woff2"]
+const core = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-512.png", "./poker/", "./poker/index.html", "./poker/manifest.webmanifest", "./poker/icon.svg", "./poker/icon-180.png", "./school/math340/", "./school/math340/index.html", "./fonts/archivo.woff2", "./fonts/symbols.woff2"]
   .concat(walk("school/math340", []).filter(f => f !== "school/math340/index.html").map(f => "./" + f));
 const swTpl = read("site", "sw.tpl.js");
 /* the stamp covers the two built pages and every precached file's contents, so editing Math 340's own app.js or
    a KaTeX file (served cache-first, not inlined into the hub) also replaces the cache on the next load */
 const precached = core.filter(f => !/\/$/.test(f) && !/^\.\/(index\.html|poker\/index\.html)$/.test(f))
-  .map(f => fs.readFileSync(path.join(__dirname, /^\.\/(manifest\.webmanifest|icon\.svg|icon-180\.png)$/.test(f) ? "site/" + f.slice(2) : f.slice(2))));   /* the hub's own PWA files live in site/ */
+  .map(f => fs.readFileSync(path.join(__dirname, /^\.\/(manifest\.webmanifest|icon\.svg|icon-(180|512)\.png)$/.test(f) ? "site/" + f.slice(2) : f.slice(2))));   /* the hub's own PWA files live in site/ */
 const stamp = require("crypto").createHash("md5").update(hub + poker + core.join("\n")).update(Buffer.concat(precached)).digest("hex").slice(0, 10);
 fs.writeFileSync(path.join(__dirname, "sw.js"), swTpl.replace("/*__CACHE__*/", JSON.stringify("skillbuilder-" + stamp)).replace("/*__CORE__*/", JSON.stringify(core, null, 1)));
 console.log("built sw.js  " + core.length + " files cached offline, cache " + stamp);

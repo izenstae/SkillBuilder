@@ -1,7 +1,7 @@
 {
-  "name": "Skill Builder: poker, chess, languages, school",
-  "short_name": "Skill Builder",
-  "description": "One hub for everything you are learning: a learning calendar around your classes and hockey, spaced-repetition drills, graded practice, and levels for poker, chess, Swedish, Hebrew, Spanish, quant games and your coursework. Works offline; syncs between devices.",
+  "name": "Ascend",
+  "short_name": "Ascend",
+  "description": "The place to run your day: tasks, goals, news and markets on one front page, and Skill Builder for learning, with a calendar around your classes and hockey. Works offline; syncs between devices.",
   "start_url": "./#/home",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,8 @@
   "background_color": "#0F1B3D",
   "theme_color": "#0F1B3D",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+    { "src": "icon.svg?v=2", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
