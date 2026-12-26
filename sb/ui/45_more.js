@@ -607,11 +607,11 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.
   gmCheckTrophies(); drawSyncPill(); drawThemeBtn();
   route();
   if (sync.token && sync.auto) syncNow("on open");
-  whoopFetch(); worldFetch(); feedFetch(); if (lifeLock.key) lifeReady();
+  whoopFetch(); healthFetch(); worldFetch(); feedFetch(); if (lifeLock.key) lifeReady();
   setInterval(function () { worldFetch(); feedFetch(); }, 60 * 1000);
   setInterval(function () { if (sync.token && sync.auto && !sync.busy) syncNow("every 5 minutes"); }, 5 * 60 * 1000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); worldFetch(); feedFetch(); } });
-  window.addEventListener("online", function () { whoopFetch(); worldFetch(true); feedFetch(); if (sync.token && sync.auto) syncNow("back online"); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); healthFetch(); worldFetch(); feedFetch(); } });
+  window.addEventListener("online", function () { whoopFetch(); healthFetch(); worldFetch(true); feedFetch(); if (sync.token && sync.auto) syncNow("back online"); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sync.token && sync.auto) syncNow("back to the tab"); });
   /* another tab, or PokerPro in its frame, saved: the numbers on Today and School change; a course page mid-session is left alone (its store rereads first) */
   window.addEventListener("storage", function (e) {

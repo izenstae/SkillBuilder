@@ -17,7 +17,7 @@ Each section's title opens its own page.
 - **Goals**: each counts its own week, from steps you tick off, lessons passed, reading days or study minutes. A step gets a time in the day's plan, in the free hours around classes and hockey.
 - **Grades** (Learn, Grades): scores and course weights, where each class stands, what the final has to be for each letter, and up to 30 more minutes a day for a course below your aim, as far as the day has room.
 - **Tonight's check-in** and, from Sunday, the **Sunday reset**: look back, update the goals, set the week ahead.
-- **Recovery and sleep** from WHOOP, kept in that browser only.
+- **Health**: the morning's recovery, sleep and strain from WHOOP, with the one thing most worth doing about it. Its pages show each morning's numbers against your own usual, your nights, your training, and what your own days say works for you. A sleep or training goal counts itself. Health numbers stay in that browser.
 - **Markets**: live prices while the page is open. The Markets page has a graph and one plain sentence for every number.
 - **Economic calendar**: today's releases with their times, then their figures once they are out, each against the one before and with a graph of its past.
 - **Portfolio**: import the positions file you download from Schwab, and add your Bitcoin. It shows what it is worth, the day's change and your mix. Amounts stay hidden until you ask, the file is read on your device, and there is no link to your Schwab login.
@@ -134,6 +134,7 @@ sb/
   sv_data.js / sv_read.js / sv_more.js / sv_course.js, he_data.js / he_data2.js / he_words.js / he_read.js / he_more.js / he_course.js, es_data.js / es_words.js / es_read.js / es_more.js / es_course.js   words; the longer readers and conversations; the later grammar lessons with their drills; the course
   la_drills.js / la_course1.js / la_course2.js   MATH 250 Linear Algebra: generators; lessons up to the midterm; the rest, the whiteboard proofs and the class calendar
   st_drills.js / st_course.js   STAT 455 Advanced Statistical Modeling: generators; lessons and path
+  health.js             what WHOOP measured: the usual range, advice, and patterns with study and games
   method.js             the science, with sources
   app.tpl.html          the hub's shell and CSS
   ui/                   the hub's screens, concatenated in order by the build
