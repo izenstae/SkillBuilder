@@ -180,6 +180,7 @@ function hsMergeHub(a, b) {
   Object.keys(a.placed).concat(Object.keys(b.placed)).forEach(function (k) { m.placed[k] = hsMaxNum(a.placed[k], b.placed[k]); });
   Object.keys(a.resets).concat(Object.keys(b.resets)).forEach(function (k) { m.resets[k] = hsMaxNum(a.resets[k], b.resets[k]); });
   hsApplyResets(m);
+  var rs = hsFirstRestart(a.restart, b.restart); if (rs) { m.restart = rs; hsApplyRestart(m.skills, rs); }
   m.pace = hsPaceMerge(a.pace, b.pace);
   var qa = a.quant, qb = b.quant;
   if (qa || qb) {
@@ -201,6 +202,22 @@ function hsApplyResets(h) {
   });
   return h;
 }
+
+/* a restarted schedule: { at, day, days }. `day` is the local midnight the schedule starts again from, `days` how many days
+   the backlog is spread over. Whatever was due before `day` comes back on one of those days, picked from the skill's id, so every
+   device lands on the same date whatever order they sync in, and an old copy arriving later is moved again, not brought back.
+   Only `due` moves: boxes, history and scores stay. Nothing scheduled after the restart is ever due before `day`, so this
+   never touches it. A skill never put on the schedule (due 0) is left alone. */
+function hsRestart(x) { return hsIsObj(x) && hsNum(x.day) > 0 ? { at: hsNum(x.at), day: hsNum(x.day), days: Math.max(1, Math.round(hsNum(x.days))) } : null; }
+function hsRestartDue(id, r) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return r.day + (h % r.days) * 864e5; }
+/* move the backlog in a map of skills; returns how many moved. Records are replaced, not changed in place: a merge shares them with its inputs */
+function hsApplyRestart(skills, r) {
+  var n = 0; if (!r) return n;
+  Object.keys(skills).forEach(function (id) { var s = skills[id]; if (!hsIsObj(s) || !(hsNum(s.due) > 0) || s.due >= r.day) return; skills[id] = Object.assign({}, s, { due: hsRestartDue(id, r) }); n++; });
+  return n;
+}
+/* two devices that each restarted: the first one stands, so opening the second does not push the reviews back again */
+function hsFirstRestart(a, b) { a = hsRestart(a); b = hsRestart(b); if (!a || !b) return a || b; return a.at !== b.at ? (a.at < b.at ? a : b) : hsCanon(a) <= hsCanon(b) ? a : b; }
 
 /* the Math 340 store: cards by the later review, practice by the more attempts, misses and exams as sets, activity per day max */
 function hsNormM340(s) {
@@ -254,6 +271,8 @@ function hsMergeAll(a, b) {
   Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (HS_KEYS.indexOf(k) < 0) out[k] = b[k] !== undefined ? b[k] : a[k]; });
   out.hub = hsMergeHub(a.hub, b.hub);
   out.poker = a.poker && b.poker ? syncMerge(syncNorm(a.poker), syncNorm(b.poker)) : (a.poker || b.poker || null);
+  /* PokerPro keeps its own skills, on the hub's restart */
+  if (out.poker && hsRestart(out.hub.restart)) { out.poker = Object.assign({}, out.poker, { skills: hsObjOf(out.poker.skills) }); hsApplyRestart(out.poker.skills, hsRestart(out.hub.restart)); }
   out.pokerGame = hsMergePokerGame(a.pokerGame, b.pokerGame);
   out.pokerSim = hsMergePokerSim(a.pokerSim, b.pokerSim);
   out.math340 = hsMergeM340(a.math340, b.math340);
@@ -284,4 +303,4 @@ function hsCanon(x) {
   return "{" + Object.keys(x).filter(function (k) { return k !== "devices" && x[k] !== undefined; }).sort().map(function (k) { return JSON.stringify(k) + ":" + hsCanon(x[k]); }).join(",") + "}";
 }
 
-if (typeof module !== "undefined") module.exports = { HS_FILE: HS_FILE, hsEmptyHub: hsEmptyHub, hsNormHub: hsNormHub, hsMergeHub: hsMergeHub, hsMergeM340: hsMergeM340, hsEmpty: hsEmpty, hsNorm: hsNorm, hsMergeAll: hsMergeAll, hsDayMerge: hsDayMerge, hsCanon: hsCanon, hsMergePokerGame: hsMergePokerGame, hsUnionBy: hsUnionBy, hsNewerSkill: hsNewerSkill, hsMergePlanDone: hsMergePlanDone };
+if (typeof module !== "undefined") module.exports = { HS_FILE: HS_FILE, hsEmptyHub: hsEmptyHub, hsNormHub: hsNormHub, hsMergeHub: hsMergeHub, hsMergeM340: hsMergeM340, hsEmpty: hsEmpty, hsNorm: hsNorm, hsMergeAll: hsMergeAll, hsDayMerge: hsDayMerge, hsCanon: hsCanon, hsMergePokerGame: hsMergePokerGame, hsUnionBy: hsUnionBy, hsNewerSkill: hsNewerSkill, hsRestart: hsRestart, hsApplyRestart: hsApplyRestart, hsMergePlanDone: hsMergePlanDone };

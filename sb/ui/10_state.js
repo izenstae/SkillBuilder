@@ -203,8 +203,31 @@ function hubCardTime(secs, cleared) {
   cardAcc.s += Math.min(180, secs); if (cleared) cardAcc.n++;
   if (cardAcc.n >= 5) { paceLearn(HUB.pace, "math340:card", cardAcc.n * PACE_CARD_MIN, cardAcc.s / 60, Date.now()); cardAcc = { s: 0, n: 0 }; saveSoon(); }
 }
-function overdueDays(ids) { var now = Date.now(); return ids.reduce(function (a, id) { return Math.max(a, skills[id] ? (now - skills[id].due) / SRS_DAY : 0); }, 0); }
+function overdueDays(ids) { var now = Date.now(); return ids.reduce(function (a, id) { return Math.max(a, skills[id] && skills[id].due ? (now - skills[id].due) / SRS_DAY : 0); }, 0); }
 function nextLesson(c) { return c.lessonList.filter(function (L) { return passable(L) && !passed(c.id, L.id); })[0] || null; }
+/* The schedule starts again from the day this version first opens, instead of from the backlog that had built up by December 26, 2026.
+   It runs once: with a restart on record it only moves stray old dates (PokerPro saving from another tab) onto that restart.
+   Levels, boxes, XP and streaks are not touched. A backlog that builds up later is shown as it is. */
+var RESTART_BEFORE = Date.UTC(2026, 11, 27), RESTART_LATE = 7, RESTART_SIT = 25;
+function restartSchedule() {
+  if (saveHold) return 0;
+  var r = hsRestart(HUB.restart), pk = null, now = Date.now();
+  try { pk = JSON.parse(STORE.get(POKER_KEYS.course) || "null"); } catch (e) {}
+  var psk = pk && pk.skills && typeof pk.skills === "object" ? pk.skills : {};
+  if (!r) {
+    var d = new Date(now), day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var old = function (s) { return s && s.due > 0 && s.due < RESTART_BEFORE && day - s.due >= RESTART_LATE * SRS_DAY; };
+    if (!allSkillIds().some(function (id) { return old(skills[id]); }) && !Object.keys(psk).some(function (id) { return old(psk[id]); })) return 0;
+    /* one sitting of the backlog a day, over two weeks at most */
+    r = { at: now, day: day, days: Math.max(1, Math.min(14, Math.ceil((dueMinutes(dueIds()) + pokerRead().dueMin) / RESTART_SIT))) };
+    HUB.restart = r;
+    toast("<b>Your schedule starts today.</b> " + (r.days > 1 ? "Old reviews are spread over the next " + r.days + " days." : "Old reviews are due today.") + " Levels, XP and streak are unchanged.", "goal");
+  }
+  var n = hsApplyRestart(skills, r), p = hsApplyRestart(psk, r);
+  if (p) { try { STORE.set(POKER_KEYS.course, JSON.stringify(pk)); } catch (e) {} }
+  if (n || p) saveSoon();
+  return n + p;
+}
 /* un-pass a stage's lessons and drop their skills; the stamps in HUB.resets make the reset hold through sync */
 function resetStage(c, S) {
   var now = Date.now(), n = 0;
@@ -341,7 +364,7 @@ function pokerRead() {
     out.due = due.length;
     out.rawMin = due.reduce(function (a, id) { var s = sk[id]; return a + paceSkill(s, 15, id.indexOf("rule:") === 0 ? "rule" : "drill"); }, 0);
     out.dueMin = out.rawMin * paceFactor(HUB.pace, "poker:review");
-    out.overdue = due.reduce(function (a, id) { return Math.max(a, (now - sk[id].due) / SRS_DAY); }, 0);
+    out.overdue = due.reduce(function (a, id) { return Math.max(a, sk[id].due ? (now - sk[id].due) / SRS_DAY : 0); }, 0);
     out.auto = ids.filter(function (id) { return sk[id].box >= 6; }).length;
     out.plog = st.plog || {};
     out.xp = gmTotal(out.plog);
