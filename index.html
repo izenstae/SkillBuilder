@@ -568,6 +568,7 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 .rjump{top:0; gap:6px; border:0; padding:10px 0} .rjump a{font-weight:600; padding:7px 14px; border:0; background:var(--card)} .rjump a:hover{background:var(--ink); color:var(--card)}
 .rule{border:0; border-radius:18px; padding:18px 22px; background:var(--card)} .rule pre{font-size:17px; font-weight:600; line-height:1.6} .rule small{font-size:14px}
 .warn{border:0; border-radius:18px; padding:16px 20px} .keybox{border:0; border-radius:18px; padding:18px 22px} .keybox > b,.ex > h4,.how h4{font-size:14px; font-weight:750; letter-spacing:0} .keybox > span{font-weight:600}
+.hearbox{margin:14px 0} .hearbox summary{cursor:pointer; padding:14px 0; font-weight:600; color:var(--accent)}
 .how{border:0; border-radius:18px; background:var(--tint-green)} .how h4{padding:16px 20px 0} .how .tip{border:0} .howask{font-style:normal; font-weight:650; padding:8px 20px 2px} .howsteps{padding:6px 20px 8px}
 .ex,.trycard,.fx,.verse,.rrec,.facts,.scen > a,.qcard,.sstat{border:0; border-radius:20px} .ex > h4{background:none; border:0; padding:16px 20px 0} .exb{padding:12px 20px 18px} .facts{background:var(--card)} .fxm{border:0; border-radius:14px} .fxsec{border:0}
 .rcp{border:0; border-radius:22px; padding:24px; background:var(--card)} .rcp b{font-size:24px; font-weight:800} .rpn a{border:0; border-radius:18px; padding:16px 20px; font-weight:650; transition:transform .25s var(--pop)} .rpn a:hover{transform:translateX(-4px)} .rpn a.nx:hover{transform:translateX(4px)}
@@ -1786,6 +1787,28 @@ function lgFormQ(table, lang, rnd, caps) {
     if (opts.length >= 2) { q.kind = "choice"; q.options = opts; q.target = 7; }
   }
   return q;
+}
+
+/* ---- course data written as text, and the reader lessons ---- */
+/* the lines of a word set as rows: one word a line, its fields between bars */
+function lgRows(text) { return text.trim().split("\n").map(function (l) { return l.split("|").map(function (x) { return x.trim(); }); }); }
+/* reader questions written [question, right answer, wrong, wrong, wrong], as the readers hold them: the right answer sits in a place that changes */
+function lgQuizOf(list) {
+  return list.map(function (r, i) {
+    var o = r.slice(2), at = (i * 2 + 1) % (o.length + 1);
+    o.splice(at, 0, r[1]);
+    return { q: r[0], options: o, answer: r[1] };
+  });
+}
+/* a reader as a lesson. R.hear: a listening lesson, whose text stays closed until asked for. intro and key are the course's own words; R.intro replaces the first */
+function lgReader(R, lang, intro, key) {
+  var he = lang === "he", first = he ? lgStrip(R.text[0]) : R.text[0];
+  var text = R.hear ? [{ t: "hear", parts: R.text, lang: lang }] : R.text.map(function (p) { return { t: "p", x: p, lang: lang }; });
+  return { id: R.id, mode: "quiz", pass: Math.max(2, R.qs.length - 1), of: R.qs.length, title: R.title, sub: (R.hear ? "Listening" : "Reader") + " · " + R.level, reading: R,
+    gist: R.hear ? "Hear it before you see it: " + R.text.length + " short parts, then " + R.qs.length + " questions." : first.slice(0, 90) + "…",
+    quiz: R.qs,
+    blocks: [{ t: "p", x: R.hear ? "Play each part twice with the text closed and say in English what it was about. Then open the text, find what you missed, and play it once more. Then answer." : R.intro || intro }]
+      .concat(R.note ? [{ t: "p", x: R.note }] : [], text, [{ t: "tbl", head: ["Word", "Meaning"], rows: R.gloss, rtl: he }, { t: "key", x: key }]) };
 }
 
 /* ---- the conversation grader ---- */
@@ -9244,6 +9267,112 @@ var SV_WRITING = [
 ];
 
 /* ============================================================
+   SWEDISH: more to read and hear
+   Seven texts from A2 to the first page of Nils Holgersson, four
+   conversations, and more questions for the first six readers.
+   Merged into SV_READINGS and SV_DIALOGUES before the course file
+   reads them. A question here is [question, right answer, wrong, wrong, wrong].
+   hear: true makes a listening lesson: the text stays closed until asked for.
+   ============================================================ */
+
+/* extra questions for the readers written first, added after their own */
+var SV_MOREQS = {
+  sv_r1: [["Var bor Sara?", "I Uppsala", "I Stockholm", "I Malmö", "I Göteborg"], ["Vem spelar hockey?", "Hennes bror Jonas", "Hennes pappa", "Hennes syster Lina", "Sara"], ["När äter familjen middag tillsammans?", "På söndagar", "På måndagar", "Varje dag", "På lördagar"]],
+  sv_r2: [["Hur lång tid tog resan?", "Ungefär fyrtio minuter", "En och en halv timme", "Tio minuter", "Tre timmar"], ["Vad åt hon i Gamla stan?", "En kanelbulle", "En smörgås", "Köttbullar", "Glass"], ["Hur kom hon till Djurgården?", "Med båt", "Med tåg", "Till fots", "Med buss"]],
+  sv_r3: [["Vad äter man ofta till kaffet?", "En kanelbulle eller kaka", "En korv", "Soppa", "Ingenting"], ["Var sitter chefen under fikat?", "Vid samma bord som de anställda", "På sitt kontor", "Hemma", "Vid ett eget bord"], ["Vad säger många svenskar om fikat?", "Att de bästa idéerna kommer då", "Att det tar för lång tid", "Att det är för dyrt", "Att bara chefen får gå"]],
+  sv_r4: [["Vad får man plocka i skogen?", "Bär och svamp", "Levande träd", "Fågelägg", "Ingenting"], ["Vad är det som skyddar allemansrätten?", "Grundlagen", "Polisen", "En förening", "Markägarna"], ["När får man inte elda?", "När det är torrt", "När det regnar", "På vintern", "På helgen"]],
+  sv_r5: [["När spelas SHL?", "Från september till april", "Från maj till augusti", "Hela året", "Bara i januari"], ["Vad kallas landslaget?", "Tre Kronor", "Frölunda", "Hockeyligan", "Blågult"], ["När börjar barn ofta i hockeyskolan?", "Vid fem eller sex års ålder", "Vid tolv års ålder", "När de är vuxna", "Vid två års ålder"]],
+  sv_r6: [["Vad är den populära förklaringen till ordet lagom?", "Att mjödhornet skulle räcka laget runt", "Att det är ett tyskt lånord", "Att kungen hittade på det", "Att det betyder lite"], ["Vad pekar förespråkarna på?", "Hög tillit och låg korruption", "Låga skatter", "Små skillnader i väder", "Att ingen sticker ut"], ["Var ligger sanningen enligt texten?", "Någonstans mitt emellan", "Hos kritikerna", "Hos förespråkarna", "I vikingatiden"]]
+};
+
+var SV_READ = [
+  { id: "sv_r7", title: "Ett röstmeddelande", level: "A2", hear: true, text: [
+      "Hej Markus, det är Elin! Jag ringer för att min bror fyller år på lördag och vi ska ha fest hemma hos mina föräldrar. Festen börjar klockan åtta, men du får gärna komma lite tidigare, vid halv åtta.",
+      "Pappa ska laga fisksoppa och jag ska baka en chokladtårta. Kan du ta med något att dricka? Köp inte vin, det har vi redan. Vatten och juice är bättre.",
+      "Huset ligger nära stationen. När du kommer ut, sväng till vänster och gå rakt fram till torget. Det är nummer tolv, en grön dörr. Ring mig om du går vilse. Vi ses på lördag!"
+    ], gloss: [["fyller år", "has a birthday"], ["hemma hos", "at (someone's) home"], ["halv åtta", "half past seven"], ["ta med", "bring"], ["torget", "the square"], ["går vilse", "get lost"]],
+    qs: lgQuizOf([["Varför har de fest?", "Elins bror fyller år", "Det är jul", "Markus ska gifta sig", "De har köpt hus"], ["När börjar festen?", "Klockan åtta", "Halv åtta", "Klockan tolv", "Klockan nio"], ["Vad ska Markus ta med?", "Vatten och juice", "Vin", "En tårta", "Fisksoppa"], ["Vem lagar maten?", "Pappa", "Elin", "Markus", "Brodern"], ["Vilken färg har dörren?", "Grön", "Röd", "Vit", "Blå"], ["Vilken tid är «halv åtta»?", "19.30", "20.30", "20.00", "19.00"]]) },
+  { id: "sv_r8", title: "Fel väska", level: "B1", text: [
+      "Förra sommaren flög jag till Köpenhamn för att hälsa på en vän. Planet var försenat, och när vi äntligen landade var jag så trött att jag tog den första svarta väskan jag såg och gick ut för att leta efter en taxi.",
+      "Hemma hos min vän öppnade jag väskan för att duscha och byta kläder. I den låg det varken skjortor eller skor. Där låg noter, en metronom och en lång röd klänning. Min vän kunde inte sluta skratta. Själv började jag svettas.",
+      "Som tur var stod det ett namn och ett telefonnummer på noterna. Jag ringde. En kvinna som pratade väldigt fort svarade: hon var sångerska, skulle uppträda samma kväll och hade just hittat mina shorts. Vi bestämde att vi skulle ses på ett kafé.",
+      "Vi bytte väskor, och som tack gav hon mig två biljetter till konserten. Det blev resans bästa kväll. Sedan dess har jag ett gult band på väskan, men ibland tycker jag nästan att det är lite synd."
+    ], gloss: [["hälsa på", "to visit"], ["försenat", "delayed"], ["varken ... eller", "neither ... nor"], ["noter", "sheet music"], ["svettas", "to sweat"], ["som tur var", "luckily"], ["uppträda", "to perform"], ["som tack", "as thanks"], ["sedan dess", "since then"], ["det är synd", "it is a pity"]],
+    qs: lgQuizOf([["Varför tog han fel väska?", "Han var trött och tog den första svarta", "Någon bytte den", "Hans egen var borta", "Vännen gav den till honom"], ["Vad låg i väskan?", "Noter och en röd klänning", "Skjortor och skor", "En kamera och böcker", "Ingenting"], ["Hur hittade han ägaren?", "Det stod ett nummer på noterna", "Han frågade på flygplatsen", "Hon kom hem till honom", "Han satte upp en lapp"], ["Vad arbetade kvinnan med?", "Hon var sångerska", "Hon var pilot", "Hon var läkare", "Hon körde taxi"], ["Vad fick han som tack?", "Två konsertbiljetter", "En ny väska", "Pengar", "En klänning"], ["Vad har han på väskan nu?", "Ett gult band", "Sitt namn", "Ett lås", "En klocka"]]) },
+  { id: "sv_r9", title: "Biblioteket utan böcker", level: "B1", hear: true, text: [
+      "God eftermiddag och välkomna till Kvarteret. I dag pratar vi med Karin Lund, som för tre år sedan öppnade ett ganska ovanligt bibliotek. Karin, hos dig finns det inga böcker. Vad finns det?",
+      "Det finns borrar, sågar, stegar, symaskiner... Allt som man använder en gång om året och har i källaren resten av tiden. Idén är enkel: man betalar tvåhundra kronor om året och får låna det man behöver i en vecka.",
+      "Lämnar folk tillbaka sakerna? Nästan alltid. I början var jag rädd att allt skulle försvinna, men på tre år har vi bara förlorat en hammare. Däremot kommer sakerna ofta tillbaka för sent.",
+      "Det finaste är inte verktygen. På lördagar kommer äldre människor som kan laga saker, och de lär de unga. Förra månaden hjälpte en man på åttio år en student att laga en cykel, och nu fikar de tillsammans varje lördag."
+    ], gloss: [["ovanligt", "unusual"], ["borrar", "drills"], ["sågar", "saws"], ["stegar", "ladders"], ["symaskiner", "sewing machines"], ["källaren", "the cellar"], ["försvinna", "disappear"], ["däremot", "on the other hand"], ["verktygen", "the tools"], ["laga", "to mend (also: to cook)"]],
+    qs: lgQuizOf([["Vad kan man låna hos Karin?", "Verktyg", "Böcker", "Cyklar", "Kläder"], ["Vad kostar det per år?", "Tvåhundra kronor", "Tjugo kronor", "Det är gratis", "Tusen kronor"], ["Hur länge får man låna något?", "En vecka", "En dag", "En månad", "Ett år"], ["Vad har de förlorat på tre år?", "En hammare", "En borr", "En stege", "Ingenting"], ["Vad är problemet?", "Sakerna kommer tillbaka för sent", "Sakerna går sönder", "Ingen vill låna", "Folk betalar inte"], ["Vad tycker Karin är finast?", "Att de äldre lär de unga", "Att hon tjänar pengar", "Att hon är med i radio", "Att källaren är full"]]) },
+  { id: "sv_r10", title: "Staden på femton minuter", level: "B2", text: [
+      "Tänk dig att allt du behöver, jobbet, skolan, läkaren, matbutiken och en park, låg högst femton minuters promenad från ditt hem. Idén kommer från Carlos Moreno, professor i Paris, och på några år har den gått från akademiska konferenser till politiska program.",
+      "De som försvarar modellen menar att den minskar trafiken och utsläppen och att den ger människor tillbaka det enda som inte går att köpa: tid. Dessutom är tanken knappast ny, eftersom de flesta stadsdelar fungerade just så innan bilen förändrade allt.",
+      "Kritiken kommer från två håll. Vissa ekonomer påminner om att städer är produktiva just för att man kan välja bland tusentals jobb, inte bara dem i kvarteret. Andra befarar att hyrorna stiger när ett område blir bättre, så att de som skulle ha mest nytta av förändringen tvingas flytta.",
+      "Frågan är kanske inte om en hel stad får plats inom femton minuter, utan vad som bör ligga nära för alla och vad som är värt en resa. Ett bageri, utan tvekan. Ett stort sjukhus, förmodligen inte."
+    ], gloss: [["tänk dig", "imagine"], ["högst", "at most"], ["utsläppen", "the emissions"], ["knappast", "hardly"], ["stadsdelar", "districts"], ["två håll", "two directions"], ["befarar", "fear"], ["hyrorna", "the rents"], ["ha nytta av", "benefit from"], ["tvingas", "are forced to"], ["får plats", "fits"], ["utan tvekan", "without hesitation"]],
+    qs: lgQuizOf([["Vad går idén ut på?", "Att det man behöver ligger inom en kvarts promenad", "Att förbjuda bilar", "Att arbeta kortare dagar", "Att bygga helt nya städer"], ["Varför är tanken knappast ny?", "Stadsdelar fungerade så före bilen", "Romarna uppfann den", "Den finns redan i hela Europa", "Moreno kopierade den"], ["Vad invänder vissa ekonomer?", "Att städer är produktiva för att man kan välja bland många jobb", "Att det är långsamt att gå", "Att parker är dyra", "Att ingen vill bo centralt"], ["Vilken social risk nämns?", "Att hyrorna stiger och folk måste flytta", "Att brotten ökar", "Att skolor stänger", "Att grannar bråkar"], ["Vad tycker skribenten om stora sjukhus?", "Att de inte måste ligga så nära", "Att de ska finnas i varje kvarter", "Att de inte behövs", "Att de borde vara privata"], ["Hur är texten skriven?", "Balanserat, med båda sidor", "Ironiskt", "Som reklam", "Argt"]]) },
+  { id: "sv_r11", title: "Konsten att göra fel", level: "C1", text: [
+      "Få saker avslöjar en nybörjare så snabbt som rädslan för att göra bort sig. Vi tiger om den mening vi inte vet hur vi ska avsluta, slår upp ord som vi egentligen redan kan och talar, av ren försiktighet, sämre än vi förmår. Perfektionism brukar framställas som en dygd. Ofta är den bara en välklädd form av feghet.",
+      "Därmed inte sagt att alla fel är lärorika. Ett fel som ingen påpekar lär oss ingenting; det slår rot, upprepas och blir med åren en vana. Det som lär oss något är avståndet, upptäckt i tid, mellan vad vi ville säga och vad vi faktiskt sade. En tålmodig samtalspartner är därför värd mer än hundra läroböcker.",
+      "Barn, som ju påstås lära sig utan ansträngning, gör fel tusentals gånger om dagen utan att bry sig det minsta. Det beror inte på att de har bättre minne, utan på att de saknar ett rykte att förlora. Den som lär sig som vuxen måste, vare sig hen vill eller inte, skaffa sig samma brist på skam.",
+      "Tala alltså innan du är redo. Ingen minns utlänningen som böjde sina verb rätt. Alla minns den som med ett par hundra ord och gott humör fick hela middagsbordet att skratta."
+    ], gloss: [["avslöjar", "gives away"], ["göra bort sig", "make a fool of oneself"], ["tiger", "keep silent"], ["förmår", "are able to"], ["dygd", "virtue"], ["feghet", "cowardice"], ["därmed inte sagt att", "which is not to say that"], ["påpekar", "points out"], ["slår rot", "takes root"], ["tålmodig", "patient"], ["bry sig", "care"], ["rykte", "reputation"], ["vare sig ... eller", "whether ... or"], ["böjde", "inflected"]],
+    qs: lgQuizOf([["Vad kritiseras i första stycket?", "Perfektionism som ursäkt för att tiga", "Dåliga ordböcker", "Folk som pratar för mycket", "Brist på försiktighet"], ["Vad lägger andra stycket till?", "Att ett fel bara lär oss något om det påpekas i tid", "Att fel inte finns", "Att läroböcker är bäst", "Att man alltid ska undvika fel"], ["Varför lär sig barn så bra, enligt texten?", "De har inget rykte att förlora", "De har bättre minne", "De pluggar mer", "De gör färre fel"], ["Vad betyder «göra bort sig»?", "Skämma ut sig", "Resa bort", "Arbeta hårt", "Bli färdig"], ["Vad signalerar «ju» i «som ju påstås»?", "Att det är något läsaren redan känner till", "Att det är en fråga", "Att det är fel", "Att det gäller framtiden"], ["Vad är textens tes?", "Tala innan du är redo, och låt dig rättas", "Plugga tyst tills du kan allt", "Vuxna kan inte lära sig språk", "Grammatik är onödigt"]]) },
+  { id: "sv_r12", title: "När ett språk slocknar", level: "C1", hear: true, text: [
+      "Man brukar räkna med att det talas omkring sju tusen språk i världen, och att närmare hälften av dem kan försvinna före seklets slut. Siffran gör intryck, men man bör akta sig för att tala om språk som om de vore djurarter. Ett språk dör inte av svält. Det slocknar när föräldrar, av fullt begripliga skäl, slutar tala det med sina barn.",
+      "De skälen har nästan alltid med arbete, skola och framför allt skam att göra. I Sverige fick många samiska och tornedalska barn under lång tid höra att deras språk inte hörde hemma i klassrummet. Det är inte konstigt att de som vuxna ville bespara sina egna barn samma förödmjukelse.",
+      "Går det att vända utvecklingen? Ibland. I dag finns det förskolor, radioprogram och popmusik på samiska, och ungdomar som tar tillbaka det språk som deras mor- och farföräldrar förlorade. Men ingen lag räddar ett språk som ingen använder för att gräla, skvallra eller bli kär. Språk lever i köket innan de lever i riksdagen."
+    ], gloss: [["slocknar", "goes out, like a light"], ["närmare hälften", "close to half"], ["seklets", "the century's"], ["akta sig för", "beware of"], ["som om de vore", "as if they were"], ["svält", "starvation"], ["begripliga", "understandable"], ["bespara", "spare"], ["förödmjukelse", "humiliation"], ["gräla", "quarrel"], ["skvallra", "gossip"], ["riksdagen", "the parliament"]],
+    qs: lgQuizOf([["Hur många språk kan försvinna under seklet?", "Närmare hälften", "Nästan alla", "Omkring sjuhundra", "Inga"], ["När slocknar ett språk, enligt texten?", "När föräldrar slutar tala det med sina barn", "När en regering förbjuder det", "När det saknar litteratur", "När det inte lärs ut på universitet"], ["Varför slutade många föräldrar?", "De ville bespara barnen skammen", "De hade glömt språket", "Det var olagligt hemma", "Språket var för svårt"], ["Vilket språk nämns som exempel på en vändning?", "Samiska", "Finska", "Danska", "Latin"], ["Vad menas med att språk lever i köket först?", "Att vardagen betyder mer än lagarna", "Att de bara duger till matlagning", "Att politiker talar illa", "Att lagen kommer först"]]) },
+  { id: "sv_r13", title: "Nils Holgersson, första sidan", level: "C2", text: [
+      "Det var en gång en pojke. Han var så där en fjorton år gammal, lång och ranglig och linhårig. Inte stort dugde han till: han hade mest av allt lust att sova och äta, och därnäst tyckte han om att ställa till odygd."
+    ], gloss: [["så där en", "about, or so (today: ungefär)"], ["ranglig", "lanky"], ["linhårig", "flaxen-haired"], ["inte stort", "not much"], ["dugde till", "was good for"], ["lust", "desire"], ["därnäst", "next after that"], ["ställa till odygd", "get up to mischief"]],
+    note: "The opening of Selma Lagerlöf, Nils Holgerssons underbara resa genom Sverige (1906), written as a geography reader for Swedish schools. Three years later its author became the first woman to win the Nobel Prize in Literature.",
+    qs: lgQuizOf([["Hur gammal är pojken?", "Omkring fjorton år", "Exakt tio år", "Fyrtio år", "Fyra år"], ["Hur ser han ut?", "Lång, ranglig och ljushårig", "Kort och mörk", "Stark och bred", "Liten och rödhårig"], ["Vad vill han helst göra?", "Sova och äta", "Läsa böcker", "Arbeta på gården", "Resa genom Sverige"], ["Vad betyder «odygd»?", "Bus och hyss", "Goda gärningar", "Läxor", "Sjukdom"], ["Varför står verbet före «han» i «Inte stort dugde han till»?", "Satsen börjar med något annat än subjektet", "Det är en fråga", "Det är ett tryckfel", "Det är imperativ"]]) }
+];
+
+var SV_TALK = [
+  { id: "sv_d7", title: "Taking it back", setting: "The shirt you bought is too small. Return it or change it.", level: "A2",
+    turns: [
+      { bot: "Hej, kan jag hjälpa dig?", botg: "Hi, can I help you?", expect: ["byta", "lämna tillbaka", "för liten", "storlek"], model: "Jag vill byta den här skjortan, den är för liten.", modelg: "I want to change this shirt, it's too small.", hint: "Jag vill byta / lämna tillbaka ... den är för ..." },
+      { bot: "Javisst. Har du kvittot?", botg: "Of course. Do you have the receipt?", expect: ["ja", "här", "nej", "tyvärr", "tappat"], model: "Ja, här är det.", modelg: "Yes, here it is.", hint: "Ja, här ... / Nej, tyvärr" },
+      { bot: "Vilken storlek behöver du?", botg: "What size do you need?", expect: ["större", "storlek", "(^| )(s|m|l|xl)( |$)", "medium", "large"], model: "En storlek större, tack.", modelg: "One size bigger, please.", hint: "En storlek ... / Large, tack" },
+      { bot: "Tyvärr har vi den bara i grönt. Vill du ha den?", botg: "Unfortunately we only have it in green. Do you want it?", expect: ["ja", "nej", "hellre", "blå", "gärna", "pengarna"], model: "Nej tack, jag vill hellre ha pengarna tillbaka.", modelg: "No thanks, I'd rather have my money back.", hint: "Jag vill hellre ha ..." },
+      { bot: "Inga problem. Betalade du med kort?", botg: "No problem. Did you pay by card?", expect: ["ja", "nej", "kort", "swish", "kontant"], model: "Ja, jag betalade med kort.", modelg: "Yes, I paid by card.", hint: "Ja, jag betalade ..." }
+    ] },
+  { id: "sv_d8", title: "Renting a room", setting: "You phone about a room for rent. Ask what matters and arrange a visit.", level: "B1",
+    turns: [
+      { bot: "Hallå, det är Birgitta.", botg: "Hello, this is Birgitta.", expect: ["rummet", "annons(en)?", "hyra", "ringer"], model: "Hej, jag ringer om annonsen om rummet.", modelg: "Hi, I'm calling about the advert for the room.", hint: "Jag ringer om ..." },
+      { bot: "Ja, det är fortfarande ledigt. Vad vill du veta?", botg: "Yes, it's still free. What do you want to know?", expect: ["vad kostar", "hyran", "ingår", "hur stort", "hur mycket", "var ligger"], model: "Vad är hyran, och ingår el och internet?", modelg: "What is the rent, and are electricity and internet included?", hint: "Vad är hyran ...? Ingår ...?" },
+      { bot: "Fyra tusen i månaden, och allt ingår. Vad gör du?", botg: "Four thousand a month, and everything is included. What do you do?", expect: ["student", "studerar", "pluggar", "jobbar", "arbetar"], model: "Jag är student och spelar hockey.", modelg: "I'm a student and I play hockey.", hint: "Jag är ... / Jag studerar ..." },
+      { bot: "Det är ganska lugnt här. Röker du, eller spelar du hög musik?", botg: "It's fairly quiet here. Do you smoke, or play loud music?", expect: ["röker inte", "nej", "lugn", "inte"], model: "Nej, jag röker inte, och jag är ganska lugn, även om jag går upp tidigt.", modelg: "No, I don't smoke, and I'm fairly quiet, even if I get up early.", hint: "Jag röker inte ... även om ..." },
+      { bot: "Det låter bra. När skulle du kunna komma och titta?", botg: "That sounds good. When could you come and look?", expect: ["skulle kunna", "kan", "på (måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag)", "imorgon", "i morgon", "klockan"], model: "Jag skulle kunna komma på torsdag efter klockan sex.", modelg: "I could come on Thursday after six.", hint: "Jag skulle kunna komma på ..." }
+    ] },
+  { id: "sv_d9", title: "The job interview", setting: "An interview for a summer job. Talk about experience, a weakness and what you would do.", level: "B2",
+    turns: [
+      { bot: "Tack för att du kom. Berätta, varför söker du det här jobbet?", botg: "Thanks for coming. Tell me, why are you applying for this job?", expect: ["eftersom", "därför att", "för att", "intresserad", "lära mig", "skulle vilja"], model: "Jag söker det eftersom jag skulle vilja lära mig hur ett internationellt företag fungerar.", modelg: "I'm applying because I'd like to learn how an international company works.", hint: "Jag söker det eftersom jag skulle vilja ..." },
+      { bot: "Vilken erfarenhet har du av att arbeta i lag?", botg: "What experience do you have of working in a team?", expect: ["har (spelat|arbetat|jobbat|varit)", "erfarenhet", "lag", "i .* år"], model: "Jag har spelat hockey i tio år, så jag är van vid att arbeta i lag.", modelg: "I've played hockey for ten years, so I'm used to working in a team.", hint: "Jag har ... i ... år, så jag är van vid att ..." },
+      { bot: "Vad är du mindre bra på?", botg: "What are you less good at?", expect: ["ibland", "svårt", "inte så bra", "dålig", "för mycket", "otålig"], model: "Ibland har jag svårt att be om hjälp, men jag försöker göra det tidigare.", modelg: "Sometimes I find it hard to ask for help, but I try to do it sooner.", hint: "Ibland har jag svårt att ..." },
+      { bot: "Tänk dig att en kund blir arg på dig. Vad skulle du göra?", botg: "Imagine a customer gets angry with you. What would you do?", expect: ["skulle", "först", "lyssna"], model: "Först skulle jag lyssna, och sedan skulle jag försöka hitta en lösning.", modelg: "First I'd listen, and then I'd try to find a solution.", hint: "Först skulle jag ..., och sedan ..." },
+      { bot: "Bra. Har du några frågor till oss?", botg: "Good. Do you have any questions for us?", expect: ["hur", "vad", "när", "vilk(en|et|a)", "skulle"], model: "Ja, hur ser en vanlig dag ut?", modelg: "Yes, what does a normal day look like?", hint: "Hur ser ... ut? / När ...?" }
+    ] },
+  { id: "sv_d10", title: "A debate: phones in class", setting: "A round table. Take a position, concede a point, answer an objection and close.", level: "C1",
+    turns: [
+      { bot: "En del vill förbjuda mobiler i alla klassrum. Vad anser du?", botg: "Some people want to ban phones from every classroom. What is your view?", expect: ["för ett", "emot", "anser", "tycker", "enligt min mening", "menar"], model: "Jag är emot ett totalförbud, även om jag förstår oron.", modelg: "I'm against a total ban, even if I understand the concern.", hint: "Jag är för / emot ..., även om ..." },
+      { bot: "Men forskningen visar att de distraherar. Det kan du väl inte förneka?", botg: "But research shows that they distract. Surely you can't deny that?", expect: ["förnekar", "visserligen", "det stämmer", "det är sant", "håller med", "däremot"], model: "Det förnekar jag inte. Däremot är problemet hur de används, inte att de finns.", modelg: "I don't deny it. On the other hand, the problem is how they are used, not that they exist.", hint: "Det förnekar jag inte. Däremot ..." },
+      { bot: "Vad föreslår du i stället?", botg: "What do you propose instead?", expect: ["föreslår", "borde", "skulle kunna", "bör"], model: "Jag föreslår att varje lärare bestämmer när de får användas.", modelg: "I propose that each teacher decides when they may be used.", hint: "Jag föreslår att ... / Man borde ..." },
+      { bot: "Är inte det att lämna lärarna ensamma med problemet?", botg: "Isn't that leaving teachers alone with the problem?", expect: ["inte nödvändigtvis", "förutsatt att", "så länge", "tvärtom", "om "], model: "Inte nödvändigtvis, förutsatt att skolan stöder dem.", modelg: "Not necessarily, provided that the school supports them.", hint: "Inte nödvändigtvis, förutsatt att ..." },
+      { bot: "Tiden är snart slut. En sista mening?", botg: "We're nearly out of time. One last sentence?", expect: ["kort sagt", "sammanfattningsvis", "till sist", "när allt kommer omkring", "med andra ord"], model: "Kort sagt: det är bättre att lära ut än att förbjuda.", modelg: "In short: it is better to teach than to ban.", hint: "Kort sagt ... / Sammanfattningsvis ..." }
+    ] }
+];
+
+SV_READINGS.forEach(function (R) { if (SV_MOREQS[R.id]) R.qs = R.qs.concat(lgQuizOf(SV_MOREQS[R.id])); });
+Array.prototype.push.apply(SV_READINGS, SV_READ);
+Array.prototype.push.apply(SV_DIALOGUES, SV_TALK);
+
+/* ============================================================
    SWEDISH: the grammar between the core and B2
    Double definiteness, comparison, commands, reflexives, particle
    verbs, "if I had, I would" and relative clauses. Each drill
@@ -9622,7 +9751,7 @@ var SV_MORE = (function () {
     ] });
 
   /* ---------------- stage 5: conversation ---------------- */
-  add({ id: "sv_conv", mode: "none", title: "Conversation practice", sub: "Six scripted scenarios with a partner", gist: "Dialogues where you must answer, graded on whether your reply does the job. Speaking is a skill of production: nothing else trains it.",
+  add({ id: "sv_conv", mode: "none", title: "Conversation practice", sub: "Ten scripted scenarios with a partner", gist: "Dialogues where you must answer, graded on whether your reply does the job. Speaking is a skill of production: nothing else trains it.",
     apply: "conv",
     blocks: [
       { t: "p", x: "Reading and listening build a passive store; speaking builds the retrieval paths that let you use it under time pressure. Swain's output hypothesis and the interaction research since (Long, Mackey) show that producing language and getting corrected is what turns knowledge into fluency. Without an immersion environment, the substitute is scripted conversation with feedback, which is what the Apply tab holds." },
@@ -9640,11 +9769,9 @@ var SV_MORE = (function () {
 
   /* ---------------- stage 6: reading and listening ---------------- */
   SV_READINGS.forEach(function (R) {
-    add({ id: R.id, mode: "quiz", pass: Math.max(2, R.qs.length - 1), of: R.qs.length, title: R.title, sub: "Reader · " + R.level, gist: R.text[0].slice(0, 90) + "…", reading: R,
-      quiz: R.qs.map(function (q) { return { q: q.q, options: q.options, answer: q.answer }; }),
-      blocks: [{ t: "p", x: "Read it once for the gist without stopping. Read it again with the glossary. Then listen to it (the speaker button reads it aloud) with your eyes closed. Then answer the questions." }]
-        .concat(R.text.map(function (p) { return { t: "p", x: p, lang: "sv" }; }))
-        .concat([{ t: "tbl", head: ["Word", "Meaning"], rows: R.gloss }, { t: "key", x: "Extensive reading, lots of easy text, is the fastest route to vocabulary after the first thousand words (Nation, Krashen). Finish every reader here, then move to 8 Sidor and children's books." }]) });
+    add(lgReader(R, "sv",
+      "Read it once for the gist without stopping. Read it again with the glossary. Then listen to it (the speaker button reads it aloud) with your eyes closed. Then answer the questions.",
+      "Extensive reading, lots of easy text, is the fastest route to vocabulary after the first thousand words (Nation, Krashen). Finish every reader here, then move to 8 Sidor and children's books."));
   });
   add({ id: "sv_dict", mode: "svdict", pass: 6, of: 8, title: "Dictation", sub: "Hear it, write it", gist: "Sentences read aloud at natural speed; you type them. Dictation trains the ear, the spelling and the grammar at once.",
     blocks: [
@@ -9679,10 +9806,11 @@ var SV_MORE = (function () {
     { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, the core verbs, numbers, time, the first nouns, and the prepositions and little words in every sentence, each on its own schedule.", ids: ["sv_v1", "sv_verbs", "sv_num", "sv_v3", "sv_v4", "sv_v15", "sv_v16"] },
     { title: "Grammar core", sub: "Gender, forms, verb second", blurb: "The machinery: en/ett, noun forms, the four verb groups and the verbs that run sentences, verb-second order, questions, negation, adjectives and agreement, 'the red car', pronouns.", ids: ["sv_gender", "sv_nouns", "sv_pres", "sv_v17", "sv_v2", "sv_qn", "sv_v18", "sv_adj", "sv_defadj", "sv_pron"] },
     { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["sv_conv", "sv_r1", "sv_dict", "sv_write", "sv_shadow"] },
-    { title: "Everyday life", sub: "Past five hundred words", blurb: "The core abstract nouns, adverbs and set phrases, food, daily life, the city, work and the body, with comparison, commands and the reflexive verbs.", ids: ["sv_v19", "sv_v20", "sv_comp", "sv_v21", "sv_v5", "sv_imp", "sv_v6", "sv_v7", "sv_refl", "sv_v8", "sv_v9"] },
-    { title: "Telling what happened", sub: "Past, future, BIFF", blurb: "The two pasts, the futures and modals, subordinate word order and particle verbs, with feelings, nature and two readers.", ids: ["sv_past", "sv_r2", "sv_v10", "sv_mod", "sv_v11", "sv_biff", "sv_r3", "sv_part"] },
-    { title: "Joining ideas", sub: "Passive, conditions, relatives", blurb: "The -s passive, 'if I had, I would', som, vars and där, connectors, idioms, society, and two readers.", ids: ["sv_v12", "sv_pass", "sv_v13", "sv_som", "sv_r4", "sv_cond", "sv_v14", "sv_r5"] },
-    { title: "Toward a thousand words", sub: "From 600 to over 1,100", blurb: "Sixteen more sets: colours and order, the strong verbs, describing people and things, the calendar, home, town, health, money, the news, nature, feelings and argument, then the B2 reader.", ids: ["sv_v22", "sv_v23", "sv_v24", "sv_v25", "sv_v26", "sv_v27", "sv_v28", "sv_v29", "sv_v30", "sv_v31", "sv_v32", "sv_v33", "sv_v34", "sv_v35", "sv_v36", "sv_v37", "sv_r6"] },
+    { title: "Everyday life", sub: "Past five hundred words", blurb: "The core abstract nouns, adverbs and set phrases, food, daily life, the city, work and the body, with comparison, commands and the reflexive verbs.", ids: ["sv_v19", "sv_v20", "sv_comp", "sv_v21", "sv_v5", "sv_imp", "sv_v6", "sv_v7", "sv_refl", "sv_v8", "sv_v9", "sv_r7"] },
+    { title: "Telling what happened", sub: "Past, future, BIFF", blurb: "The two pasts, the futures and modals, subordinate word order and particle verbs, with feelings, nature and three readers.", ids: ["sv_past", "sv_r2", "sv_v10", "sv_mod", "sv_v11", "sv_biff", "sv_r3", "sv_part", "sv_r8"] },
+    { title: "Joining ideas", sub: "Passive, conditions, relatives", blurb: "The -s passive, 'if I had, I would', som, vars and där, connectors, idioms, society, and three readers.", ids: ["sv_v12", "sv_pass", "sv_v13", "sv_som", "sv_r4", "sv_cond", "sv_v14", "sv_r5", "sv_r9"] },
+    { title: "Toward a thousand words", sub: "From 600 to over 1,100", blurb: "Sixteen more sets: colours and order, the strong verbs, describing people and things, the calendar, home, town, health, money, the news, nature, feelings and argument, then two B2 readers.", ids: ["sv_v22", "sv_v23", "sv_v24", "sv_v25", "sv_v26", "sv_v27", "sv_v28", "sv_v29", "sv_v30", "sv_v31", "sv_v32", "sv_v33", "sv_v34", "sv_v35", "sv_v36", "sv_v37", "sv_r6", "sv_r10"] },
+    { title: "Past B2", sub: "Whole texts, C1 and up", blurb: "Two essays, one to read and one to hear, and the opening of Nils Holgersson. With these, the debate in Apply.", ids: ["sv_r11", "sv_r12", "sv_r13"] },
     { title: "The pro path", sub: "B1 to native", blurb: "Hours, sources, tandem speaking, and how the level model tracks the part the drills cannot do.", ids: ["sv_pro"] }
   ];
 
@@ -9945,7 +10073,7 @@ var SV_MORE = (function () {
     blurb: "Sounds first, then the thousand words that matter, then the grammar that holds them, then output under pressure: scripted conversations, dictation, translation, and a logged immersion programme to the C levels.",
     path: PATH, lessons: LESSONS, drills: DRILLS, vocab: V, formulas: FORMULAS, glossary: GLOSSARY, reading: READING, ranks: RANKS,
     dialogues: SV_DIALOGUES, readings: SV_READINGS, need: 700,
-    apply: [{ id: "conv", label: "Conversation", blurb: "Six scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Swedish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
+    apply: [{ id: "conv", label: "Conversation", blurb: "Ten scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Swedish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
   });
 })();
 
@@ -10498,18 +10626,44 @@ var HE_SMICHUT = {
   rule: { 2: "Two nouns joined as \"X of Y\": the first loses its definiteness and often changes shape (-ָה → -ַת, -ִים → -ֵי), and only the second takes הַ-: בֵּית הַסֵּפֶר. Stress and vowels shorten on the first word." },
   rows: [["בַּיִת", "סֵפֶר", "בֵּית סֵפֶר", "school (house of book)"], ["אֲרוּחָה", "בֹּקֶר", "אֲרוּחַת בֹּקֶר", "breakfast"], ["שִׁעוּרִים", "בַּיִת", "שִׁעוּרֵי בַּיִת", "homework"], ["מֶזֶג", "אֲוִיר", "מֶזֶג אֲוִיר", "weather"],
     ["בַּיִת", "חוֹלִים", "בֵּית חוֹלִים", "hospital"], ["כְּאֵב", "רֹאשׁ", "כְּאֵב רֹאשׁ", "headache"], ["חֻלְצָה", "הוֹקִי", "חֻלְצַת הוֹקִי", "hockey jersey"], ["תַּחֲנָה", "אוֹטוֹבּוּס", "תַּחֲנַת אוֹטוֹבּוּס", "bus stop"],
-    ["יוֹם", "הֻלֶּדֶת", "יוֹם הֻלֶּדֶת", "birthday"], ["שֵׁם", "מִשְׁפָּחָה", "שֵׁם מִשְׁפָּחָה", "surname"], ["כַּרְטִיס", "אַשְׁרַאי", "כַּרְטִיס אַשְׁרַאי", "credit card"], ["סֵפֶר", "תּוֹרָה", "סֵפֶר תּוֹרָה", "Torah scroll"]]
+    ["יוֹם", "הֻלֶּדֶת", "יוֹם הֻלֶּדֶת", "birthday"], ["שֵׁם", "מִשְׁפָּחָה", "שֵׁם מִשְׁפָּחָה", "surname"], ["כַּרְטִיס", "אַשְׁרַאי", "כַּרְטִיס אַשְׁרַאי", "credit card"], ["סֵפֶר", "תּוֹרָה", "סֵפֶר תּוֹרָה", "Torah scroll"],
+    ["בַּיִת", "קָפֶה", "בֵּית קָפֶה", "café"], ["בַּיִת", "כְּנֶסֶת", "בֵּית כְּנֶסֶת", "synagogue"], ["אֲרוּחָה", "צָהֳרַיִם", "אֲרוּחַת צָהֳרַיִם", "lunch"], ["אֲרוּחָה", "עֶרֶב", "אֲרוּחַת עֶרֶב", "dinner"],
+    ["עוּגָה", "שׁוֹקוֹלָד", "עוּגַת שׁוֹקוֹלָד", "chocolate cake"], ["תַּחֲנָה", "רַכֶּבֶת", "תַּחֲנַת רַכֶּבֶת", "train station"], ["מְכוֹנָה", "כְּבִיסָה", "מְכוֹנַת כְּבִיסָה", "washing machine"], ["חֲנוּת", "סְפָרִים", "חֲנוּת סְפָרִים", "bookshop"],
+    ["נַעֲלַיִם", "סְפּוֹרְט", "נַעֲלֵי סְפּוֹרְט", "sports shoes"], ["שִׂמְלָה", "עֶרֶב", "שִׂמְלַת עֶרֶב", "evening dress"], ["כּוֹס", "מַיִם", "כּוֹס מַיִם", "a glass of water"], ["מִיץ", "תַּפּוּזִים", "מִיץ תַּפּוּזִים", "orange juice"],
+    ["חָבֵר", "כְּנֶסֶת", "חֲבֵר כְּנֶסֶת", "member of parliament"], ["עוֹרֵךְ", "דִּין", "עוֹרֵךְ דִּין", "lawyer"], ["רֹאשׁ", "מֶמְשָׁלָה", "רֹאשׁ מֶמְשָׁלָה", "prime minister"], ["רֹאשׁ", "עִיר", "רֹאשׁ עִיר", "mayor"],
+    ["שָׂדֶה", "תְּעוּפָה", "שְׂדֵה תְּעוּפָה", "airport"], ["מִסְפָּר", "טֵלֵפוֹן", "מִסְפַּר טֵלֵפוֹן", "phone number"], ["כַּרְטִיסִים", "טִיסָה", "כַּרְטִיסֵי טִיסָה", "plane tickets"], ["חֲדָשׁוֹת", "סְפּוֹרְט", "חַדְשׁוֹת סְפּוֹרְט", "sports news"],
+    ["תְּמוּנָה", "מִשְׁפָּחָה", "תְּמוּנַת מִשְׁפָּחָה", "family photo"], ["שָׂפָה", "אֵם", "שְׂפַת אֵם", "mother tongue"], ["סוֹף", "שָׁבוּעַ", "סוֹף שָׁבוּעַ", "weekend"], ["מוֹרָה", "עִבְרִית", "מוֹרַת עִבְרִית", "Hebrew teacher (f.)"],
+    ["תַּלְמִידִים", "תִּיכוֹן", "תַּלְמִידֵי תִּיכוֹן", "high-school pupils"], ["מִשְׂחָק", "מַחְשֵׁב", "מִשְׂחַק מַחְשֵׁב", "computer game"], ["קְבוּצָה", "כַּדּוּרֶגֶל", "קְבוּצַת כַּדּוּרֶגֶל", "football team"], ["בְּגָדִים", "יָם", "בִּגְדֵי יָם", "swimwear"]]
 };
+/* the second nouns of HE_SMICHUT with the article */
+var HE_SMICHUT_THE = {"סֵפֶר": "הַסֵּפֶר", "בֹּקֶר": "הַבֹּקֶר", "בַּיִת": "הַבַּיִת", "אֲוִיר": "הָאֲוִיר", "חוֹלִים": "הַחוֹלִים", "רֹאשׁ": "הָרֹאשׁ", "הוֹקִי": "הַהוֹקִי", "אוֹטוֹבּוּס": "הָאוֹטוֹבּוּס", "הֻלֶּדֶת": "הַהֻלֶּדֶת", "מִשְׁפָּחָה": "הַמִּשְׁפָּחָה", "אַשְׁרַאי": "הָאַשְׁרַאי", "תּוֹרָה": "הַתּוֹרָה", "קָפֶה": "הַקָּפֶה", "כְּנֶסֶת": "הַכְּנֶסֶת", "צָהֳרַיִם": "הַצָּהֳרַיִם", "עֶרֶב": "הָעֶרֶב", "שׁוֹקוֹלָד": "הַשּׁוֹקוֹלָד", "רַכֶּבֶת": "הָרַכֶּבֶת", "כְּבִיסָה": "הַכְּבִיסָה", "סְפָרִים": "הַסְּפָרִים", "סְפּוֹרְט": "הַסְּפּוֹרְט", "מַיִם": "הַמַּיִם", "תַּפּוּזִים": "הַתַּפּוּזִים", "דִּין": "הַדִּין", "מֶמְשָׁלָה": "הַמֶּמְשָׁלָה", "עִיר": "הָעִיר", "תְּעוּפָה": "הַתְּעוּפָה", "טֵלֵפוֹן": "הַטֵּלֵפוֹן", "טִיסָה": "הַטִּיסָה", "אֵם": "הָאֵם", "שָׁבוּעַ": "הַשָּׁבוּעַ", "עִבְרִית": "הָעִבְרִית", "תִּיכוֹן": "הַתִּיכוֹן", "מַחְשֵׁב": "הַמַּחְשֵׁב", "כַּדּוּרֶגֶל": "הַכַּדּוּרֶגֶל", "יָם": "הַיָּם"};
 /* the definite article: [without ha-, with ha-, gloss] */
 var HE_DEF = [
   ["סֵפֶר", "הַסֵּפֶר", "book / the book"], ["יֶלֶד", "הַיֶּלֶד", "boy / the boy"], ["עִיר", "הָעִיר", "city / the city"], ["אִישׁ", "הָאִישׁ", "man / the man"], ["חָבֵר", "הֶחָבֵר", "friend / the friend"], ["הַר", "הָהָר", "mountain / the mountain"],
   ["בַּיִת גָּדוֹל", "הַבַּיִת הַגָּדוֹל", "a big house / the big house"], ["מוֹרָה טוֹבָה", "הַמּוֹרָה הַטּוֹבָה", "a good teacher / the good teacher"]
 ];
+/* noun and adjective phrases for the article: nouns [pointed, English, form 0 m.sg. 1 f.sg. 2 m.pl. 3 f.pl., with the article]; adjectives [the four forms, English, the four forms with the article] */
+var HE_DEF_NOUNS = [
+  ["סֵפֶר", "book", 0, "הַסֵּפֶר"], ["יוֹם", "day", 0, "הַיּוֹם"], ["חֶדֶר", "room", 0, "הַחֶדֶר"], ["כֶּלֶב", "dog", 0, "הַכֶּלֶב"], ["רְחוֹב", "street", 0, "הָרְחוֹב"], ["אוֹטוֹבּוּס", "bus", 0, "הָאוֹטוֹבּוּס"],
+  ["עִיר", "city", 1, "הָעִיר"], ["דִּירָה", "flat", 1, "הַדִּירָה"], ["מְכוֹנִית", "car", 1, "הַמְּכוֹנִית"], ["חֻלְצָה", "shirt", 1, "הַחֻלְצָה"], ["אֲרוּחָה", "meal", 1, "הָאֲרוּחָה"], ["תְּמוּנָה", "picture", 1, "הַתְּמוּנָה"], ["אֶרֶץ", "country", 1, "הָאָרֶץ"],
+  ["סְפָרִים", "books", 2, "הַסְּפָרִים"], ["בָּתִּים", "houses", 2, "הַבָּתִּים"], ["חֲדָרִים", "rooms", 2, "הַחֲדָרִים"], ["רְחוֹבוֹת", "streets", 2, "הָרְחוֹבוֹת"],
+  ["תְּמוּנוֹת", "pictures", 3, "הַתְּמוּנוֹת"], ["מְכוֹנִיּוֹת", "cars", 3, "הַמְּכוֹנִיּוֹת"], ["עָרִים", "cities", 3, "הֶעָרִים"], ["חֻלְצוֹת", "shirts", 3, "הַחֻלְצוֹת"]
+];
+var HE_DEF_ADJ = [
+  ["גָּדוֹל|גְּדוֹלָה|גְּדוֹלִים|גְּדוֹלוֹת", "big", "הַגָּדוֹל|הַגְּדוֹלָה|הַגְּדוֹלִים|הַגְּדוֹלוֹת"], ["קָטָן|קְטַנָּה|קְטַנִּים|קְטַנּוֹת", "small", "הַקָּטָן|הַקְּטַנָּה|הַקְּטַנִּים|הַקְּטַנּוֹת"],
+  ["חָדָשׁ|חֲדָשָׁה|חֲדָשִׁים|חֲדָשׁוֹת", "new", "הֶחָדָשׁ|הַחֲדָשָׁה|הַחֲדָשִׁים|הַחֲדָשׁוֹת"], ["יָפֶה|יָפָה|יָפִים|יָפוֹת", "beautiful", "הַיָּפֶה|הַיָּפָה|הַיָּפִים|הַיָּפוֹת"],
+  ["טוֹב|טוֹבָה|טוֹבִים|טוֹבוֹת", "good", "הַטּוֹב|הַטּוֹבָה|הַטּוֹבִים|הַטּוֹבוֹת"], ["אָדֹם|אֲדֻמָּה|אֲדֻמִּים|אֲדֻמּוֹת", "red", "הָאָדֹם|הָאֲדֻמָּה|הָאֲדֻמִּים|הָאֲדֻמּוֹת"], ["רִאשׁוֹן|רִאשׁוֹנָה|רִאשׁוֹנִים|רִאשׁוֹנוֹת", "first", "הָרִאשׁוֹן|הָרִאשׁוֹנָה|הָרִאשׁוֹנִים|הָרִאשׁוֹנוֹת"]
+];
 /* word order and the object marker: [sentence without את, with את, gloss] */
 var HE_ET = [
   ["אֲנִי רוֹאֶה סֵפֶר.", "אֲנִי רוֹאֶה אֶת הַסֵּפֶר.", "I see a book / I see the book."], ["הִיא קוֹרֵאת עִתּוֹן.", "הִיא קוֹרֵאת אֶת הָעִתּוֹן.", "She reads a newspaper / the newspaper."],
   ["אֲנַחְנוּ אוֹהֲבִים מוּזִיקָה.", "אֲנַחְנוּ אוֹהֲבִים אֶת הַמּוּזִיקָה הַזֹּאת.", "We like music / this music."], ["הוּא פּוֹתֵחַ דֶּלֶת.", "הוּא פּוֹתֵחַ אֶת הַדֶּלֶת.", "He opens a door / the door."],
-  ["תֵּן לִי סֵפֶר.", "תֵּן לִי אֶת הַסֵּפֶר.", "Give me a book / the book."], ["אֲנִי לוֹקֵחַ אוֹטוֹבּוּס.", "אֲנִי לוֹקֵחַ אֶת הָאוֹטוֹבּוּס.", "I take a bus / the bus."]
+  ["תֵּן לִי סֵפֶר.", "תֵּן לִי אֶת הַסֵּפֶר.", "Give me a book / the book."], ["אֲנִי לוֹקֵחַ אוֹטוֹבּוּס.", "אֲנִי לוֹקֵחַ אֶת הָאוֹטוֹבּוּס.", "I take a bus / the bus."],
+  ["הִיא שׁוֹתָה מִיץ.", "הִיא שׁוֹתָה אֶת הַמִּיץ.", "She drinks juice / the juice."], ["הֵם מְחַפְּשִׂים דִּירָה.", "הֵם מְחַפְּשִׂים אֶת הַדִּירָה.", "They are looking for a flat / the flat."],
+  ["קָנִיתִי חֻלְצָה.", "קָנִיתִי אֶת הַחֻלְצָה.", "I bought a shirt / the shirt."], ["רָאִינוּ סֶרֶט.", "רָאִינוּ אֶת הַסֶּרֶט.", "We saw a film / the film."],
+  ["הוּא כּוֹתֵב מִכְתָּב.", "הוּא כּוֹתֵב אֶת הַמִּכְתָּב.", "He is writing a letter / the letter."], ["הִיא מְכִינָה עוּגָה.", "הִיא מְכִינָה אֶת הָעוּגָה.", "She is making a cake / the cake."],
+  ["שָׁמַעְתִּי שִׁיר.", "שָׁמַעְתִּי אֶת הַשִּׁיר.", "I heard a song / the song."], ["אַתָּה רוֹצֶה תַּפּוּחַ?", "אַתָּה רוֹצֶה אֶת הַתַּפּוּחַ?", "Do you want an apple / the apple?"],
+  ["אֲנִי מַכִּיר אָמָּן.", "אֲנִי מַכִּיר אֶת הָאָמָּן.", "I know an artist / the artist."], ["הֵם בּוֹנִים בַּיִת.", "הֵם בּוֹנִים אֶת הַבַּיִת.", "They are building a house / the house."]
 ];
 /* binyanim: [infinitive, binyan, meaning] */
 var HE_BINYAN = {
@@ -10756,12 +10910,9 @@ var BH_TEXTS = [
    words at the end of a set and never reorder one.
    ============================================================ */
 
-/* the lines of a set as rows: every field trimmed, in the order they are written */
-function heRows(text) { return text.trim().split("\n").map(function (l) { return l.split("|").map(function (x) { return x.trim(); }); }); }
-
 var HE_WORDS = [
 { id: "he_v15", title: "Little words: where and which way", sub: "Al, shel, im, leyad, ad", gist: "The prepositions are in nearly every sentence. You have been reading them in the examples; now they go on the schedule.",
-  intro: "The four shortest prepositions are glued to the next word: בְּ (in), לְ (to), מִ (from), כְּ (as). The ones here stand alone, and most take the pronoun endings: עָלַי (on me), אִתִּי (with me), לְיָדִי (next to me).", rows: heRows(`
+  intro: "The four shortest prepositions are glued to the next word: בְּ (in), לְ (to), מִ (from), כְּ (as). The ones here stand alone, and most take the pronoun endings: עָלַי (on me), אִתִּי (with me), לְיָדִי (next to me).", rows: lgRows(`
 עַל | al | on / about | prep | עָלַי (alai) = on me | הַסֵּפֶר עַל הַשֻּׁלְחָן. | The book is on the table.
 שֶׁל | shel | of / belonging to | prep | שֶׁלִּי (sheli) = mine | זֶה הַכֶּלֶב שֶׁל דָּנָה. | This is Dana's dog.
 עִם | im | with | prep | אִתִּי (iti) = with me | קָפֶה עִם חָלָב, בְּבַקָּשָׁה. | Coffee with milk, please.
@@ -10793,7 +10944,7 @@ var HE_WORDS = [
 קָדִימָה | kadima | forward / come on! | adv | stress on the middle: kaDIma | קָדִימָה, הוֹלְכִים! | Come on, let's go!
 `) },
 { id: "he_v16", title: "Little words: who, which, how many", sub: "Mashehu, mishehu, hakol, harbe", gist: "The words that point and count, among the commonest in the language.",
-  intro: "Negatives double up: אֲנִי לֹא רוֹאֶה אַף אֶחָד, literally 'I don't see nobody'. הֲכִי goes before the adjective and makes it 'the most': הֲכִי טוֹב, the best.", rows: heRows(`
+  intro: "Negatives double up: אֲנִי לֹא רוֹאֶה אַף אֶחָד, literally 'I don't see nobody'. הֲכִי goes before the adjective and makes it 'the most': הֲכִי טוֹב, the best.", rows: lgRows(`
 זֹאת | zot | this (f.) | pron | also זוֹ (zo) | זֹאת אֲחוֹתִי. | This is my sister.
 אֵלֶּה | ele | these | pron | also אֵלּוּ (elu) | אֵלֶּה הַחֲבֵרִים שֶׁלִּי. | These are my friends.
 הַהוּא | hahu | that (over there) | pron | הַהִיא (hahi) = f. | מִי הָאִישׁ הַהוּא? | Who is that man?
@@ -10826,7 +10977,7 @@ var HE_WORDS = [
 רֹב | rov | most (of) | n | רֹב הָאֲנָשִׁים = most people | רֹב הַחֲנֻיּוֹת סְגוּרוֹת. | Most of the shops are closed.
 `) },
 { id: "he_v17", title: "Thirty more everyday verbs", sub: "Lasim, latset, lehagi'a, lachazor", gist: "After the first thirty verbs, these do most of the work in ordinary talk.",
-  intro: "The forms given are the present: he, then she. לַעֲזֹב is to leave a place or a person, לְהַשְׁאִיר is to leave a thing behind, and לָצֵאת is to go out.", rows: heRows(`
+  intro: "The forms given are the present: he, then she. לַעֲזֹב is to leave a place or a person, לְהַשְׁאִיר is to leave a thing behind, and לָצֵאת is to go out.", rows: lgRows(`
 לָשִׂים | lasim | to put | verb | שָׂם, שָׂמָה | אֵיפֹה לָשִׂים אֶת הַתִּיק? | Where should I put the bag?
 לָצֵאת | latset | to go out | verb | יוֹצֵא, יוֹצֵאת | אֲנִי רוֹצֶה לָצֵאת הָעֶרֶב. | I want to go out tonight.
 לְהַגִּיעַ | lehagi'a | to arrive | verb | מַגִּיעַ, מַגִּיעָה | מָתַי הָרַכֶּבֶת מַגִּיעָה? | When does the train arrive?
@@ -10859,7 +11010,7 @@ var HE_WORDS = [
 לְהַכִּיר | lehakir | to know (a person) / get to know | verb | מַכִּיר, מַכִּירָה | נָעִים לְהַכִּיר. | Nice to meet you.
 `) },
 { id: "he_v18", title: "Describing things", sub: "Big, new, cheap, clean, slow", gist: "Adjectives in pairs of opposites, which is the quickest way to keep them.",
-  intro: "The adjective follows the noun and copies its gender, number and article: הַבַּיִת הַגָּדוֹל (the big house), עִיר גְּדוֹלָה (a big city). יָשָׁן is old for things, זָקֵן for people.", rows: heRows(`
+  intro: "The adjective follows the noun and copies its gender, number and article: הַבַּיִת הַגָּדוֹל (the big house), עִיר גְּדוֹלָה (a big city). יָשָׁן is old for things, זָקֵן for people.", rows: lgRows(`
 גָּדוֹל | gadol | big | adj | גְּדוֹלָה, גְּדוֹלִים, גְּדוֹלוֹת | זֶה בַּיִת גָּדוֹל. | It's a big house.
 קָטָן | katan | small | adj | קְטַנָּה, קְטַנִּים, קְטַנּוֹת | יֵשׁ לִי חֶדֶר קָטָן. | I have a small room.
 חָדָשׁ | chadash | new | adj | חֲדָשָׁה, חֲדָשִׁים, חֲדָשׁוֹת | יֵשׁ לִי מַחְשֵׁב חָדָשׁ. | I have a new computer.
@@ -10892,7 +11043,7 @@ var HE_WORDS = [
 רָגִיל | ragil | usual / ordinary | adj | רְגִילָה; רָגִיל לְ = used to | זֶה הָיָה יוֹם רָגִיל. | It was an ordinary day.
 `) },
 { id: "he_v19", title: "The core abstract nouns", sub: "Life, part, place, truth, reason", gist: "Nouns with no picture, which is why they need the schedule more than table and chair do.",
-  intro: "Life is always plural in Hebrew: הַחַיִּים יָפִים, 'the lives are beautiful'. אֲנָשִׁים is the plural of אִישׁ, and מָקוֹם is masculine although its plural is מְקוֹמוֹת.", rows: heRows(`
+  intro: "Life is always plural in Hebrew: הַחַיִּים יָפִים, 'the lives are beautiful'. אֲנָשִׁים is the plural of אִישׁ, and מָקוֹם is masculine although its plural is מְקוֹמוֹת.", rows: lgRows(`
 חַיִּים | chayim | life | n | m., always plural | הַחַיִּים קְצָרִים. | Life is short.
 מָוֶת | mavet | death | n | m. | הוּא לֹא מְפַחֵד מִמָּוֶת. | He isn't afraid of death.
 אֲנָשִׁים | anashim | people | n | m. pl. of אִישׁ | הֵם אֲנָשִׁים טוֹבִים. | They are good people.
@@ -10925,7 +11076,7 @@ var HE_WORDS = [
 כֹּחַ | koach | power / strength | n | m., pl. כֹּחוֹת | אֵין לִי כֹּחַ. | I have no energy.
 `) },
 { id: "he_v20", title: "Family and people", sub: "Grandparents, couples, neighbours", gist: "The rest of the family and the people around it, with the verbs of a life.",
-  intro: "בַּעַל is a husband and also an owner. In possession Hebrew often uses the ending for family: אָחִי (my brother), אִשְׁתּוֹ (his wife), בַּעֲלָהּ (her husband).", rows: heRows(`
+  intro: "בַּעַל is a husband and also an owner. In possession Hebrew often uses the ending for family: אָחִי (my brother), אִשְׁתּוֹ (his wife), בַּעֲלָהּ (her husband).", rows: lgRows(`
 בֵּן | ben | son / boy | n | m., pl. בָּנִים | הַבֵּן שֶׁלִּי בֶּן שְׁנָתַיִם. | My son is two.
 בַּת | bat | daughter / girl | n | f., pl. בָּנוֹת | הַבַּת שֶׁלָּהֶם סְטוּדֶנְטִית. | Their daughter is a student.
 סַבָּא | saba | grandfather | n | m. | סַבָּא שֶׁלִּי גָּר אִתָּנוּ. | My grandfather lives with us.
@@ -10957,7 +11108,7 @@ var HE_WORDS = [
 לָמוּת | lamut | to die | verb | מֵת, מֵתָה | אַף אֶחָד לֹא רוֹצֶה לָמוּת. | Nobody wants to die.
 `) },
 { id: "he_v21", title: "Colours, order and bigger numbers", sub: "Adom, rishon, shloshim, milyon", gist: "Colours, first to last, and the tens.",
-  intro: "Most colours share one pattern: אָדֹם, כָּחֹל, יָרֹק, צָהֹב, with אֲדֻמָּה, כְּחֻלָּה, יְרֻקָּה, צְהֻבָּה in the feminine. The tens are one form for both genders.", rows: heRows(`
+  intro: "Most colours share one pattern: אָדֹם, כָּחֹל, יָרֹק, צָהֹב, with אֲדֻמָּה, כְּחֻלָּה, יְרֻקָּה, צְהֻבָּה in the feminine. The tens are one form for both genders.", rows: lgRows(`
 צֶבַע | tseva | colour / paint | n | m., pl. צְבָעִים | אֵיזֶה צֶבַע אַתָּה אוֹהֵב? | Which colour do you like?
 אָדֹם | adom | red | adj | אֲדֻמָּה, אֲדֻמִּים | יֵשׁ לִי מְעִיל אָדֹם. | I have a red coat.
 כָּחֹל | kachol | blue | adj | כְּחֻלָּה, כְּחֻלִּים | הַיָּם כָּחֹל. | The sea is blue.
@@ -10991,7 +11142,7 @@ var HE_WORDS = [
 מִילְיוֹן | milyon | million | num | m., pl. מִילְיוֹנִים | יֵשׁ בָּעִיר מִילְיוֹן אֲנָשִׁים. | There are a million people in the city.
 `) },
 { id: "he_v22", title: "Around the house", sub: "Rooms, furniture, the table", gist: "What you touch every day. Put a word on each thing for a week.",
-  intro: "שֵׁרוּתִים is the toilet, and the word to ask for: אֵיפֹה הַשֵּׁרוּתִים? Many devices share the pattern of מַזְלֵג and מַזְגָן, with מַ at the front.", rows: heRows(`
+  intro: "שֵׁרוּתִים is the toilet, and the word to ask for: אֵיפֹה הַשֵּׁרוּתִים? Many devices share the pattern of מַזְלֵג and מַזְגָן, with מַ at the front.", rows: lgRows(`
 סָלוֹן | salon | living room | n | m. | הֵם יוֹשְׁבִים בַּסָּלוֹן. | They're sitting in the living room.
 שֵׁרוּתִים | sherutim | toilet / restroom | n | m. pl. | אֵיפֹה הַשֵּׁרוּתִים? | Where is the restroom?
 מִקְלַחַת | miklachat | shower | n | f. | אֲנִי בַּמִּקְלַחַת. | I'm in the shower.
@@ -11024,7 +11175,7 @@ var HE_WORDS = [
 כָּרִית | karit | pillow | n | f. | הַכָּרִית רַכָּה מִדַּי. | The pillow is too soft.
 `) },
 { id: "he_v23", title: "More food and drink", sub: "The market, falafel, the kitchen", gist: "Enough for the shuk, a whole menu, and the waiter.",
-  intro: "The foreign foods keep their own sounds: פָלָאפֶל, חוּמוּס, פִּתָּה. Kosher kitchens never mix meat and milk, so a restaurant is usually בְּשָׂרִי (meat) or חֲלָבִי (dairy).", rows: heRows(`
+  intro: "The foreign foods keep their own sounds: פָלָאפֶל, חוּמוּס, פִּתָּה. Kosher kitchens never mix meat and milk, so a restaurant is usually בְּשָׂרִי (meat) or חֲלָבִי (dairy).", rows: lgRows(`
 עַגְבָנִיָּה | agvaniya | tomato | n | f., pl. עַגְבָנִיּוֹת | אֲנִי אוֹכֵל עַגְבָנִיָּה. | I'm eating a tomato.
 מְלָפְפוֹן | melafefon | cucumber | n | m. | בַּסָּלָט יֵשׁ מְלָפְפוֹן. | There's cucumber in the salad.
 בָּצָל | batsal | onion | n | m., pl. בְּצָלִים | פָלָאפֶל בְּלִי בָּצָל, בְּבַקָּשָׁה. | Falafel without onion, please.
@@ -11059,7 +11210,7 @@ var HE_WORDS = [
 כָּשֵׁר | kasher | kosher | adj | כְּשֵׁרָה, כְּשֵׁרִים | הָאֹכֶל כָּאן כָּשֵׁר? | Is the food here kosher?
 `) },
 { id: "he_v24", title: "The calendar", sub: "Months, holidays, before and after", gist: "The twelve months, the holidays, and the words that put events in order.",
-  intro: "Daily life runs on the European months, and the holidays on the Hebrew calendar, which is why their dates move. A holiday begins the evening before: עֶרֶב פֶּסַח.", rows: heRows(`
+  intro: "Daily life runs on the European months, and the holidays on the Hebrew calendar, which is why their dates move. A holiday begins the evening before: עֶרֶב פֶּסַח.", rows: lgRows(`
 יָנוּאָר | yanuar | January | n |  | קַר מְאוֹד בְּיָנוּאָר. | It's very cold in January.
 פֶבְּרוּאָר | februar | February | n |  | פֶבְּרוּאָר חֹדֶשׁ קָצָר. | February is a short month.
 מֶרְץ | merts | March | n | written מרץ or מרס | אֲנִי נוֹסֵעַ בְּמֶרְץ. | I'm travelling in March.
@@ -11093,7 +11244,7 @@ var HE_WORDS = [
 מַתָּנָה | matana | present / gift | n | f. | יֵשׁ לִי מַתָּנָה בִּשְׁבִילְךָ. | I have a present for you.
 `) },
 { id: "he_v25", title: "The city and the trip", sub: "Airport, market, suitcase, delay", gist: "Everything between the front door and the hotel desk.",
-  intro: "Hebrew has separate verbs for going on foot (לָלֶכֶת), by vehicle (לִנְסֹעַ) and by plane (לָטוּס). A traffic jam is פְּקָק, a cork.", rows: heRows(`
+  intro: "Hebrew has separate verbs for going on foot (לָלֶכֶת), by vehicle (לִנְסֹעַ) and by plane (לָטוּס). A traffic jam is פְּקָק, a cork.", rows: lgRows(`
 בֵּית כְּנֶסֶת | beit kneset | synagogue | n | m., pl. בָּתֵּי כְּנֶסֶת | יֵשׁ בֵּית כְּנֶסֶת בָּרְחוֹב. | There's a synagogue on the street.
 מוּזֵיאוֹן | muze'on | museum | n | m. | הַמּוּזֵיאוֹן סָגוּר בְּשַׁבָּת. | The museum is closed on Saturday.
 סִפְרִיָּה | sifriya | library | n | f. | אֲנִי לוֹמֵד בַּסִּפְרִיָּה. | I study in the library.
@@ -11126,7 +11277,7 @@ var HE_WORDS = [
 לַחֲצוֹת | lachatsot | to cross | verb | חוֹצֶה, חוֹצָה | אָסוּר לַחֲצוֹת כָּאן. | You're not allowed to cross here.
 `) },
 { id: "he_v26", title: "Clothes and money", sub: "Sizes, cash, receipts, discounts", gist: "Buying something, paying for it, and taking it back.",
-  intro: "לִלְבֹּשׁ is to wear clothes, but shoes, hats and glasses each have their own verb. In a shop, אֶפְשָׁר לִמְדֹּד? is 'may I try it on?'.", rows: heRows(`
+  intro: "לִלְבֹּשׁ is to wear clothes, but shoes, hats and glasses each have their own verb. In a shop, אֶפְשָׁר לִמְדֹּד? is 'may I try it on?'.", rows: lgRows(`
 שִׂמְלָה | simla | dress | n | f., pl. שְׂמָלוֹת | זֹאת שִׂמְלָה יָפָה. | That's a beautiful dress.
 חֲצָאִית | chatsa'it | skirt | n | f., pl. חֲצָאִיּוֹת | קָנִיתִי חֲצָאִית כְּחֻלָּה. | I bought a blue skirt.
 גֶּרֶב | gerev | sock | n | m., pl. גַּרְבַּיִם | אֵיפֹה הַגֶּרֶב הַשֵּׁנִי? | Where's the other sock?
@@ -11159,7 +11310,7 @@ var HE_WORDS = [
 לִמְדֹּד | limdod | to try on / measure | verb | מוֹדֵד, מוֹדֶדֶת | אֶפְשָׁר לִמְדֹּד אֶת זֶה? | May I try this on?
 `) },
 { id: "he_v27", title: "Saying and asking", sub: "Promise, complain, suggest, refuse", gist: "The verbs that report what people say, which is most of what we talk about.",
-  intro: "לְהַגִּיד gives the infinitive and the future of 'say', while the present and past come from another root: אוֹמֵר, אָמַרְתִּי. Many of these verbs take a fixed preposition; it is listed with the forms.", rows: heRows(`
+  intro: "לְהַגִּיד gives the infinitive and the future of 'say', while the present and past come from another root: אוֹמֵר, אָמַרְתִּי. Many of these verbs take a fixed preposition; it is listed with the forms.", rows: lgRows(`
 לְהַגִּיד | lehagid | to say | verb | present אוֹמֵר, אוֹמֶרֶת; past אָמַר | אֵיךְ לְהַגִּיד אֶת זֶה בְּעִבְרִית? | How do you say this in Hebrew?
 לְבַקֵּשׁ | levakesh | to ask for | verb | מְבַקֵּשׁ, מְבַקֶּשֶׁת | אֲנִי רוֹצֶה לְבַקֵּשׁ מַשֶּׁהוּ. | I want to ask for something.
 לְהַבְטִיחַ | lehavtiach | to promise | verb | מַבְטִיחַ, מַבְטִיחָה | אֲנִי לֹא יָכוֹל לְהַבְטִיחַ. | I can't promise.
@@ -11191,7 +11342,7 @@ var HE_WORDS = [
 לִמְסֹר | limsor | to pass on / hand over | verb | מוֹסֵר, מוֹסֶרֶת; also to pass a ball | הוּא צָרִיךְ לִמְסֹר אֶת הַכַּדּוּר. | He needs to pass the ball.
 `) },
 { id: "he_v28", title: "Verbs that move and make", sub: "Build, break, throw, jump, sing", gist: "The physical verbs: easy to act out, so act them out.",
-  intro: "לְנַגֵּן is to play an instrument and takes בְּ; לְשַׂחֵק is for games. Doors say דְּחֹף (push) and מְשֹׁךְ (pull).", rows: heRows(`
+  intro: "לְנַגֵּן is to play an instrument and takes בְּ; לְשַׂחֵק is for games. Doors say דְּחֹף (push) and מְשֹׁךְ (pull).", rows: lgRows(`
 לִבְנוֹת | livnot | to build | verb | בּוֹנֶה, בּוֹנָה | הֵם רוֹצִים לִבְנוֹת בַּיִת. | They want to build a house.
 לִשְׁבֹּר | lishbor | to break | verb | שׁוֹבֵר, שׁוֹבֶרֶת | לֹא לִשְׁבֹּר אֶת הַכּוֹס! | Don't break the glass!
 לְתַקֵּן | letaken | to fix / correct | verb | מְתַקֵּן, מְתַקֶּנֶת | אַתָּה יָכוֹל לְתַקֵּן אֶת הַמַּחְשֵׁב? | Can you fix the computer?
@@ -11224,7 +11375,7 @@ var HE_WORDS = [
 לְכַבּוֹת | lechabot | to turn off | verb | מְכַבֶּה, מְכַבָּה | לֹא לִשְׁכֹּחַ לְכַבּוֹת אֶת הָאוֹר. | Don't forget to turn off the light.
 `) },
 { id: "he_v29", title: "More on body and health", sub: "Face, throat, cough, appointment", gist: "The rest of the body, and what to say at a clinic.",
-  intro: "Parts of the body that come in pairs are feminine and take the dual ending: כְּתֵפַיִם (shoulders), עֵינַיִם (eyes). Face, like life, is plural: הַפָּנִים שֶׁלּוֹ יָפוֹת.", rows: heRows(`
+  intro: "Parts of the body that come in pairs are feminine and take the dual ending: כְּתֵפַיִם (shoulders), עֵינַיִם (eyes). Face, like life, is plural: הַפָּנִים שֶׁלּוֹ יָפוֹת.", rows: lgRows(`
 פָּנִים | panim | face | n | always plural | יֵשׁ לָהּ פָּנִים יָפוֹת. | She has a beautiful face.
 צַוָּאר | tsavar | neck | n | m. | כּוֹאֵב לִי הַצַּוָּאר. | My neck hurts.
 כָּתֵף | katef | shoulder | n | f., pl. כְּתֵפַיִם | כּוֹאֶבֶת לוֹ הַכָּתֵף. | His shoulder hurts.
@@ -11257,7 +11408,7 @@ var HE_WORDS = [
 לְעַשֵּׁן | le'ashen | to smoke | verb | מְעַשֵּׁן, מְעַשֶּׁנֶת | הוּא הִפְסִיק לְעַשֵּׁן. | He stopped smoking.
 `) },
 { id: "he_v30", title: "School, work and the screen", sub: "Degree, lecture, contract, password", gist: "The desk half of the day: classes, jobs and the computer.",
-  intro: "To pass an exam is לַעֲבֹר מִבְחָן, and to fail is לְהִכָּשֵׁל. The root ל־מ־ד gives לִלְמֹד (learn), לְלַמֵּד (teach), תַּלְמִיד (pupil) and לִמּוּדִים (studies).", rows: heRows(`
+  intro: "To pass an exam is לַעֲבֹר מִבְחָן, and to fail is לְהִכָּשֵׁל. The root ל־מ־ד gives לִלְמֹד (learn), לְלַמֵּד (teach), תַּלְמִיד (pupil) and לִמּוּדִים (studies).", rows: lgRows(`
 תֹּאַר | to'ar | degree / title | n | m.; also 'adjective' | הִיא לוֹמֶדֶת לְתֹאַר רִאשׁוֹן. | She's studying for a first degree.
 שִׁעוּר | shi'ur | lesson / class | n | m. | יֵשׁ לִי שִׁעוּר בְּעֶשֶׂר. | I have a class at ten.
 כִּתָּה | kita | classroom / class | n | f. | הַכִּתָּה רֵיקָה. | The classroom is empty.
@@ -11290,7 +11441,7 @@ var HE_WORDS = [
 עֵסֶק | esek | business | n | m., pl. עֲסָקִים | הִיא פָּתְחָה עֵסֶק. | She opened a business.
 `) },
 { id: "he_v31", title: "Law, politics and the news", sub: "Rights, court, border, strike", gist: "What you need to follow the first five minutes of a news broadcast.",
-  intro: "מְדִינָה is a state in the political sense; אֶרֶץ is a land, and הָאָרֶץ on its own means Israel. The Knesset is the parliament, and a rosh memshala is its prime minister.", rows: heRows(`
+  intro: "מְדִינָה is a state in the political sense; אֶרֶץ is a land, and הָאָרֶץ on its own means Israel. The Knesset is the parliament, and a rosh memshala is its prime minister.", rows: lgRows(`
 מְדִינָה | medina | state / country | n | f. | קָנָדָה מְדִינָה גְּדוֹלָה. | Canada is a big country.
 אֶזְרָח | ezrach | citizen | n | m.; אֶזְרָחִית = f. | הוּא אֶזְרָח קָנָדִי. | He's a Canadian citizen.
 זְכוּת | zchut | right (you hold) | n | f., pl. זְכֻיּוֹת | זֹאת זְכוּת, לֹא חוֹבָה. | It's a right, not a duty.
@@ -11323,7 +11474,7 @@ var HE_WORDS = [
 עִתּוֹנַאי | itonai | journalist | n | m.; עִתּוֹנָאִית = f. | הָעִתּוֹנַאי שָׁאַל שְׁאֵלָה. | The journalist asked a question.
 `) },
 { id: "he_v32", title: "Land, sea and weather", sub: "River, sand, fire, fog, lion", gist: "The words for a walk outside and for the documentary about it.",
-  intro: "Many Israeli first names are here: Dov (bear), Ze'ev (wolf), Aryeh (lion), Gal (wave) and Tal (dew).", rows: heRows(`
+  intro: "Many Israeli first names are here: Dov (bear), Ze'ev (wolf), Aryeh (lion), Gal (wave) and Tal (dew).", rows: lgRows(`
 טֶבַע | teva | nature | n | m. | אֲנִי אוֹהֵב טֶבַע. | I love nature.
 אִי | i | island | n | m., pl. אִיִּים | קוּבָּה הִיא אִי. | Cuba is an island.
 נָהָר | nahar | river | n | m., pl. נְהָרוֹת | הַנָּהָר רָחָב. | The river is wide.
@@ -11357,7 +11508,7 @@ var HE_WORDS = [
 רָטֹב | ratov | wet | adj | רְטֻבָּה, רְטֻבִּים | הַמְּעִיל רָטֹב. | The coat is wet.
 `) },
 { id: "he_v33", title: "Feelings and character", sub: "Hope, shame, shy, stubborn", gist: "Describe a person past nice and funny, and say how you feel about them.",
-  intro: "The ending -ָן turns an action into a character: עַקְשָׁן (stubborn), בַּיְשָׁן (shy), עַצְלָן (lazy). The national anthem is הַתִּקְוָה, 'the hope'.", rows: heRows(`
+  intro: "The ending -ָן turns an action into a character: עַקְשָׁן (stubborn), בַּיְשָׁן (shy), עַצְלָן (lazy). The national anthem is הַתִּקְוָה, 'the hope'.", rows: lgRows(`
 שִׂמְחָה | simcha | joy / celebration | n | f., pl. שְׂמָחוֹת | אֵיזוֹ שִׂמְחָה! | What a joy!
 עֶצֶב | etsev | sadness | n | m. | יֵשׁ עֶצֶב בָּעֵינַיִם שֶׁלָּהּ. | There's sadness in her eyes.
 כַּעַס | ka'as | anger | n | m. | הוּא אָמַר אֶת זֶה בְּכַעַס. | He said it in anger.
@@ -11390,7 +11541,7 @@ var HE_WORDS = [
 לִסְמֹךְ עַל | lismoch al | to rely on / trust | verb | סוֹמֵךְ, סוֹמֶכֶת | אֶפְשָׁר לִסְמֹךְ עַל דָּנָה. | You can rely on Dana.
 `) },
 { id: "he_v34", title: "Making an argument", sub: "Result, advantage, proof, therefore", gist: "The words of an essay, a debate or a serious article. This is where B2 reading lives.",
-  intro: "לָשִׂים לֵב, 'to put heart', is to pay attention. לְהַצְלִיחַ with an infinitive is to manage to do something: הִצְלַחְתִּי לְהָבִין, I managed to understand.", rows: heRows(`
+  intro: "לָשִׂים לֵב, 'to put heart', is to pay attention. לְהַצְלִיחַ with an infinitive is to manage to do something: הִצְלַחְתִּי לְהָבִין, I managed to understand.", rows: lgRows(`
 תּוֹצָאָה | totsa'a | result / score | n | f. | הַתּוֹצָאָה שָׁלוֹשׁ שְׁתַּיִם. | The score is three two.
 יִתְרוֹן | yitron | advantage | n | m., pl. יִתְרוֹנוֹת | זֶה יִתְרוֹן גָּדוֹל. | It's a big advantage.
 חִסָּרוֹן | chisaron | disadvantage | n | m., pl. חֶסְרוֹנוֹת | יֵשׁ רַק חִסָּרוֹן אֶחָד. | There's only one disadvantage.
@@ -11424,6 +11575,106 @@ var HE_WORDS = [
 `) }
 ];
 HE_WORDS.forEach(function (s) { HE_VOCAB[s.id] = s.rows; });
+
+/* ============================================================
+   HEBREW: more to read and hear
+   Six texts from A2 to C1, four conversations, and more questions
+   for the first four readers. Merged into HE_READINGS and
+   HE_DIALOGUES before the course file reads them. The two C1 texts
+   have no points and full spelling, as every Israeli text does.
+   A question here is [question, right answer, wrong, wrong, wrong].
+   hear: true makes a listening lesson: the text stays closed until asked for.
+   ============================================================ */
+
+/* extra questions for the readers written first, added after their own */
+var HE_MOREQS = {
+  he_r1: [["אֵיפֹה שָׂרָה גָּרָה?", "בְּחֵיפָה", "בְּתֵל אָבִיב", "בִּירוּשָׁלַיִם", "בְּאֵילַת"], ["מִי מְשַׂחֵק הוֹקִי?", "יוֹנָתָן", "אַבָּא", "לִיאַת", "שָׂרָה"], ["מָתַי הֵם אוֹכְלִים בְּיַחַד?", "בְּשַׁבָּת", "בְּיוֹם רִאשׁוֹן", "כָּל יוֹם", "בְּיוֹם שֵׁנִי"]],
+  he_r2: [["כַּמָּה זְמַן לָקְחָה הַנְּסִיעָה?", "בְּעֵרֶךְ שָׁעָה", "עֶשֶׂר דַּקּוֹת", "שָׁלוֹשׁ שָׁעוֹת", "כָּל הַיּוֹם"], ["אֵיךְ הָיָה הַיָּם?", "חַם", "קַר", "שָׁחֹר", "רֵיק"], ["מָתַי הוּא חָזַר הַבַּיְתָה?", "בְּתֵשַׁע", "בְּעֶשֶׂר", "בַּחֲצוֹת", "בַּצָּהֳרַיִם"]],
+  he_r3: [["בְּאֵיזֶה יוֹם מַתְחִיל הַשָּׁבוּעַ בְּיִשְׂרָאֵל?", "בְּיוֹם רִאשׁוֹן", "בְּיוֹם שֵׁנִי", "בְּשַׁבָּת", "בְּיוֹם שִׁשִּׁי"], ["מִי אוֹמֵר \"שַׁבָּת שָׁלוֹם\"?", "גַּם מִי שֶׁאֵינוֹ דָּתִי", "רַק דָּתִיִּים", "רַק תַּיָּרִים", "אַף אֶחָד"], ["מָה עוֹשׂוֹת מִשְׁפָּחוֹת בְּיוֹם שִׁשִּׁי בָּעֶרֶב?", "אוֹכְלוֹת אֲרוּחַת שַׁבָּת", "הוֹלְכוֹת לָעֲבוֹדָה", "נוֹסְעוֹת בָּאוֹטוֹבּוּס", "קוֹנוֹת בַּחֲנֻיּוֹת"]],
+  he_r4: [["לְמָה שִׁמְּשָׁה הָעִבְרִית כְּאַלְפַּיִם שָׁנָה?", "לִתְפִלָּה, לְלִמּוּד וְלִכְתִיבָה", "רַק לְמִסְחָר", "לְדִבּוּר בַּבַּיִת", "לֹא שִׁמְּשָׁה לִכְלוּם"], ["אֵיזוֹ מִלָּה הִמְצִיאוּ בָּעֵת הַחֲדָשָׁה?", "עִתּוֹן", "שָׁלוֹם", "מֶלֶךְ", "מַיִם"], ["מֵאֵילוּ שָׂפוֹת הָעִבְרִית שׁוֹאֶלֶת מִלִּים הַיּוֹם?", "מֵאַנְגְּלִית וּמֵעֲרָבִית", "רַק מִגֶּרְמָנִית", "מִסִּינִית", "מֵאַף שָׂפָה"]]
+};
+
+var HE_READ = [
+  { id: "he_r5", title: "הוֹדָעָה קוֹלִית", level: "A2", hear: true, text: [
+      "הַי מֹשֶׁה, זֹאת דָּנָה! אֲנִי מִתְקַשֶּׁרֶת כִּי בְּשַׁבָּת יֵשׁ לְאָחִי יוֹם הֻלֶּדֶת, וְיֵשׁ מְסִבָּה אֵצֶל הַהוֹרִים שֶׁלִּי. הַמְּסִבָּה מַתְחִילָה בִּשְׁמוֹנֶה, אֲבָל אַתָּה יָכוֹל לָבוֹא קְצָת קֹדֶם, בְּשֶׁבַע וָחֵצִי.",
+      "אַבָּא מְבַשֵּׁל דָּגִים וַאֲנִי מְכִינָה עוּגַת שׁוֹקוֹלָד. אַתָּה יָכוֹל לְהָבִיא מַשֶּׁהוּ לִשְׁתּוֹת? יַיִן כְּבָר יֵשׁ לָנוּ. עָדִיף מַיִם וּמִיץ.",
+      "הַבַּיִת קָרוֹב לַתַּחֲנָה. כְּשֶׁאַתָּה יוֹצֵא, אַתָּה פּוֹנֶה שְׂמֹאלָה וְהוֹלֵךְ יָשָׁר עַד הַכִּכָּר. זֶה מִסְפָּר שְׁתֵּים עֶשְׂרֵה, דֶּלֶת יְרֻקָּה. נִתְרָאֶה בְּשַׁבָּת!"
+    ], gloss: [["מִתְקַשֶּׁרֶת", "calling (f.)"], ["אֵצֶל", "at the home of"], ["מְכִינָה", "making, preparing (f.)"], ["עָדִיף", "better, preferable"], ["פּוֹנֶה", "turn"], ["נִתְרָאֶה", "see you"]],
+    qs: lgQuizOf([["לָמָּה יֵשׁ מְסִבָּה?", "יֵשׁ לָאָח שֶׁל דָּנָה יוֹם הֻלֶּדֶת", "זֶה חֲנֻכָּה", "מֹשֶׁה מִתְחַתֵּן", "לַהוֹרִים יֵשׁ בַּיִת חָדָשׁ"], ["מָתַי הַמְּסִבָּה מַתְחִילָה?", "בִּשְׁמוֹנֶה", "בְּשֶׁבַע וָחֵצִי", "בִּשְׁתֵּים עֶשְׂרֵה", "בְּתֵשַׁע"], ["מָה מֹשֶׁה צָרִיךְ לְהָבִיא?", "מַיִם וּמִיץ", "יַיִן", "עוּגָה", "דָּגִים"], ["מִי מְבַשֵּׁל?", "אַבָּא", "דָּנָה", "מֹשֶׁה", "הָאָח"], ["בְּאֵיזֶה צֶבַע הַדֶּלֶת?", "יָרֹק", "אָדֹם", "לָבָן", "כָּחֹל"]]) },
+  { id: "he_r6", title: "הַמִּזְוָדָה הַלֹּא נְכוֹנָה", level: "B1", text: [
+      "בַּקַּיִץ שֶׁעָבַר טַסְתִּי לְרוֹמָא לְבַקֵּר חָבֵר. הַטִּיסָה אֵחֲרָה, וּכְשֶׁסּוֹף סוֹף הִגַּעְנוּ הָיִיתִי כָּל כָּךְ עָיֵף, שֶׁלָּקַחְתִּי אֶת הַמִּזְוָדָה הַשְּׁחֹרָה הָרִאשׁוֹנָה שֶׁרָאִיתִי וְיָצָאתִי לְחַפֵּשׂ מוֹנִית.",
+      "אֵצֶל הֶחָבֵר פָּתַחְתִּי אֶת הַמִּזְוָדָה כְּדֵי לְהִתְקַלֵּחַ וּלְהַחֲלִיף בְּגָדִים. לֹא הָיוּ שָׁם חֻלְצוֹת וְלֹא נַעֲלַיִם. הָיוּ שָׁם תָּוִים וְשִׂמְלָה אֲרֻכָּה וַאֲדֻמָּה. הֶחָבֵר שֶׁלִּי לֹא הִפְסִיק לִצְחֹק, וַאֲנִי הִתְחַלְתִּי לְהַזִּיעַ.",
+      "לְמַזָּלִי, עַל אֶחָד הַתָּוִים הָיָה שֵׁם וּמִסְפַּר טֵלֵפוֹן. הִתְקַשַּׁרְתִּי. עָנְתָה אִשָּׁה שֶׁדִּבְּרָה מַהֵר מְאוֹד: הִיא הָיְתָה זַמֶּרֶת, הָיְתָה לָהּ הוֹפָעָה בְּאוֹתוֹ עֶרֶב, וְהִיא בְּדִיּוּק מָצְאָה אֶת הַמִּכְנָסַיִם שֶׁלִּי.",
+      "נִפְגַּשְׁנוּ בְּבֵית קָפֶה וְהֶחְלַפְנוּ מִזְוָדוֹת. כְּדֵי לְהוֹדוֹת לִי הִיא נָתְנָה לִי שְׁנֵי כַּרְטִיסִים לַקּוֹנְצֶרְט. זֶה הָיָה הָעֶרֶב הֲכִי יָפֶה בַּטִּיּוּל."
+    ], gloss: [["לְבַקֵּר", "to visit"], ["אֵחֲרָה", "was late"], ["סוֹף סוֹף", "at last"], ["תָּוִים", "sheet music"], ["לְהַזִּיעַ", "to sweat"], ["לְמַזָּלִי", "luckily for me"], ["זַמֶּרֶת", "singer (f.)"], ["הוֹפָעָה", "a performance"], ["בְּדִיּוּק", "just, exactly"], ["הֶחְלַפְנוּ", "we swapped"]],
+    qs: lgQuizOf([["לָמָּה הוּא לָקַח מִזְוָדָה לֹא נְכוֹנָה?", "הוּא הָיָה עָיֵף וְלָקַח אֶת הָרִאשׁוֹנָה", "מִישֶׁהוּ הֶחְלִיף אוֹתָהּ", "הוּא אִבֵּד אֶת שֶׁלּוֹ", "הֶחָבֵר נָתַן לוֹ אוֹתָהּ"], ["מָה הָיָה בַּמִּזְוָדָה?", "תָּוִים וְשִׂמְלָה", "חֻלְצוֹת וְנַעֲלַיִם", "סְפָרִים", "שׁוּם דָּבָר"], ["אֵיפֹה הוּא מָצָא אֶת מִסְפַּר הַטֵּלֵפוֹן?", "עַל הַתָּוִים", "בִּשְׂדֵה הַתְּעוּפָה", "בַּמּוֹנִית", "בָּאִינְטֶרְנֶט"], ["מָה הָאִשָּׁה עוֹשָׂה?", "הִיא זַמֶּרֶת", "הִיא רוֹפְאָה", "הִיא טַיֶּסֶת", "הִיא מוֹרָה"], ["מָה הִיא נָתְנָה לוֹ?", "כַּרְטִיסִים לַקּוֹנְצֶרְט", "מִזְוָדָה חֲדָשָׁה", "כֶּסֶף", "אֲרוּחַת עֶרֶב"]]) },
+  { id: "he_r7", title: "סִפְרִיָּה בְּלִי סְפָרִים", level: "B1", hear: true, text: [
+      "שָׁלוֹם וּבְרוּכִים הַבָּאִים. הַיּוֹם אֲנַחְנוּ מְדַבְּרִים עִם רוּתִי לֵוִי, שֶׁפָּתְחָה לִפְנֵי שָׁלוֹשׁ שָׁנִים סִפְרִיָּה מְיֻחֶדֶת. רוּתִי, בַּסִּפְרִיָּה שֶׁלָּךְ אֵין סְפָרִים. מָה יֵשׁ בָּהּ?",
+      "יֵשׁ בָּהּ כְּלֵי עֲבוֹדָה, סֻלָּמוֹת, מְכוֹנוֹת תְּפִירָה. כָּל מָה שֶׁמִּשְׁתַּמְּשִׁים בּוֹ פַּעַם בְּשָׁנָה. הָרַעְיוֹן פָּשׁוּט: מְשַׁלְּמִים מֵאָה שֶׁקֶל לְשָׁנָה, וְלוֹקְחִים מָה שֶׁצָּרִיךְ לְשָׁבוּעַ.",
+      "וַאֲנָשִׁים מַחֲזִירִים אֶת הַדְּבָרִים? כִּמְעַט תָּמִיד. בַּהַתְחָלָה פָּחַדְתִּי שֶׁיִּגְנְבוּ, אֲבָל בְּשָׁלוֹשׁ שָׁנִים אִבַּדְנוּ רַק פַּטִּישׁ אֶחָד. הַבְּעָיָה הִיא שֶׁמַּחֲזִירִים מְאֻחָר.",
+      "הַדָּבָר הֲכִי יָפֶה הוּא לֹא הַכֵּלִים. בְּיוֹם שִׁשִּׁי בָּאִים אֲנָשִׁים מְבֻגָּרִים שֶׁיּוֹדְעִים לְתַקֵּן, וְהֵם מְלַמְּדִים אֶת הַצְּעִירִים."
+    ], gloss: [["בְּרוּכִים הַבָּאִים", "welcome"], ["כְּלֵי עֲבוֹדָה", "tools"], ["סֻלָּמוֹת", "ladders"], ["מְכוֹנוֹת תְּפִירָה", "sewing machines"], ["שֶׁיִּגְנְבוּ", "that they would steal"], ["פַּטִּישׁ", "hammer"], ["מַחֲזִירִים", "return, give back"], ["לְתַקֵּן", "to fix"]],
+    qs: lgQuizOf([["מָה לוֹקְחִים מֵהַסִּפְרִיָּה שֶׁל רוּתִי?", "כְּלֵי עֲבוֹדָה", "סְפָרִים", "אוֹפַנַּיִם", "בְּגָדִים"], ["כַּמָּה זֶה עוֹלֶה לְשָׁנָה?", "מֵאָה שֶׁקֶל", "עֲשָׂרָה שְׁקָלִים", "חִנָּם", "אֶלֶף שֶׁקֶל"], ["לְכַמָּה זְמַן לוֹקְחִים?", "לְשָׁבוּעַ", "לְיוֹם", "לְחֹדֶשׁ", "לְשָׁנָה"], ["מָה הֵם אִבְּדוּ?", "פַּטִּישׁ אֶחָד", "סֻלָּם", "מְכוֹנַת תְּפִירָה", "שׁוּם דָּבָר"], ["מָה הֲכִי יָפֶה בְּעֵינֵי רוּתִי?", "שֶׁהַמְּבֻגָּרִים מְלַמְּדִים אֶת הַצְּעִירִים", "שֶׁיֵּשׁ הַרְבֵּה כֶּסֶף", "שֶׁהִיא בָּרַדְיוֹ", "שֶׁיֵּשׁ הַרְבֵּה סְפָרִים"]]) },
+  { id: "he_r8", title: "עִיר שֶׁל רֶבַע שָׁעָה", level: "B2", text: [
+      "דַּמְיְנוּ שֶׁכָּל מָה שֶׁאַתֶּם צְרִיכִים, הָעֲבוֹדָה, בֵּית הַסֵּפֶר, הָרוֹפֵא, הַשּׁוּק וְהַפַּארְק, נִמְצָא בְּמֶרְחָק שֶׁל רֶבַע שָׁעָה הֲלִיכָה מֵהַבַּיִת. זֶה הָרַעְיוֹן שֶׁל קַרְלוֹס מוֹרֶנוֹ, פְּרוֹפֶסוֹר בְּפָרִיז, וּבְתוֹךְ שָׁנִים מְעַטּוֹת הוּא עָבַר מִכְּנָסִים אֲקָדֶמִיִּים לְמַצָּעִים פּוֹלִיטִיִּים.",
+      "הַתּוֹמְכִים טוֹעֲנִים שֶׁהַמּוֹדֶל מַפְחִית אֶת הַתְּנוּעָה וְאֶת הַזִּהוּם, וּמַחֲזִיר לָאֲנָשִׁים אֶת הַדָּבָר הַיָּחִיד שֶׁאִי אֶפְשָׁר לִקְנוֹת: זְמַן. חוּץ מִזֶּה, הָרַעְיוֹן אֵינוֹ חָדָשׁ, כִּי כָּךְ חָיוּ בְּרֹב הַשְּׁכוּנוֹת לִפְנֵי שֶׁהַמְּכוֹנִית שִׁנְּתָה הַכֹּל.",
+      "הַבִּקֹּרֶת בָּאָה מִשְּׁנֵי כִּוּוּנִים. יֵשׁ כַּלְכְּלָנִים שֶׁמַּזְכִּירִים שֶׁעִיר מַצְלִיחָה דַּוְקָא מִפְּנֵי שֶׁאֶפְשָׁר לִבְחֹר בָּהּ בֵּין אַלְפֵי מְקוֹמוֹת עֲבוֹדָה. אֲחֵרִים חוֹשְׁשִׁים שֶׁכַּאֲשֶׁר שְׁכוּנָה מִשְׁתַּפֶּרֶת, שְׂכַר הַדִּירָה עוֹלֶה, וּמִי שֶׁהָיָה צָרִיךְ לֵהָנוֹת מֵהַשִּׁנּוּי נֶאֱלָץ לַעֲזֹב."
+    ], gloss: [["דַּמְיְנוּ", "imagine (pl.)"], ["מֶרְחָק", "distance"], ["כְּנָסִים", "conferences"], ["מַצָּעִים", "political platforms"], ["תּוֹמְכִים", "supporters"], ["מַפְחִית", "reduces"], ["זִהוּם", "pollution"], ["בִּקֹּרֶת", "criticism"], ["כַּלְכְּלָנִים", "economists"], ["דַּוְקָא", "precisely, of all things"], ["חוֹשְׁשִׁים", "fear"], ["נֶאֱלָץ", "is forced"]],
+    qs: lgQuizOf([["מָה הָרַעְיוֹן?", "שֶׁהַכֹּל יִהְיֶה בְּמֶרְחַק הֲלִיכָה קָצָר", "שֶׁלֹּא יִהְיוּ מְכוֹנִיּוֹת", "שֶׁיַּעַבְדוּ פָּחוֹת", "שֶׁיִּבְנוּ עָרִים חֲדָשׁוֹת"], ["לָמָּה הָרַעְיוֹן אֵינוֹ חָדָשׁ?", "כָּךְ חָיוּ לִפְנֵי הַמְּכוֹנִית", "הָרוֹמָאִים הִמְצִיאוּ אוֹתוֹ", "הוּא כְּבָר קַיָּם בְּכָל עִיר", "מוֹרֶנוֹ הֶעְתִּיק אוֹתוֹ"], ["מָה אוֹמְרִים הַכַּלְכְּלָנִים?", "שֶׁעִיר מַצְלִיחָה כִּי יֵשׁ בָּהּ מִבְחָר שֶׁל עֲבוֹדוֹת", "שֶׁהֲלִיכָה הִיא דָּבָר אִטִּי", "שֶׁפַּארְקִים יְקָרִים", "שֶׁאֵין מָקוֹם לְבָתֵּי סֵפֶר"], ["מִמָּה חוֹשְׁשִׁים אֲחֵרִים?", "שֶׁשְּׂכַר הַדִּירָה יַעֲלֶה וַאֲנָשִׁים יַעַזְבוּ", "שֶׁיִּהְיוּ יוֹתֵר גַּנָּבִים", "שֶׁהַשּׁוּק יִסָּגֵר", "שֶׁאֲנָשִׁים לֹא יֵלְכוּ בָּרֶגֶל"], ["מָה מַחֲזִיר הַמּוֹדֶל לָאֲנָשִׁים, לְפִי הַתּוֹמְכִים?", "זְמַן", "כֶּסֶף", "עֲבוֹדָה", "מְכוֹנִיּוֹת"]]) },
+  { id: "he_r9", title: "בשבח הטעות", level: "C1",
+    intro: "This one has no vowel points, like every newspaper, novel and message in Israel. The letters ו and י carry more of the vowels than in a pointed text. Read it once for the gist, once with the glossary, then listen with your eyes closed, then answer.", text: [
+      "מעט דברים מסגירים לומד מתחיל כמו הפחד לטעות. אנחנו שותקים כשאיננו יודעים איך לסיים את המשפט, מחפשים במילון מילה שכבר הכרנו, ומרוב זהירות מדברים פחות טוב ממה שאנחנו מסוגלים. הפרפקציוניזם מוצג בדרך כלל כמעלה, אבל לעתים קרובות הוא רק צורה מנומסת של פחדנות.",
+      "אין פירוש הדבר שכל טעות מלמדת. טעות שאיש אינו מתקן לא מלמדת דבר: היא משתרשת, חוזרת על עצמה ועם השנים הופכת להרגל. מה שמלמד אותנו הוא הפער, אם הבחנו בו בזמן, בין מה שרצינו לומר לבין מה שאמרנו. לכן בן שיח סבלני שווה יותר ממאה ספרי לימוד.",
+      "ילדים טועים אלפי פעמים ביום, וזה לא מזיז להם. לא מפני שהזיכרון שלהם טוב יותר, אלא מפני שאין להם מוניטין להגן עליו. מי שלומד שפה כמבוגר חייב לסגל לעצמו, בין שירצה ובין שלא ירצה, את אותו חוסר בושה.",
+      "דברו, אם כן, לפני שאתם מוכנים. איש אינו זוכר את הזר שהטה את הפעלים בלי טעות. כולם זוכרים את מי שהצחיק שולחן שלם עם מאתיים מילים."
+    ], gloss: [["בשבח", "in praise of"], ["מסגירים", "give away"], ["מסוגלים", "capable"], ["מעלה", "virtue (also: degree)"], ["פחדנות", "cowardice"], ["אין פירוש הדבר ש", "that does not mean that"], ["משתרשת", "takes root"], ["הרגל", "habit"], ["פער", "gap"], ["בן שיח", "conversation partner"], ["סבלני", "patient"], ["לא מזיז להם", "they couldn't care less"], ["מוניטין", "reputation"], ["לסגל לעצמו", "to adopt"], ["הטה פעלים", "conjugated verbs"]],
+    qs: lgQuizOf([["מה מבקרת הפסקה הראשונה?", "פרפקציוניזם שגורם לנו לשתוק", "מילונים לא טובים", "אנשים שמדברים יותר מדי", "חוסר זהירות"], ["מתי טעות מלמדת?", "כשמישהו מתקן אותה בזמן", "תמיד", "אף פעם", "כשהיא חוזרת על עצמה"], ["למה ילדים לומדים היטב, לפי הטקסט?", "אין להם מוניטין להגן עליו", "הזיכרון שלהם טוב יותר", "הם לומדים יותר שעות", "הם טועים פחות"], ["מה הפירוש של «לא מזיז להם»?", "לא אכפת להם", "הם לא זזים", "קשה להם", "הם עייפים"], ["מה מציע הכותב?", "לדבר לפני שמוכנים", "ללמוד בשקט עד שיודעים הכול", "לא ללמוד שפות כמבוגר", "לוותר על הדקדוק"]]) },
+  { id: "he_r10", title: "כששפה כבה", level: "C1", hear: true, text: [
+      "מעריכים שבעולם מדברים כשבעת אלפים שפות, ושקרוב למחציתן עלולות להיעלם עד סוף המאה. המספר מרשים, אבל כדאי להיזהר מלדבר על שפות כאילו היו מיני בעלי חיים. שפה אינה מתה מרעב. היא כבה כשהורים, מסיבות מובנות לגמרי, מפסיקים לדבר אותה עם ילדיהם.",
+      "הסיבות האלה קשורות כמעט תמיד לעבודה, לבית הספר ובעיקר לבושה. גם בישראל ילדים רבים התביישו לדבר ברחוב בשפה של הבית: יידיש, לדינו, ערבית יהודית. אין פלא שכאשר גדלו, רצו לחסוך מילדיהם את אותה תחושה.",
+      "האם אפשר להחזיר את הגלגל לאחור? לפעמים. היום יש שירים, הצגות וקורסים בשפות האלה, וצעירים שמחפשים את המילים של הסבתות שלהם. אבל שום חוק לא יציל שפה שאיש אינו משתמש בה כדי לריב, לרכל או להתאהב. שפות חיות קודם במטבח ורק אחר כך בכנסת."
+    ], gloss: [["כבה", "goes out, like a light"], ["מעריכים", "it is estimated"], ["עלולות", "are liable to (something bad)"], ["כאילו היו", "as if they were"], ["מיני בעלי חיים", "animal species"], ["התביישו", "were ashamed"], ["אין פלא", "no wonder"], ["לחסוך מ", "to spare"], ["להחזיר את הגלגל לאחור", "to turn back the clock"], ["לריב", "to quarrel"], ["לרכל", "to gossip"]],
+    qs: lgQuizOf([["כמה שפות עלולות להיעלם?", "קרוב למחצית", "כמעט כולן", "כשבע מאות", "אף אחת"], ["מתי שפה כבה, לפי הטקסט?", "כשהורים מפסיקים לדבר אותה עם הילדים", "כשהממשלה אוסרת עליה", "כשאין לה ספרים", "כשלא מלמדים אותה באוניברסיטה"], ["למה הפסיקו הורים לדבר את השפה?", "כדי לחסוך מהילדים את הבושה", "כי שכחו אותה", "כי החוק אסר", "כי היא קשה מדי"], ["אילו שפות נזכרות בטקסט?", "יידיש, לדינו וערבית יהודית", "אנגלית וצרפתית", "רוסית וגרמנית", "ארמית ויוונית"], ["מה פירוש «שפות חיות קודם במטבח»?", "השימוש היומיומי חשוב מהחוקים", "הן טובות רק לבישול", "פוליטיקאים מדברים לא טוב", "החוק בא קודם"]]) }
+];
+
+var HE_TALK = [
+  { id: "he_d6", title: "Taking it back", setting: "The shirt you bought is too small. Return it or change it.", level: "A2",
+    turns: [
+      { bot: "שָׁלוֹם, אֶפְשָׁר לַעֲזֹר לְךָ?", botg: "Hello, can I help you?", expect: ["להחליף", "להחזיר", "קטנה", "קטן", "מידה", "מדה"], model: "אֲנִי רוֹצֶה לְהַחֲלִיף אֶת הַחֻלְצָה, הִיא קְטַנָּה מִדַּי.", modelg: "I want to change the shirt, it's too small.", hint: "אני רוצה להחליף / להחזיר ..." },
+      { bot: "בֶּטַח. יֵשׁ לְךָ קַבָּלָה?", botg: "Sure. Do you have a receipt?", expect: ["כן", "הנה", "לא", "אין לי"], model: "כֵּן, הִנֵּה הַקַּבָּלָה.", modelg: "Yes, here is the receipt.", hint: "כן, הנה ... / לא, אין לי" },
+      { bot: "אֵיזוֹ מִדָּה אַתָּה צָרִיךְ?", botg: "What size do you need?", expect: ["גדולה", "גדול", "מידה", "מדה", "לארג'?", "מדיום"], model: "מִדָּה יוֹתֵר גְּדוֹלָה, בְּבַקָּשָׁה.", modelg: "A bigger size, please.", hint: "מידה יותר ..." },
+      { bot: "יֵשׁ לָנוּ רַק בְּיָרֹק. זֶה בְּסֵדֶר?", botg: "We only have green. Is that OK?", expect: ["כן", "לא", "בסדר", "מעדיפה?", "כחולה?", "כסף"], model: "לֹא, אֲנִי מַעֲדִיף אֶת הַכֶּסֶף בַּחֲזָרָה.", modelg: "No, I'd prefer my money back.", hint: "כן, בסדר / אני מעדיף ..." },
+      { bot: "אֵין בְּעָיָה. שִׁלַּמְתָּ בְּכַרְטִיס?", botg: "No problem. Did you pay by card?", expect: ["כן", "לא", "כרטיס", "מזומן", "שי?למתי"], model: "כֵּן, שִׁלַּמְתִּי בְּכַרְטִיס.", modelg: "Yes, I paid by card.", hint: "כן, שילמתי ב..." }
+    ] },
+  { id: "he_d7", title: "Renting a room", setting: "You phone about a room for rent. Ask what matters and arrange a visit.", level: "B1",
+    turns: [
+      { bot: "הָלוֹ, מְדַבֶּרֶת רוּתִי.", botg: "Hello, Ruti speaking.", expect: ["חדר", "דירה", "מודעה", "מתקשרת?"], model: "שָׁלוֹם, אֲנִי מִתְקַשֵּׁר בְּקֶשֶׁר לַחֶדֶר.", modelg: "Hello, I'm calling about the room.", hint: "אני מתקשר בקשר ל..." },
+      { bot: "כֵּן, הוּא עֲדַיִן פָּנוּי. מָה אַתָּה רוֹצֶה לָדַעַת?", botg: "Yes, it's still free. What do you want to know?", expect: ["כמה", "כולל", "איפה", "עולה", "מתי", "גדול"], model: "כַּמָּה זֶה עוֹלֶה לְחֹדֶשׁ, וְזֶה כּוֹלֵל חַשְׁמַל?", modelg: "How much is it a month, and does that include electricity?", hint: "כמה זה עולה ...? זה כולל ...?" },
+      { bot: "אַלְפַּיִם שֶׁקֶל, הַכֹּל כָּלוּל. מָה אַתָּה עוֹשֶׂה?", botg: "Two thousand shekels, all included. What do you do?", expect: ["סטודנט", "לומדת?", "עובדת?", "משחקת?"], model: "אֲנִי סְטוּדֶנְט וּמְשַׂחֵק הוֹקִי.", modelg: "I'm a student and I play hockey.", hint: "אני סטודנט / עובד / לומד ..." },
+      { bot: "שָׁקֵט אֶצְלֵנוּ. אַתָּה מְעַשֵּׁן?", botg: "It's quiet at our place. Do you smoke?", expect: ["לא", "מעשנת?", "שקטה?"], model: "לֹא, אֲנִי לֹא מְעַשֵּׁן, וַאֲנִי דֵּי שָׁקֵט.", modelg: "No, I don't smoke, and I'm fairly quiet.", hint: "לא, אני לא ..., ואני די ..." },
+      { bot: "מְצֻיָּן. מָתַי תּוּכַל לָבוֹא לִרְאוֹת?", botg: "Excellent. When could you come and see it?", expect: ["אוכל", "יכולה?", "ביום", "מחר", "בשעה", "בערב"], model: "אוּכַל לָבוֹא בְּיוֹם חֲמִישִׁי אַחֲרֵי שֵׁשׁ.", modelg: "I can come on Thursday after six.", hint: "אוכל לבוא ביום ..." }
+    ] },
+  { id: "he_d8", title: "The job interview", setting: "An interview for a summer job. Talk about experience, a weakness and what you would do.", level: "B2",
+    turns: [
+      { bot: "תּוֹדָה שֶׁבָּאתָ. לָמָּה הַתַּפְקִיד הַזֶּה מְעַנְיֵן אוֹתְךָ?", botg: "Thanks for coming. Why does this position interest you?", expect: ["כי", "מעניי?ן", "ללמוד", "הייתי רוצה", "מפני"], model: "כִּי הָיִיתִי רוֹצֶה לִלְמֹד אֵיךְ חֶבְרָה בֵּינְלְאֻמִּית עוֹבֶדֶת.", modelg: "Because I'd like to learn how an international company works.", hint: "כי הייתי רוצה ל..." },
+      { bot: "יֵשׁ לְךָ נִסָּיוֹן בַּעֲבוֹדַת צֶוֶת?", botg: "Do you have experience of teamwork?", expect: ["כן", "שנים", "ני?סיון", "קבוצה", "רגילה?"], model: "כֵּן, אֲנִי מְשַׂחֵק הוֹקִי כְּבָר עֶשֶׂר שָׁנִים, אָז אֲנִי רָגִיל לַעֲבֹד בִּקְבוּצָה.", modelg: "Yes, I've been playing hockey for ten years, so I'm used to working in a team.", hint: "אני ... כבר ... שנים, אז אני רגיל ל..." },
+      { bot: "מָה הַחֻלְשָׁה שֶׁלְּךָ?", botg: "What is your weakness?", expect: ["לפעמים", "קשה לי", "יותר מדי", "חולשה"], model: "לִפְעָמִים קָשֶׁה לִי לְבַקֵּשׁ עֶזְרָה, אֲבָל אֲנִי עוֹבֵד עַל זֶה.", modelg: "Sometimes it's hard for me to ask for help, but I'm working on it.", hint: "לפעמים קשה לי ל..., אבל ..." },
+      { bot: "לָקוֹחַ כּוֹעֵס עָלֶיךָ. מָה הָיִיתָ עוֹשֶׂה?", botg: "A customer is angry with you. What would you do?", expect: ["הייתי", "קודם", "קדם", "להקשיב", "מקשיבה?"], model: "קֹדֶם הָיִיתִי מַקְשִׁיב, וְאַחַר כָּךְ הָיִיתִי מְחַפֵּשׂ פִּתְרוֹן.", modelg: "First I'd listen, and then I'd look for a solution.", hint: "קודם הייתי ..., ואחר כך הייתי ..." },
+      { bot: "יֵשׁ לְךָ שְׁאֵלוֹת אֵלֵינוּ?", botg: "Do you have any questions for us?", expect: ["איך", "מה", "מתי", "כמה", "האם"], model: "כֵּן, אֵיךְ נִרְאֶה יוֹם רָגִיל בָּעֲבוֹדָה?", modelg: "Yes, what does a normal day at work look like?", hint: "איך נראה ...? / מתי ...?" }
+    ] },
+  { id: "he_d9", title: "A debate: phones in class", setting: "A round table. Take a position, concede a point, answer an objection and close.", level: "C1",
+    turns: [
+      { bot: "יֵשׁ מִי שֶׁרוֹצֶה לֶאֱסֹר טֵלֵפוֹנִים בְּכָל הַכִּתּוֹת. מָה דַּעְתְּךָ?", botg: "Some people want to ban phones in every classroom. What is your view?", expect: ["נגד", "בעד", "לדעתי", "חושבת?", "סבורה?"], model: "אֲנִי נֶגֶד אִסּוּר מֻחְלָט, אַף עַל פִּי שֶׁאֲנִי מֵבִין אֶת הַדְּאָגָה.", modelg: "I'm against a total ban, although I understand the concern.", hint: "אני נגד / בעד ..., אף על פי ש..." },
+      { bot: "אֲבָל הַמֶּחְקָרִים מַרְאִים שֶׁהֵם מַפְרִיעִים. אַתָּה מַכְחִישׁ אֶת זֶה?", botg: "But the studies show that they disturb. Do you deny it?", expect: ["לא מכחישה?", "נכון", "אומנם", "אמנם", "עם זאת", "מסכימה?"], model: "אֲנִי לֹא מַכְחִישׁ. עִם זֹאת, הַבְּעָיָה הִיא הַשִּׁמּוּשׁ, לֹא הַמַּכְשִׁיר.", modelg: "I don't deny it. Even so, the problem is the use, not the device.", hint: "אני לא מכחיש. עם זאת, ..." },
+      { bot: "אָז מָה אַתָּה מַצִּיעַ?", botg: "So what do you propose?", expect: ["מציעה?", "צריך", "כדאי", "הייתי מציעה?"], model: "אֲנִי מַצִּיעַ שֶׁכָּל מוֹרֶה יַחְלִיט מָתַי מִשְׁתַּמְּשִׁים בָּהֶם.", modelg: "I propose that each teacher decide when they are used.", hint: "אני מציע ש... + עתיד" },
+      { bot: "זֶה לֹא מַשְׁאִיר אֶת הַמּוֹרִים לְבַד?", botg: "Doesn't that leave the teachers alone?", expect: ["לא בהכרח", "בתנאי", "להפך", "להיפך", "כל עוד"], model: "לֹא בְּהֶכְרֵחַ, בִּתְנַאי שֶׁבֵּית הַסֵּפֶר תּוֹמֵךְ בָּהֶם.", modelg: "Not necessarily, provided that the school supports them.", hint: "לא בהכרח, בתנאי ש..." },
+      { bot: "נִגְמַר לָנוּ הַזְּמַן. מִשְׁפָּט אֶחָד לְסִיּוּם?", botg: "We're out of time. One sentence to close?", expect: ["בקיצור", "בקצור", "לסיכום", "לסכום", "בסופו של דבר"], model: "בְּקִצּוּר, עָדִיף לְלַמֵּד מֵאֲשֶׁר לֶאֱסֹר.", modelg: "In short, it is better to teach than to ban.", hint: "בקיצור, ... / לסיכום, ..." }
+    ] }
+];
+
+HE_READINGS.forEach(function (R) { if (HE_MOREQS[R.id]) R.qs = R.qs.concat(lgQuizOf(HE_MOREQS[R.id])); });
+Array.prototype.push.apply(HE_READINGS, HE_READ);
+Array.prototype.push.apply(HE_DIALOGUES, HE_TALK);
 
 /* ============================================================
    HEBREW: the grammar between the core and B2
@@ -11677,7 +11928,7 @@ var HE_MORE = (function () {
     blocks: [
       { t: "p", x: "Word order is subject, verb, object, as in English, and questions keep the order with a rising tone or a question word in front. The one alien element is אֶת: it sits before a direct object that is definite (has הַ-, is a name, or has a possessive suffix). אֲנִי רוֹאֶה סֵפֶר (a book), אֲנִי רוֹאֶה אֶת הַסֵּפֶר (the book), אֲנִי רוֹאֶה אֶת דָּן." },
       { t: "rule", x: "verb + indefinite object:  רוֹאֶה סֵפֶר\nverb + אֶת + definite object:  רוֹאֶה אֶת הַסֵּפֶר", note: "With a pronoun object, אֶת takes the suffix: אוֹתִי, אוֹתְךָ, אוֹתוֹ." },
-      { t: "tbl", head: ["Indefinite", "Definite", ""], rows: HE_ET, rtl: true },
+      { t: "tbl", head: ["Indefinite", "Definite", ""], rows: HE_ET.slice(0, 6), rtl: true },
       { t: "key", x: "Definite direct object → אֶת before it. Names count as definite. Pronoun objects: oti, otcha, oto." },
       { t: "how", drill: "Et", ask: "Does the sentence need אֶת?", steps: ["Is there a direct object?", "Is it definite (ha-, a name, a suffix)?", "Both yes: אֶת."], tip: "Say 'et ha-' as one unit. It helps to treat אֶת as part of the article." }
     ] });
@@ -11685,7 +11936,7 @@ var HE_MORE = (function () {
     blocks: [
       { t: "p", x: "Smichut (the construct) joins two nouns without 'of'. The first noun is the thing, the second its owner or type: בֵּית סֵפֶר (house of book = school), אֲרוּחַת בֹּקֶר (meal of morning = breakfast). Feminine -ָה becomes -ַת; masculine plural -ִים becomes -ֵי; the first noun may shorten (בַּיִת → בֵּית). The definite article goes on the second noun only: בֵּית הַסֵּפֶר = the school." },
       { t: "rule", x: "f. -ָה → -ַת:  אֲרוּחָה + בֹּקֶר → אֲרוּחַת בֹּקֶר\nm. pl. -ִים → -ֵי:  שִׁעוּרִים + בַּיִת → שִׁעוּרֵי בַּיִת\nthe: on the second noun only:  בֵּית הַסֵּפֶר", note: "In speech, שֶׁל (of) replaces most constructs except the fixed compounds: הַסֵּפֶר שֶׁל דָּן." },
-      { t: "tbl", head: ["Noun", "+ noun", "Construct", "Meaning"], rows: HE_SMICHUT.rows, rtl: true },
+      { t: "tbl", head: ["Noun", "+ noun", "Construct", "Meaning"], rows: HE_SMICHUT.rows.slice(0, 16), rtl: true },
       { t: "key", x: "Construct: first noun shortens (-a → -at, -im → -ei), article on the second. Fixed compounds use it; everyday possession uses shel." },
       { t: "how", drill: "Construct", ask: "Build the construct phrase.", steps: ["Change the first noun's ending.", "Put the second noun after it, unchanged."], tip: "Street names, institutions and food are mostly constructs: read them on signs." }
     ] });
@@ -11731,7 +11982,7 @@ var HE_MORE = (function () {
     ] });
 
   /* ---------------- stage 5: conversation ---------------- */
-  add({ id: "he_conv", mode: "none", apply: "conv", title: "Conversation practice", sub: "Five scripted scenarios", gist: "Dialogues where you answer, graded on function. Output is the skill the other drills cannot build.",
+  add({ id: "he_conv", mode: "none", apply: "conv", title: "Conversation practice", sub: "Nine scripted scenarios", gist: "Dialogues where you answer, graded on function. Output is the skill the other drills cannot build.",
     blocks: [
       { t: "p", x: "Each scenario is a short exchange with an Israeli partner. Read (and hear) the line, type or speak your answer, get graded on whether it did the job, then compare with the model and say it aloud. Repeat until you can run it from memory, then without reading the partner's lines." },
       { t: "tbl", head: ["Scenario", "Level", "You practise"], rows: HE_DIALOGUES.map(function (d) { return [d.title, d.level, d.setting]; }) },
@@ -11747,11 +11998,9 @@ var HE_MORE = (function () {
 
   /* ---------------- stage 6: reading and listening ---------------- */
   HE_READINGS.forEach(function (R) {
-    add({ id: R.id, mode: "quiz", pass: Math.max(2, R.qs.length - 1), of: R.qs.length, title: R.title, sub: "Reader · " + R.level, gist: lgStrip(R.text[0]).slice(0, 80) + "…", reading: R,
-      quiz: R.qs.map(function (q) { return { q: q.q, options: q.options, answer: q.answer }; }),
-      blocks: [{ t: "p", x: "Read once for the gist, once with the glossary, then listen with your eyes closed (the speaker button), then answer. The text is pointed; the questions are too. By the B2 reader you should try the unpointed version: tap the text to toggle the points." }]
-        .concat(R.text.map(function (p) { return { t: "p", x: p, lang: "he" }; }))
-        .concat([{ t: "tbl", head: ["Word", "Meaning"], rows: R.gloss, rtl: true }, { t: "key", x: "Extensive reading is how the vocabulary grows after the first thousand words. Finish the readers, then move to easy news on Kan and children's books from the Israeli library (Gesher le'Ivrit)." }]) });
+    add(lgReader(R, "he",
+      "Read once for the gist, once with the glossary, then listen with your eyes closed (the speaker button), then answer. The text is pointed; the questions are too. By the B2 reader you should try the unpointed version: tap the text to toggle the points.",
+      "Extensive reading is how the vocabulary grows after the first thousand words. Finish the readers, then move to easy news on Kan and children's books from the Israeli library (Gesher le'Ivrit)."));
   });
   add({ id: "he_dict", mode: "hedict", pass: 6, of: 8, title: "Dictation", sub: "Hear it, write it", gist: "Sentences at natural speed; you type them in Hebrew letters. Spelling, grammar and the ear, trained at once.",
     blocks: [{ t: "p", x: "Type without points. If the device has no Hebrew voice, the sentence shows for a few seconds and hides." }, { t: "key", x: "Listen twice, write once, compare letter by letter." }, { t: "how", drill: "Dictation", ask: "Type what you heard.", steps: ["Play it.", "Type the whole sentence.", "Compare; points and punctuation are ignored, letters are not."], tip: "Say it back before you type it." }] });
@@ -11812,10 +12061,11 @@ var HE_MORE = (function () {
     { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, the core verbs and their present forms, numbers, time and the first nouns.", ids: ["he_v1", "he_v2", "he_num", "he_v3", "he_v4"] },
     { title: "Grammar core", sub: "Gender, the article, present tense, suffixes", blurb: "Gender and plurals, counting things, ha- and adjectives, the four-form present, the infinitive after want, can and have to, yesh/ein and the pronoun suffixes, et, and the construct, with the little words and the everyday verbs and adjectives that fill them.", ids: ["he_gender", "he_v15", "he_count", "he_def", "he_adj", "he_v18", "he_pres", "he_v17", "he_inf", "he_yesh", "he_v16", "he_et", "he_smichut"] },
     { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["he_conv", "he_r1", "he_dict", "he_write", "he_shadow"] },
-    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison.", ids: ["he_v20", "he_v5", "he_v21", "he_v6", "he_comp", "he_v22", "he_v7", "he_v8", "he_v9", "he_v24"] },
-    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim, commands, and two readers.", ids: ["he_binyan", "he_past", "he_r2", "he_v10", "he_v19", "he_fut", "he_v23", "he_cmd", "he_v11", "he_v25", "he_r3"] },
-    { title: "Joining ideas", sub: "She-, conditions, the news", blurb: "Clauses with she-, 'if I had, I would', connectors, society and slang, and a B2 reader.", ids: ["he_v12", "he_she", "he_v26", "he_v13", "he_cond", "he_v27", "he_v14", "he_r4"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison.", ids: ["he_v20", "he_v5", "he_v21", "he_v6", "he_comp", "he_v22", "he_v7", "he_v8", "he_v9", "he_r5", "he_v24"] },
+    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim, commands, and three readers.", ids: ["he_binyan", "he_past", "he_r2", "he_v10", "he_v19", "he_fut", "he_v23", "he_cmd", "he_v11", "he_v25", "he_r3", "he_r6"] },
+    { title: "Joining ideas", sub: "She-, conditions, the news", blurb: "Clauses with she-, 'if I had, I would', connectors, society and slang, and three readers up to B2.", ids: ["he_v12", "he_she", "he_v26", "he_v13", "he_cond", "he_v27", "he_v14", "he_r7", "he_r4", "he_r8"] },
     { title: "Toward a thousand words", sub: "From 800 to over 1,000", blurb: "Seven more sets: physical verbs, health, study and work, the news, nature, character, and the words of an argument.", ids: ["he_v28", "he_v29", "he_v30", "he_v31", "he_v32", "he_v33", "he_v34"] },
+    { title: "Past B2", sub: "Without points", blurb: "Two essays printed the way Israelis print them, with no vowel points: one to read and one to hear. With these, the debate in Apply.", ids: ["he_r9", "he_r10"] },
     { title: "Biblical Hebrew", sub: "The text itself", blurb: "What changes, the most frequent words of the Tanakh, the Qal paradigm, parsing, and Genesis 1, Psalm 23 and the Shema word by word.", ids: ["bh_intro", "bh_v1", "bh_v2", "bh_v3", "bh_qal", "bh_parse"].concat(BH_TEXTS.map(function (t) { return "bh_" + t.id; })) },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, both Hebrews, and the log.", ids: ["he_pro"] }
   ];
@@ -11855,19 +12105,24 @@ var HE_MORE = (function () {
     hepast: { name: "Past tense", target: 10, gen: function (ctx) { return lgFormQ(HE_PAST, "he", ctx.rnd, ctx.caps); } },
     hefut: { name: "Future tense", target: 10, gen: function (ctx) { return lgFormQ(HE_FUTURE, "he", ctx.rnd, ctx.caps); } },
     heprep: { name: "Prepositions", target: 8, gen: function (ctx) { return lgFormQ(HE_PREP, "he", ctx.rnd, ctx.caps); } },
-    hesmichut: { name: "Construct", target: 9, gen: function (ctx) { return lgFormQ(HE_SMICHUT, "he", ctx.rnd, ctx.caps); } },
+    hesmichut: { name: "Construct", target: 9, gen: function (ctx) { return ctx.rnd() < 0.35 ? heSmichutThe(ctx) : lgFormQ(HE_SMICHUT, "he", ctx.rnd, ctx.caps); } },
     hebinyan: { name: "Binyanim", target: 6, gen: function (ctx) { return lgFormQ(HE_BINYAN, "he", ctx.rnd, ctx.caps); } },
     bhqal: { name: "Qal paradigm", target: 10, gen: function (ctx) { return lgFormQ(BH_QAL, "he", ctx.rnd, ctx.caps); } },
     bhparse: { name: "Parsing", target: 9, gen: function (ctx) { return lgFormQ(BH_PARSE, "he", ctx.rnd, ctx.caps); } },
     hedef: { name: "The article", target: 7, gen: function (ctx) {
       var r = pick(HE_DEF, ctx.rnd);
+      if (ctx.rnd() < 0.75) {   /* a noun and an adjective that agrees with it: both take the article */
+        var N = pick(HE_DEF_NOUNS, ctx.rnd), A = pick(HE_DEF_ADJ, ctx.rnd), f = N[2], e = A[1] + " " + N[1];
+        r = [N[0] + " " + A[0].split("|")[f], N[3] + " " + A[2].split("|")[f], (f < 2 ? "a " : "") + e + " / the " + e];
+      }
       return { kind: "text", question: "Make it definite: <b class='tw'>" + r[0] + "</b> <small>(" + r[2] + ")</small>", answer: r[1], accept: [r[1]], target: 7, explain: ["<b>" + r[1] + "</b>", "ha- on the noun, and on the adjective too if there is one."], speakAfter: tts(r[1], ctx.caps), keyboard: "he", rtl: true };
     } },
     heet: { name: "Et", target: 7, gen: function (ctx) {
-      var r = pick(HE_ET, ctx.rnd), def = ctx.rnd() < 0.5, right = def ? r[1] : r[0], wrong = def ? r[0].replace(/\.$/, "") .replace(/ (\S+)\.?$/, " הַ$1.") : r[1];
-      var g = r[2].split(" / ");
-      var options = def ? [r[1], r[1].replace("אֶת ", "")] : [r[0], r[0].replace(/(\S+)\.$/, "אֶת $1.")];
-      return { kind: "choice", question: "<span dir='ltr'>Which is right for <b>" + (def ? g[1] || g[0] : g[0]).replace(/\.$/, "") + "</b>?</span>", options: lgShuffle(options, ctx.rnd), answer: right, target: 7, explain: ["<b>" + right + "</b>", def ? "The object is definite, so אֶת goes before it." : "The object is indefinite: no אֶת."], speakAfter: tts(right, ctx.caps), rtl: true };
+      var r = pick(HE_ET, ctx.rnd), def = ctx.rnd() < 0.5, right = def ? r[1] : r[0];
+      var g = r[2].split(" / ").map(function (x) { return x.replace(/[.?]$/, ""); }), end = /\?$/.test(r[2]) ? "?" : "";
+      if (/^(the|this) /.test(g[1])) g[1] = g[0].replace(new RegExp("(an? )?" + g[1].replace(/^\S+ /, "") + "$"), g[1]);   /* the whole English sentence, not its last words */
+      var options = def ? [r[1], r[1].replace("אֶת ", "")] : [r[0], r[0].replace(/(\S+[.?])$/, "אֶת $1")];
+      return { kind: "choice", question: "<span dir='ltr'>Which is right for <b>" + (def ? g[1] : g[0]) + end + "</b></span>", options: lgShuffle(options, ctx.rnd), answer: right, target: 7, explain: ["<b>" + right + "</b>", def ? "The object is definite, so אֶת goes before it." : "The object is indefinite: no אֶת."], speakAfter: tts(right, ctx.caps), rtl: true };
     } },
     hedict: { name: "Dictation", target: 22, gen: function (ctx) {
       var r = pick(ctx.rnd() < 0.3 ? HE_DICTATION : EXAMPLES, ctx.rnd);
@@ -11878,6 +12133,12 @@ var HE_MORE = (function () {
       return { kind: "text", question: "Translate into Hebrew: <b>" + r[0] + "</b> <small>(" + r[2] + ")</small>", answer: r[1][0], accept: r[1], target: 22, explain: ["<b>" + r[1][0] + "</b>" + (r[1].length > 1 ? " (also: " + r[1].slice(1).join(" / ") + ")" : "")], speakAfter: tts(r[1][0], ctx.caps), keyboard: "he", rtl: true };
     } }
   };
+  /* the article in a construct phrase goes on the second noun, never the first */
+  function heSmichutThe(ctx) {
+    var r = pick(HE_SMICHUT.rows, ctx.rnd), first = r[2].split(" ")[0], ans = first + " " + HE_SMICHUT_THE[r[1]], en = r[3].replace(/ \(.*\)$/, "").replace(/^a /, "");
+    return { kind: "text", question: "<b class='tw'>" + r[2] + "</b> is \"" + en + "\". Now say <b>the " + en + "</b>.", answer: ans, accept: [ans], near: ["הַ" + r[2], "הַ" + first + " " + HE_SMICHUT_THE[r[1]]], target: 9, lang: "he", rtl: true, keyboard: "he",
+      explain: ["<b>" + ans + "</b>", "In a construct phrase only the second noun takes הַ-, and it makes the whole phrase definite."], speakAfter: tts(ans, ctx.caps) };
+  }
   /* the Biblical texts: a word from the passage, pick its gloss */
   BH_TEXTS.forEach(function (T) {
     var words = [];
@@ -11984,7 +12245,7 @@ var HE_MORE = (function () {
     blurb: "The letters and points, the thousand words that matter, the root-and-pattern verb system, output under pressure, and a Biblical track that reads Genesis 1, Psalm 23 and the Shema word by word.",
     path: PATH, lessons: LESSONS, drills: DRILLS, vocab: Object.assign({}, V, B), formulas: FORMULAS, glossary: GLOSSARY, reading: READING, ranks: RANKS,
     dialogues: HE_DIALOGUES, readings: HE_READINGS, texts: BH_TEXTS, need: 1100,
-    apply: [{ id: "conv", label: "Conversation", blurb: "Five scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Hebrew", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
+    apply: [{ id: "conv", label: "Conversation", blurb: "Nine scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Hebrew", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
   });
   /* the words: the full spellings are accepted wherever the word is typed or said */
   Object.keys(C.words).forEach(function (lid) { C.words[lid].forEach(function (it) { it.alt = hePlene(it.w); }); });
@@ -12532,8 +12793,28 @@ var ES_SERESTAR = {
   rows: [["Yo ___ canadiense.", "ser (soy)", "I am Canadian."], ["Yo ___ cansado.", "estar (estoy)", "I am tired."], ["El libro ___ en la mesa.", "estar (está)", "The book is on the table."], ["Mi madre ___ médica.", "ser (es)", "My mother is a doctor."],
     ["___ las tres.", "ser (son)", "It is three o'clock."], ["Nosotros ___ en Madrid.", "estar (estamos)", "We are in Madrid."], ["La sopa ___ caliente.", "estar (está)", "The soup is hot (right now)."], ["El hielo ___ frío.", "ser (es)", "Ice is cold (by nature)."],
     ["¿Dónde ___ el baño?", "estar (está)", "Where is the bathroom?"], ["Hoy ___ lunes.", "ser (es)", "Today is Monday."], ["Ella ___ muy lista.", "ser (es)", "She is very clever."], ["¿___ listo?", "estar (estás)", "Are you ready?"],
-    ["Ellos ___ jugando.", "estar (están)", "They are playing."], ["La película ___ aburrida.", "ser (es)", "The film is boring."], ["___ enfermo hoy.", "estar (estoy)", "I'm ill today."], ["Esto ___ importante.", "ser (es)", "This is important."]]
+    ["Ellos ___ jugando.", "estar (están)", "They are playing."], ["La película ___ aburrida.", "ser (es)", "The film is boring."], ["___ enfermo hoy.", "estar (estoy)", "I'm ill today."], ["Esto ___ importante.", "ser (es)", "This is important."],
+    ["La fiesta ___ en casa de Ana.", "ser (es)", "The party is at Ana's house.", "An event takes place with ser: es en. Things and people are located with estar."], ["El concierto ___ a las nueve.", "ser (es)", "The concert is at nine.", "The time of an event: ser."], ["La puerta ___ cerrada.", "estar (está)", "The door is closed.", "The result of a change: estar."], ["La mesa ___ de madera.", "ser (es)", "The table is made of wood.", "What something is made of: ser de."],
+    ["Este café ___ frío.", "estar (está)", "This coffee is cold.", "Coffee is not cold by nature; this one has gone cold."], ["La nieve ___ blanca.", "ser (es)", "Snow is white.", "What it is like by nature."], ["El coche ___ de mi padre.", "ser (es)", "The car is my father's.", "Possession: ser de."], ["Mis llaves ___ en el coche.", "estar (están)", "My keys are in the car.", "Where a thing is: estar."],
+    ["Madrid ___ en España.", "estar (está)", "Madrid is in Spain.", "Location is estar even when it never changes."], ["Madrid ___ la capital.", "ser (es)", "Madrid is the capital.", "Identity: ser."], ["El niño ___ aburrido porque no hay nada que hacer.", "estar (está)", "The boy is bored because there is nothing to do.", "estar aburrido: bored. ser aburrido: boring."], ["El profesor ___ aburrido y todos se duermen.", "ser (es)", "The teacher is boring and everyone falls asleep.", "ser aburrido: boring. estar aburrido: bored."],
+    ["Mi abuelo ___ muerto.", "estar (está)", "My grandfather is dead.", "Death counts as the result of a change: estar muerto."], ["Las manzanas verdes ___ mis favoritas.", "ser (son)", "Green apples are my favourites.", "Identity: ser."], ["Los plátanos todavía ___ verdes.", "estar (están)", "The bananas are still unripe.", "estar verde: unripe. ser verde: green in colour."], ["¡Qué guapa ___ hoy!", "estar (estás)", "You look so pretty today!", "How someone looks at the moment: estar."],
+    ["Fumar ___ malo para la salud.", "ser (es)", "Smoking is bad for your health.", "ser malo: bad. estar malo: ill, or gone off."], ["La leche ___ mala, no la bebas.", "estar (está)", "The milk is off, don't drink it.", "estar malo: gone off, or ill. ser malo: bad."], ["Mañana ___ mi cumpleaños.", "ser (es)", "Tomorrow is my birthday.", "Dates and days: ser."], ["Hoy ___ a veinte de mayo.", "estar (estamos)", "Today is the twentieth of May.", "Estamos a + date is a set phrase. Hoy es veinte de mayo says the same with ser."],
+    ["El partido ___ en el estadio nuevo.", "ser (es)", "The game is in the new stadium.", "Where an event happens: ser."], ["El estadio ___ lejos del centro.", "estar (está)", "The stadium is far from the centre.", "Where a building is: estar."], ["La ventana ___ rota.", "estar (está)", "The window is broken.", "The result of a change: estar."], ["Las casas ___ construidas por la empresa.", "ser (son)", "The houses are built by the company.", "ser + participle + por is the passive."],
+    ["___ de acuerdo contigo.", "estar (estoy)", "I agree with you.", "estar de acuerdo is a set phrase."], ["___ a punto de salir.", "estar (estamos)", "We are about to leave.", "estar a punto de: about to."], ["___ necesario estudiar.", "ser (es)", "It is necessary to study.", "Es + adjective + infinitive."], ["El cielo ___ nublado.", "estar (está)", "The sky is cloudy.", "A state that changes: estar."]]
 };
+/* the same choice over any subject: [subject, person 0-4, form 0 m.sg. 1 f.sg. 2 m.pl. 3 f.pl., English] */
+var ES_SE_WHO = [["Yo", 0, 0, "I am"], ["Tú", 1, 0, "You are"], ["Mi hermano", 2, 0, "My brother is"], ["Mi hermana", 2, 1, "My sister is"], ["Ana", 2, 1, "Ana is"], ["El entrenador", 2, 0, "The coach is"], ["Nosotros", 3, 2, "We are"], ["Mis padres", 4, 2, "My parents are"], ["Las chicas", 4, 3, "The girls are"], ["Mis amigos", 4, 2, "My friends are"]];
+var ES_SE_FORMS = { ser: ["soy", "eres", "es", "somos", "son"], estar: ["estoy", "estás", "está", "estamos", "están"] };
+/* [verb, the four forms, English, why] */
+var ES_SE_WHAT = [
+  ["ser", "alto|alta|altos|altas", "tall", "What someone is like: ser."], ["ser", "de Canadá|de Canadá|de Canadá|de Canadá", "from Canada", "Origin: ser de."], ["ser", "simpático|simpática|simpáticos|simpáticas", "nice", "Character: ser."],
+  ["ser", "español|española|españoles|españolas", "Spanish", "Nationality: ser."], ["ser", "inteligente|inteligente|inteligentes|inteligentes", "intelligent", "Character: ser."], ["ser", "trabajador|trabajadora|trabajadores|trabajadoras", "hard-working", "Character: ser."],
+  ["ser", "médico|médica|médicos|médicas", "!doctor", "A profession: ser, with no article."], ["ser", "estudiante|estudiante|estudiantes|estudiantes", "!student", "What someone is: ser, with no article."], ["ser", "rubio|rubia|rubios|rubias", "blond", "A lasting description: ser."],
+  ["estar", "cansado|cansada|cansados|cansadas", "tired", "A passing state: estar."], ["estar", "enfermo|enferma|enfermos|enfermas", "ill", "A passing state: estar."], ["estar", "en casa|en casa|en casa|en casa", "at home", "Location: estar."],
+  ["estar", "ocupado|ocupada|ocupados|ocupadas", "busy", "A passing state: estar."], ["estar", "comiendo|comiendo|comiendo|comiendo", "eating", "-ando and -iendo go with estar."], ["estar", "esperando el autobús|esperando el autobús|esperando el autobús|esperando el autobús", "waiting for the bus", "-ando and -iendo go with estar."],
+  ["estar", "sentado|sentada|sentados|sentadas", "sitting down", "A position is a result: estar."], ["estar", "de vacaciones|de vacaciones|de vacaciones|de vacaciones", "on holiday", "A passing situation: estar de."], ["estar", "listo|lista|listos|listas", "ready", "estar listo: ready. ser listo: clever."],
+  ["estar", "enfadado|enfadada|enfadados|enfadadas", "angry", "A mood: estar."], ["estar", "cerca de la estación|cerca de la estación|cerca de la estación|cerca de la estación", "near the station", "Location: estar."], ["estar", "nervioso|nerviosa|nerviosos|nerviosas", "nervous right now", "A mood at this moment: estar."]
+];
 var ES_ADJ = {
   name: "Adjective agreement", cols: ["m. sg.", "f. sg.", "m. pl.", "f. pl.", "meaning"], ask: [1, 2, 3], given: 0, gloss: 4, target: 7,
   q: "{w} ({g}): give the <b>{form}</b> form.",
@@ -12550,6 +12831,10 @@ var ES_PRON = {
   rows: [["yo", "me", "me", "mí", "mi / mis", "I"], ["tú", "te", "te", "ti", "tu / tus", "you"], ["él", "lo", "le", "él", "su / sus", "he"], ["ella", "la", "le", "ella", "su / sus", "she"],
     ["usted", "lo / la", "le", "usted", "su / sus", "you (formal)"], ["nosotros", "nos", "nos", "nosotros", "nuestro / nuestra / nuestros / nuestras", "we"], ["ellos", "los", "les", "ellos", "su / sus", "they"], ["ellas", "las", "les", "ellas", "su / sus", "they (f.)"]]
 };
+/* gustar over any person and thing: who [pronoun, "a" phrases, English subject, English object], things [Spanish, English, plural?] */
+var ES_GU_WHO = [["me", ["a mí"], "I", "me", "my"], ["te", ["a ti"], "you", "you", "your"], ["le", ["a ella"], "she", "her", "her"], ["le", ["a él"], "he", "him", "his"], ["nos", ["a nosotros", "a nosotras"], "we", "us", "our"], ["les", ["a ellos", "a ellas"], "they", "them", "their"], ["le", ["a mi hermano"], "my brother", "", ""], ["les", ["a mis padres"], "my parents", "", ""]];
+var ES_GU_WHAT = [["el fútbol", "football", 0], ["la música", "music", 0], ["el chocolate", "chocolate", 0], ["esta ciudad", "this city", 0], ["la comida mexicana", "Mexican food", 0], ["los perros", "dogs", 1], ["las películas de terror", "horror films", 1], ["los idiomas", "languages", 1], ["estas canciones", "these songs", 1], ["los lunes", "Mondays", 1], ["viajar", "to travel", 0], ["cocinar", "to cook", 0], ["dormir", "to sleep", 0]];
+var ES_GU_BODY = [["la cabeza", "head", 0], ["la espalda", "back", 0], ["el estómago", "stomach", 0], ["los ojos", "eyes", 1], ["las piernas", "legs", 1], ["las manos", "hands", 1]];
 /* gustar-type sentences: [English, Spanish, gloss note, other accepted answers] */
 var ES_GUSTAR = [
   ["I like coffee.", "Me gusta el café.", "singular thing → gusta", ["A mí me gusta el café."]], ["I like apples.", "Me gustan las manzanas.", "plural thing → gustan", ["A mí me gustan las manzanas."]], ["Do you like hockey?", "¿Te gusta el hockey?", "", ["¿A ti te gusta el hockey?", "¿Le gusta el hockey?"]], ["She likes to read.", "Le gusta leer.", "an infinitive → gusta", ["A ella le gusta leer."]],
@@ -12691,9 +12976,6 @@ var ES_WRITING = [
    A word's place in its set is its id on the schedule, so add new
    words at the end of a set and never reorder one.
    ============================================================ */
-
-/* the lines of a set as rows: every field trimmed, in the order they are written */
-function lgRows(text) { return text.trim().split("\n").map(function (l) { return l.split("|").map(function (x) { return x.trim(); }); }); }
 
 var ES_WORDS = [
 { id: "es_v15", title: "Little words: where and which way", sub: "A, en, con, sin, desde, hasta", gist: "The prepositions are in nearly every sentence. You have been reading them in the examples; now they go on the schedule.",
@@ -13351,6 +13633,113 @@ en cuanto a | as for / regarding | phrase |  | En cuanto a la comida, es excelen
 ES_WORDS.forEach(function (s) { ES_VOCAB[s.id] = s.rows; });
 
 /* ============================================================
+   SPANISH: more to read and hear
+   Seven texts from A2 to a page of Cervantes, four conversations,
+   and more questions for the first six readers. Merged into
+   ES_READINGS and ES_DIALOGUES before the course file reads them.
+   A question here is [question, right answer, wrong, wrong, wrong].
+   hear: true makes a listening lesson: the text stays closed until asked for.
+   ============================================================ */
+
+/* extra questions for the readers written first, added after their own */
+var ES_MOREQS = {
+  es_r1: [["¿Dónde vive Sara?", "En Valencia", "En Madrid", "En Sevilla", "En Barcelona"], ["¿Quién juega al hockey?", "Su hermano Jorge", "Su padre", "Su hermana Lina", "Sara"], ["¿Cuándo comen todos juntos?", "Los domingos", "Los lunes", "Todos los días", "Los sábados"]],
+  es_r2: [["¿Cuánto duró el viaje?", "Unos cuarenta minutos", "Una hora y media", "Diez minutos", "Tres horas"], ["¿Quién pintó Las Meninas?", "Velázquez", "Goya", "Picasso", "El Prado"], ["¿Cómo volvió a casa?", "Cansado pero contento", "Triste y enfermo", "Con mucha hambre", "Enfadado"]],
+  es_r3: [["¿Cuándo empieza la sobremesa?", "Después del último plato", "Antes de comer", "A medianoche", "Durante el primer plato"], ["¿De qué se habla?", "De todo", "Solo de comida", "Solo de trabajo", "De nada"], ["¿Qué consejo da el texto?", "Pedir otro café y seguir hablando", "Pagar deprisa", "Dormir la siesta", "No hablar de política"]],
+  es_r4: [["¿Dónde se dice vosotros?", "En España", "En México", "En Cuba", "En Argentina"], ["¿Cómo suena la c de cine en América?", "Como una s", "Como la th inglesa", "Como una k", "Como una j"], ["¿Quién trabaja para mantener la unidad de la lengua?", "Las academias de todos los países", "Solo el gobierno español", "Las universidades de México", "Nadie"]],
+  es_r5: [["¿Cuántos jugadores federados hay?", "Menos de dos mil", "Unos diez mil", "Más de cincuenta mil", "Cien"], ["¿Dónde está Jaca?", "En los Pirineos", "En Andalucía", "Cerca de Madrid", "En la costa"], ["¿Qué pasa cada año?", "Más niños empiezan a patinar", "Cierran todas las pistas", "La liga cambia de nombre", "Los extranjeros se van"]],
+  es_r6: [["Según el texto, ¿qué es casi un mito?", "Que todo el país duerme después de comer", "Que los españoles cenan tarde", "Que hay una pausa a mediodía", "Que la siesta es buena para la memoria"], ["¿Por qué quieren algunos gobiernos cambiar los horarios?", "Porque perjudican la vida familiar y la productividad", "Porque los turistas se quejan", "Porque la siesta es peligrosa", "Porque las tiendas venden menos"], ["¿Qué ironía señala el final?", "La siesta quizá tenga más futuro fuera de España", "Los científicos nunca duermen", "España inventó la jornada partida", "La siesta corta no existe"]]
+};
+
+var ES_READ = [
+  { id: "es_r7", title: "Un mensaje de voz", level: "A2", hear: true, text: [
+      "¡Hola, Marcos! Soy Elena. Te llamo porque el sábado es el cumpleaños de mi hermano y hacemos una fiesta en casa de mis padres. Empieza a las ocho, pero puedes venir un poco antes, a las siete y media.",
+      "Mi padre va a preparar una paella y yo voy a hacer un pastel de chocolate. ¿Puedes traer algo de beber? No traigas vino, que ya tenemos. Mejor agua y zumo.",
+      "La casa está cerca de la estación. Cuando salgas, gira a la izquierda y sigue recto hasta la plaza. Es el número doce, una puerta verde. Si te pierdes, llámame. ¡Hasta el sábado!"
+    ], gloss: [["traer", "to bring"], ["no traigas", "don't bring"], ["cuando salgas", "when you come out"], ["gira", "turn"], ["si te pierdes", "if you get lost"]],
+    qs: lgQuizOf([["¿Por qué hacen una fiesta?", "Es el cumpleaños del hermano de Elena", "Es Navidad", "Marcos se casa", "Los padres tienen casa nueva"], ["¿A qué hora empieza la fiesta?", "A las ocho", "A las siete y media", "A las doce", "A las nueve"], ["¿Qué tiene que traer Marcos?", "Agua y zumo", "Vino", "Un pastel", "Una paella"], ["¿Quién hace la paella?", "El padre", "Elena", "Marcos", "El hermano"], ["¿Cómo es la puerta?", "Verde", "Roja", "Blanca", "Azul"], ["¿Hacia dónde gira Marcos al salir de la estación?", "A la izquierda", "A la derecha", "No gira, sigue recto", "Hacia el río"]]) },
+  { id: "es_r8", title: "La maleta equivocada", level: "B1", text: [
+      "El verano pasado volé a Buenos Aires para visitar a una amiga. El vuelo duró trece horas y casi no dormí. Cuando por fin llegué, estaba tan cansado que cogí la primera maleta negra que vi y salí a buscar un taxi.",
+      "En casa de mi amiga abrí la maleta para ducharme y cambiarme de ropa. Dentro no había ni camisas ni zapatos: había partituras, un metrónomo y un vestido largo de color rojo. Mi amiga no podía parar de reír. Yo, en cambio, empecé a sudar.",
+      "Por suerte, en una de las partituras había un nombre y un número de teléfono. Llamé. Contestó una mujer que hablaba muy deprisa: era cantante, actuaba esa misma noche y acababa de descubrir mis pantalones cortos. Quedamos en un café a mitad de camino.",
+      "Cambiamos las maletas y, para darme las gracias, me regaló dos entradas para el concierto. Fue la mejor noche del viaje. Desde entonces llevo una cinta amarilla atada a la maleta, pero reconozco que a veces me da un poco de pena."
+    ], gloss: [["cogí", "I grabbed"], ["partituras", "sheet music"], ["en cambio", "on the other hand"], ["por suerte", "luckily"], ["actuaba", "was performing"], ["acababa de descubrir", "had just discovered"], ["a mitad de camino", "halfway"], ["entradas", "tickets"], ["atada", "tied"], ["me da pena", "it makes me sad"]],
+    qs: lgQuizOf([["¿Por qué cogió la maleta equivocada?", "Estaba muy cansado y cogió la primera negra", "Alguien se la cambió", "Había perdido la suya", "Su amiga se la dio"], ["¿Qué había dentro?", "Partituras y un vestido rojo", "Camisas y zapatos", "Una cámara y libros", "Nada"], ["¿Cómo encontró a la dueña?", "Había un teléfono en una partitura", "Preguntó en el aeropuerto", "Ella fue a la casa", "Puso un anuncio"], ["¿En qué trabajaba la mujer?", "Era cantante", "Era piloto", "Era médica", "Era taxista"], ["¿Qué recibió él para darle las gracias?", "Dos entradas para el concierto", "Una maleta nueva", "Dinero", "Un vestido"], ["¿Por qué le da pena la cinta amarilla?", "Porque ya no habrá otra confusión tan feliz", "Porque es fea", "Porque se la regaló su amiga", "Porque perdió la maleta"]]) },
+  { id: "es_r9", title: "La biblioteca de herramientas", level: "B1", hear: true, text: [
+      "Buenas tardes y bienvenidos a Historias de Barrio. Hoy hablamos con Carmen Ruiz, que hace tres años abrió una biblioteca muy especial. Carmen, en tu biblioteca no hay libros. ¿Qué hay?",
+      "Pues hay taladros, sierras, escaleras, máquinas de coser... Todo lo que usas una vez al año y guardas los otros trescientos sesenta y cuatro días. La idea es sencilla: pagas veinte euros al año y te llevas lo que necesites durante una semana.",
+      "¿Y la gente devuelve las cosas? Casi siempre. Al principio yo tenía miedo de que nos robaran, pero en tres años solo hemos perdido un martillo. Lo que sí pasa es que las devuelven tarde.",
+      "Lo más bonito no son las herramientas. Los sábados viene gente mayor que sabe arreglar cosas y enseña a los jóvenes. El mes pasado un señor de ochenta años ayudó a una estudiante a reparar una bicicleta, y ahora toman café juntos todos los sábados."
+    ], gloss: [["herramientas", "tools"], ["taladros", "drills"], ["sierras", "saws"], ["máquinas de coser", "sewing machines"], ["te llevas", "you take away"], ["que nos robaran", "that they would rob us"], ["martillo", "hammer"], ["arreglar", "to fix"]],
+    qs: lgQuizOf([["¿Qué presta la biblioteca de Carmen?", "Herramientas", "Libros", "Bicicletas", "Ropa"], ["¿Cuánto cuesta al año?", "Veinte euros", "Doce euros", "Es gratis", "Trescientos euros"], ["¿Durante cuánto tiempo te llevas algo?", "Una semana", "Un día", "Un mes", "Un año"], ["¿Qué han perdido en tres años?", "Un martillo", "Un taladro", "Una escalera", "Nada"], ["¿Qué problema tienen con las devoluciones?", "Llegan tarde", "Llegan rotas", "No llegan nunca", "Llegan sucias"], ["¿Qué es lo más bonito para Carmen?", "Que los mayores enseñan a los jóvenes", "Que gana mucho dinero", "Que sale en la radio", "Que tiene muchas herramientas"]]) },
+  { id: "es_r10", title: "Ciudades de quince minutos", level: "B2", text: [
+      "Imagine que todo lo que necesita —el trabajo, la escuela, el médico, el mercado, un parque— estuviera a menos de quince minutos a pie de su casa. Esa es la propuesta del urbanista Carlos Moreno, profesor en París, y en pocos años ha pasado de los congresos académicos a los programas electorales.",
+      "Sus defensores sostienen que el modelo reduce el tráfico y la contaminación, y que devuelve a la gente lo único que no se puede comprar: el tiempo. Añaden que no se trata de inventar nada, ya que así funcionaban la mayoría de los barrios antes de que el coche lo cambiara todo.",
+      "Las críticas llegan desde dos direcciones. Algunos economistas recuerdan que las ciudades son productivas precisamente porque permiten elegir entre miles de empleos, no solo entre los del barrio. Otros temen que, cuando una zona mejora, suban los alquileres y quienes más se beneficiarían del cambio acaben expulsados de él.",
+      "Quizá la pregunta no sea si una ciudad entera puede caber en quince minutos, sino qué cosas deberían estar cerca para todos y cuáles merecen el viaje. Una panadería, sin duda. Un gran hospital, probablemente no."
+    ], gloss: [["urbanista", "urban planner"], ["programas electorales", "election manifestos"], ["sostienen", "maintain"], ["contaminación", "pollution"], ["ya que", "since"], ["temen que", "fear that"], ["acaben expulsados", "end up pushed out"], ["caber", "to fit"], ["merecen", "deserve"]],
+    qs: lgQuizOf([["¿En qué consiste la propuesta?", "En tener lo necesario a quince minutos a pie", "En prohibir los coches", "En trabajar quince minutos menos", "En construir ciudades nuevas"], ["Según los defensores, ¿por qué no es una idea nueva?", "Así eran los barrios antes del coche", "La inventaron los romanos", "Ya existe en toda Europa", "Moreno la copió"], ["¿Qué objetan algunos economistas?", "Que la ciudad es productiva porque permite elegir entre muchos empleos", "Que caminar es lento", "Que los parques son caros", "Que nadie quiere vivir en el centro"], ["¿Qué riesgo social se menciona?", "Que suban los alquileres y se expulse a los vecinos", "Que haya más robos", "Que cierren las escuelas", "Que la gente no se conozca"], ["¿Qué piensa el autor de los hospitales?", "Que no hace falta tener uno grande tan cerca", "Que deben estar en cada barrio", "Que sobran", "Que deberían ser privados"], ["¿Qué tono tiene el texto?", "Equilibrado: expone las dos posturas", "Burlón", "Publicitario", "Indignado"]]) },
+  { id: "es_r11", title: "Elogio del error", level: "C1", text: [
+      "Pocas cosas delatan tanto a un aprendiz como el miedo a equivocarse. Callamos la frase que no sabemos terminar, buscamos en el diccionario una palabra que ya conocíamos y, a fuerza de prudencia, acabamos hablando menos de lo que sabemos. Dicho de otro modo: el perfeccionismo, que suele presentarse como una virtud, es a menudo una forma elegante de la cobardía.",
+      "Ahora bien, tampoco conviene caer en el tópico contrario, según el cual todo error enseña. Un error que nadie señala no enseña nada; se instala, se repite y, con los años, se vuelve costumbre. Lo que enseña es la distancia, percibida a tiempo, entre lo que quisimos decir y lo que dijimos. De ahí que un interlocutor paciente valga más que cien manuales.",
+      "Los niños, de quienes tanto se dice que aprenden sin esfuerzo, se equivocan miles de veces al día y no parece importarles lo más mínimo. No es que tengan mejor memoria; es que no tienen reputación que proteger. Quien aprende de adulto ha de fabricarse, mal que le pese, esa misma falta de vergüenza.",
+      "Hable, pues, antes de estar listo. Nadie recuerda al extranjero que conjugó bien un subjuntivo; todos recordamos al que, con cuatro verbos y mucha cara, nos hizo reír en una cena."
+    ], gloss: [["delatan", "give away"], ["a fuerza de", "by dint of"], ["cobardía", "cowardice"], ["ahora bien", "that said"], ["tópico", "cliché"], ["señala", "points out"], ["de ahí que", "hence (+ subjunctive)"], ["lo más mínimo", "in the slightest"], ["ha de", "must"], ["mal que le pese", "like it or not"], ["pues", "then"], ["mucha cara", "a lot of nerve"]],
+    qs: lgQuizOf([["¿Qué critica el primer párrafo?", "El perfeccionismo como excusa para callar", "Los diccionarios malos", "Hablar demasiado", "La falta de prudencia"], ["¿Qué matiza el segundo párrafo?", "Que un error solo enseña si alguien lo señala a tiempo", "Que los errores no existen", "Que los manuales son mejores que las personas", "Que hay que evitar los errores siempre"], ["Según el autor, ¿por qué aprenden bien los niños?", "No tienen reputación que proteger", "Tienen mejor memoria", "Estudian más horas", "Se equivocan menos"], ["¿Qué significa «mal que le pese»?", "Aunque no le guste", "Aunque engorde", "Con mucho gusto", "Por desgracia para otros"], ["¿Qué modo verbal exige «de ahí que»?", "Subjuntivo", "Indicativo", "Imperativo", "Infinitivo"], ["¿Cuál es la tesis del texto?", "Hay que hablar antes de estar listo y dejarse corregir", "Hay que estudiar en silencio hasta dominar la lengua", "Los adultos no pueden aprender idiomas", "La gramática es inútil"]]) },
+  { id: "es_r12", title: "Cuando una lengua se apaga", level: "C1", hear: true, text: [
+      "Se calcula que en el mundo se hablan unas siete mil lenguas, y que cerca de la mitad podría desaparecer antes de que acabe el siglo. La cifra impresiona, pero conviene no leerla como si las lenguas fueran especies animales. Una lengua no se extingue porque le falte alimento; se apaga cuando los padres, por motivos perfectamente razonables, dejan de hablársela a sus hijos.",
+      "Esos motivos casi siempre tienen que ver con el trabajo, con la escuela y, sobre todo, con la vergüenza. Durante generaciones, a millones de niños se les castigó por hablar en clase la lengua de su casa. No es de extrañar que, ya adultos, quisieran ahorrarles la humillación a los suyos.",
+      "¿Se puede dar marcha atrás? A veces. El euskera, que a mediados del siglo pasado parecía condenado, cuenta hoy con más hablantes jóvenes que mayores en buena parte de su territorio, gracias a una red de escuelas que empezó siendo clandestina. Pero ninguna ley salva una lengua que nadie usa para enamorarse, para insultar o para contar chistes. Las lenguas viven en la cocina antes que en el parlamento."
+    ], gloss: [["se apaga", "goes out, like a light"], ["cifra", "figure"], ["dejan de hablársela", "stop speaking it to them"], ["castigó", "punished"], ["no es de extrañar", "it is no wonder"], ["ahorrarles", "spare them"], ["dar marcha atrás", "to reverse"], ["condenado", "doomed"], ["clandestina", "underground"], ["chistes", "jokes"]],
+    qs: lgQuizOf([["¿Cuántas lenguas podrían desaparecer este siglo?", "Cerca de la mitad", "Casi todas", "Unas setecientas", "Ninguna"], ["¿Cuándo se apaga una lengua, según el texto?", "Cuando los padres dejan de hablarla con sus hijos", "Cuando la prohíbe un gobierno", "Cuando no tiene literatura", "Cuando no se enseña en la universidad"], ["¿Por qué dejaron muchos padres de transmitirla?", "Para ahorrarles a sus hijos la vergüenza", "Porque la habían olvidado", "Porque era ilegal en casa", "Porque era demasiado difícil"], ["¿Qué ayudó al euskera?", "Una red de escuelas que empezó clandestina", "La televisión", "El turismo", "Una sola ley"], ["¿Qué quiere decir «viven en la cocina antes que en el parlamento»?", "Que dependen del uso diario más que de las leyes", "Que solo sirven para cocinar", "Que los políticos no hablan bien", "Que las leyes son lo primero"]]) },
+  { id: "es_r13", title: "Don Quijote, la primera página", level: "C2", text: [
+      "En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor.",
+      "Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lentejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda."
+    ], gloss: [["no ha mucho tiempo", "not long ago (today: hace no mucho tiempo)"], ["hidalgo", "minor nobleman"], ["lanza en astillero", "a lance in the rack"], ["adarga", "leather shield"], ["rocín flaco", "a skinny nag"], ["galgo corredor", "a greyhound for racing"], ["olla", "stew"], ["salpicón", "cold chopped meat"], ["duelos y quebrantos", "eggs with bacon or offal"], ["palomino", "young pigeon"], ["las tres partes", "three quarters"], ["hacienda", "income, estate"]],
+    note: "The opening of Miguel de Cervantes, El ingenioso hidalgo don Quijote de la Mancha (1605), in modern spelling. Four hundred years old and still readable: that is how little Spanish has changed.",
+    qs: lgQuizOf([["¿Qué no quiere decir el narrador?", "El nombre del lugar", "El nombre de su autor", "La fecha", "El precio de la comida"], ["¿Qué diríamos hoy en lugar de «no ha mucho tiempo»?", "Hace no mucho tiempo", "No tengo mucho tiempo", "No habrá tiempo", "Durante mucho tiempo"], ["¿Qué comía el hidalgo los viernes?", "Lentejas", "Palomino", "Salpicón", "Carnero"], ["¿Cómo era su caballo?", "Flaco", "Joven y fuerte", "Blanco", "Muy rápido"], ["¿En qué gastaba la mayor parte de su dinero?", "En comida", "En libros", "En caballos", "En ropa"]]) }
+];
+
+var ES_TALK = [
+  { id: "es_d7", title: "Taking it back", setting: "The shirt you bought is too small. Return it or change it.", level: "A2",
+    turns: [
+      { bot: "Buenas tardes, ¿en qué puedo ayudarle?", botg: "Good afternoon, how can I help you?", expect: ["devolver", "cambiar", "talla", "peque[nñ]"], model: "Quiero cambiar esta camisa, es demasiado pequeña.", modelg: "I want to change this shirt, it's too small.", hint: "Quiero cambiar / devolver ... es demasiado ..." },
+      { bot: "Claro. ¿Tiene el recibo?", botg: "Of course. Do you have the receipt?", expect: ["(^| )s[ií]( |$)", "aqu[ií]", "no lo tengo", "no", "perd[ií]"], model: "Sí, aquí lo tiene.", modelg: "Yes, here you are.", hint: "Sí, aquí ... / No, lo perdí" },
+      { bot: "¿Qué talla necesita?", botg: "What size do you need?", expect: ["(^| )(la )?(s|m|l|xl)( |$)", "m[aá]s grande", "grande", "mediana", "talla", "cuarenta"], model: "Una talla más grande, por favor.", modelg: "One size bigger, please.", hint: "Una talla más ... / La L" },
+      { bot: "Lo siento, solo la tenemos en verde. ¿Le gusta?", botg: "I'm sorry, we only have it in green. Do you like it?", expect: ["me gusta", "(^| )s[ií]( |$)", "no", "prefiero", "azul", "dinero"], model: "Me gusta, pero prefiero el azul. ¿Me devuelve el dinero?", modelg: "I like it, but I prefer blue. Can I have my money back?", hint: "Me gusta ... / Prefiero ..." },
+      { bot: "Por supuesto. ¿Pagó con tarjeta?", botg: "Of course. Did you pay by card?", expect: ["(^| )s[ií]( |$)", "no", "tarjeta", "efectivo", "pagu[eé]"], model: "Sí, pagué con tarjeta.", modelg: "Yes, I paid by card.", hint: "Sí, pagué ..." }
+    ] },
+  { id: "es_d8", title: "Renting a room", setting: "You phone about a room for rent. Ask what matters and arrange a visit.", level: "B1",
+    turns: [
+      { bot: "¿Diga? Soy Pilar.", botg: "Hello? This is Pilar.", expect: ["habitaci[oó]n", "piso", "anuncio", "alquil", "llamo"], model: "Hola, llamo por el anuncio de la habitación.", modelg: "Hello, I'm calling about the advert for the room.", hint: "Llamo por el anuncio de ..." },
+      { bot: "Ah, sí, todavía está libre. ¿Qué quieres saber?", botg: "Ah yes, it's still free. What do you want to know?", expect: ["cu[aá]nto", "precio", "gastos", "incluid", "d[oó]nde", "c[oó]mo es"], model: "¿Cuánto cuesta al mes? ¿Están incluidos los gastos?", modelg: "How much is it a month? Are bills included?", hint: "¿Cuánto cuesta ...? ¿Están incluidos ...?" },
+      { bot: "Son cuatrocientos euros con todo incluido. ¿A qué te dedicas?", botg: "It's four hundred euros all included. What do you do?", expect: ["estudi", "trabajo", "soy"], model: "Soy estudiante y juego al hockey.", modelg: "I'm a student and I play hockey.", hint: "Soy ... / Estudio ... / Trabajo ..." },
+      { bot: "Somos bastante tranquilos. ¿Tú fumas o haces mucho ruido?", botg: "We're fairly quiet. Do you smoke or make a lot of noise?", expect: ["no fumo", "tranquil", "no", "ruido"], model: "No fumo y soy bastante tranquilo, aunque me levanto temprano.", modelg: "I don't smoke and I'm fairly quiet, although I get up early.", hint: "No fumo ... soy ... aunque ..." },
+      { bot: "Perfecto. ¿Cuándo podrías venir a verla?", botg: "Perfect. When could you come and see it?", expect: ["podr[ií]a", "puedo", "ma[nñ]ana", "tarde", "el (lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)", "a las"], model: "Podría ir el jueves por la tarde, a partir de las seis.", modelg: "I could come on Thursday afternoon, from six.", hint: "Podría ir el ... a las ..." }
+    ] },
+  { id: "es_d9", title: "The job interview", setting: "An interview for a summer job. Talk about experience, a weakness and what you would do.", level: "B2",
+    turns: [
+      { bot: "Gracias por venir. Cuénteme, ¿por qué le interesa este puesto?", botg: "Thank you for coming. Tell me, why does this position interest you?", expect: ["me interesa", "porque", "me gustar[ií]a", "quiero", "aprender"], model: "Me interesa porque me gustaría aprender cómo funciona una empresa internacional.", modelg: "It interests me because I'd like to learn how an international company works.", hint: "Me interesa porque me gustaría ..." },
+      { bot: "¿Qué experiencia tiene trabajando en equipo?", botg: "What experience do you have working in a team?", expect: ["equipo", "he ", "llevo", "trabaj[eé]", "jug", "a[nñ]os"], model: "Llevo diez años jugando al hockey, así que estoy acostumbrado a trabajar en equipo.", modelg: "I've been playing hockey for ten years, so I'm used to working in a team.", hint: "Llevo ... años + -ando / -iendo" },
+      { bot: "Dígame un defecto suyo.", botg: "Tell me one weakness of yours.", expect: ["soy", "a veces", "me cuesta", "defecto", "demasiado", "impaciente"], model: "A veces me cuesta pedir ayuda, pero estoy aprendiendo a hacerlo antes.", modelg: "Sometimes I find it hard to ask for help, but I'm learning to do it sooner.", hint: "A veces me cuesta ... pero ..." },
+      { bot: "Imagine que un cliente se enfada con usted. ¿Qué haría?", botg: "Imagine a customer gets angry with you. What would you do?", expect: ["[a-z]+r[ií]a( |$|mos)", "primero", "escuchar"], model: "Primero lo escucharía y después intentaría buscar una solución con él.", modelg: "First I'd listen, and then I'd try to find a solution with them.", hint: "Primero ... -ía y después ..." },
+      { bot: "Muy bien. ¿Tiene alguna pregunta para nosotros?", botg: "Very good. Do you have any questions for us?", expect: ["cu[aá]ndo", "c[oó]mo", "qu[eé]", "cu[aá]l", "cu[aá]nt", "podr[ií]a"], model: "Sí, ¿cómo sería un día normal en este puesto?", modelg: "Yes, what would a normal day in this position be like?", hint: "¿Cómo sería ...? / ¿Cuándo ...?" }
+    ] },
+  { id: "es_d10", title: "A debate: phones in class", setting: "A round table. Take a position, concede a point, answer an objection and close.", level: "C1",
+    turns: [
+      { bot: "Hay quien pide prohibir los móviles en todas las aulas. ¿Usted qué opina?", botg: "Some people want phones banned from every classroom. What is your view?", expect: ["a favor", "en contra", "creo que", "a mi juicio", "opino", "considero", "me parece"], model: "Estoy en contra de una prohibición total, aunque entiendo la preocupación.", modelg: "I'm against a total ban, although I understand the concern.", hint: "Estoy a favor / en contra de ... aunque ..." },
+      { bot: "Pero los datos muestran que distraen. ¿No lo niega?", botg: "But the data show that they distract. You don't deny it?", expect: ["no lo niego", "es cierto", "es verdad", "reconozco", "tiene raz[oó]n", "sin embargo", "ahora bien"], model: "No lo niego. Ahora bien, el problema es el uso, no el aparato.", modelg: "I don't deny it. That said, the problem is the use, not the device.", hint: "No lo niego / Es cierto que ... Ahora bien, ..." },
+      { bot: "¿Y qué propondría usted en su lugar?", botg: "And what would you propose instead?", expect: ["propondr[ií]a", "propongo", "habr[ií]a que", "deber[ií]a", "que (los|las|cada|se)"], model: "Propondría que cada profesor decidiera cuándo se usan.", modelg: "I would propose that each teacher decide when they are used.", hint: "Propondría que + imperfecto de subjuntivo" },
+      { bot: "¿No es eso dejar solos a los profesores?", botg: "Isn't that leaving the teachers on their own?", expect: ["siempre que", "a menos que", "no necesariamente", "al contrario", "siempre y cuando", "si "], model: "No necesariamente, siempre que el centro los respalde.", modelg: "Not necessarily, provided that the school backs them.", hint: "No necesariamente, siempre que + subjuntivo" },
+      { bot: "Se nos acaba el tiempo. Una frase para cerrar.", botg: "We're running out of time. One sentence to close.", expect: ["en definitiva", "en resumen", "en conclusi[oó]n", "al fin y al cabo", "en pocas palabras"], model: "En definitiva, más que prohibir, hay que enseñar.", modelg: "In short, rather than ban, we have to teach.", hint: "En definitiva, / En resumen, ..." }
+    ] }
+];
+
+ES_READINGS.forEach(function (R) { if (ES_MOREQS[R.id]) R.qs = R.qs.concat(lgQuizOf(ES_MOREQS[R.id])); });
+Array.prototype.push.apply(ES_READINGS, ES_READ);
+Array.prototype.push.apply(ES_DIALOGUES, ES_TALK);
+
+/* ============================================================
    SPANISH: the grammar between the present tense and B2
    Reflexives, the everyday verb phrases, comparison, por and para,
    the compound tenses, commands, se, when to use the subjunctive,
@@ -13714,7 +14103,7 @@ var ES_MORE = (function () {
     ] });
 
   /* ---------------- stage 5: conversation ---------------- */
-  add({ id: "es_conv", mode: "none", apply: "conv", title: "Conversation practice", sub: "Six scripted scenarios", gist: "Dialogues where you must answer, graded on function. Speaking is a production skill; nothing else trains it.",
+  add({ id: "es_conv", mode: "none", apply: "conv", title: "Conversation practice", sub: "Ten scripted scenarios", gist: "Dialogues where you must answer, graded on function. Speaking is a production skill; nothing else trains it.",
     blocks: [{ t: "p", x: "Read (and hear) the partner's line, type or speak your reply, get graded on whether it does the job, compare with the model and say it aloud. Repeat until you can run the scenario from memory." }, { t: "tbl", head: ["Scenario", "Level", "You practise"], rows: ES_DIALOGUES.map(function (d) { return [d.title, d.level, d.setting]; }) }, { t: "key", x: "A dialogue a day; every model answer aloud three times; shadow the partner's lines." }] });
   add({ id: "es_shadow", mode: "none", title: "Shadowing and native input", sub: "Where to find Spanish to copy", gist: "Spanish is the easiest major language to find native input for. Twenty minutes of shadowing a day builds the rhythm.",
     blocks: [
@@ -13726,9 +14115,9 @@ var ES_MORE = (function () {
 
   /* ---------------- stage 6: reading and listening ---------------- */
   ES_READINGS.forEach(function (R) {
-    add({ id: R.id, mode: "quiz", pass: Math.max(2, R.qs.length - 1), of: R.qs.length, title: R.title, sub: "Reader · " + R.level, gist: R.text[0].slice(0, 90) + "…", reading: R,
-      quiz: R.qs.map(function (q) { return { q: q.q, options: q.options, answer: q.answer }; }),
-      blocks: [{ t: "p", x: "Read once for the gist, once with the glossary, then listen with your eyes closed (the speaker button reads it aloud), then answer." }].concat(R.text.map(function (p) { return { t: "p", x: p, lang: "es" }; })).concat([{ t: "tbl", head: ["Word", "Meaning"], rows: R.gloss }, { t: "key", x: "Extensive reading is how the vocabulary grows after the first thousand words. Finish the readers here, then graded readers (Lecturas ELE), then El País." }]) });
+    add(lgReader(R, "es",
+      "Read once for the gist, once with the glossary, then listen with your eyes closed (the speaker button reads it aloud), then answer.",
+      "Extensive reading is how the vocabulary grows after the first thousand words. Finish the readers here, then graded readers (Lecturas ELE), then El País."));
   });
   add({ id: "es_dict", mode: "esdict", pass: 6, of: 8, title: "Dictation", sub: "Hear it, write it", gist: "Sentences at natural speed; you type them. Accents, spelling and grammar, tested by the ear.",
     blocks: [{ t: "p", x: "Type the whole sentence, accents included: the grader is strict about letters and lenient about punctuation. Without a Spanish voice the sentence shows briefly and hides." }, { t: "key", x: "Listen twice, write once, compare letter by letter." }, { t: "how", drill: "Dictation", ask: "Type what you heard.", steps: ["Play it.", "Type it.", "Compare."], tip: "Say it back before typing." }] });
@@ -13753,11 +14142,12 @@ var ES_MORE = (function () {
     { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, ser and estar, the core verbs, numbers, time and the first nouns.", ids: ["es_v1", "es_v2", "es_num", "es_v3", "es_v4"] },
     { title: "Grammar core", sub: "Gender, the present, ser/estar, pronouns", blurb: "El/la, plurals and agreement, the three conjugations, ser versus estar, reflexives, gustar, object pronouns, and six verb phrases that give you a future and a past before you learn the tenses, with the little words and the everyday verbs and adjectives that fill them.", ids: ["es_gender", "es_v15", "es_plural", "es_v18", "es_pres", "es_v17", "es_serestar", "es_refl", "es_gustar", "es_v16", "es_pron", "es_peri"] },
     { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["es_conv", "es_r1", "es_dict", "es_write", "es_shadow"] },
-    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison and the two words for 'for'.", ids: ["es_v20", "es_v5", "es_v21", "es_v6", "es_comp", "es_v22", "es_v7", "es_v8", "es_porpara", "es_v9", "es_v24"] },
-    { title: "Telling what happened", sub: "The pasts", blurb: "The preterite, the imperfect and choosing between them, the perfect tenses, and two readers that use them.", ids: ["es_pret", "es_imp", "es_r2", "es_v10", "es_v19", "es_perf", "es_v11", "es_v23", "es_r3"] },
-    { title: "Plans, requests and the news", sub: "Future, commands, se", blurb: "The future and conditional, commands, se without a person, and the words for society and argument.", ids: ["es_fut", "es_v25", "es_cmd", "es_v12", "es_se", "es_v26", "es_v13", "es_r4", "es_v27", "es_r5"] },
-    { title: "Wishes, doubts and conditions", sub: "The subjunctive, B1 to B2", blurb: "The subjunctive's forms and when to choose it, 'if I had, I would', relative clauses, idioms, and a B2 reader.", ids: ["es_subj", "es_mood", "es_si", "es_rel", "es_v14", "es_r6"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison and the two words for 'for'.", ids: ["es_v20", "es_v5", "es_v21", "es_v6", "es_comp", "es_v22", "es_v7", "es_v8", "es_porpara", "es_v9", "es_r7", "es_v24"] },
+    { title: "Telling what happened", sub: "The pasts", blurb: "The preterite, the imperfect and choosing between them, the perfect tenses, and three readers that use them.", ids: ["es_pret", "es_imp", "es_r2", "es_v10", "es_v19", "es_perf", "es_v11", "es_v23", "es_r3", "es_r8"] },
+    { title: "Plans, requests and the news", sub: "Future, commands, se", blurb: "The future and conditional, commands, se without a person, and the words for society and argument.", ids: ["es_fut", "es_v25", "es_cmd", "es_v12", "es_se", "es_v26", "es_v13", "es_r4", "es_v27", "es_r5", "es_r9"] },
+    { title: "Wishes, doubts and conditions", sub: "The subjunctive, B1 to B2", blurb: "The subjunctive's forms and when to choose it, 'if I had, I would', relative clauses, idioms, and two B2 readers.", ids: ["es_subj", "es_mood", "es_si", "es_rel", "es_v14", "es_r6", "es_r10"] },
     { title: "Toward a thousand words", sub: "From 800 to over 1,000", blurb: "Seven more sets: physical verbs, health, study and work, the news, nature, character, and the words of an argument.", ids: ["es_v28", "es_v29", "es_v30", "es_v31", "es_v32", "es_v33", "es_v34"] },
+    { title: "Past B2", sub: "Whole texts, C1 and up", blurb: "Two essays, one to read and one to hear, and the first page of Don Quijote. With these, the debate in Apply.", ids: ["es_r11", "es_r12", "es_r13"] },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, and the log.", ids: ["es_pro"] }
   ];
 
@@ -13789,10 +14179,10 @@ var ES_MORE = (function () {
     esgender: { name: "El or la", target: 5, gen: function (ctx) { return lgFormQ(ES_GENDER, "es", ctx.rnd, ctx.caps); } },
     esplural: { name: "Plurals and adjectives", target: 7, gen: function (ctx) { return ctx.rnd() < 0.5 ? lgFormQ(ES_PLURAL, "es", ctx.rnd, ctx.caps) : lgFormQ(ES_ADJ, "es", ctx.rnd, ctx.caps); } },
     espres: { name: "Present tense", target: 9, gen: function (ctx) { return lgFormQ(ES_PRESENT, "es", ctx.rnd, ctx.caps); } },
-    esserestar: { name: "Ser or estar", target: 6, gen: function (ctx) { return lgFormQ(ES_SERESTAR, "es", ctx.rnd, ctx.caps); } },
+    esserestar: { name: "Ser or estar", target: 6, gen: function (ctx) { return esSerEstar(ctx); } },
     espron: { name: "Pronouns", target: 6, gen: function (ctx) { return lgFormQ(ES_PRON, "es", ctx.rnd, ctx.caps); } },
     esgustar: { name: "Gustar", target: 12, gen: function (ctx) {
-      var r = pick(ES_GUSTAR, ctx.rnd);
+      var r = ctx.rnd() < 0.3 ? pick(ES_GUSTAR, ctx.rnd) : esGustar(ctx.rnd);
       return { kind: "text", question: "Translate: <b>" + r[0] + "</b>", answer: r[1], accept: [r[1]].concat(r[3] || []), target: 12, explain: ["<b>" + r[1] + "</b>" + (r[2] ? " — " + r[2] : "")], speakAfter: tts(r[1], ctx.caps) };
     } },
     espret: { name: "Preterite", target: 10, gen: function (ctx) { return lgFormQ(ES_PRETERITE, "es", ctx.rnd, ctx.caps); } },
@@ -13809,6 +14199,40 @@ var ES_MORE = (function () {
     } }
   };
   Object.assign(DRILLS, ES_MORE.drills);
+  /* ser or estar: a written sentence, or a subject and a predicate put together. The choices are both verbs, in the right person and in one wrong one */
+  function esSerEstar(ctx) {
+    var rnd = ctx.rnd, F = ES_SE_FORMS, s, form, verb, en, why;
+    if (rnd() < 0.5) {
+      var r = pick(ES_SERESTAR.rows, rnd), m = /^(ser|estar) \((.+)\)$/.exec(r[1]);
+      s = r[0]; verb = m[1]; form = m[2]; en = r[2]; why = r[3] || ES_SERESTAR.rule[1];
+    } else {
+      var w = pick(ES_SE_WHO, rnd), p = pick(ES_SE_WHAT, rnd), job = p[2].charAt(0) === "!", x = p[2].replace("!", "");
+      s = w[0] + " ___ " + p[1].split("|")[w[2]] + "."; verb = p[0]; form = F[verb][w[1]]; why = p[3];
+      en = w[3] + " " + (!job ? x : w[2] > 1 ? x + "s" : "a " + x) + ".";
+    }
+    var at = F[verb].indexOf(form), other = verb === "ser" ? "estar" : "ser", show = function (v, i) { return F[v][i]; };
+    var far = [0, 1, 2, 3, 4].filter(function (i) { return i !== at && !(/\byou\b/i.test(en) && (i === 1 || i === 2 || i === 4)); }), wrongP = pick(far, rnd);   /* "you" is also usted: its forms are never offered as wrong */
+    var full = s.replace("___", form); full = full.replace(/^([¿¡]?)(.)/, function (_, a, b) { return a + b.toUpperCase(); });
+    return { kind: "choice", question: "<b class='tw'>" + s + "</b> (" + en + "): ser or estar?", options: lgShuffle([show(verb, at), show(other, at), show(verb, wrongP), show(other, wrongP)], rnd), answer: show(verb, at), target: 7, lang: "es",
+      explain: ["<b>" + full + "</b>", why], speakAfter: tts(full, ctx.caps) };
+  }
+  /* a gustar sentence built from who, the verb and the thing: a row like the ones in ES_GUSTAR */
+  function esGustar(rnd) {
+    var w = pick(ES_GU_WHO, rnd), k = rnd(), v, t, en, neg = false, ask = false, third = /^(she|he|my brother)$/.test(w[2]), S = lgCap(w[2]);
+    if (k < 0.2 && w[4]) { v = "duele"; t = pick(ES_GU_BODY, rnd); en = S === "You" ? "" : lgCap(w[4]) + " " + t[1] + (t[2] ? " hurt." : " hurts."); if (!en) { ask = true; en = (t[2] ? "Do" : "Does") + " your " + t[1] + " hurt?"; } }
+    else if (k < 0.4) { v = "encanta"; t = pick(ES_GU_WHAT, rnd); en = S + (third ? " loves " : " love ") + t[1] + "."; }
+    else {
+      v = "gusta"; t = pick(ES_GU_WHAT, rnd); var how = rnd();
+      if (w[2] === "you") { ask = true; en = "Do you like " + t[1] + "?"; }
+      else if (how < 0.35) { neg = true; en = S + (third ? " doesn't like " : " don't like ") + t[1] + "."; }
+      else en = S + (third ? " likes " : " like ") + t[1] + ".";
+    }
+    if (t[2]) v += "n"; if (v === "duelen" || v === "duele") v = t[2] ? "duelen" : "duele";
+    var say = function (pron, a) { var x = (a ? a + " " : "") + (neg ? "no " : "") + pron + " " + v + " " + t[0]; return ask ? "¿" + lgCap(x) + "?" : lgCap(x) + "."; };
+    var named = /^a mi/.test(w[1][0]) && w[0] !== "me", all = (named ? [] : [say(w[0])]).concat(w[1].map(function (a) { return say(w[0], a); }));
+    if (w[2] === "you") all.push(say("le"), say("le", "a usted"), say("les"), say("os"));
+    return [en, all[0], (t[2] ? "The thing is plural, so " : "One thing, or an infinitive, so ") + v + ". The person is " + w[0] + ".", all.slice(1)];
+  }
   function esNumber(n) {
     var ones = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
     var tens = ["", "", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
@@ -13862,7 +14286,7 @@ var ES_MORE = (function () {
     blurb: "Five vowels and a stress rule, a thousand core words, the verb system from the present to the imperfect subjunctive, scripted conversation, dictation and translation, and a logged immersion programme with the richest native material of any language.",
     path: PATH, lessons: LESSONS, drills: DRILLS, vocab: V, formulas: FORMULAS, glossary: GLOSSARY, reading: READING, ranks: RANKS,
     dialogues: ES_DIALOGUES, readings: ES_READINGS, need: 700,
-    apply: [{ id: "conv", label: "Conversation", blurb: "Six scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Spanish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
+    apply: [{ id: "conv", label: "Conversation", blurb: "Ten scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Spanish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
   });
 })();
 
@@ -28184,6 +28608,14 @@ function drawReader(box, c, L) {
 }
 function drawBlock(b, c) {
   if (b.t === "p") { var p = el("p", "prose" + (b.lang === "he" ? " rtl" : b.lang ? " l2" : ""), b.x); if (b.lang) { var sb = btn("🔊", "ghost sm", function () { speak(b.x, LG_LANG[b.lang].code, 0.85); }); sb.setAttribute("aria-label", "Listen"); sb.style.cssText = "margin-left:8px;min-height:28px;padding:2px 8px"; p.appendChild(sb); } return p; }
+  if (b.t === "hear") {   /* a text to hear first: a play button per part, the words closed until asked for (open when the device has no voice) */
+    var hb = el("div", "hearbox"), hr = el("div", "row"), canHear = capsFor(b.lang).tts;
+    b.parts.forEach(function (x, i) { hr.appendChild(btn("🔊 Part " + (i + 1), "ghost sm", function () { speak(x, LG_LANG[b.lang].code, 0.85); })); });
+    if (canHear) hb.appendChild(hr); else hb.appendChild(el("p", "pnote", "This device has no " + LG_LANG[b.lang].name + " voice, so read it instead."));
+    var hd = el("details", ""), hs = el("summary", "", "Show the text"); hd.open = !canHear; hd.appendChild(hs);
+    b.parts.forEach(function (x) { hd.appendChild(drawBlock({ t: "p", x: x, lang: b.lang }, c)); });
+    hb.appendChild(hd); return hb;
+  }
   if (b.t === "warn") return el("div", "warn", b.x);
   if (b.t === "key") { var k = el("div", "keybox"); k.innerHTML = "<b>Commit this</b><span>" + b.x + "</span>"; return k; }
   if (b.t === "proof") return proofBlock(b);
