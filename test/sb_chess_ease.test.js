@@ -31,7 +31,7 @@ ok(["free", "save", "quiet", "fork", "tactic", "mate1", "mate2"].every(function 
 var modes = Object.keys(ctx.CH_DRILLS).filter(function (m) { return ctx.CH_DRILLS[m].eased; }), slow = 0, slowest = "";
 ok(modes.length === 27 && !ctx.CH_DRILLS.chnot.eased, "the drills from the first tactics on have steps (" + modes.length + ")");
 modes.forEach(function (m) { for (var tier = 1; tier <= 4; tier++) for (var i = 0; i < (tier === 4 ? 1 : 12); i++) {
-  var t1 = steady.cpu(), q = ctx.skQuestion("chess:" + m, { rnd: rnd, caps: {}, tierOf: function () { return tier; } }), d = Math.round(steady.cpu() - t1), at = m + " at step " + tier;
+  var q, d = steady.work(ctx, "chMake", function () { q = ctx.skQuestion("chess:" + m, { rnd: rnd, caps: {}, tierOf: function () { return tier; } }); }), at = m + " at step " + tier;
   if (d > slow && tier < 4) { slow = d; slowest = at; }
   ok(q.tier === tier && q.explain.length && !/undefined|NaN/.test(JSON.stringify([q.question, q.explain, q.options, q.hints])), at + " is whole: " + q.question);
   if (q.kind === "choice") ok(q.options.filter(function (o) { return o === q.answer; }).length === 1 && (tier > 1 || q.options.length <= 3), at + " options " + q.options + " hold " + q.answer);
@@ -43,12 +43,12 @@ modes.forEach(function (m) { for (var tier = 1; tier <= 4; tier++) for (var i = 
   if (tier === 3) ok(q.open === 0, at + " keeps its help behind the button");
   if (tier === 4) ok(!q.hints.length, at + " has no help");
 } });
-ok(slow < 3000, "an easier question is quick to build (" + slow + "ms, " + slowest + ")");
+ok(slow < 500000, "an easier question is quick to build (" + slow + " moves tried, " + slowest + ")");
 /* the drawn square agrees with the rule */
 for (var k = 0; k < 60; k++) { var qs = ctx.CH_DRILLS.chsquare.eased(1, { rnd: rnd }), S = ctx.chFromFen(qs.board.fen), box = qs.hints[1].mark, king = ctx.chKingSq(S, -1), inside = box.indexOf(ctx.chName(king)) >= 0;
   var step = S.side < 0 && ctx.CH_KING.some(function (d) { return ctx.chOnBoard(king + d) && box.indexOf(ctx.chName(king + d)) >= 0; }); ok((inside || step) === /^Yes/.test(qs.answer), "the drawn square gives the answer: " + qs.board.fen + " " + qs.answer); }
 /* a caller that names no step gets the full question, untouched */
 var plain = ctx.skQuestion("chess:chbest", { rnd: rnd, caps: {} }); ok(plain.tier === undefined && !plain.hints, "no step named, no help added");
 var c = ctx.COURSES.chess; c.lessonList.filter(ctx.passable).forEach(function (L) { var q = ctx.cpQuestion(c, L, { rnd: rnd, caps: {}, tierOf: function () { return 1; } }, []); ok(!!q.answer || q.answer === 0, "checkpoint " + L.id + " at the first step"); });
-console.log("chess ease: " + (n - fails) + "/" + n + " passed in " + ((Date.now() - t0) / 1000).toFixed(1) + "s; bank " + JSON.stringify(kinds) + "; slowest " + slow + "ms " + slowest);
+console.log("chess ease: " + (n - fails) + "/" + n + " passed in " + ((Date.now() - t0) / 1000).toFixed(1) + "s; bank " + JSON.stringify(kinds) + "; most work " + slow + " moves " + slowest);
 process.exit(fails ? 1 : 0);
