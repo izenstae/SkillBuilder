@@ -2,7 +2,7 @@
 var vm = require("vm"), fs = require("fs"), path = require("path");
 var ctx = { console: console, Math: Math, Date: Date, String: String, Object: Object, Array: Array, RegExp: RegExp, JSON: JSON, Number: Number, parseFloat: parseFloat, parseInt: parseInt, isFinite: isFinite, Error: Error, Int8Array: Int8Array, Infinity: Infinity };
 vm.createContext(ctx);
-["../src/ease.js", "../sb/chess.js", "../sb/lang.js", "../sb/core.js", "../sb/chess_drills.js", "../sb/chess_bank.js", "../sb/chess_more.js", "../sb/chess_ease.js", "../sb/chess_course.js"].forEach(function (f) {
+["../src/ease.js", "../sb/chess.js", "../sb/lang.js", "../sb/core.js", "../sb/chess_drills.js", "../sb/chess_bank.js", "../sb/chess_more.js", "../sb/chess_mid.js", "../sb/chess_ease.js", "../sb/chess_course.js"].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f });
 });
 var n = 0, fails = 0, t0 = Date.now();
@@ -29,7 +29,7 @@ ok(["free", "save", "quiet", "fork", "tactic", "mate1", "mate2"].every(function 
 
 /* every drill at every step */
 var modes = Object.keys(ctx.CH_DRILLS).filter(function (m) { return ctx.CH_DRILLS[m].eased; }), slow = 0, slowest = "";
-ok(modes.length === 24 && !ctx.CH_DRILLS.chnot.eased, "the drills from the first tactics on have steps (" + modes.length + ")");
+ok(modes.length === 27 && !ctx.CH_DRILLS.chnot.eased, "the drills from the first tactics on have steps (" + modes.length + ")");
 modes.forEach(function (m) { for (var tier = 1; tier <= 4; tier++) for (var i = 0; i < (tier === 4 ? 1 : 12); i++) {
   var t1 = steady.cpu(), q = ctx.skQuestion("chess:" + m, { rnd: rnd, caps: {}, tierOf: function () { return tier; } }), d = Math.round(steady.cpu() - t1), at = m + " at step " + tier;
   if (d > slow && tier < 4) { slow = d; slowest = at; }

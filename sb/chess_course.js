@@ -301,13 +301,14 @@
       { t: "key", x: "Deliberate practice, not hours. Goal, focus, feedback, stretch. Representations are the result." }
     ] });
 
-  Object.keys(CH_MORE).forEach(function (id) { add(CH_MORE[id]); });   /* chess_more.js */
+  Object.keys(CH_MORE).forEach(function (id) { add(CH_MORE[id]); });   /* chess_more.js, chess_mid.js */
 
   var PATH = [
     { title: "The board", sub: "Rules and notation", blurb: "The names of the squares, how each piece moves, and how games end.", ids: ["ch_board", "ch_pieces", "ch_check"] },
     { title: "Material", sub: "The count", blurb: "What the pieces are worth, how to count a position in ten seconds, and the habit that wins the most beginner games: seeing which pieces nobody guards.", ids: ["ch_value", "ch_count", "ch_safe"] },
     { title: "Tactics", sub: "Forks, pins, mates", blurb: "The patterns that decide most games, easiest first: forks, line tactics, mate in one, the basic mates, Fischer's back-rank mates, mate in two, and removing the guard. Then Bain's mixed catalogue and finding the best move by checks, captures, threats.", ids: ["ch_fork", "ch_pin", "ch_mate1", "ch_kq", "ch_bk_fischer", "ch_mate2", "ch_guard", "ch_bk_bain", "ch_best"] },
     { title: "Openings", sub: "Principles and families", blurb: "Centre, development, king safety, and the sixteen openings you will actually meet. With Chernev's thirty-three master games explained move by move, and how to learn from your own games.", ids: ["ch_openprin", "ch_games", "ch_bk_chernev", "ch_openings"] },
+    { title: "Middlegame", sub: "Attack and plans", blurb: "What to do once the pieces are out: pull a defender off its job, break through to a castled king, and, when nothing is forced, find a plan and the move that starts it.", ids: ["ch_deflect", "ch_attack", "ch_plan"] },
     { title: "Endgames", sub: "Technique", blurb: "The square rule, the opposition, and the two rook endings every player must know. Then Silman's course by rating class.", ids: ["ch_square", "ch_opp", "ch_rook", "ch_bk_silman_end"] },
     { title: "Strategy", sub: "Pawns and pieces", blurb: "Pawn structure as the long-term truth, and how to judge each piece's quality. With Nimzowitsch's My System and Silman's imbalances.", ids: ["ch_pawns", "ch_bk_nimzo", "ch_pieces2", "ch_bk_silman_reassess"] },
     { title: "Calculation and the numbers", sub: "Thinking, Elo, engines", blurb: "The calculation method from Kotov, de Groot on how masters see, then the mathematics of rating and how to read an engine's evaluation and your own accuracy.", ids: ["ch_calc", "ch_bk_kotov", "ch_bk_degroot", "ch_elo", "ch_eval"] },
@@ -335,6 +336,9 @@
     ["discovered attack", ["discovery", "discovered check"], "Moving a piece off a line so the piece behind it attacks.", "ch_pin"],
     ["loose piece", ["loose", "hanging"], "An unguarded piece: it can be taken for nothing once attacked, and it is the usual target of a fork.", "ch_safe"],
     ["remove the guard", ["removing the defender", "overloaded"], "Taking, chasing or overloading the only piece that protects another.", "ch_guard"],
+    ["deflection", ["deflect", "deflects"], "Forcing a piece to leave the square or the job it is needed for, usually with a check or a capture it has to answer.", "ch_deflect"],
+    ["Greek gift", [], "The bishop sacrifice on h7 (or h2) against a castled king, followed by a knight check on g5 and the queen on h5.", "ch_attack"],
+    ["blockade", ["blockader", "blockades"], "A piece standing right in front of a passed pawn, so it cannot move.", "ch_plan"],
     ["back rank", ["back-rank mate"], "The first or eighth rank; a king trapped there by its own pawns is mated by a rook or queen.", "ch_check"],
     ["stalemate", [], "No legal move and not in check: a draw.", "ch_check"],
     ["tempo", ["tempi"], "One move's worth of time. Gaining a tempo means making a useful move that forces the opponent to waste one.", "ch_openprin"],

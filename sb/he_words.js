@@ -6,12 +6,9 @@
    words at the end of a set and never reorder one.
    ============================================================ */
 
-/* the lines of a set as rows: every field trimmed, in the order they are written */
-function heRows(text) { return text.trim().split("\n").map(function (l) { return l.split("|").map(function (x) { return x.trim(); }); }); }
-
 var HE_WORDS = [
 { id: "he_v15", title: "Little words: where and which way", sub: "Al, shel, im, leyad, ad", gist: "The prepositions are in nearly every sentence. You have been reading them in the examples; now they go on the schedule.",
-  intro: "The four shortest prepositions are glued to the next word: בְּ (in), לְ (to), מִ (from), כְּ (as). The ones here stand alone, and most take the pronoun endings: עָלַי (on me), אִתִּי (with me), לְיָדִי (next to me).", rows: heRows(`
+  intro: "The four shortest prepositions are glued to the next word: בְּ (in), לְ (to), מִ (from), כְּ (as). The ones here stand alone, and most take the pronoun endings: עָלַי (on me), אִתִּי (with me), לְיָדִי (next to me).", rows: lgRows(`
 עַל | al | on / about | prep | עָלַי (alai) = on me | הַסֵּפֶר עַל הַשֻּׁלְחָן. | The book is on the table.
 שֶׁל | shel | of / belonging to | prep | שֶׁלִּי (sheli) = mine | זֶה הַכֶּלֶב שֶׁל דָּנָה. | This is Dana's dog.
 עִם | im | with | prep | אִתִּי (iti) = with me | קָפֶה עִם חָלָב, בְּבַקָּשָׁה. | Coffee with milk, please.
@@ -43,7 +40,7 @@ var HE_WORDS = [
 קָדִימָה | kadima | forward / come on! | adv | stress on the middle: kaDIma | קָדִימָה, הוֹלְכִים! | Come on, let's go!
 `) },
 { id: "he_v16", title: "Little words: who, which, how many", sub: "Mashehu, mishehu, hakol, harbe", gist: "The words that point and count, among the commonest in the language.",
-  intro: "Negatives double up: אֲנִי לֹא רוֹאֶה אַף אֶחָד, literally 'I don't see nobody'. הֲכִי goes before the adjective and makes it 'the most': הֲכִי טוֹב, the best.", rows: heRows(`
+  intro: "Negatives double up: אֲנִי לֹא רוֹאֶה אַף אֶחָד, literally 'I don't see nobody'. הֲכִי goes before the adjective and makes it 'the most': הֲכִי טוֹב, the best.", rows: lgRows(`
 זֹאת | zot | this (f.) | pron | also זוֹ (zo) | זֹאת אֲחוֹתִי. | This is my sister.
 אֵלֶּה | ele | these | pron | also אֵלּוּ (elu) | אֵלֶּה הַחֲבֵרִים שֶׁלִּי. | These are my friends.
 הַהוּא | hahu | that (over there) | pron | הַהִיא (hahi) = f. | מִי הָאִישׁ הַהוּא? | Who is that man?
@@ -76,7 +73,7 @@ var HE_WORDS = [
 רֹב | rov | most (of) | n | רֹב הָאֲנָשִׁים = most people | רֹב הַחֲנֻיּוֹת סְגוּרוֹת. | Most of the shops are closed.
 `) },
 { id: "he_v17", title: "Thirty more everyday verbs", sub: "Lasim, latset, lehagi'a, lachazor", gist: "After the first thirty verbs, these do most of the work in ordinary talk.",
-  intro: "The forms given are the present: he, then she. לַעֲזֹב is to leave a place or a person, לְהַשְׁאִיר is to leave a thing behind, and לָצֵאת is to go out.", rows: heRows(`
+  intro: "The forms given are the present: he, then she. לַעֲזֹב is to leave a place or a person, לְהַשְׁאִיר is to leave a thing behind, and לָצֵאת is to go out.", rows: lgRows(`
 לָשִׂים | lasim | to put | verb | שָׂם, שָׂמָה | אֵיפֹה לָשִׂים אֶת הַתִּיק? | Where should I put the bag?
 לָצֵאת | latset | to go out | verb | יוֹצֵא, יוֹצֵאת | אֲנִי רוֹצֶה לָצֵאת הָעֶרֶב. | I want to go out tonight.
 לְהַגִּיעַ | lehagi'a | to arrive | verb | מַגִּיעַ, מַגִּיעָה | מָתַי הָרַכֶּבֶת מַגִּיעָה? | When does the train arrive?
@@ -109,7 +106,7 @@ var HE_WORDS = [
 לְהַכִּיר | lehakir | to know (a person) / get to know | verb | מַכִּיר, מַכִּירָה | נָעִים לְהַכִּיר. | Nice to meet you.
 `) },
 { id: "he_v18", title: "Describing things", sub: "Big, new, cheap, clean, slow", gist: "Adjectives in pairs of opposites, which is the quickest way to keep them.",
-  intro: "The adjective follows the noun and copies its gender, number and article: הַבַּיִת הַגָּדוֹל (the big house), עִיר גְּדוֹלָה (a big city). יָשָׁן is old for things, זָקֵן for people.", rows: heRows(`
+  intro: "The adjective follows the noun and copies its gender, number and article: הַבַּיִת הַגָּדוֹל (the big house), עִיר גְּדוֹלָה (a big city). יָשָׁן is old for things, זָקֵן for people.", rows: lgRows(`
 גָּדוֹל | gadol | big | adj | גְּדוֹלָה, גְּדוֹלִים, גְּדוֹלוֹת | זֶה בַּיִת גָּדוֹל. | It's a big house.
 קָטָן | katan | small | adj | קְטַנָּה, קְטַנִּים, קְטַנּוֹת | יֵשׁ לִי חֶדֶר קָטָן. | I have a small room.
 חָדָשׁ | chadash | new | adj | חֲדָשָׁה, חֲדָשִׁים, חֲדָשׁוֹת | יֵשׁ לִי מַחְשֵׁב חָדָשׁ. | I have a new computer.
@@ -142,7 +139,7 @@ var HE_WORDS = [
 רָגִיל | ragil | usual / ordinary | adj | רְגִילָה; רָגִיל לְ = used to | זֶה הָיָה יוֹם רָגִיל. | It was an ordinary day.
 `) },
 { id: "he_v19", title: "The core abstract nouns", sub: "Life, part, place, truth, reason", gist: "Nouns with no picture, which is why they need the schedule more than table and chair do.",
-  intro: "Life is always plural in Hebrew: הַחַיִּים יָפִים, 'the lives are beautiful'. אֲנָשִׁים is the plural of אִישׁ, and מָקוֹם is masculine although its plural is מְקוֹמוֹת.", rows: heRows(`
+  intro: "Life is always plural in Hebrew: הַחַיִּים יָפִים, 'the lives are beautiful'. אֲנָשִׁים is the plural of אִישׁ, and מָקוֹם is masculine although its plural is מְקוֹמוֹת.", rows: lgRows(`
 חַיִּים | chayim | life | n | m., always plural | הַחַיִּים קְצָרִים. | Life is short.
 מָוֶת | mavet | death | n | m. | הוּא לֹא מְפַחֵד מִמָּוֶת. | He isn't afraid of death.
 אֲנָשִׁים | anashim | people | n | m. pl. of אִישׁ | הֵם אֲנָשִׁים טוֹבִים. | They are good people.
@@ -175,7 +172,7 @@ var HE_WORDS = [
 כֹּחַ | koach | power / strength | n | m., pl. כֹּחוֹת | אֵין לִי כֹּחַ. | I have no energy.
 `) },
 { id: "he_v20", title: "Family and people", sub: "Grandparents, couples, neighbours", gist: "The rest of the family and the people around it, with the verbs of a life.",
-  intro: "בַּעַל is a husband and also an owner. In possession Hebrew often uses the ending for family: אָחִי (my brother), אִשְׁתּוֹ (his wife), בַּעֲלָהּ (her husband).", rows: heRows(`
+  intro: "בַּעַל is a husband and also an owner. In possession Hebrew often uses the ending for family: אָחִי (my brother), אִשְׁתּוֹ (his wife), בַּעֲלָהּ (her husband).", rows: lgRows(`
 בֵּן | ben | son / boy | n | m., pl. בָּנִים | הַבֵּן שֶׁלִּי בֶּן שְׁנָתַיִם. | My son is two.
 בַּת | bat | daughter / girl | n | f., pl. בָּנוֹת | הַבַּת שֶׁלָּהֶם סְטוּדֶנְטִית. | Their daughter is a student.
 סַבָּא | saba | grandfather | n | m. | סַבָּא שֶׁלִּי גָּר אִתָּנוּ. | My grandfather lives with us.
@@ -207,7 +204,7 @@ var HE_WORDS = [
 לָמוּת | lamut | to die | verb | מֵת, מֵתָה | אַף אֶחָד לֹא רוֹצֶה לָמוּת. | Nobody wants to die.
 `) },
 { id: "he_v21", title: "Colours, order and bigger numbers", sub: "Adom, rishon, shloshim, milyon", gist: "Colours, first to last, and the tens.",
-  intro: "Most colours share one pattern: אָדֹם, כָּחֹל, יָרֹק, צָהֹב, with אֲדֻמָּה, כְּחֻלָּה, יְרֻקָּה, צְהֻבָּה in the feminine. The tens are one form for both genders.", rows: heRows(`
+  intro: "Most colours share one pattern: אָדֹם, כָּחֹל, יָרֹק, צָהֹב, with אֲדֻמָּה, כְּחֻלָּה, יְרֻקָּה, צְהֻבָּה in the feminine. The tens are one form for both genders.", rows: lgRows(`
 צֶבַע | tseva | colour / paint | n | m., pl. צְבָעִים | אֵיזֶה צֶבַע אַתָּה אוֹהֵב? | Which colour do you like?
 אָדֹם | adom | red | adj | אֲדֻמָּה, אֲדֻמִּים | יֵשׁ לִי מְעִיל אָדֹם. | I have a red coat.
 כָּחֹל | kachol | blue | adj | כְּחֻלָּה, כְּחֻלִּים | הַיָּם כָּחֹל. | The sea is blue.
@@ -241,7 +238,7 @@ var HE_WORDS = [
 מִילְיוֹן | milyon | million | num | m., pl. מִילְיוֹנִים | יֵשׁ בָּעִיר מִילְיוֹן אֲנָשִׁים. | There are a million people in the city.
 `) },
 { id: "he_v22", title: "Around the house", sub: "Rooms, furniture, the table", gist: "What you touch every day. Put a word on each thing for a week.",
-  intro: "שֵׁרוּתִים is the toilet, and the word to ask for: אֵיפֹה הַשֵּׁרוּתִים? Many devices share the pattern of מַזְלֵג and מַזְגָן, with מַ at the front.", rows: heRows(`
+  intro: "שֵׁרוּתִים is the toilet, and the word to ask for: אֵיפֹה הַשֵּׁרוּתִים? Many devices share the pattern of מַזְלֵג and מַזְגָן, with מַ at the front.", rows: lgRows(`
 סָלוֹן | salon | living room | n | m. | הֵם יוֹשְׁבִים בַּסָּלוֹן. | They're sitting in the living room.
 שֵׁרוּתִים | sherutim | toilet / restroom | n | m. pl. | אֵיפֹה הַשֵּׁרוּתִים? | Where is the restroom?
 מִקְלַחַת | miklachat | shower | n | f. | אֲנִי בַּמִּקְלַחַת. | I'm in the shower.
@@ -274,7 +271,7 @@ var HE_WORDS = [
 כָּרִית | karit | pillow | n | f. | הַכָּרִית רַכָּה מִדַּי. | The pillow is too soft.
 `) },
 { id: "he_v23", title: "More food and drink", sub: "The market, falafel, the kitchen", gist: "Enough for the shuk, a whole menu, and the waiter.",
-  intro: "The foreign foods keep their own sounds: פָלָאפֶל, חוּמוּס, פִּתָּה. Kosher kitchens never mix meat and milk, so a restaurant is usually בְּשָׂרִי (meat) or חֲלָבִי (dairy).", rows: heRows(`
+  intro: "The foreign foods keep their own sounds: פָלָאפֶל, חוּמוּס, פִּתָּה. Kosher kitchens never mix meat and milk, so a restaurant is usually בְּשָׂרִי (meat) or חֲלָבִי (dairy).", rows: lgRows(`
 עַגְבָנִיָּה | agvaniya | tomato | n | f., pl. עַגְבָנִיּוֹת | אֲנִי אוֹכֵל עַגְבָנִיָּה. | I'm eating a tomato.
 מְלָפְפוֹן | melafefon | cucumber | n | m. | בַּסָּלָט יֵשׁ מְלָפְפוֹן. | There's cucumber in the salad.
 בָּצָל | batsal | onion | n | m., pl. בְּצָלִים | פָלָאפֶל בְּלִי בָּצָל, בְּבַקָּשָׁה. | Falafel without onion, please.
@@ -309,7 +306,7 @@ var HE_WORDS = [
 כָּשֵׁר | kasher | kosher | adj | כְּשֵׁרָה, כְּשֵׁרִים | הָאֹכֶל כָּאן כָּשֵׁר? | Is the food here kosher?
 `) },
 { id: "he_v24", title: "The calendar", sub: "Months, holidays, before and after", gist: "The twelve months, the holidays, and the words that put events in order.",
-  intro: "Daily life runs on the European months, and the holidays on the Hebrew calendar, which is why their dates move. A holiday begins the evening before: עֶרֶב פֶּסַח.", rows: heRows(`
+  intro: "Daily life runs on the European months, and the holidays on the Hebrew calendar, which is why their dates move. A holiday begins the evening before: עֶרֶב פֶּסַח.", rows: lgRows(`
 יָנוּאָר | yanuar | January | n |  | קַר מְאוֹד בְּיָנוּאָר. | It's very cold in January.
 פֶבְּרוּאָר | februar | February | n |  | פֶבְּרוּאָר חֹדֶשׁ קָצָר. | February is a short month.
 מֶרְץ | merts | March | n | written מרץ or מרס | אֲנִי נוֹסֵעַ בְּמֶרְץ. | I'm travelling in March.
@@ -343,7 +340,7 @@ var HE_WORDS = [
 מַתָּנָה | matana | present / gift | n | f. | יֵשׁ לִי מַתָּנָה בִּשְׁבִילְךָ. | I have a present for you.
 `) },
 { id: "he_v25", title: "The city and the trip", sub: "Airport, market, suitcase, delay", gist: "Everything between the front door and the hotel desk.",
-  intro: "Hebrew has separate verbs for going on foot (לָלֶכֶת), by vehicle (לִנְסֹעַ) and by plane (לָטוּס). A traffic jam is פְּקָק, a cork.", rows: heRows(`
+  intro: "Hebrew has separate verbs for going on foot (לָלֶכֶת), by vehicle (לִנְסֹעַ) and by plane (לָטוּס). A traffic jam is פְּקָק, a cork.", rows: lgRows(`
 בֵּית כְּנֶסֶת | beit kneset | synagogue | n | m., pl. בָּתֵּי כְּנֶסֶת | יֵשׁ בֵּית כְּנֶסֶת בָּרְחוֹב. | There's a synagogue on the street.
 מוּזֵיאוֹן | muze'on | museum | n | m. | הַמּוּזֵיאוֹן סָגוּר בְּשַׁבָּת. | The museum is closed on Saturday.
 סִפְרִיָּה | sifriya | library | n | f. | אֲנִי לוֹמֵד בַּסִּפְרִיָּה. | I study in the library.
@@ -376,7 +373,7 @@ var HE_WORDS = [
 לַחֲצוֹת | lachatsot | to cross | verb | חוֹצֶה, חוֹצָה | אָסוּר לַחֲצוֹת כָּאן. | You're not allowed to cross here.
 `) },
 { id: "he_v26", title: "Clothes and money", sub: "Sizes, cash, receipts, discounts", gist: "Buying something, paying for it, and taking it back.",
-  intro: "לִלְבֹּשׁ is to wear clothes, but shoes, hats and glasses each have their own verb. In a shop, אֶפְשָׁר לִמְדֹּד? is 'may I try it on?'.", rows: heRows(`
+  intro: "לִלְבֹּשׁ is to wear clothes, but shoes, hats and glasses each have their own verb. In a shop, אֶפְשָׁר לִמְדֹּד? is 'may I try it on?'.", rows: lgRows(`
 שִׂמְלָה | simla | dress | n | f., pl. שְׂמָלוֹת | זֹאת שִׂמְלָה יָפָה. | That's a beautiful dress.
 חֲצָאִית | chatsa'it | skirt | n | f., pl. חֲצָאִיּוֹת | קָנִיתִי חֲצָאִית כְּחֻלָּה. | I bought a blue skirt.
 גֶּרֶב | gerev | sock | n | m., pl. גַּרְבַּיִם | אֵיפֹה הַגֶּרֶב הַשֵּׁנִי? | Where's the other sock?
@@ -409,7 +406,7 @@ var HE_WORDS = [
 לִמְדֹּד | limdod | to try on / measure | verb | מוֹדֵד, מוֹדֶדֶת | אֶפְשָׁר לִמְדֹּד אֶת זֶה? | May I try this on?
 `) },
 { id: "he_v27", title: "Saying and asking", sub: "Promise, complain, suggest, refuse", gist: "The verbs that report what people say, which is most of what we talk about.",
-  intro: "לְהַגִּיד gives the infinitive and the future of 'say', while the present and past come from another root: אוֹמֵר, אָמַרְתִּי. Many of these verbs take a fixed preposition; it is listed with the forms.", rows: heRows(`
+  intro: "לְהַגִּיד gives the infinitive and the future of 'say', while the present and past come from another root: אוֹמֵר, אָמַרְתִּי. Many of these verbs take a fixed preposition; it is listed with the forms.", rows: lgRows(`
 לְהַגִּיד | lehagid | to say | verb | present אוֹמֵר, אוֹמֶרֶת; past אָמַר | אֵיךְ לְהַגִּיד אֶת זֶה בְּעִבְרִית? | How do you say this in Hebrew?
 לְבַקֵּשׁ | levakesh | to ask for | verb | מְבַקֵּשׁ, מְבַקֶּשֶׁת | אֲנִי רוֹצֶה לְבַקֵּשׁ מַשֶּׁהוּ. | I want to ask for something.
 לְהַבְטִיחַ | lehavtiach | to promise | verb | מַבְטִיחַ, מַבְטִיחָה | אֲנִי לֹא יָכוֹל לְהַבְטִיחַ. | I can't promise.
@@ -441,7 +438,7 @@ var HE_WORDS = [
 לִמְסֹר | limsor | to pass on / hand over | verb | מוֹסֵר, מוֹסֶרֶת; also to pass a ball | הוּא צָרִיךְ לִמְסֹר אֶת הַכַּדּוּר. | He needs to pass the ball.
 `) },
 { id: "he_v28", title: "Verbs that move and make", sub: "Build, break, throw, jump, sing", gist: "The physical verbs: easy to act out, so act them out.",
-  intro: "לְנַגֵּן is to play an instrument and takes בְּ; לְשַׂחֵק is for games. Doors say דְּחֹף (push) and מְשֹׁךְ (pull).", rows: heRows(`
+  intro: "לְנַגֵּן is to play an instrument and takes בְּ; לְשַׂחֵק is for games. Doors say דְּחֹף (push) and מְשֹׁךְ (pull).", rows: lgRows(`
 לִבְנוֹת | livnot | to build | verb | בּוֹנֶה, בּוֹנָה | הֵם רוֹצִים לִבְנוֹת בַּיִת. | They want to build a house.
 לִשְׁבֹּר | lishbor | to break | verb | שׁוֹבֵר, שׁוֹבֶרֶת | לֹא לִשְׁבֹּר אֶת הַכּוֹס! | Don't break the glass!
 לְתַקֵּן | letaken | to fix / correct | verb | מְתַקֵּן, מְתַקֶּנֶת | אַתָּה יָכוֹל לְתַקֵּן אֶת הַמַּחְשֵׁב? | Can you fix the computer?
@@ -474,7 +471,7 @@ var HE_WORDS = [
 לְכַבּוֹת | lechabot | to turn off | verb | מְכַבֶּה, מְכַבָּה | לֹא לִשְׁכֹּחַ לְכַבּוֹת אֶת הָאוֹר. | Don't forget to turn off the light.
 `) },
 { id: "he_v29", title: "More on body and health", sub: "Face, throat, cough, appointment", gist: "The rest of the body, and what to say at a clinic.",
-  intro: "Parts of the body that come in pairs are feminine and take the dual ending: כְּתֵפַיִם (shoulders), עֵינַיִם (eyes). Face, like life, is plural: הַפָּנִים שֶׁלּוֹ יָפוֹת.", rows: heRows(`
+  intro: "Parts of the body that come in pairs are feminine and take the dual ending: כְּתֵפַיִם (shoulders), עֵינַיִם (eyes). Face, like life, is plural: הַפָּנִים שֶׁלּוֹ יָפוֹת.", rows: lgRows(`
 פָּנִים | panim | face | n | always plural | יֵשׁ לָהּ פָּנִים יָפוֹת. | She has a beautiful face.
 צַוָּאר | tsavar | neck | n | m. | כּוֹאֵב לִי הַצַּוָּאר. | My neck hurts.
 כָּתֵף | katef | shoulder | n | f., pl. כְּתֵפַיִם | כּוֹאֶבֶת לוֹ הַכָּתֵף. | His shoulder hurts.
@@ -507,7 +504,7 @@ var HE_WORDS = [
 לְעַשֵּׁן | le'ashen | to smoke | verb | מְעַשֵּׁן, מְעַשֶּׁנֶת | הוּא הִפְסִיק לְעַשֵּׁן. | He stopped smoking.
 `) },
 { id: "he_v30", title: "School, work and the screen", sub: "Degree, lecture, contract, password", gist: "The desk half of the day: classes, jobs and the computer.",
-  intro: "To pass an exam is לַעֲבֹר מִבְחָן, and to fail is לְהִכָּשֵׁל. The root ל־מ־ד gives לִלְמֹד (learn), לְלַמֵּד (teach), תַּלְמִיד (pupil) and לִמּוּדִים (studies).", rows: heRows(`
+  intro: "To pass an exam is לַעֲבֹר מִבְחָן, and to fail is לְהִכָּשֵׁל. The root ל־מ־ד gives לִלְמֹד (learn), לְלַמֵּד (teach), תַּלְמִיד (pupil) and לִמּוּדִים (studies).", rows: lgRows(`
 תֹּאַר | to'ar | degree / title | n | m.; also 'adjective' | הִיא לוֹמֶדֶת לְתֹאַר רִאשׁוֹן. | She's studying for a first degree.
 שִׁעוּר | shi'ur | lesson / class | n | m. | יֵשׁ לִי שִׁעוּר בְּעֶשֶׂר. | I have a class at ten.
 כִּתָּה | kita | classroom / class | n | f. | הַכִּתָּה רֵיקָה. | The classroom is empty.
@@ -540,7 +537,7 @@ var HE_WORDS = [
 עֵסֶק | esek | business | n | m., pl. עֲסָקִים | הִיא פָּתְחָה עֵסֶק. | She opened a business.
 `) },
 { id: "he_v31", title: "Law, politics and the news", sub: "Rights, court, border, strike", gist: "What you need to follow the first five minutes of a news broadcast.",
-  intro: "מְדִינָה is a state in the political sense; אֶרֶץ is a land, and הָאָרֶץ on its own means Israel. The Knesset is the parliament, and a rosh memshala is its prime minister.", rows: heRows(`
+  intro: "מְדִינָה is a state in the political sense; אֶרֶץ is a land, and הָאָרֶץ on its own means Israel. The Knesset is the parliament, and a rosh memshala is its prime minister.", rows: lgRows(`
 מְדִינָה | medina | state / country | n | f. | קָנָדָה מְדִינָה גְּדוֹלָה. | Canada is a big country.
 אֶזְרָח | ezrach | citizen | n | m.; אֶזְרָחִית = f. | הוּא אֶזְרָח קָנָדִי. | He's a Canadian citizen.
 זְכוּת | zchut | right (you hold) | n | f., pl. זְכֻיּוֹת | זֹאת זְכוּת, לֹא חוֹבָה. | It's a right, not a duty.
@@ -573,7 +570,7 @@ var HE_WORDS = [
 עִתּוֹנַאי | itonai | journalist | n | m.; עִתּוֹנָאִית = f. | הָעִתּוֹנַאי שָׁאַל שְׁאֵלָה. | The journalist asked a question.
 `) },
 { id: "he_v32", title: "Land, sea and weather", sub: "River, sand, fire, fog, lion", gist: "The words for a walk outside and for the documentary about it.",
-  intro: "Many Israeli first names are here: Dov (bear), Ze'ev (wolf), Aryeh (lion), Gal (wave) and Tal (dew).", rows: heRows(`
+  intro: "Many Israeli first names are here: Dov (bear), Ze'ev (wolf), Aryeh (lion), Gal (wave) and Tal (dew).", rows: lgRows(`
 טֶבַע | teva | nature | n | m. | אֲנִי אוֹהֵב טֶבַע. | I love nature.
 אִי | i | island | n | m., pl. אִיִּים | קוּבָּה הִיא אִי. | Cuba is an island.
 נָהָר | nahar | river | n | m., pl. נְהָרוֹת | הַנָּהָר רָחָב. | The river is wide.
@@ -607,7 +604,7 @@ var HE_WORDS = [
 רָטֹב | ratov | wet | adj | רְטֻבָּה, רְטֻבִּים | הַמְּעִיל רָטֹב. | The coat is wet.
 `) },
 { id: "he_v33", title: "Feelings and character", sub: "Hope, shame, shy, stubborn", gist: "Describe a person past nice and funny, and say how you feel about them.",
-  intro: "The ending -ָן turns an action into a character: עַקְשָׁן (stubborn), בַּיְשָׁן (shy), עַצְלָן (lazy). The national anthem is הַתִּקְוָה, 'the hope'.", rows: heRows(`
+  intro: "The ending -ָן turns an action into a character: עַקְשָׁן (stubborn), בַּיְשָׁן (shy), עַצְלָן (lazy). The national anthem is הַתִּקְוָה, 'the hope'.", rows: lgRows(`
 שִׂמְחָה | simcha | joy / celebration | n | f., pl. שְׂמָחוֹת | אֵיזוֹ שִׂמְחָה! | What a joy!
 עֶצֶב | etsev | sadness | n | m. | יֵשׁ עֶצֶב בָּעֵינַיִם שֶׁלָּהּ. | There's sadness in her eyes.
 כַּעַס | ka'as | anger | n | m. | הוּא אָמַר אֶת זֶה בְּכַעַס. | He said it in anger.
@@ -640,7 +637,7 @@ var HE_WORDS = [
 לִסְמֹךְ עַל | lismoch al | to rely on / trust | verb | סוֹמֵךְ, סוֹמֶכֶת | אֶפְשָׁר לִסְמֹךְ עַל דָּנָה. | You can rely on Dana.
 `) },
 { id: "he_v34", title: "Making an argument", sub: "Result, advantage, proof, therefore", gist: "The words of an essay, a debate or a serious article. This is where B2 reading lives.",
-  intro: "לָשִׂים לֵב, 'to put heart', is to pay attention. לְהַצְלִיחַ with an infinitive is to manage to do something: הִצְלַחְתִּי לְהָבִין, I managed to understand.", rows: heRows(`
+  intro: "לָשִׂים לֵב, 'to put heart', is to pay attention. לְהַצְלִיחַ with an infinitive is to manage to do something: הִצְלַחְתִּי לְהָבִין, I managed to understand.", rows: lgRows(`
 תּוֹצָאָה | totsa'a | result / score | n | f. | הַתּוֹצָאָה שָׁלוֹשׁ שְׁתַּיִם. | The score is three two.
 יִתְרוֹן | yitron | advantage | n | m., pl. יִתְרוֹנוֹת | זֶה יִתְרוֹן גָּדוֹל. | It's a big advantage.
 חִסָּרוֹן | chisaron | disadvantage | n | m., pl. חֶסְרוֹנוֹת | יֵשׁ רַק חִסָּרוֹן אֶחָד. | There's only one disadvantage.
