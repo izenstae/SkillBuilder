@@ -233,7 +233,14 @@ function drawQuotes(box) {
   var f = el("form", "panel lform"), t = lifeInput("The words", "", 280), by = lifeInput("Who said it (optional)", "", 80), b = btn("Add", "go", null); b.type = "submit"; f.appendChild(lifeField("qtext", "Quote", t)); f.appendChild(lifeField("qby", "From", by)); f.appendChild(b);
   f.onsubmit = function (e) { e.preventDefault(); if (!t.value.trim()) return; lifePut("quotes", lifeId(), { text: t.value.trim(), by: by.value.trim() }); lifeRedraw("qtext"); }; box.appendChild(f);
   var L = lfList(LIFE, "quotes"); if (L.length) { var p = el("div", "panel"); p.style.marginTop = "16px"; L.forEach(function (q) { var r = el("div", "trow"); r.appendChild(el("span", "tt", "<b>" + esc(q.text) + "</b><small>" + esc(q.by) + "</small>")); r.appendChild(lifeRemove("quotes", q.id, q.text)); p.appendChild(r); }); box.appendChild(p); }
-  var c = el("section", "panel"); c.style.marginTop = "18px"; c.innerHTML = '<div class="sech2"><h3>The collection</h3><span>' + LIFE_QUOTES.length + '</span></div><div class="qlist">' + LIFE_QUOTES.map(function (q) { return "<figure><blockquote>" + esc(q[0]) + "</blockquote><figcaption>" + esc(q[1]) + "</figcaption></figure>"; }).join("") + "</div>"; box.appendChild(c);
+  var c = el("section", "panel"), find = lifeInput("An author or a word", "", 60), n = el("span"), list = el("div", "qlist"), head = el("div", "sech2", "<h3>The collection</h3>");
+  c.style.marginTop = "18px"; find.type = "search"; head.appendChild(n); c.appendChild(head); c.appendChild(lifeField("qfind", "Find a quote", find)); list.style.marginTop = "10px"; c.appendChild(list); box.appendChild(c);
+  find.oninput = function () {
+    var w = find.value.trim().toLowerCase(), hit = LIFE_QUOTES.filter(function (q) { return !w || (q[0] + " " + q[1]).toLowerCase().indexOf(w) >= 0; });
+    n.textContent = w ? hit.length + " of " + LIFE_QUOTES.length : LIFE_QUOTES.length + ", one for each day of the year";
+    list.innerHTML = hit.length ? hit.map(function (q) { return "<figure><blockquote>" + esc(q[0]) + "</blockquote><figcaption>" + esc(q[1]) + "</figcaption></figure>"; }).join("") : "<p>No quote has that in it.</p>";
+  };
+  find.oninput();
 }
 
 /* ============================================================ CHECK-IN ============================================================ */
