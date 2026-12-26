@@ -39,6 +39,8 @@ Any new skill (an instrument, a sport's theory, a programming language) follows 
 - a data file (vocabulary, tables, puzzles) and a course file that calls `registerCourse({ id, name, kind, path, lessons, drills, formulas, glossary, reading, ranks, apply })`;
 - lessons as block arrays (`p`, `rule`, `tbl`, `ex`, `warn`, `key`, `how`, and `board` / `verse` for chess and Hebrew), each with a `mode` naming its drill, a vocabulary set (`words:<id>`), or a fixed `quiz`;
 - drills as generators returning `{ kind, question, options/answer/accept, target, explain }`;
+- easier steps for each drill. Every drill is asked at Guided, Easy, Medium or Full (`src/ease.js`). A language drill gets its steps by itself: the help is the `steps` list of its lesson's `how` block, and wrong choices come from the question's `near` list (`sb/lang_ease.js`). A chess drill needs a line in `CH_CUES` (`sb/chess_ease.js`) and a poker drill one in `PK_CUES` (`src/drills_ease.js`); where the full question is hard, give the lower steps a gentler one;
+- a path that puts each lesson after the ones it uses. Moving a lesson is safe, because progress is stored by lesson id; renaming an id is not;
 - a test in `test/` that loads the course and asks every drill a few hundred times (copy `test/sb_lang.test.js`).
 
 Add the files to the `sb` list in `build.js` and the track appears in Skills, the Calendar, the Library and the sync.

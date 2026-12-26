@@ -1613,6 +1613,8 @@ function lgMatch(said, answers, lang) {
        (en casa is not casa) and un/una can carry meaning (un poco is not poco), so only el/la/los/las drop */
     var art = LG_ARTICLES[lang] || LG_ARTICLES.en;
     var loose = function (x) { return art.reduce(function (y, r) { return y.replace(r, ""); }, x); };
+    /* left out is fine, wrong is not: ett bil is no answer to en bil */
+    if ((lang === "sv" || lang === "es") && loose(n) !== n && loose(s) !== s) return false;
     return loose(n) === loose(s);
   });
 }
@@ -1723,6 +1725,7 @@ function lgFormQ(table, lang, rnd, caps) {
   var q = { kind: "text", question: table.q ? table.q.replace("{w}", "<b class='tw'>" + row[given] + "</b>").replace("{g}", row[table.gloss == null ? row.length - 1 : table.gloss]).replace("{form}", table.cols[ask]) :
     "<b class='tw'>" + row[given] + "</b> (" + row[row.length - 1] + "): give the <b>" + table.cols[ask] + "</b>.",
     answer: row[ask], accept: lgSplit(row[ask]).concat([row[ask]]), target: table.target || 10, explain: expl, lang: lang, rtl: L.rtl, keyboard: lang, speakAfter: caps.tts ? { text: lgSplit(row[ask])[0], lang: L.code } : null };
+  q.near = table.ask.filter(function (i) { return i !== ask; }).map(function (i) { return row[i]; });   /* the other forms of the same word, for the easy steps */
   if (table.choice) {
     /* distractors are the distinct other forms in the table; with fewer than two options the question stays typed */
     var opts = lgOptions(row[ask], table.rows.filter(function (r) { return r !== row; }).map(function (r) { return r[ask]; }), 3, rnd, lang);
@@ -2030,6 +2033,7 @@ function registerCourse(c) {
   });
   c.drills = c.drills || {};
   COURSES[c.id] = c;
+  if (c.kind === "lang" && typeof lgEaseCourse === "function") lgEaseCourse(c);
   if (COURSE_ORDER.indexOf(c.id) < 0) COURSE_ORDER.push(c.id);
   return c;
 }
@@ -2261,6 +2265,92 @@ function sbTrophies(s) {
   add("sweep", "Clean sweep", "Finish a review session of 10+ answers at 90% or better.", s.sweeps || 0, 1);
   add("school", "Straight A", "Clear every due flashcard and the redo queue in a school course on the same day.", s.schoolClear || 0, 1);
   return T;
+}
+
+/* ============================================================
+   EASIER LANGUAGE DRILLS, and the parts the grammar lessons share
+   Every language drill is asked at one of the four steps in
+   src/ease.js. The help comes from the lesson itself: the steps in
+   its "how" block are the method. On top of that a sentence gets
+   its words out of order (dictation: every other word), and a
+   single form becomes a choice between forms of the same word.
+   Sentences marked with a level stay near the step: A1 on Guided,
+   up to A2 on Easy, up to B1 on Medium. Words are not stepped
+   here: their question already hardens with the box.
+   ============================================================ */
+
+var LG_STEP_LEVELS = [null, ["A1"], ["A1", "A2"], ["A1", "A2", "B1"]];
+
+function lgCue(c, mode) {
+  var L = c.lessonList.filter(function (x) { return x.mode === mode; })[0], how = L && L.blocks.filter(function (b) { return b.t === "how"; })[0];
+  return how ? how.steps.join(" ") : L ? ruleOf(L) || "" : "";
+}
+/* the words of a sentence out of order, never in the order they go */
+function lgBank(text, lang, rnd) {
+  var w = String(lang === "he" ? lgStrip(text) : text).replace(/[.,!?¿¡;:"“”]/g, " ").split(/\s+/).filter(Boolean).map(function (x, i) { return i ? x : x.charAt(0).toLowerCase() + x.slice(1); }), s = w.slice();
+  for (var i = 0; i < 6 && s.join(" ") === w.join(" "); i++) lgShuffle(s, rnd);
+  return s;
+}
+function lgGaps(text, lang) { return String(lang === "he" ? lgStrip(text) : text).split(" ").map(function (w, i) { return i % 2 ? "____" : w; }).join(" "); }
+function lgBdi(x, lang) { return "<bdi" + (lang === "he" ? " dir='rtl'" : "") + ">" + x + "</bdi>"; }
+
+/* two wrong forms: from the question's own row when it has them, else other answers of the same drill */
+function lgNear(q, d, ctx, lang) {
+  var acc = q.accept || [q.answer], n = String(q.answer).split(" ").length, out = [];
+  var take = function (x) { if (x && out.length < 2 && !lgMatch(x, acc, lang) && !out.some(function (o) { return lgNorm(o, lang) === lgNorm(x, lang); })) out.push(x); };
+  lgShuffle((q.near || []).slice(), ctx.rnd).forEach(take);
+  for (var i = 0; i < 30 && out.length < 2; i++) { var o = d.gen(ctx); if (o.kind === "text" && String(o.answer).split(" ").length === n) take(o.answer); }
+  return out;
+}
+function lgEased(c, mode, d, tier, ctx) {
+  var rnd = (ctx = ctx || {}).rnd || (ctx.rnd = Math.random), q;
+  if (tier >= EASE_TOP) { q = d.gen(ctx); q.target = q.target || d.target; q.tier = EASE_TOP; q.hints = []; q.open = 0; return q; }
+  for (var i = 0; i < 80; i++) { q = d.gen(ctx); var lv = /\((A1|A2|B1|B2)\)<\/small>/.exec(q.question); if (!lv || LG_STEP_LEVELS[tier].indexOf(lv[1]) >= 0) break; }
+  q.target = q.target || d.target;
+  var cue = q.cue || lgCue(c, mode);
+  q.hints = cue ? [{ x: cue }] : [];
+  if (q.kind === "text") {
+    var many = String(q.answer).trim().split(/\s+/).length >= 3;
+    if (many) q.hints.push({ x: q.hideText ? "Part of it: " + lgBdi(lgGaps(q.answer, c.lang), c.lang) : "The words, out of order: " + lgBank(q.answer, c.lang, rnd).map(function (w) { return lgBdi(w, c.lang); }).join(" · ") });
+    else {
+      var wrong = tier === 1 && !q.hideText ? lgNear(q, d, ctx, c.lang) : [];
+      if (wrong.length === 2) { q.kind = "choice"; q.options = lgShuffle([q.answer].concat(wrong), rnd); }
+      else q.hints.push({ x: "It starts with " + lgBdi((c.lang === "he" ? lgStrip(q.answer) : q.answer).charAt(0), c.lang) + "." });
+    }
+  }
+  return easeApply(q, tier, rnd);
+}
+/* called by registerCourse for a language */
+function lgEaseCourse(c) {
+  Object.keys(c.drills).forEach(function (m) { var d = c.drills[m]; if (!d.eased) d.eased = function (tier, ctx) { return lgEased(c, m, d, tier, ctx); }; });
+}
+/* how much a right answer at each step counts toward the CEFR estimate in a dictation or writing session */
+var LG_STEP_WORTH = [1, 0.4, 0.6, 0.8, 1];
+
+/* ---- building blocks for the grammar lessons in sv_more.js, he_more.js and es_more.js ---- */
+function lgPick(a, rnd) { return a[(rnd() * a.length) | 0]; }
+function lgCap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+/* a typed answer. acc: every right answer, the first one shown. o: { near, target, level } */
+function lgAsk(lang, ctx, question, acc, why, o) {
+  o = o || {};
+  acc = lgDistinct([].concat(acc), function (x) { return x; });
+  return { kind: "text", question: question + (o.level ? " <small>(" + o.level + ")</small>" : ""), answer: acc[0], accept: acc, near: o.near, target: o.target || 14, lenient: acc[0].split(" ").length >= 3, lang: lang, rtl: LG_LANG[lang].rtl, keyboard: lang,
+    explain: ["<b>" + acc[0] + "</b>" + (acc.length > 1 ? " (also: " + acc.slice(1, 4).join(" / ") + ")" : "")].concat(why || []), speakAfter: ctx.caps && ctx.caps.tts ? { text: acc[0], lang: LG_LANG[lang].code } : null };
+}
+/* the example sentences of a vocabulary, as [sentence, level]: at least three words, at most eleven. A set not listed is A2 */
+function lgExamples(vocab, lang, levels) {
+  var out = [];
+  Object.keys(vocab).forEach(function (k) {
+    if (k.indexOf(lang + "_") !== 0) return;
+    vocab[k].forEach(function (r) { var ex = r[lang === "he" ? 5 : 4], n = String(ex || "").split(" ").length; if (n >= 3 && n <= 11 && /[.!?]$/.test(ex) && ex.indexOf(" / ") < 0) out.push([ex, levels[k] || "A2"]); });
+  });
+  return out;
+}
+/* a choice from hand-written rows [sentence with ___, answer, English, why], the wrong options given */
+function lgGapQ(lang, ctx, row, options, target) {
+  var full = row[0].replace("___", row[1]);
+  return { kind: "choice", question: "<span class='tw'>" + row[0] + "</span> <small>(" + row[2] + ")</small>", options: lgShuffle(options.slice(), ctx.rnd), answer: row[1], target: target || 8, lang: lang, rtl: LG_LANG[lang].rtl,
+    explain: ["<b>" + full + "</b>"].concat(row[3] ? [row[3]] : []), speakAfter: ctx.caps && ctx.caps.tts ? { text: full, lang: LG_LANG[lang].code } : null };
 }
 
 /* ============================================================
@@ -6424,6 +6514,245 @@ var CH_BANK = [
 ];
 
 /* ============================================================
+   CHESS: the steps between the rules and the tactics
+   Safe captures: which pieces nobody guards, and whether a run of
+   captures on one square comes out ahead. Remove the guard: take the
+   piece that protects another one. Answers are counted exactly or
+   verified by the engine before a question is asked. The lessons are
+   merged into the course by chess_course.js; the words and marks for
+   the easier steps are in chess_ease.js.
+   ============================================================ */
+
+/* the points the side to move wins by capturing on sq, both sides free to stop; legal moves only, so pins count */
+function chdTakes(s, sq) {
+  var best = 0, tried = {};
+  chLegal(s, true).forEach(function (m) {
+    var k = Math.abs(m.piece);
+    if (m.to !== sq || tried[k]) return;
+    tried[k] = 1;
+    best = Math.max(best, chdTakeNet(s, m));
+  });
+  return best;
+}
+function chdTakeNet(s, m) { var won = CH_POINTS[Math.abs(m.cap)]; chMake(s, m); var back = chdTakes(s, m.to); chUnmake(s); return won - back; }
+/* the captures on that square, cheapest first, for the explanation */
+function chdTakeLine(s, m) {
+  var out = [], c = chCopy(s);
+  while (m && out.length < 12) {
+    out.push(chSan(c, m)); chMake(c, m);
+    m = chLegal(c, true).filter(function (x) { return x.to === m.to && chdTakeNet(c, x) >= 0; }).sort(function (a, b) { return chdTakeNet(c, b) - chdTakeNet(c, a) || CH_POINTS[Math.abs(a.piece)] - CH_POINTS[Math.abs(b.piece)]; })[0];
+  }
+  return out;
+}
+function chdReadable(ctx, rnd) { return typeof chBankPosition === "function" ? chBankPosition(Math.min(3, chdTier(ctx)), rnd) : chRandomPosition(16 + ((rnd() * 24) | 0), rnd); }
+
+/* the pieces of a side that nobody guards; null when a pinned guard would make the answer arguable */
+function chdLoose(s, side) {
+  var pins = chdPinned(s, side).map(function (p) { return p.sq; }), out = [], unclear = false;
+  chPieces(s).forEach(function (p) {
+    if (p.side !== side || p.kind === CH_P || p.kind === CH_K) return;
+    if (!chAttacked(s, p.sq, side)) out.push(p.sq);
+    else if (pins.some(function (q) { return chAttacksFrom(s, q).indexOf(p.sq) >= 0; })) unclear = true;
+  });
+  return unclear ? null : out;
+}
+
+CH_DRILLS.chsafe = { name: "Safe captures", target: 12, gen: function (ctx) {
+  var rnd = chdRnd(ctx), tier = chdTier(ctx), t, s;
+  if (rnd() < 0.4) for (t = 0; t < 60; t++) {
+    s = chdReadable(ctx, rnd);
+    var side = rnd() < 0.5 ? 1 : -1, loose = chdLoose(s, side), all = chPieces(s).filter(function (p) { return p.side === side && p.kind > CH_P && p.kind < CH_K; });
+    if (!loose || !loose.length || loose.length > 3 || all.length < loose.length + 2) continue;
+    var names = loose.map(chName);
+    return { kind: "square", question: "Click a <b>" + (side > 0 ? "White" : "Black") + "</b> piece that <b>nobody guards</b> (not a pawn).", answer: names[0], accept: names, target: 10, board: chdPos(s, { flip: false }),
+      explain: ["Nothing guards " + loose.map(function (x) { return "the " + CH_NAMES[Math.abs(s.b[x])] + " on <b>" + chName(x) + "</b>"; }).join(" or ") + ".", "Unguarded pieces are where tactics start. Find yours and theirs before every move."] };
+  }
+  var want = chdPick([1, 0, -1], rnd), found = null, spare = null;
+  for (t = 0; t < 80 && !found; t++) {
+    s = chdReadable(ctx, rnd);
+    if (chInCheck(s)) continue;
+    var caps = chLegal(s, true).filter(function (m) { return m.cap && !m.promo && !m.flag && chRank(m.to) > 0 && chRank(m.to) < 7; });
+    if (!caps.length) continue;
+    var m = chdPick(caps, rnd), net = chdTakeNet(s, m), len = chdTakeLine(s, m).length;
+    /* the first steps keep to one capture and at most one recapture; the last wants a longer run */
+    if (tier <= 2 && len > 2) continue;
+    if (!spare) spare = { s: s, m: m, net: net };
+    if (tier >= 4 && len < 2) continue;
+    if (Math.sign(net) === want) found = { s: s, m: m, net: net };
+  }
+  if (!found) found = spare;
+  if (!found) { var s0 = chFromFen("4k3/8/3p4/4p3/8/5N2/8/4K3 w - - 0 1"), m0 = chParseSan(s0, "Nxe5"); found = { s: s0, m: m0, net: chdTakeNet(s0, m0) }; }
+  var S = found.s, M = found.m, line = chdTakeLine(S, M), at = chName(M.to), n = found.net;
+  return { kind: "choice", question: chdSide(S) + " plays <b>" + chSan(S, M) + "</b> (marked). Count only the captures on <b>" + at + "</b>, with either side free to stop. Does " + chdSide(S) + " come out ahead, even or behind?", options: ["Ahead", "Even", "Behind"], answer: n > 0 ? "Ahead" : n < 0 ? "Behind" : "Even", target: 14, board: chdPos(S, { mark: [chName(M.from), at] }),
+    explain: ["<b>" + line.join(", ") + "</b>: " + (n ? chdSide(S) + " comes out " + Math.abs(n) + (n > 0 ? " ahead" : " behind") : "an even trade") + (line.length === 1 ? (n > 0 ? ". Taking back would only cost more, or nothing can take back." : ".") : "."), "Pawn 1, knight 3, bishop 3, rook 5, queen 9. Take with the cheapest piece first, and stop when the next capture would lose points."] };
+} };
+
+/* a guard to remove. Each position was built around one piece held by a single guard, then kept only if the engine agreed
+   (chdTacticAccept): the accepted moves win at least a pawn and a half against the best defence, and nothing else does as well.
+   [the position, White to move; the accepted moves, the capture of the guard first; the piece it held; the guard]
+   The first 60 have few men on the board. test/sb_chess_drills.test.js checks every one. */
+var CH_GUARDS_FEW = 60, CH_GUARDS = [
+  ["8/3k4/5PpR/5n2/7r/3B3p/4K3/8 w - -","Bxf5+","h4","f5"],
+  ["3k4/5B2/8/1p1n1p2/2b5/8/3PB3/4K3 w - -","Bxc4","d5","c4"],
+  ["5k2/8/8/4rN2/2P4p/6b1/1Q1K4/8 w - -","Nxg3","e5","g3"],
+  ["1k6/p7/1n5p/2B5/2bR4/8/3K4/8 w - -","Bxb6","c4","b6"],
+  ["1k6/8/4p2p/6n1/4N2R/7b/1K6/8 w - -","Nxg5","h3","g5"],
+  ["8/p4k2/8/Np6/2np4/8/3bRK2/8 w - -","Nxc4","d2","c4"],
+  ["8/k7/8/p4p2/4n3/2b5/2R1K3/7B w - -","Bxe4","c3","e4"],
+  ["3k4/3N3p/2Q2p2/4n3/8/5n2/7P/1K6 w - -","Nxe5","f3","e5"],
+  ["8/k7/8/8/3P2N1/6p1/2K4n/1R3b2 w - -","Nxh2","f1","h2"],
+  ["3k4/8/8/3B4/5Pp1/5b2/7R/1K5n w - -","Bxf3 Rh8+","h1","f3"],
+  ["8/5k2/8/8/1b2p2P/3n4/1R6/2N3K1 w - -","Nxd3","b4","d3"],
+  ["7k/8/1pP5/2n2P2/1B6/3b4/4B3/4K3 w - -","Bxc5","d3","c5"],
+  ["8/4k3/8/8/2b2R2/2p2p2/1nK5/3N4 w - -","Nxb2 Nxc3","c4","b2"],
+  ["6k1/8/4N3/6p1/4Pn2/7p/K1Q1b3/8 w - -","Nxf4","e2","f4"],
+  ["6k1/3p4/2Q1n3/2q2B2/8/5P2/7K/8 w - -","Bxe6+","c5","e6"],
+  ["8/k7/8/4N2R/4p1p1/5n2/2K4b/8 w - -","Nxf3 Rh7+","h2","f3"],
+  ["3k4/1p3p2/8/4pb2/3n4/5R2/2N4K/8 w - -","Nxd4","f5","d4"],
+  ["8/k7/8/P7/3p4/4n3/4K1Q1/3N1n2 w - -","Nxe3 Qg7+","f1","e3"],
+  ["1k2B3/2p2b2/3n4/8/2N5/8/8/2K5 w - -","Nxd6","f7","d6"],
+  ["4k3/8/R3b2p/2B1p3/3n4/8/5K2/8 w - -","Bxd4","e6","d4"],
+  ["B3k3/b2p4/2n5/8/7P/R7/8/5K2 w - -","Bxc6","a7","c6"],
+  ["4k3/6R1/8/3p4/1p2n3/6b1/3NK3/8 w - -","Nxe4","g3","e4"],
+  ["k7/8/2p5/3n4/1b3Q2/4N3/2P5/K7 w - -","Nxd5","b4","d5"],
+  ["8/2k3p1/6pn/5N2/5Rb1/8/7K/8 w - -","Nxh6 Rc4+","g4","h6"],
+  ["8/2k5/4p3/5n2/3N4/5Rb1/1P6/1K6 w - -","Nxf5 Rc3+","g3","f5"],
+  ["N7/k1pn3R/1n1p1p2/8/8/8/8/6K1 w - -","Nxb6","d7","b6"],
+  ["5k2/8/8/2R1b2p/6n1/6P1/4KN2/8 w - -","Nxg4","e5","g4"],
+  ["8/2kp2N1/4b3/8/8/Rn6/3PK3/8 w - -","Nxe6+","b3","e6"],
+  ["8/1p1pk3/8/8/3p4/2n5/N1R1bK2/8 w - -","Nxc3","e2","c3"],
+  ["8/1k6/3pN3/2n2Q2/8/3q3p/8/K7 w - -","Nxc5+","d3","c5"],
+  ["8/k7/7b/5p2/6nR/5B2/K2P4/8 w - -","Bxg4","h6","g4"],
+  ["8/2kN2p1/5n2/8/4bR2/5P2/8/3K4 w - -","Nxf6","e4","f6"],
+  ["2k3B1/8/2p5/3n4/8/1R2r2p/2K5/8 w - -","Bxd5","e3","d5"],
+  ["8/2k5/8/1Q2b3/4p3/2pn4/3P4/1B1K4 w - -","Bxd3","e5","d3"],
+  ["8/R1Nk4/2p5/1n6/8/b2p4/3K4/8 w - -","Nxb5+","a3","b5"],
+  ["3k2nR/6p1/P4n2/4B3/8/8/3K4/8 w - -","Bxf6+","g8","f6"],
+  ["8/6k1/8/4p3/5pb1/4n3/5BR1/6K1 w - -","Bxe3","g4","e3"],
+  ["k4r2/4Qp2/6n1/7B/4P3/8/8/3K4 w - -","Bxg6","f8","g6"],
+  ["6k1/8/8/3n4/8/PB5p/6b1/K4B2 w - -","Bxg2","d5","g2"],
+  ["7k/8/1P1R1P2/2p5/1n6/3b4/N7/K7 w - -","Nxb4 Rd8+","d3","b4"],
+  ["k7/4Np2/5Qn1/8/P4b2/8/8/5K2 w - -","Nxg6","f4","g6"],
+  ["8/1kB1p3/3n4/1r6/1R1P4/8/K7/8 w - -","Bxd6","b5","d6"],
+  ["8/1p2k3/2b5/N7/8/4p3/2R3n1/K7 w - -","Nxc6+","g2","c6"],
+  ["8/3k4/8/8/2Rb4/NP1p4/2n5/2K5 w - -","Nxc2","d4","c2"],
+  ["2k5/8/4Pp2/4n3/3B4/1Q3b2/8/K7 w - -","Bxe5","f3","e5"],
+  ["5k2/8/8/8/P1p5/5bp1/3K3n/5RB1 w - -","Bxh2","f3","h2"],
+  ["6k1/8/3Q2b1/2p3p1/3p3n/8/3K2N1/8 w - -","Nxh4","g6","h4"],
+  ["7k/8/8/3R2b1/1P3pp1/7n/8/3K2N1 w - -","Nxh3","g5","h3"],
+  ["2R5/7k/1pbP4/n7/2N5/8/4K3/8 w - -","Nxa5 Rc7+","c6","a5"],
+  ["8/5k2/3n4/p7/1b6/3Q3P/7K/4B3 w - -","Bxb4","d6","b4"],
+  ["8/4k3/6B1/p6n/1P3N2/3p4/4bK2/8 w - -","Nxe2 Nxh5","h5","e2"],
+  ["4k3/8/3P4/8/p7/1n6/3b4/2NR1K2 w - -","Nxb3","d2","b3"],
+  ["4k3/6p1/8/8/2PRb2p/6n1/8/4B1K1 w - -","Bxg3","e4","g3"],
+  ["3B4/6k1/2p4p/6n1/4bR2/8/5K2/8 w - -","Bxg5 Bf6+","e4","g5"],
+  ["8/5k2/8/2P5/8/1N2p3/1R1n2K1/1b6 w - -","Nxd2","b1","d2"],
+  ["7k/8/8/6P1/4p3/3N2pr/5n2/K6R w - -","Nxf2","h3","f2"],
+  ["k7/6N1/1p2Rbp1/7n/4P3/8/6K1/8 w - -","Nxh5","f6","h5"],
+  ["2k5/8/4p1BQ/3p1n2/8/4rP2/8/3K4 w - -","Bxf5","e3","f5"],
+  ["3k4/8/5p2/7N/2R1bp2/6n1/8/K7 w - -","Nxg3 Rd4+","e4","g3"],
+  ["2k5/7N/7p/6b1/1P6/4n3/K3R3/8 w - -","Nxg5","e3","g5"],
+  ["8/1p1k4/p1n5/r2B4/3P1p2/R7/5P2/6K1 w - -","Bxc6+","a5","c6"],
+  ["1b1N4/Bp2k3/2n1P3/2P5/8/6Pp/5P2/5K2 w - -","Nxc6+","b8","c6"],
+  ["5k2/8/3p1p1p/4n3/2bR4/3p2Bp/3K4/8 w - -","Bxe5","c4","e5"],
+  ["8/5pk1/5N2/3pPp2/6nP/4P3/7b/3K3R w - -","Nxg4","h2","g4"],
+  ["3k4/3N4/3p1p2/2P1n2P/6b1/1Pp5/2K5/6R1 w - -","Nxe5","g4","e5"],
+  ["8/4k3/3Np2p/P4n2/5P1r/7R/4KP2/8 w - -","Nxf5+","h4","f5"],
+  ["2k5/3p1N2/2P4p/6n1/p4P2/5r1R/8/3K4 w - -","Nxg5 cxd7+","f3","g5"],
+  ["1k4B1/7p/2p1n3/1P1bp3/8/2N5/6PK/8 w - -","Nxd5","e6","d5"],
+  ["7k/1p6/2P1Nn2/2p2R2/2pb3p/8/8/4K3 w - -","Nxd4","f6","d4"],
+  ["1k6/8/8/4P3/1p3p2/1b1Rp3/3n3P/1NK5 w - -","Nxd2","b3","d2"],
+  ["8/3k4/3pp2p/2n1R3/N1ppr3/P7/2K5/8 w - -","Nxc5+","e4","c5"],
+  ["8/2pk4/2pp2B1/3p4/4nP2/8/3bR1K1/8 w - -","Bxe4 Bf5+","d2","e4"],
+  ["8/7k/8/P1P2N1b/5pp1/4P1n1/1K6/7R w - -","Nxg3","h5","g3"],
+  ["7k/1r6/3pP3/2n4p/1R4p1/8/P7/3K2B1 w - -","Bxc5","b7","c5"],
+  ["6k1/8/4p3/4P3/4p2p/3n4/3P2K1/1Bb2R2 w - -","Bxd3","c1","d3"],
+  ["3b1N2/3p2k1/2Ppn3/3p4/7B/P5p1/4K3/8 w - -","Nxe6+","d8","e6"],
+  ["6k1/8/P6p/p3n3/2pB2P1/3n4/2P2N2/3K4 w - -","Nxd3 cxd3","e5","d3"],
+  ["8/2k5/p1p5/1nR1p3/3N2p1/2b2P2/8/1K6 w - -","Nxb5+","c3","b5"],
+  ["8/k7/2P1N3/4p1p1/3P1n2/1pP5/1R2b2K/8 w - -","Nxf4","e2","f4"],
+  ["6k1/3Q4/N1Pn4/p6P/Pb5P/8/P7/2K5 w - -","Nxb4 Qd8+","d6","b4"],
+  ["4k3/1Q2p3/3np3/1b6/4NPP1/1P6/1K6/8 w - -","Nxd6+ Qb8+","b5","d6"],
+  ["4r1k1/6p1/5n2/p3Q3/6NP/1p5P/5K2/8 w - -","Nxf6+","e8","f6"],
+  ["8/2k4p/p4Q2/P3r3/2P3pN/5n2/5K2/8 w - -","Nxf3","e5","f3"],
+  ["4k3/4p3/1p6/5p2/2Np4/4nPP1/1K6/1R1b4 w - -","Nxe3","d1","e3"],
+  ["8/3k4/6p1/5p1P/1p2p3/1Rn5/N3P3/1b5K w - -","Nxc3 Nxb4","b1","c3"],
+  ["8/1k6/2p2P2/5pP1/6n1/8/4BPRb/5K2 w - -","Bxg4","h2","g4"],
+  ["6k1/8/5R2/1P1p1r2/3Pb3/2NP1P2/1P5P/2K5 w - -","Nxe4","f5","e4"],
+  ["8/2k5/6R1/3pP1b1/6p1/3p1n2/7P/3B3K w - -","Bxf3 Rg7+","g5","f3"],
+  ["4r3/2k3p1/5nP1/p4P2/Q7/2B3p1/4P3/3K4 w - -","Bxf6","e8","f6"],
+  ["5B2/k1p5/3b4/p3p3/4P3/n1p5/1P6/R6K w - -","Bxd6","a3","d6"],
+  ["8/6k1/7p/4P3/1p3Rp1/7n/1PK2n2/6N1 w - -","Nxh3","f2","h3"],
+  ["5N1k/p6p/3Q2np/6P1/5q2/2p4P/6P1/6K1 w - -","Nxg6+","f4","g6"],
+  ["7k/p7/8/1pRn2P1/p2N4/1b6/3P4/2K5 w - -","Nxb3","d5","b3"],
+  ["k5B1/3p4/P3n3/P1P5/5b2/P4R2/8/4K3 w - -","Bxe6","f4","e6"],
+  ["k7/B6p/8/5p2/5pP1/2R1n2P/2b5/4K3 w - -","Bxe3","c2","e3"],
+  ["N7/2pk4/1n5p/1P1b4/2BPP3/8/8/4K3 w - -","Nxb6+","d5","b6"],
+  ["3k4/8/3b2R1/Np6/2nP4/2P5/2P1P3/3K4 w - -","Nxc4","d6","c4"],
+  ["k4b2/p6p/3P2np/8/1p3Q2/3B4/8/1K6 w - -","Bxg6","f8","g6"],
+  ["6k1/4p3/PP6/1p6/2n5/rR1B4/1P3P2/1K6 w - -","Bxc4+","a3","c4"],
+  ["1rR5/1p1pk3/2np4/1p2N3/2p5/p7/4K3/8 w - -","Nxc6+","b8","c6"],
+  ["8/1k4N1/6pr/4pn2/4p3/3P2pR/6K1/8 w - -","Nxf5 Rxh6","h6","f5"],
+  ["3k4/8/8/4n2p/2p4P/1p1n4/1BP5/4NK2 w - -","Nxd3 cxd3","e5","d3"],
+  ["1k6/6R1/3p1P1p/4n3/1P3Bb1/8/4P3/4K3 w - -","Bxe5","g4","e5"],
+  ["3k4/5p2/5p1P/p1P3n1/6BP/5n1N/8/1K6 w - -","Nxg5 hxg5","f3","g5"],
+  ["8/2p1k3/3n4/1NR5/P1b5/3p4/6PP/7K w - -","Nxd6 Rxc7+","c4","d6"],
+  ["4k3/2p5/r7/2p2pp1/1n6/3NP3/R4PK1/8 w - -","Nxb4","a6","b4"],
+  ["8/k4NbQ/1ppp4/4b3/8/PP6/2K5/8 w - -","Nxe5","g7","e5"],
+  ["3k4/1p6/p1pN4/1n6/3b1R2/1P6/2P3P1/1K6 w - -","Nxb5","d4","b5"],
+  ["8/5k2/2p5/P3B3/4p3/3P1n2/4P2n/3K2N1 w - -","Nxf3 exf3","h2","f3"],
+  ["3k1N2/3p4/2p1b3/6P1/5p2/Pr1R4/6PK/8 w - -","Nxe6+","b3","e6"],
+  ["8/3k4/r1RpNp2/2n5/8/p6p/P4K1P/8 w - -","Nxc5+","a6","c5"],
+  ["8/6k1/2P5/P2R1bP1/7p/6np/8/2K4N w - -","Nxg3","f5","g3"],
+  ["8/6pk/4N3/p2ppR2/3n4/p4r2/4P3/1K6 w - -","Nxd4","f3","d4"],
+  ["8/2k3p1/p1p5/3n4/2P5/2b1N3/4P2K/2R5 w - -","Nxd5+ cxd5","c3","d5"],
+  ["7k/8/3Np3/3p4/Pp2n3/5Rb1/P7/5K2 w - -","Nxe4","g3","e4"],
+  ["5k2/8/7p/6pP/2pb2R1/1n2P3/2P1K1P1/N7 w - -","Nxb3","d4","b3"],
+  ["1k6/8/1P6/8/2pp4/1PP1n3/3P2N1/K4b1R w - -","Nxe3","f1","e3"],
+  ["8/1k4p1/7P/8/8/1b2pN1P/1R1nP3/6K1 w - -","Nxd2 Nd4","b3","d2"],
+  ["4k3/4p2R/5n2/pp5b/8/3p3P/1B6/4K3 w - -","Bxf6 Rh8+","h5","f6"],
+  ["6k1/3p4/7p/8/5pp1/7n/4Pb2/5QNK w - -","Nxh3","f2","h3"]
+];
+CH_DRILLS.chguard = { name: "Remove the guard", target: 25, gen: function (ctx) {
+  var rnd = chdRnd(ctx), tier = chdTier(ctx), few = tier <= 2, pool = few ? CH_GUARDS.slice(0, CH_GUARDS_FEW) : CH_GUARDS.slice(CH_GUARDS_FEW);
+  var e = chdPick(pool, rnd), flip = typeof chMirrorFen === "function" && rnd() < 0.5, turn = function (x) { return flip ? chMirrorSan(x) : x; };
+  var S = chFromFen(flip ? chMirrorFen(e[0] + " 0 1") : e[0] + " 0 1"), acc = e[1].split(" ").map(turn), sq = function (x) { return "the " + CH_NAMES[Math.abs(S.b[chIdx(turn(x))])] + " on " + turn(x); };
+  return { kind: "move", question: chdSide(S) + " to move. One enemy piece is held by a single guard. <b>Remove the guard</b> and win material.", answer: acc[0], accept: acc, target: 25, board: chdPos(S), elo: few ? 1150 : 1250,
+    explain: ["<b>" + acc[0] + "</b> takes " + sq(e[3]) + ", the only piece guarding " + sq(e[2]) + ". If they take back, " + sq(e[2]) + " falls" + (acc.length > 1 ? " (also: " + acc.slice(1).join(", ") + ")" : "") + ".", "When a piece you attack is guarded once, look at the guard: can you take it, chase it, or give it a second job?"] };
+} };
+var CH_GUARD_FEN = "6k1/5pp1/5n2/3b2B1/8/8/3R4/6K1 w - - 0 1";
+
+/* the lessons, by id; chess_course.js adds them and places them in the path */
+var CH_MORE = {
+  ch_safe: { id: "ch_safe", mode: "chsafe", pass: 7, of: 10, title: "Loose pieces and safe captures", sub: "Is it guarded? Who comes out ahead?", gist: "Most beginner games are decided by a piece left where it can be taken for nothing. Before every move, look for unguarded pieces, yours and theirs, and count any run of captures to its end.",
+    blocks: [
+      { t: "p", x: "A piece is guarded when a friend could take back on its square. A piece with no guard is called loose, and it can be taken for free the moment something attacks it. You do not need tactics yet to win games: stop leaving pieces loose, and take the ones your opponent leaves." },
+      { t: "board", fen: "4k3/8/3p4/4p3/8/5N2/8/4K3 w - - 0 1", caption: "Nxe5 takes a pawn, but the pawn on d6 takes back: one point won, three lost. The pawn was guarded.", mark: ["f3", "e5"] },
+      { t: "rule", x: "count a run of captures on one square:\nwhat you take − what they take back + what you take next …\nstop as soon as the next capture would lose points", note: "Take with your cheapest piece first. A pawn that captures risks one point, a queen risks nine." },
+      { t: "ex", title: "Worked example", facts: [["On e5", "a black knight, guarded by a pawn"], ["You attack it with", "a knight and a rook"]], steps: ["Your knight takes the knight: +3.", "Their pawn takes your knight: −3. You are level.", "Your rook takes the pawn: +1, if nothing else guards e5.", "You come out one ahead."], punch: "Two attackers against one guard wins something. One against one is an even trade only when the two pieces are worth the same." },
+      { t: "warn", x: "A pinned piece is a poor guard: if it cannot legally move, it cannot take back." },
+      { t: "key", x: "Before you move: is the square safe, and what does my move leave unguarded? Before you take: count every capture on that square." },
+      { t: "how", drill: "Safe captures", ask: "Find the unguarded piece, or say who comes out ahead.", steps: ["For a loose piece: go piece by piece and ask which friend could take back.", "For a capture: count the attackers and the guards of that square.", "Play it out from the cheapest piece up, adding and subtracting points."], tip: "Do this on every move of every game you play. It is slow for a week and then it is automatic." }
+    ] },
+  ch_guard: { id: "ch_guard", mode: "chguard", pass: 6, of: 8, title: "Remove the guard", sub: "Win a piece by taking its protector", gist: "A piece held by one guard is only as safe as that guard. Take it, chase it, or give it two jobs, and the piece behind it falls.",
+    blocks: [
+      { t: "p", x: "You attack a piece, but it is guarded, so taking it loses points. Look at the guard instead. If you can capture the guard, even for an equal trade, your opponent has one move to answer two problems: take back, or save the piece that has just lost its protection. The same idea works by chasing the guard away with a pawn, or by overloading it: one guard cannot hold two things at once." },
+      { t: "board", fen: CH_GUARD_FEN, caption: "Rxd5 at once loses points: the knight takes back, five for three. First Bxf6. If the pawn takes back, nothing guards d5 any more and Rxd5 wins a bishop. If the bishop runs, White has already won the knight.", mark: ["d5", "f6"] },
+      { t: "rule", x: "attacked piece + one guard → look at the guard\ntake it · chase it · overload it", note: "It combines the count from Safe captures with the forcing-move habit: a capture forces a reply, and the reply costs them a move." },
+      { t: "key", x: "Guarded once is hardly guarded. Find the guard, remove it, take the piece." },
+      { t: "how", drill: "Remove the guard", ask: "Play the move that removes the guard.", steps: ["Find the enemy piece you already attack but cannot take for free.", "Find the one piece that guards it.", "Can you take that guard? Check what they can take back, then what you win."], tip: "The engine checks every position, and it accepts any other move that wins as much." }
+    ] },
+  ch_games: { id: "ch_games", mode: "none", title: "Learn from your own games", sub: "The loop: play, review, drill", gist: "Drills teach patterns; games teach you to find them when nobody says there is one. Play slow games, find the first real mistake in each, and drill that mistake.",
+    blocks: [
+      { t: "p", x: "Start now, not when you feel ready. In a drill you know something is there. In a game you must notice it yourself, with a clock and an opponent. An app cannot give you that by itself, so from here on every week should have both: drills most days, and two or three slow games." },
+      { t: "tbl", head: ["Step", "What to do", "Time"], rows: [["Play", "One game with at least ten minutes each, more if you can. Here in Play, or on lichess against people.", "20 to 60 min"], ["Look first", "Before any engine: where did you feel lost, and what did you miss? Write one sentence.", "5 min"], ["Check", "Turn on the engine and find the first move that lost two pawns or more, by either side.", "5 min"], ["Name it", "Loose piece, fork, line tactic, back rank, unguarded piece, or no plan?", "1 min"], ["Drill it", "Open the drill with that name here and do ten.", "5 min"]] },
+      { t: "rule", x: "one game → one mistake → one drill", note: "One lesson from each game sticks. A list of twelve does not." },
+      { t: "warn", x: "Bullet and blitz are fun, but they mostly rehearse the habits you already have. Learn in slow games." },
+      { t: "key", x: "Play slow, review the same day, name the first big mistake, and drill that pattern." }
+    ] }
+};
+
+/* ============================================================
    EASIER CHESS DRILLS
    Each drill from the first tactics on, asked at one of the four
    steps in src/ease.js. The lower steps use positions from natural
@@ -6459,6 +6788,8 @@ function chBankPosition(tier, rnd) {
 
 var CH_CUES = {
   chfork: "Try each knight jump. From where it lands, does it hit two of these at once: king, queen, rook?",
+  chsafe: "For each piece ask: who could take back on that square? Then count the points, one capture at a time.",
+  chguard: "Which enemy piece do you already attack? Which single piece protects it? Take that protector.",
   chline: "Find the enemy king, then look along its files, ranks and diagonals. What else stands on that line?",
   chmate1: "Look only at checks. For each one: can the king step away, can anything block, can anything capture?",
   chmate2: "Start with checks, then moves that take the king's last squares. After each, picture every reply.",
@@ -6710,7 +7041,7 @@ Object.keys(CH_CUES).concat("chtactics", "chendgame").forEach(function (mode) { 
   /* ---------------- stage 4: endgames ---------------- */
   add({ id: "ch_kq", mode: "chbasicmate", pass: 7, of: 10, title: "King and queen, king and rook", sub: "The basic mates", gist: "Drive the king to the edge with the big piece, bring your own king up, deliver mate without stalemating. Every player must be able to do both in under a minute.",
     blocks: [
-      { t: "p", x: "King and queen versus king: use the queen a knight's move away from the enemy king to shrink its box without checking (no stalemate possible while it has squares), bring your king up to the opposition, and mate on the edge. Ten moves at most. King and rook: cut the king off on a rank or file with the rook, bring your king to the opposition, and check along the edge; when the king steps aside, make a rook waiting move. Sixteen moves at most." },
+      { t: "p", x: "King and queen versus king: use the queen a knight's move away from the enemy king to shrink its box without checking (no stalemate possible while it has squares), bring your king up to the opposition, and mate on the edge. (The opposition is the two kings facing each other with one square between.) Ten moves at most. King and rook: cut the king off on a rank or file with the rook, bring your king to the opposition, and check along the edge; when the king steps aside, make a rook waiting move. Sixteen moves at most." },
       board("7k/8/4Q1K1/8/8/8/8/8 w - - 0 1", "Queen on e6, kings on h8 and g6: Qe8 or Qc8 is mate. The queen covered the box without ever checking, the king arrived, and the mate took one move."),
       { t: "rule", x: "queen: knight's move away, shrink the box, king up, mate on the edge\nrook: cut off, opposition, check on the edge, waiting move if needed", note: "Practise both against the engine in Play from a bare position until you can do each in under a minute without thought." },
       { t: "key", x: "Big piece shrinks the box, king comes up, mate on the edge. Leave a square until the end. Never stalemate." },
@@ -6886,12 +7217,14 @@ Object.keys(CH_CUES).concat("chtactics", "chendgame").forEach(function (mode) { 
       { t: "key", x: "Deliberate practice, not hours. Goal, focus, feedback, stretch. Representations are the result." }
     ] });
 
+  Object.keys(CH_MORE).forEach(function (id) { add(CH_MORE[id]); });   /* chess_more.js */
+
   var PATH = [
     { title: "The board", sub: "Rules and notation", blurb: "The names of the squares, how each piece moves, and how games end.", ids: ["ch_board", "ch_pieces", "ch_check"] },
-    { title: "Material", sub: "The count", blurb: "What the pieces are worth and how to count a position in ten seconds.", ids: ["ch_value", "ch_count"] },
-    { title: "Tactics", sub: "Forks, pins, mates", blurb: "The patterns that decide most games: forks, line tactics, mate in one and two, and finding the best move by checks, captures, threats. With Bain's catalogue of tactics and Fischer's programmed back-rank mates.", ids: ["ch_fork", "ch_pin", "ch_bk_bain", "ch_mate1", "ch_mate2", "ch_bk_fischer", "ch_best"] },
-    { title: "Openings", sub: "Principles and families", blurb: "Centre, development, king safety, and the sixteen openings you will actually meet. With Chernev's thirty-three master games explained move by move.", ids: ["ch_openprin", "ch_bk_chernev", "ch_openings"] },
-    { title: "Endgames", sub: "Technique", blurb: "The basic mates, the square rule, the opposition, and the two rook endings every player must know. Then Silman's course by rating class.", ids: ["ch_kq", "ch_square", "ch_opp", "ch_rook", "ch_bk_silman_end"] },
+    { title: "Material", sub: "The count", blurb: "What the pieces are worth, how to count a position in ten seconds, and the habit that wins the most beginner games: seeing which pieces nobody guards.", ids: ["ch_value", "ch_count", "ch_safe"] },
+    { title: "Tactics", sub: "Forks, pins, mates", blurb: "The patterns that decide most games, easiest first: forks, line tactics, mate in one, the basic mates, Fischer's back-rank mates, mate in two, and removing the guard. Then Bain's mixed catalogue and finding the best move by checks, captures, threats.", ids: ["ch_fork", "ch_pin", "ch_mate1", "ch_kq", "ch_bk_fischer", "ch_mate2", "ch_guard", "ch_bk_bain", "ch_best"] },
+    { title: "Openings", sub: "Principles and families", blurb: "Centre, development, king safety, and the sixteen openings you will actually meet. With Chernev's thirty-three master games explained move by move, and how to learn from your own games.", ids: ["ch_openprin", "ch_games", "ch_bk_chernev", "ch_openings"] },
+    { title: "Endgames", sub: "Technique", blurb: "The square rule, the opposition, and the two rook endings every player must know. Then Silman's course by rating class.", ids: ["ch_square", "ch_opp", "ch_rook", "ch_bk_silman_end"] },
     { title: "Strategy", sub: "Pawns and pieces", blurb: "Pawn structure as the long-term truth, and how to judge each piece's quality. With Nimzowitsch's My System and Silman's imbalances.", ids: ["ch_pawns", "ch_bk_nimzo", "ch_pieces2", "ch_bk_silman_reassess"] },
     { title: "Calculation and the numbers", sub: "Thinking, Elo, engines", blurb: "The calculation method from Kotov, de Groot on how masters see, then the mathematics of rating and how to read an engine's evaluation and your own accuracy.", ids: ["ch_calc", "ch_bk_kotov", "ch_bk_degroot", "ch_elo", "ch_eval"] },
     { title: "The pro path", sub: "Club to master", blurb: "The study mix by rating, the books, and how the level page measures the road. Then the books for 1900 and up: Dvoretsky's endgame manual and Aagaard's calculation training, and Ericsson on the deliberate practice that gets you there.", ids: ["ch_pro", "ch_bk_dvoretsky", "ch_bk_aagaard", "ch_bk_peak"] }
@@ -6916,7 +7249,8 @@ Object.keys(CH_CUES).concat("chtactics", "chendgame").forEach(function (mode) { 
     ["pin", ["pinned", "pins"], "A piece that cannot move without exposing a more valuable piece behind it.", "ch_pin"],
     ["skewer", ["skewers"], "A line attack on a valuable piece that wins the piece behind it when it moves.", "ch_pin"],
     ["discovered attack", ["discovery", "discovered check"], "Moving a piece off a line so the piece behind it attacks.", "ch_pin"],
-    ["loose piece", ["loose", "hanging"], "An undefended piece: the usual target of a fork.", "ch_fork"],
+    ["loose piece", ["loose", "hanging"], "An unguarded piece: it can be taken for nothing once attacked, and it is the usual target of a fork.", "ch_safe"],
+    ["remove the guard", ["removing the defender", "overloaded"], "Taking, chasing or overloading the only piece that protects another.", "ch_guard"],
     ["back rank", ["back-rank mate"], "The first or eighth rank; a king trapped there by its own pawns is mated by a rook or queen.", "ch_check"],
     ["stalemate", [], "No legal move and not in check: a draw.", "ch_check"],
     ["tempo", ["tempi"], "One move's worth of time. Gaining a tempo means making a useful move that forces the opponent to waste one.", "ch_openprin"],
@@ -8442,6 +8776,140 @@ var SV_WRITING = [
 ];
 
 /* ============================================================
+   SWEDISH: the grammar between the core and B2
+   Double definiteness, comparison, commands, reflexives, particle
+   verbs, "if I had, I would" and relative clauses. Each drill
+   builds its sentences from parts where it can. sv_course.js puts
+   the lessons in the path.
+   ============================================================ */
+var SV_MORE = (function () {
+  var LESSONS = [], DRILLS = {};
+  function L(id, mode, title, sub, gist, blocks, ask, steps, tip) {
+    LESSONS.push({ id: id, mode: mode, pass: 7, of: 10, title: title, sub: sub, gist: gist, blocks: blocks.concat([{ t: "how", drill: title, ask: ask, steps: steps, tip: tip }]) });
+  }
+  function D(id, name, target, gen) { DRILLS[id] = { name: name, target: target, gen: gen }; }
+  function ask(ctx, q, acc, why, o) { return lgAsk("sv", ctx, q, acc, why, o); }
+
+  /* ---- a red car, the red car, the red cars ---- */
+  var N = [["bil", "bilen", "bilarna", "car"], ["bok", "boken", "böckerna", "book"], ["tröja", "tröjan", "tröjorna", "sweater"], ["hund", "hunden", "hundarna", "dog"], ["dörr", "dörren", "dörrarna", "door"], ["stad", "staden", "städerna", "city", 0, "cities"],
+    ["hus", "huset", "husen", "house", 1], ["rum", "rummet", "rummen", "room", 1], ["fönster", "fönstret", "fönstren", "window", 1], ["äpple", "äpplet", "äpplena", "apple", 1], ["bord", "bordet", "borden", "table", 1]];
+  var A = [["stor", "stort", "stora", "big"], ["ny", "nytt", "nya", "new"], ["röd", "rött", "röda", "red"], ["gammal", "gammalt", "gamla", "old"], ["dyr", "dyrt", "dyra", "expensive"], ["vacker", "vackert", "vackra", "beautiful"], ["svart", "svart", "svarta", "black"], ["billig", "billigt", "billiga", "cheap"], ["liten", "litet", "lilla", "small", "små"]];
+  D("svdefadj", "The red car", 12, function (ctx) {
+    var r = ctx.rnd, n = lgPick(N, r), a = lgPick(A, r), k = (r() * 5) | 0, ett = !!n[4];
+    var en = k === 0 ? (/^[aeiou]/.test(a[3]) ? "an " : "a ") + a[3] + " " + n[3] : "the " + a[3] + " " + (k < 3 ? n[3] : n[5] || n[3] + "s");
+    var sv = k === 0 ? (ett ? "ett " + a[1] : "en " + a[0]) + " " + n[0] : k < 3 ? (ett ? "det " : "den ") + a[2] + " " + n[1] : "de " + (a[4] || a[2]) + " " + n[2];
+    return ask(ctx, "Translate: <b>" + en + "</b> <small>(" + a[0] + ", " + (ett ? "ett " : "en ") + n[0] + ")</small>", sv, [k === 0 ? "Indefinite: the adjective matches en or ett, and the noun stays bare." : "Definite: den / det / de in front, -a on the adjective, and the ending on the noun as well."]);
+  });
+  L("sv_defadj", "svdefadj", "The red car: definite twice", "den röda bilen", "With an adjective, Swedish says 'the' twice: once in front and once on the end of the noun.", [
+    { t: "p", x: "Bilen already means the car. Put an adjective in front and you also need den, det or de: den röda bilen, det stora huset, de nya böckerna. The adjective takes -a in every definite phrase, singular and plural." },
+    { t: "tbl", head: ["", "a red …", "the red …", "the red …s"], rows: [["en bil", "en röd bil", "den röda bilen", "de röda bilarna"], ["ett hus", "ett rött hus", "det röda huset", "de röda husen"], ["liten", "en liten bil", "den lilla bilen", "de små bilarna"]] },
+    { t: "warn", x: "After a possessive or a genitive the noun goes back to its bare form, but the adjective keeps -a: min röda bil, Annas stora hus." },
+    { t: "key", x: "den / det / de + adjective in -a + noun with its ending: den röda bilen, det stora huset, de nya böckerna. Min röda bil has no ending. Liten → lilla, små." }],
+    "Translate a, the or the plural.", ["A or the? With a: en or ett, and the adjective matches.", "The: den for en-words, det for ett-words, de for plurals.", "Then -a on the adjective and the ending on the noun."], "Describe what is on your desk: den svarta datorn, det tomma glaset.");
+
+  /* ---- comparison ---- */
+  var C = [["lång", "längre", "längst", "tall", "taller", "tallest"], ["snabb", "snabbare", "snabbast", "fast", "faster", "fastest"], ["stark", "starkare", "starkast", "strong", "stronger", "strongest"], ["snäll", "snällare", "snällast", "kind", "kinder", "kindest"], ["gammal", "äldre", "äldst", "old", "older", "oldest"], ["ung", "yngre", "yngst", "young", "younger", "youngest"], ["trött", "tröttare", "tröttast", "tired", "more tired", "most tired"], ["glad", "gladare", "gladast", "happy", "happier", "happiest"]];
+  var IRR = [["stor", "större", "störst", "big"], ["liten", "mindre", "minst", "small"], ["bra", "bättre", "bäst", "good"], ["dålig", "sämre", "sämst", "bad"], ["många", "fler", "flest", "many"], ["mycket", "mer", "mest", "much"], ["hög", "högre", "högst", "high"], ["låg", "lägre", "lägst", "low"], ["tung", "tyngre", "tyngst", "heavy"], ["gammal", "äldre", "äldst", "old"], ["ung", "yngre", "yngst", "young"], ["lång", "längre", "längst", "long, tall"], ["kort", "kortare", "kortast", "short"], ["vacker", "vackrare", "vackrast", "beautiful"], ["enkel", "enklare", "enklast", "simple"], ["billig", "billigare", "billigast", "cheap"]];
+  var P = [["Anna", "Anna"], ["Erik", "Erik"], ["min bror", "my brother"], ["min syster", "my sister"], ["tränaren", "the coach"], ["Sara", "Sara"]];
+  D("svcomp", "Comparisons", 11, function (ctx) {
+    var r = ctx.rnd;
+    if (r() < 0.45) { var t = lgPick(IRR, r), i = r() < 0.5 ? 1 : 2; return ask(ctx, "<b class='tw'>" + t[0] + "</b> (" + t[3] + "): give the <b>" + (i === 1 ? "comparative (-er)" : "superlative (-est)") + "</b>.", i === 1 && t[1] === "mer" ? ["mer", "mera"] : i === 1 && t[1] === "fler" ? ["fler", "flera"] : t[i], [t.slice(0, 3).join(", ")], { near: [t[3 - i], t[0]], target: 8 }); }
+    var a = lgPick(P, r), b = lgPick(P.filter(function (x) { return x !== a; }), r), c = lgPick(C, r), k = (r() * 4) | 0;
+    var en = [a[1] + " is " + c[4] + " than " + b[1], a[1] + " is as " + c[3] + " as " + b[1], a[1] + " is not as " + c[3] + " as " + b[1], a[1] + " is the " + c[5] + " on the team"][k];
+    var sv = [["är " + c[1] + " än " + b[0]], ["är lika " + c[0] + " som " + b[0]], ["är inte lika " + c[0] + " som " + b[0], "är inte så " + c[0] + " som " + b[0]], ["är " + c[2] + " i laget"]][k];
+    return ask(ctx, "Translate: <b>" + lgCap(en) + ".</b>", sv.map(function (x) { return lgCap(a[0]) + " " + x + "."; }), [c.slice(0, 3).join(", ") + ". än = than · lika … som = as … as"]);
+  });
+  L("sv_comp", "svcomp", "Comparisons", "större än, lika stor som, störst", "Most adjectives add -are and -ast. A short list of common ones changes the vowel, and these are the ones you use every day.", [
+    { t: "p", x: "Snabb, snabbare, snabbast. The comparative never changes for en, ett or plural, and 'than' is än. For 'as … as' use lika … som. The superlative after 'the' takes the double definite: den snabbaste bilen, den största staden." },
+    { t: "tbl", head: ["Base", "Comparative", "Superlative", "Meaning"], rows: IRR.map(function (x) { return x.slice(); }) },
+    { t: "rule", x: "-are, -ast: snabb, snabbare, snabbast\n-re, -st with a new vowel: stor, större, störst · lång, längre, längst\nlong adjectives and participles: mer / mest intresserad", note: "-el, -en and -er drop their e: enkel, enklare; vacker, vackrare. Fler is for things you can count, mer for the rest." },
+    { t: "key", x: "-are / -ast, än for than, lika … som for as … as. Learn större, mindre, bättre, sämre, äldre, yngre, längre, fler, mer." }],
+    "Give the form, or translate the comparison.", ["More: -are, or the irregular form, then än.", "Equal: lika + the base form + som.", "Most: -ast or the irregular -st."], "Compare two teammates in five sentences.");
+
+  /* ---- commands ---- */
+  var I = [["tala", "tala", "talar", "speak"], ["vänta", "vänta", "väntar", "wait"], ["öppna", "öppna", "öppnar", "open"], ["lyssna", "lyssna", "lyssnar", "listen"], ["titta", "titta", "tittar", "look"], ["ringa", "ring", "ringer", "call"], ["köpa", "köp", "köper", "buy"], ["läsa", "läs", "läser", "read"], ["stänga", "stäng", "stänger", "close"], ["hjälpa", "hjälp", "hjälper", "help"],
+    ["skriva", "skriv", "skriver", "write"], ["komma", "kom", "kommer", "come"], ["springa", "spring", "springer", "run"], ["äta", "ät", "äter", "eat"], ["dricka", "drick", "dricker", "drink"], ["sitta", "sitt", "sitter", "sit"], ["sova", "sov", "sover", "sleep"], ["göra", "gör", "gör", "do"], ["gå", "gå", "går", "go, walk"], ["ta", "ta", "tar", "take"], ["glömma", "glöm", "glömmer", "forget"], ["vara", "var", "är", "be"]];
+  D("svimp", "Commands", 8, function (ctx) {
+    var v = lgPick(I, ctx.rnd), neg = ctx.rnd() < 0.35, near = [v[0], v[2], v[0] + "r", v[0].replace(/a$/, "")].filter(function (x) { return x !== v[1]; });
+    return ask(ctx, "<b class='tw'>" + v[0] + "</b> (" + v[3] + "): tell someone " + (neg ? "<b>not</b> to do it." : "to do it."), neg ? v[1] + " inte" : v[1], ["Present in -ar: the command is the infinitive (tala!). Present in -er: drop the -er (skriv!). One syllable: no change (gå!).", "Not to do it: inte comes after: " + lgCap(v[1]) + " inte!"], { near: near.map(function (x) { return neg ? x + " inte" : x; }), target: 8 });
+  });
+  L("sv_imp", "svimp", "Commands and polite requests", "Kom! Vänta! Kan du …?", "The command is the bare stem of the verb. In everyday Swedish a question with kan or skulle does the same job more softly.", [
+    { t: "p", x: "Look at the present tense. If it ends in -ar, the command keeps the -a: talar, tala! If it ends in -er, drop the ending: skriver, skriv! kommer, kom! Short verbs do not change: går, gå! There is one form, for one person or many, and inte follows it: Spring inte!" },
+    { t: "tbl", head: ["Infinitive", "Present", "Command"], rows: I.slice(0, 16).map(function (x) { return [x[0], x[2], lgCap(x[1]) + "!"]; }) },
+    { t: "rule", x: "softer: Kan du öppna fönstret? · Skulle du kunna hjälpa mig? · Hjälp mig, är du snäll.", note: "Swedish has no word for 'please' that fits everywhere. Tack at the end does it when you order: En kaffe, tack." },
+    { t: "key", x: "-ar verbs: tala! -er verbs: drop -er, skriv! Short verbs: gå! Not: Spring inte! Softer: Kan du …? Skulle du kunna …?" }],
+    "Give the command.", ["What is the present tense?", "-ar: use the infinitive. -er: use the stem alone. One syllable: use it as it is.", "For 'don't', add inte after it."], "Coach yourself in Swedish at practice: kom igen, spring, skjut, vila.");
+
+  /* ---- reflexives ---- */
+  var R = [["sätta sig", "sätter", "satte", "sit down", "sat down"], ["lägga sig", "lägger", "lade", "go to bed", "went to bed", "la"], ["känna sig", "känner", "kände", "feel", "felt"], ["lära sig", "lär", "lärde", "learn", "learned"], ["skynda sig", "skyndar", "skyndade", "hurry", "hurried"], ["tvätta sig", "tvättar", "tvättade", "wash", "washed"], ["gifta sig", "gifter", "gifte", "get married", "got married"], ["bestämma sig", "bestämmer", "bestämde", "decide", "decided"], ["röra sig", "rör", "rörde", "move", "moved"], ["ställa sig", "ställer", "ställde", "stand up, place oneself", "stood up"]];
+  var RP = [["jag", "mig"], ["du", "dig"], ["han", "sig"], ["hon", "sig"], ["vi", "oss"], ["ni", "er"], ["de", "sig"]];
+  D("svrefl", "Reflexive verbs", 9, function (ctx) {
+    var v = lgPick(R, ctx.rnd), i = (ctx.rnd() * 7) | 0, past = ctx.rnd() < 0.4, p = RP[i], f = past ? v[2] : v[1], acc = [p[0] + " " + f + " " + p[1]];
+    if (past && v[5]) acc.push(p[0] + " " + v[5] + " " + p[1]);
+    if (/^[mds]ig$/.test(p[1])) acc = acc.concat(acc.map(function (x) { return x.replace(/mig$/, "mej").replace(/dig$/, "dej").replace(/sig$/, "sej"); }));
+    return ask(ctx, "<b class='tw'>" + v[0] + "</b> (" + v[3] + "): say it for <b>" + p[0] + "</b> in the <b>" + (past ? "past" : "present") + "</b>, three words.", acc, ["jag mig · du dig · han, hon, de sig · vi oss · ni er", v[0] + ": " + v[1] + ", " + v[2]], { target: 9 });
+  });
+  L("sv_refl", "svrefl", "Reflexive verbs", "sätta sig, känna sig, lära sig", "Some verbs carry a pronoun that points back at the subject. It is the ordinary object pronoun, except for sig in the third person.", [
+    { t: "p", x: "Jag sätter mig, du sätter dig, hon sätter sig, vi sätter oss, ni sätter er, de sätter sig. English often has no pronoun at all: jag känner mig trött is 'I feel tired', and hon lär sig svenska is 'she is learning Swedish'." },
+    { t: "tbl", head: ["Verb", "Present", "Past", "Meaning"], rows: R.map(function (x) { return x.slice(0, 4); }) },
+    { t: "rule", x: "main clause: verb, then pronoun, then inte: Jag känner mig inte trött.\nafter a fronted word: Idag känner jag mig trött.", note: "Mig, dig and sig are pronounced mej, dej and sej, and people write them that way in messages." },
+    { t: "warn", x: "Sitta is to be sitting, sätta sig is to sit down. The same pairs: ligga and lägga sig, stå and ställa sig." },
+    { t: "key", x: "mig dig sig oss er sig, right after the verb. Sig for han, hon, de. Sätta sig = sit down, känna sig = feel, lära sig = learn, lägga sig = go to bed." }],
+    "Give subject, verb and pronoun.", ["Present or past form of the verb?", "Match the pronoun to the subject: mig, dig, sig, oss, er, sig.", "The pronoun follows the verb."], "Tell your evening: jag tvättar mig, jag lägger mig, jag känner mig trött.");
+
+  /* ---- particle verbs ---- */
+  var PV = [["Jag tycker ___ kaffe.", "om", "I like coffee.", "tycka om = like, with the stress on om. Tycka att is to have an opinion."], ["Hon ser ___ emot resan.", "fram", "She is looking forward to the trip.", "se fram emot = look forward to"], ["Jag håller ___ dig.", "med", "I agree with you.", "hålla med = agree"], ["Känner du ___ honom?", "igen", "Do you recognise him?", "känna igen = recognise"], ["Vi måste ge oss ___ nu.", "av", "We have to set off now.", "ge sig av = set off"],
+    ["Han tog ___ sig jackan.", "av", "He took off his jacket.", "ta av sig = take off"], ["Hon tog ___ sig skorna.", "på", "She put on her shoes.", "ta på sig = put on"], ["De ställde ___ matchen.", "in", "They cancelled the game.", "ställa in = cancel"], ["Vi skjuter ___ mötet till fredag.", "upp", "We are postponing the meeting to Friday.", "skjuta upp = postpone"], ["Slå ___ ljuset, är du snäll.", "på", "Turn on the light, please.", "slå på = turn on"],
+    ["Kan du stänga ___ datorn?", "av", "Can you turn off the computer?", "stänga av = turn off"], ["Jag gick ___ klockan sex.", "upp", "I got up at six.", "gå upp = get up"], ["Kom ___!", "igen", "Come on!", "kom igen = come on; komma tillbaka is to come back"], ["Jag kommer inte ___ hans namn.", "ihåg", "I don't remember his name.", "komma ihåg = remember"], ["Hon slutade röka och gav aldrig ___.", "upp", "She quit smoking and never gave up.", "ge upp = give up"], ["Vi hälsar ___ mormor på söndag.", "på", "We are visiting Grandma on Sunday.", "hälsa på, stress on på = visit"],
+    ["Fyll ___ blanketten här.", "i", "Fill in the form here.", "fylla i = fill in"], ["Pengarna tog ___.", "slut", "The money ran out.", "ta slut = run out"], ["Det beror ___ vädret.", "på", "It depends on the weather.", "bero på = depend on"], ["Han växte ___ i Malmö.", "upp", "He grew up in Malmö.", "växa upp = grow up"], ["Jag letar ___ mina nycklar.", "efter", "I'm looking for my keys.", "leta efter = look for"], ["Vad tänker du ___?", "på", "What are you thinking about?", "tänka på = think about"]];
+  var PO = ["om", "med", "av", "på", "in", "upp", "igen", "i", "efter", "fram"];
+  D("svpart", "Particle verbs", 9, function (ctx) {
+    var r = lgPick(PV, ctx.rnd), clash = { av: ["på"], på: ["av", "i", "efter"], upp: ["in"], "in": ["upp"], efter: ["på"], fram: [], med: ["på", "om", "i"], om: ["med"], i: ["in"] }[r[1]] || [];
+    return lgGapQ("sv", ctx, r, [r[1]].concat(lgShuffle(PO.filter(function (x) { return x !== r[1] && clash.indexOf(x) < 0; }), ctx.rnd).slice(0, 3)), 9);
+  });
+  L("sv_part", "svpart", "Particle verbs", "tycka om, känna igen, ställa in", "A small stressed word after the verb makes a new verb. They are everywhere in spoken Swedish and you cannot guess them from the parts.", [
+    { t: "p", x: "Compare hälsa på någon with stress on hälsa (greet someone) and with stress on på (visit someone). A particle carries the stress and changes the meaning; an ordinary preposition does neither. Learn each pair as one word with its stress." },
+    { t: "tbl", head: ["Sentence", "Verb"], rows: PV.map(function (x) { return [x[0].replace("___", x[1]), x[3]]; }) },
+    { t: "rule", x: "verb (subject) (inte) particle object: Känner du inte igen honom?", note: "Unlike English, the object comes after the particle, even a pronoun: jag känner igen honom, never 'känner honom igen'. The reflexive sig is the exception to watch: ta av sig jackan." },
+    { t: "key", x: "The particle is stressed and comes before the object: känna igen honom, ställa in matchen, slå på ljuset. Learn verb + particle as one word." }],
+    "Which little word completes the verb?", ["Read the English for the whole meaning.", "Say the verb with each option, with the stress on the little word.", "Pick the pair you have heard as one word."], "Collect them from songs and series; write each with its sentence.");
+
+  /* ---- if I had, I would ---- */
+  var S = [["jag", "I"], ["du", "you"], ["hon", "she"], ["han", "he"], ["vi", "we"], ["de", "they"]];
+  var IFS = [["hade tid", "had time"], ["bodde i Sverige", "lived in Sweden"], ["hade en bil", "had a car"], ["kunde välja", "could choose"], ["visste svaret", "knew the answer"], ["vann på lotto", "won the lottery"], ["var hemma", "was at home"]];
+  var THEN = [["resa mer", "travel more"], ["köpa ett hus", "buy a house"], ["sova mer", "sleep more"], ["säga sanningen", "tell the truth"], ["läsa fler böcker", "read more books"], ["laga mat", "cook"], ["träna varje dag", "train every day"]];
+  D("svcond", "If I had, I would", 20, function (ctx) {
+    var r = ctx.rnd, s = lgPick(S, r), a = lgPick(IFS, r), b = lgPick(THEN, r), ce = a[1].replace(/^was /, /^(I|he|she)$/.test(s[1]) ? "was " : "were ");
+    var om = "om " + s[0] + " " + a[0], sk = "skulle " + s[0] + " " + b[0];
+    if (r() < 0.35) {
+      var right = lgCap(om) + " " + sk + ".";
+      return { kind: "choice", question: "Which is correct? <small>(If " + s[1] + " " + ce + ", " + s[1] + " would " + b[1] + ".)</small>", options: lgShuffle([right, lgCap(om) + " " + s[0] + " skulle " + b[0] + ".", "Om " + s[0] + " skulle " + a[0] + " " + sk + "."], r), answer: right, target: 14, lang: "sv", explain: ["<b>" + right + "</b>", "The verb after om is in the past. The clause in front counts as position one, so skulle comes next and then the subject."], speakAfter: ctx.caps && ctx.caps.tts ? { text: right, lang: "sv-SE" } : null };
+    }
+    return ask(ctx, "Translate: <b>If " + s[1] + " " + ce + ", " + s[1] + " would " + b[1] + ".</b>", [lgCap(om) + " " + sk + ".", lgCap(om) + " så " + sk + ".", lgCap(s[0]) + " skulle " + b[0] + " " + om + "."], ["om + past, then skulle + infinitive. After the om-clause the verb comes before the subject."], { target: 20 });
+  });
+  L("sv_cond", "svcond", "If I had, I would", "Om jag hade tid skulle jag …", "Imagined conditions use the ordinary past tense after om and skulle in the other half, almost word for word like English.", [
+    { t: "p", x: "Real: Om det regnar stannar vi hemma. Imagined: Om jag hade tid skulle jag resa. Too late: Om jag hade vetat det skulle jag ha kommit. The om-clause is a subordinate clause, so BIFF applies inside it, and when it stands first the main verb follows straight after it." },
+    { t: "tbl", head: ["Kind", "After om", "Other half", "Example"], rows: [["real", "present", "present or ska", "Om du vill kan vi gå."], ["imagined", "past", "skulle + infinitive", "Om jag vann skulle jag sluta jobba."], ["too late", "hade + supine", "skulle ha + supine", "Om vi hade tränat mer skulle vi ha vunnit."]] },
+    { t: "rule", x: "without om, the verb goes first: Hade jag tid skulle jag resa.\npolite: Jag skulle vilja ha en kaffe. = I would like a coffee.", note: "Vore is the old subjunctive of vara and is still used: om jag vore du = if I were you." },
+    { t: "key", x: "Om + past, skulle + infinitive. Om first → skulle before the subject. Too late: om … hade -t, skulle … ha -t. Skulle vilja ha = would like." }],
+    "Translate or choose the right order.", ["After om: the past tense, never skulle.", "Then skulle straight away, then the subject.", "Then the infinitive, without att."], "Finish the same line ten ways: om jag vore tränare…");
+
+  /* ---- relatives ---- */
+  var RL = [["Mannen ___ bor här är läkare.", "som", "The man who lives here is a doctor.", "Who, which, that: som."], ["Boken ___ jag läser är bra.", "som", "The book I'm reading is good.", "Som can be dropped here, because jag is the subject, but it is never wrong."], ["Flickan ___ pappa är tränare spelar bäst.", "vars", "The girl whose dad is a coach plays best.", "Whose: vars."], ["Staden ___ jag föddes är liten.", "där", "The town where I was born is small.", "A place you are in: där."],
+    ["Jag förstår inte ___ du säger.", "vad", "I don't understand what you are saying.", "'What' inside another sentence: vad (or det som)."], ["Laget ___ vann är från Luleå.", "som", "The team that won is from Luleå.", "Som is the subject here, so it must stay."], ["Kaféet ___ vi träffades har stängt.", "där", "The café where we met has closed.", "Where: där."], ["Hon frågade ___ jag kom från.", "var", "She asked where I came from.", "An indirect question: var, with ordinary clause order."],
+    ["Jag vet inte ___ som ringde.", "vem", "I don't know who called.", "When the question word is the subject, add som: vem som ringde."], ["En författare ___ böcker jag gillar kommer hit.", "vars", "An author whose books I like is coming here.", "Whose: vars."], ["Det är hon ___ är kapten.", "som", "She is the one who is captain.", "Det är … som picks someone out."], ["Vet du ___ tåget går?", "när", "Do you know when the train leaves?", "An indirect question: när, then subject, then verb."],
+    ["Huset ___ de bor är gammalt.", "där", "The house where they live is old.", "Where: där."], ["Allt ___ du behöver finns här.", "som", "Everything you need is here.", "Allt som."], ["Jag undrar ___ hon inte svarar.", "varför", "I wonder why she isn't answering.", "Indirect question, and BIFF: inte before the verb."], ["Vännen ___ jag bor med är från Umeå.", "som", "The friend I live with is from Umeå.", "The preposition goes to the end of the clause: som jag bor med."]];
+  D("svsom", "Som, vars, där", 8, function (ctx) { var r = lgPick(RL, ctx.rnd); return lgGapQ("sv", ctx, r, [r[1]].concat(lgShuffle(["som", "vars", "där", "vad", "när"].filter(function (x) { return x !== r[1] && !(x === "där" && r[1] === "var") && !(x === "vad" && r[1] === "varför"); }), ctx.rnd).slice(0, 3)), 8); });
+  L("sv_som", "svsom", "Joining sentences: som, vars, där", "Relative clauses and indirect questions", "Som does the work of who, which and that. With vars, där and the question words you can hang any clause on any noun.", [
+    { t: "p", x: "Som never changes. When it is the subject of its clause it must stay: mannen som bor här. When the clause has its own subject you may drop it: boken (som) jag läser. Prepositions go to the end: vännen som jag bor med. Inside all these clauses BIFF holds: en film som jag inte har sett." },
+    { t: "tbl", head: ["Word", "Meaning", "Example"], rows: [["som", "who, which, that", "laget som vann"], ["vars", "whose", "flickan vars pappa är tränare"], ["där / dit", "where / to where", "staden där jag bor, staden dit vi åkte"], ["det som, vad", "what, the thing that", "Jag gör vad jag vill."], ["vem som, vad som", "who, what, as the subject of an indirect question", "Jag vet inte vem som ringde."]] },
+    { t: "warn", x: "An indirect question has clause order, not question order: Vet du när tåget går? and not 'när går tåget' after vet du." },
+    { t: "key", x: "Som = who, which, that; droppable unless it is the subject. Vars = whose. Där = where. Indirect questions: subject before verb, and vem som when 'who' is the subject." }],
+    "Which word joins the sentence?", ["A person or thing right before the gap, and no owning: som.", "The next noun belongs to it: vars. A place: där.", "After vet, frågar, undrar: a question word."], "Describe five people with one som-clause each.");
+
+  return { lessons: LESSONS, drills: DRILLS };
+})();
+/* ============================================================
    SWEDISH: the course
    Eight stages from the alphabet to a C-level immersion programme.
    Every vocabulary set is a lesson whose words join the schedule
@@ -8734,15 +9202,19 @@ var SV_WRITING = [
     ] });
 
   /* ---------------- the path ---------------- */
+  /* the grammar between the core and B2, from sv_more.js */
+  SV_MORE.lessons.forEach(add);
+
+  /* reading, writing and conversation start as soon as the present tense is in place, and later stages have their own readers */
   var PATH = [
     { title: "Sounds", sub: "Train the ear first", blurb: "The nine vowels, long and short, and the consonant rules that make Swedish spelling honest.", ids: ["sv_alpha", "sv_pairs", "sv_cons"] },
-    { title: "First words", sub: "The hundred that cover half of speech", blurb: "Pronouns, the core verbs, numbers, time, the first nouns, and the prepositions and little words in every sentence, each on its own schedule.", ids: ["sv_v1", "sv_verbs", "sv_num", "sv_v3", "sv_v4", "sv_v15", "sv_v16"] },
-    { title: "Grammar core", sub: "Gender, forms, verb second", blurb: "The machinery: en/ett, noun forms, the four verb groups and the verbs that run sentences, verb-second order, questions, negation, adjectives and agreement, pronouns.", ids: ["sv_gender", "sv_nouns", "sv_pres", "sv_v17", "sv_v2", "sv_qn", "sv_v18", "sv_adj", "sv_pron"] },
-    { title: "Vocabulary by theme", sub: "Past five hundred words", blurb: "The core abstract nouns, adverbs and set phrases, then food, daily life, the city, work, the body, feelings, nature, society, connectors, idioms.", ids: ["sv_v19", "sv_v20", "sv_v21", "sv_v5", "sv_v6", "sv_v7", "sv_v8", "sv_v9", "sv_v10", "sv_v11", "sv_v12", "sv_v13", "sv_v14"] },
-    { title: "Tenses and clauses", sub: "Past, future, BIFF, passive", blurb: "The two pasts, the futures and modals, subordinate word order, and the -s passive.", ids: ["sv_past", "sv_mod", "sv_biff", "sv_pass"] },
-    { title: "Toward a thousand words", sub: "From 600 to over 1,100", blurb: "Sixteen more sets: colours and order, the strong verbs, describing people and things, the calendar, home, town, health, money, the news, nature, feelings and argument.", ids: ["sv_v22", "sv_v23", "sv_v24", "sv_v25", "sv_v26", "sv_v27", "sv_v28", "sv_v29", "sv_v30", "sv_v31", "sv_v32", "sv_v33", "sv_v34", "sv_v35", "sv_v36", "sv_v37"] },
-    { title: "Conversation", sub: "Output with feedback", blurb: "Scripted scenarios you must answer, and shadowing to build the voice.", ids: ["sv_conv", "sv_shadow"] },
-    { title: "Reading and listening", sub: "Graded readers, dictation, writing", blurb: "Six readers from A1 to B2 with questions, dictation at speed, and translation into Swedish.", ids: SV_READINGS.map(function (r) { return r.id; }).concat(["sv_dict", "sv_write"]) },
+    { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, the core verbs, numbers, time, the first nouns, and the prepositions and little words in every sentence, each on its own schedule.", ids: ["sv_v1", "sv_verbs", "sv_num", "sv_v3", "sv_v4", "sv_v15", "sv_v16"] },
+    { title: "Grammar core", sub: "Gender, forms, verb second", blurb: "The machinery: en/ett, noun forms, the four verb groups and the verbs that run sentences, verb-second order, questions, negation, adjectives and agreement, 'the red car', pronouns.", ids: ["sv_gender", "sv_nouns", "sv_pres", "sv_v17", "sv_v2", "sv_qn", "sv_v18", "sv_adj", "sv_defadj", "sv_pron"] },
+    { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["sv_conv", "sv_r1", "sv_dict", "sv_write", "sv_shadow"] },
+    { title: "Everyday life", sub: "Past five hundred words", blurb: "The core abstract nouns, adverbs and set phrases, food, daily life, the city, work and the body, with comparison, commands and the reflexive verbs.", ids: ["sv_v19", "sv_v20", "sv_comp", "sv_v21", "sv_v5", "sv_imp", "sv_v6", "sv_v7", "sv_refl", "sv_v8", "sv_v9"] },
+    { title: "Telling what happened", sub: "Past, future, BIFF", blurb: "The two pasts, the futures and modals, subordinate word order and particle verbs, with feelings, nature and two readers.", ids: ["sv_past", "sv_r2", "sv_v10", "sv_mod", "sv_v11", "sv_biff", "sv_r3", "sv_part"] },
+    { title: "Joining ideas", sub: "Passive, conditions, relatives", blurb: "The -s passive, 'if I had, I would', som, vars and där, connectors, idioms, society, and two readers.", ids: ["sv_v12", "sv_pass", "sv_v13", "sv_som", "sv_r4", "sv_cond", "sv_v14", "sv_r5"] },
+    { title: "Toward a thousand words", sub: "From 600 to over 1,100", blurb: "Sixteen more sets: colours and order, the strong verbs, describing people and things, the calendar, home, town, health, money, the news, nature, feelings and argument, then the B2 reader.", ids: ["sv_v22", "sv_v23", "sv_v24", "sv_v25", "sv_v26", "sv_v27", "sv_v28", "sv_v29", "sv_v30", "sv_v31", "sv_v32", "sv_v33", "sv_v34", "sv_v35", "sv_v36", "sv_v37", "sv_r6"] },
     { title: "The pro path", sub: "B1 to native", blurb: "Hours, sources, tandem speaking, and how the level model tracks the part the drills cannot do.", ids: ["sv_pro"] }
   ];
 
@@ -8998,6 +9470,7 @@ var SV_WRITING = [
 
   var RANKS = [{ xp: 0, name: "Nybörjare" }, { xp: 300, name: "Elev" }, { xp: 1000, name: "Pratare" }, { xp: 2500, name: "Läsare" }, { xp: 5000, name: "Talare" }, { xp: 9000, name: "Flytande" }, { xp: 15000, name: "Infödd" }, { xp: 25000, name: "Mästare" }];
 
+  Object.assign(DRILLS, SV_MORE.drills);
   registerCourse({
     id: "sv", name: "Swedish", short: "SV", glyph: "Sv", kind: "lang", lang: "sv", color: "#5B8CC4",
     tagline: "Reading, writing, listening and speaking, from the alphabet to native.",
@@ -9808,6 +10281,135 @@ var BH_TEXTS = [
 ];
 
 /* ============================================================
+   HEBREW: the grammar between the core and B2
+   Counting masculine things, the infinitive after want, can and
+   have to, comparison, commands, clauses with she-, and "if I had,
+   I would". From here on the text is written the way Israelis write
+   it, without points and with full spelling; the tables give the
+   sound. he_course.js puts the lessons in the path.
+   ============================================================ */
+var HE_MORE = (function () {
+  var LESSONS = [], DRILLS = {};
+  function L(id, mode, title, sub, gist, blocks, ask, steps, tip) {
+    LESSONS.push({ id: id, mode: mode, pass: 7, of: 10, title: title, sub: sub, gist: gist, blocks: blocks.concat([{ t: "how", drill: title, ask: ask, steps: steps, tip: tip }]) });
+  }
+  function D(id, name, target, gen) { DRILLS[id] = { name: name, target: target, gen: gen }; }
+  function ask(ctx, q, acc, why, o) { return lgAsk("he", ctx, q, acc, why, o); }
+  /* every combination of the parts, each part a string or a list of right spellings */
+  function combos(parts) { return parts.reduce(function (a, p) { var o = []; a.forEach(function (x) { [].concat(p).forEach(function (y) { o.push(x + (x && y ? " " : "") + y); }); }); return o; }, [""]); }
+
+  /* ---- counting masculine and feminine things ---- */
+  var MN = [["שני", "שתי", "two"], ["שלושה", "שלוש", "three"], ["ארבעה", "ארבע", "four"], ["חמישה", "חמש", "five"], ["שישה", "שש", "six"], ["שבעה", "שבע", "seven"], ["שמונה", "שמונה", "eight"], ["תשעה", "תשע", "nine"], ["עשרה", "עשר", "ten"]];
+  var MALT = { "שלושה": ["שלשה"], "חמישה": ["חמשה"], "שישה": ["ששה"] };
+  var THINGS = [["ספרים", 0, "books", "sfarim"], ["ילדים", 0, "children", "yeladim"], ["ימים", 0, "days", "yamim"], ["כלבים", 0, "dogs", "klavim"], ["שקלים", 0, "shekels", "shkalim"], ["שחקנים", 0, "players", "sachkanim"], ["כיסאות", 0, "chairs", "kis'ot", ["כסאות"]], ["שולחנות", 0, "tables", "shulchanot", ["שלחנות"]],
+    ["שעות", 1, "hours", "sha'ot"], ["מכוניות", 1, "cars", "mechoniyot"], ["דקות", 1, "minutes", "dakot"], ["שאלות", 1, "questions", "she'elot"], ["ילדות", 1, "girls", "yeladot"], ["ביצים", 1, "eggs", "beitsim"], ["שנים", 1, "years", "shanim"], ["ערים", 1, "cities", "arim"]];
+  D("hecount", "Counting things", 10, function (ctx) {
+    var n = lgPick(MN, ctx.rnd), t = lgPick(THINGS, ctx.rnd);
+    if (n[2] === "two" && /^(days|hours|years)$/.test(t[2])) n = MN[1];   /* yomayim, sha'atayim and shnatayim have a form of their own */
+    var w = n[t[1]], o = n[1 - t[1]];
+    return ask(ctx, "Write in Hebrew, with the number as a word: <b>" + n[2] + " " + t[2] + "</b> <small>(" + t[0] + ", " + (t[1] ? "feminine" : "masculine") + ")</small>", combos([[w].concat(MALT[w] || []), [t[0]].concat(t[4] || [])]), [t[1] ? "Feminine noun, short number: " + n[1] + "." : "Masculine noun, number in ־ה: " + n[0] + ".", "It is the reverse of what the ending suggests: the longer form goes with the masculine."], { near: [o + " " + t[0], n[t[1]] + " " + THINGS[(THINGS.indexOf(t) + 1) % 16][0]], target: 10 });
+  });
+  L("he_count", "hecount", "Counting things", "שלושה ספרים, שלוש שעות", "Hebrew has two sets of numbers. The counting set you know goes with feminine nouns; masculine nouns take a set that ends in -a, the opposite of what you expect.", [
+    { t: "p", x: "Abstract counting, phone numbers and the time use the feminine set: achat, shtayim, shalosh. To count things, look at the noun. Feminine nouns keep that set: shalosh sha'ot, three hours. Masculine nouns take the longer one: shlosha sfarim, three books. Go by the gender of the singular, not by the plural ending: shulchan is masculine, so shlosha shulchanot." },
+    { t: "tbl", head: ["", "with masculine nouns", "with feminine nouns"], rows: [["1", "ספר אחד (echad)", "שעה אחת (achat)"], ["2", "שני (shnei)", "שתי (shtei)"], ["3", "שלושה (shlosha)", "שלוש (shalosh)"], ["4", "ארבעה (arba'a)", "ארבע (arba)"], ["5", "חמישה (chamisha)", "חמש (chamesh)"], ["6", "שישה (shisha)", "שש (shesh)"], ["7", "שבעה (shiv'a)", "שבע (sheva)"], ["8", "שמונה (shmona)", "שמונה (shmone)"], ["9", "תשעה (tish'a)", "תשע (tesha)"], ["10", "עשרה (asara)", "עשר (eser)"]] },
+    { t: "warn", x: "One comes after its noun and all the others before it. Two days, two hours and two years are single words: יומיים (yomayim), שעתיים (sha'atayim), שנתיים (shnatayim)." },
+    { t: "key", x: "Masculine noun → number ending in -a (shlosha sfarim). Feminine noun → the counting form (shalosh sha'ot). Two = shnei / shtei. One goes after the noun." }],
+    "Write the number and the noun.", ["Is the noun masculine or feminine, in the singular?", "Masculine: the form ending in ה. Feminine: the short counting form.", "Two is שני or שתי."], "Count the players, chairs and hours of your next practice.");
+
+  /* ---- want, can, have to + infinitive ---- */
+  var INF = [[["לאכול", "לאכל"], "le'echol", "eat"], [["לשתות"], "lishtot", "drink"], [["ללכת"], "lalechet", "go"], [["לבוא"], "lavo", "come"], [["לראות"], "lir'ot", "see"], [["לישון", "לישן"], "lishon", "sleep"], [["לעשות"], "la'asot", "do"], [["לכתוב", "לכתב"], "lichtov", "write"], [["לקרוא", "לקרא"], "likro", "read"], [["ללמוד", "ללמד"], "lilmod", "study"], [["לעבוד", "לעבד"], "la'avod", "work"], [["לדבר"], "ledaber", "speak"], [["לשחק"], "lesachek", "play"], [["לקנות"], "liknot", "buy"], [["לעזור", "לעזר"], "la'azor", "help"], [["לנוח"], "lanu'ach", "rest"], [["לבשל"], "levashel", "cook"], [["להתאמן"], "lehit'amen", "train"]];
+  var WHO = [["אני", "I", 0, 1], ["הוא", "He", 0], ["היא", "She", 1], ["אנחנו", "We", 2, 1], ["הם", "They", 2]];
+  var MOD = [[["רוצה", "רוצה", "רוצים", "רוצות"], "want to", "wants to"], [["יכול", "יכולה", "יכולים", "יכולות"], "can", "can"], [["צריך", "צריכה", "צריכים", "צריכות"], "have to", "has to"], [["אוהב", "אוהבת", "אוהבים", "אוהבות"], "like to", "likes to"]];
+  D("heinf", "Want, can, have to", 12, function (ctx) {
+    var r = ctx.rnd, w = lgPick(WHO, r), m = lgPick(MOD, r), v = lgPick(INF, r), neg = r() < 0.25, s3 = w[1] === "He" || w[1] === "She", o = lgPick(INF.filter(function (x) { return x !== v; }), r);
+    var forms = [m[0][w[2]]]; if (w[3]) forms.push(m[0][w[2] + 1]);
+    var en = neg ? m[1] === "can" ? "can't" : (s3 ? "doesn't " : "don't ") + m[1] : m[s3 ? 2 : 1];
+    return ask(ctx, "Translate: <b>" + w[1] + " " + en + " " + v[2] + ".</b> <small>(" + v[1] + ")</small>", combos([w[0], neg ? "לא" : "", forms, v[0]]), ["The first verb agrees with the subject; the second stays in the infinitive, with ל in front.", m[0].join(" · ")], { near: [w[0] + " " + forms[0] + " " + o[0][0]], target: 13 });
+  });
+  L("he_inf", "heinf", "Want, can, have to", "אני רוצה לאכול", "Four present-tense verbs plus an infinitive let you say most of what you need in your first year. The infinitive always begins with ל.", [
+    { t: "p", x: "Rotse, yachol, tsarich and ohev agree with the subject like any present-tense verb: four forms. The verb after them never changes: le'echol, to eat, whoever is eating. Lo goes before the first verb: ani lo yachol lavo, I can't come." },
+    { t: "tbl", head: ["", "m.", "f.", "m. pl.", "f. pl."], rows: [["want", "רוצה (rotse)", "רוצה (rotsa)", "רוצים", "רוצות"], ["can", "יכול (yachol)", "יכולה (yechola)", "יכולים", "יכולות"], ["have to, need", "צריך (tsarich)", "צריכה (tsricha)", "צריכים", "צריכות"], ["like, love", "אוהב (ohev)", "אוהבת (ohevet)", "אוהבים", "אוהבות"]] },
+    { t: "tbl", head: ["Infinitive", "Sound", "Meaning"], rows: INF.map(function (x) { return [x[0][0], x[1], x[2]]; }) },
+    { t: "rule", x: "with no person: אפשר (efshar) you can, one may · צריך (tsarich) one has to · אסור (asur) it is forbidden\nאפשר לשבת פה? = May I sit here?", note: "Spelling: without points Hebrew writes the o and u sounds with ו, so the pointed לֶאֱכֹל is written לאכול. Both are accepted here." },
+    { t: "key", x: "rotse / yachol / tsarich / ohev agree with the person; the verb after them is the infinitive with ל. Lo goes before the first verb. Efshar + infinitive = may I." }],
+    "Translate with the right form and the infinitive.", ["Who is it? Choose the m., f. or plural form of the first verb.", "לא, if there is one, goes before it.", "Then the infinitive, beginning with ל."], "Order, ask and refuse with it all day: ani rotse, efshar, ani lo yachol.");
+
+  /* ---- comparison ---- */
+  var PE = [["דנה", "Dana", 1], ["יוסי", "Yossi", 0], ["נועה", "Noa", 1], ["אורי", "Uri", 0], ["האח שלי", "my brother", 0], ["האחות שלי", "my sister", 1], ["המאמן", "the coach", 0]];
+  var AD = [["גבוה", "גבוהה", "tall", "taller"], ["מהיר", "מהירה", "fast", "faster"], ["חזק", "חזקה", "strong", "stronger"], ["נחמד", "נחמדה", "nice", "nicer"], ["צעיר", "צעירה", "young", "younger"], ["חכם", "חכמה", "smart", "smarter"], ["עייף", "עייפה", "tired", "more tired"], ["רגוע", "רגועה", "calm", "calmer"]];
+  D("hecomp", "Comparisons", 13, function (ctx) {
+    var r = ctx.rnd, a = lgPick(PE, r), b = lgPick(PE.filter(function (x) { return x !== a; }), r), d = lgPick(AD, r), k = (r() * 4) | 0, j = d[a[2]], js = j === "עייף" ? [j, "עיף"] : j === "עייפה" ? [j, "עיפה"] : [j], acc = [], en;
+    js.forEach(function (x) {
+      if (k === 0) acc.push(a[0] + " יותר " + x + " מ" + b[0], a[0] + " " + x + " יותר מ" + b[0]);
+      else if (k === 1) acc.push(a[0] + " פחות " + x + " מ" + b[0], a[0] + " " + x + " פחות מ" + b[0]);
+      else if (k === 2) acc.push(a[0] + " " + x + " כמו " + b[0]);
+      else acc.push(a[0] + " הכי " + x + " בקבוצה", a[0] + " ה" + x + " ביותר בקבוצה");
+    });
+    en = k === 0 ? "is " + d[3] + " than " + b[1] : k === 1 ? "is less " + d[2] + " than " + b[1] : k === 2 ? "is as " + d[2] + " as " + b[1] : "is the most " + d[2] + " on the team";
+    return ask(ctx, "Translate: <b>" + lgCap(a[1]) + " " + en + ".</b>", acc.map(function (x) { return x + "."; }), ["יותר … מ (more … than) · פחות … מ (less … than) · כמו (as … as) · הכי (the most). The adjective agrees with the first person: " + d[0] + " / " + d[1] + "."]);
+  });
+  L("he_comp", "hecomp", "Comparisons", "יותר, פחות, כמו, הכי", "Nothing changes on the adjective. Four small words, yoter, pachot, kmo and hachi, do all the comparing.", [
+    { t: "p", x: "Yoter is more and pachot is less, and 'than' is the prefix מ (mi-, me-) on the next word: Dana yoter gvoha mi-Yossi. 'As … as' is simply kmo: Dana gvoha kmo Yossi. For 'the most', everyday Hebrew puts hachi in front: hachi gvoha." },
+    { t: "tbl", head: ["Idea", "Hebrew", "Sound"], rows: [["taller than Yossi", "יותר גבוהה מיוסי", "yoter gvoha mi-Yossi"], ["less tired than Uri", "פחות עייפה מאורי", "pachot ayefa me-Uri"], ["as strong as Noa", "חזק כמו נועה", "chazak kmo No'a"], ["the fastest on the team", "הכי מהיר בקבוצה", "hachi mahir ba-kvutsa"], ["better", "יותר טוב", "yoter tov"], ["the best", "הכי טוב", "hachi tov"]] },
+    { t: "rule", x: "than me: ממני (mimeni) · than you: ממך (mimcha / mimech) · than him: ממנו (mimenu)\nthan the …: מה־ (me-ha-)", note: "In writing you will also meet ביותר after a definite adjective: הגבוהה ביותר, the tallest." },
+    { t: "key", x: "yoter + adjective + מ = more than. pachot = less. kmo = as … as. hachi = the most. The adjective still agrees." }],
+    "Translate the comparison.", ["More, less, equal or most?", "Make the adjective agree with the first person.", "Than: put מ on the next word."], "Compare your teammates out loud: mi yoter mahir?");
+
+  /* ---- commands ---- */
+  var CM = [["לבוא", "בוא", "בואי", "אל תבוא", "אל תבואי", "come", "bo, bo'i, al tavo"], ["ללכת", "לך", "לכי", "אל תלך", "אל תלכי", "go", "lech, lechi, al telech"], ["לשבת", "שב", "שבי", "אל תשב", "אל תשבי", "sit", "shev, shvi, al teshev"], ["לקום", "קום", "קומי", "אל תקום", "אל תקומי", "get up", "kum, kumi, al takum"], ["לחכות", "חכה", "חכי", "אל תחכה", "אל תחכי", "wait", "chake, chaki, al techake"], ["לדבר", "דבר", "דברי", "אל תדבר", "אל תדברי", "speak", "daber, dabri, al tedaber"],
+    ["לעזור", "תעזור", "תעזרי", "אל תעזור", "אל תעזרי", "help", "ta'azor, ta'azri", "עזור", "עזרי"], ["להגיד", "תגיד", "תגידי", "אל תגיד", "אל תגידי", "say", "tagid, tagidi"], ["להסתכל", "תסתכל", "תסתכלי", "אל תסתכל", "אל תסתכלי", "look", "tistakel, tistakli", "הסתכל", "הסתכלי"], ["לאכול", "תאכל", "תאכלי", "אל תאכל", "אל תאכלי", "eat", "tochal, tochli", "אכול", "אכלי"], ["לכתוב", "תכתוב", "תכתבי", "אל תכתוב", "אל תכתבי", "write", "tichtov, tichtevi", "כתוב", "כתבי"], ["לשכוח", "תשכח", "תשכחי", "אל תשכח", "אל תשכחי", "forget", "tishkach, tishkechi", "שכח", "שכחי"]];
+  D("hecmd", "Commands", 10, function (ctx) {
+    var v = lgPick(CM, ctx.rnd), k = 1 + ((ctx.rnd() * 4) | 0), acc = [v[k]];
+    if (k <= 2 && v[6 + k]) acc.push(v[6 + k]);
+    if (k <= 2 && ({ "בוא": 1, "לך": 1, "שב": 1, "קום": 1, "חכה": 1, "דבר": 1 })[v[1]]) acc.push(v[k + 2].replace("אל ", ""));   /* the future works as a command for every verb */
+    return ask(ctx, "<b class='tw'>" + v[0] + "</b> (" + v[5] + "): tell a <b>" + (k % 2 ? "man" : "woman") + "</b> " + (k > 2 ? "<b>not</b> to do it." : "to do it."), acc, [v[1] + " · " + v[2] + " · " + v[3] + " · " + v[4] + " <small dir='ltr'>(" + v[6] + ")</small>", "Not to do it: אל + the future. In speech the future without אל is also the everyday command."], { near: [v[1], v[2], v[3], v[4]].filter(function (x, i) { return i !== k - 1; }), target: 10 });
+  });
+  L("he_cmd", "hecmd", "Commands", "בוא, שב, אל תשכח", "A handful of verbs keep a short command form. For the rest, speech uses the future, and 'don't' is always al plus the future.", [
+    { t: "p", x: "The short forms you will hear every day are bo, lech, shev, kum, chake, ten and kach. For other verbs Israelis say the future: ta'azor li, help me; tagid li, tell me. A woman gets -i on the end in both. The grammatical imperative (כתוב, עזור) exists for every verb, and you will read it in signs and instructions." },
+    { t: "tbl", head: ["Verb", "to a man", "to a woman", "don't (m.)", "Meaning"], rows: CM.map(function (x) { return [x[0], x[1], x[2], x[3], x[5]]; }) },
+    { t: "rule", x: "give me: תן לי (ten li) / תני לי (tni li) · take: קח (kach) / קחי (kchi)\ndon't + future: אל תשכח (al tishkach)", note: "Softer: אפשר + infinitive, or אתה יכול …? Add בבקשה at the end." },
+    { t: "warn", x: "Lo is not used to forbid one person something: say al tedaber, not lo tedaber. Lo with the future is a prediction, or a commandment: lo tignov, you shall not steal." },
+    { t: "key", x: "bo, lech, shev, kum, chake: short commands. Others: the future. A woman: add -i. Don't: al + future." }],
+    "Give the command.", ["A man or a woman? A woman's form ends in י.", "To do it: the short form, or the future with ת.", "Not to do it: אל + the future."], "Listen for them at practice in any Israeli series: bo, chake, al tid'ag.");
+
+  /* ---- she- ---- */
+  var FR = [[["אני יודע", "אני יודעת"], "I know that"], [["אני חושב", "אני חושבת"], "I think that"], [["הוא אומר"], "He says that"], [["היא שמחה"], "She is happy that"], [["אנחנו מקווים", "אנחנו מקוות"], "We hope that"], [["ברור"], "It is clear that"], [["חבל"], "It's a pity that"]];
+  var CL = [["דנה בבית", "Dana is at home"], ["המשחק מחר", "the game is tomorrow"], ["הוא מדבר עברית", "he speaks Hebrew"], ["אין זמן", "there is no time"], ["הם באים מחר", "they are coming tomorrow"], ["יש בעיה", "there is a problem"], ["היא לא פה", "she is not here"], ["החנות סגורה", "the shop is closed"], ["יוסי עובד היום", "Yossi is working today"]];
+  var RC = [[["הילד שמשחק הוקי"], "the boy who plays hockey"], [["הספר שאני קורא", "הספר שאני קוראת"], "the book that I am reading"], [["האישה שגרה פה", "האשה שגרה פה"], "the woman who lives here"], [["הסרט שראינו", "הסרט שאנחנו ראינו"], "the film that we saw"], [["החבר שעוזר לי"], "the friend who helps me"], [["המסעדה שאני אוהב", "המסעדה שאני אוהבת"], "the restaurant that I like"], [["השחקן שהבקיע שער"], "the player who scored a goal"], [["האנשים שעובדים פה"], "the people who work here"]];
+  D("heshe", "Clauses with she-", 13, function (ctx) {
+    var r = ctx.rnd;
+    if (r() < 0.3) { var x = lgPick(RC, r); return ask(ctx, "Translate: <b>" + x[1] + "</b>", x[0], ["who, which, that = ש, joined to the next word. The noun it describes takes ה."]); }
+    var f = lgPick(FR, r), c = lgPick(CL, r);
+    return ask(ctx, "Translate: <b>" + f[1] + " " + c[1] + ".</b>", f[0].map(function (y) { return y + " ש" + c[0] + "."; }), ["that = ש, written as part of the next word: ש" + c[0] + ".", "English may drop 'that'. Hebrew never drops ש."]);
+  });
+  L("he_she", "heshe", "Joining sentences with she-", "אני יודע שהוא בא", "One letter, ש, does the work of that, who and which. It sticks to the next word and can never be left out.", [
+    { t: "p", x: "Ani yode'a she-hu ba: I know that he is coming. Ha-yeled she-mesachek hoki: the boy who plays hockey. The clause after ש keeps normal order. In longer words the same letter hides inside kshe- (when), lifnei she- (before), acharei she- (after), lamrot she- (although) and biglal she- (because)." },
+    { t: "tbl", head: ["Hebrew", "Sound", "Meaning"], rows: [["אני חושב שזה טוב", "ani choshev she-ze tov", "I think that it's good"], ["הספר שקניתי", "ha-sefer she-kaniti", "the book I bought"], ["כשהוא בא", "kshe-hu ba", "when he comes"], ["לפני שהלכנו", "lifnei she-halachnu", "before we went"], ["למרות שהפסדנו", "lamrot she-hifsadnu", "although we lost"], ["מה שאתה רוצה", "ma she-ata rotse", "what you want"]] },
+    { t: "rule", x: "after a preposition, leave a pronoun behind:\nהחבר שדיברתי איתו = the friend I spoke with (literally 'that I spoke with him')", note: "In formal and Biblical Hebrew the same word is אשר (asher)." },
+    { t: "key", x: "ש = that, who, which, attached to the next word, never dropped. kshe- = when, lifnei she- = before, acharei she- = after, lamrot she- = although." }],
+    "Join the two parts with ש.", ["Translate the first half.", "Put ש on the first word of the second half.", "Keep the second half in its normal order."], "Turn opinions into sentences: ani choshev she-, nir'e li she-, ani batu'ach she-.");
+
+  /* ---- if I had, I would ---- */
+  var HP = [["לי", "הייתי", "I", 0, 1], ["לו", "היה", "he", 0], ["לה", "הייתה", "she", 1], ["לנו", "היינו", "we", 2, 1], ["להם", "היו", "they", 2]];
+  var HT = [["זמן", "היה", "time"], ["כסף", "היה", "money"], ["חופש", "היה", "a holiday"], ["כרטיס", "היה", "a ticket"], ["מכונית", "הייתה", "a car"], ["בעיה", "הייתה", "a problem"]];
+  var HR = [[["נוסע", "נוסעת", "נוסעים", "נוסעות"], "travel"], [["בא", "באה", "באים", "באות"], "come"], [["נשאר", "נשארת", "נשארים", "נשארות"], "stay"], [["עוזר", "עוזרת", "עוזרים", "עוזרות"], "help"], [["קונה בית", "קונה בית", "קונים בית", "קונות בית"], "buy a house"], [["ישן יותר", "ישנה יותר", "ישנים יותר", "ישנות יותר"], "sleep more"], [["אומר", "אומרת", "אומרים", "אומרות"], "say so"]];
+  function haya(x) { return x === "הייתה" ? ["הייתה", "היתה"] : [x]; }
+  D("hecond", "If I had, I would", 22, function (ctx) {
+    var r = ctx.rnd, p = lgPick(HP, r), t = lgPick(HT, r), v = lgPick(HR, r), forms = [v[0][p[3]]]; if (p[4]) forms.push(v[0][p[3] + 1]);
+    var acc = combos([["אם", "אילו", "לו"], haya(t[1]), p[0], t[0], haya(p[1]), forms]);
+    return ask(ctx, "Translate: <b>If " + p[2] + " had " + t[2] + ", " + p[2] + " would " + v[1] + ".</b>", acc.map(function (x) { return x + "."; }), ["אם + היה (past) in the first half; היה + the present form in the second.", "The first היה agrees with the thing (" + t[0] + "), the second with the person: " + p[1] + " " + forms[0] + "."], { target: 24 });
+  });
+  L("he_cond", "hecond", "If I had, I would", "אם היה לי זמן, הייתי נוסע", "Real conditions take im with the future. Imagined ones put haya in both halves.", [
+    { t: "p", x: "For a real possibility, both halves are in the future: im yered geshem, nisha'er ba-bayit (if it rains, we'll stay home). For something imagined, use the past of 'to be' in both: im haya li zman, hayiti nose'a. The second half, hayiti with a present form, also means 'I would' on its own, and 'I used to'." },
+    { t: "tbl", head: ["Person", "would travel (m.)", "would travel (f.)"], rows: [["I", "הייתי נוסע (hayiti nose'a)", "הייתי נוסעת (hayiti nosa'at)"], ["you", "היית נוסע (hayita)", "היית נוסעת (hayit)"], ["he / she", "היה נוסע (haya)", "הייתה נוסעת (hayta)"], ["we", "היינו נוסעים (hayinu)", "היינו נוסעות"], ["they", "היו נוסעים (hayu)", "היו נוסעות"]] },
+    { t: "rule", x: "real: אם + future, future · imagined: אם + היה, היה + present\nI would like: הייתי רוצה (hayiti rotse / rotsa)", note: "אילו and לו are formal words for an imagined 'if'. Hayiti rotse is the polite way to order." },
+    { t: "warn", x: "In 'if I had a car', haya agrees with the car, not with you: im hayta li mechonit, because mechonit is feminine." },
+    { t: "key", x: "Real: im + future. Imagined: im haya li …, hayiti + present. The first haya agrees with the thing you would have, the second with the person." }],
+    "Translate the imagined condition.", ["אם, then היה or הייתה to match the thing.", "לי, לו, לה, לנו or להם for who has it.", "Then היה for the person and the present form of the verb."], "Finish the same line ten ways: im haya li yom chofshi…");
+
+  return { lessons: LESSONS, drills: DRILLS };
+})();
+/* ============================================================
    HEBREW: the course, modern and Biblical
    Nine stages: the alef-bet and the vowel points, the first words,
    the grammar core, vocabulary by theme, the verb system, conversation,
@@ -10054,14 +10656,18 @@ var BH_TEXTS = [
       { t: "key", x: "After B1: native input daily, written output daily, spoken output with a native twice a week, a Biblical chapter a week, all logged." }
     ] });
 
+  /* the grammar between the core and B2, from he_more.js */
+  HE_MORE.lessons.forEach(add);
+
+  /* reading, writing and conversation start as soon as the present tense is in place */
   var PATH = [
     { title: "The alef-bet", sub: "Letters and points", blurb: "Twenty-two letters, five final forms, the vowel points, and reading pointed words until it is automatic.", ids: ["he_alef1", "he_alef2", "he_vowels", "he_read"] },
-    { title: "First words", sub: "The hundred that cover half of speech", blurb: "Pronouns, the core verbs and their present forms, numbers, time and the first nouns.", ids: ["he_v1", "he_v2", "he_num", "he_v3", "he_v4"] },
-    { title: "Grammar core", sub: "Gender, the article, present tense, suffixes", blurb: "Gender and plurals, ha- and adjectives, the four-form present, yesh/ein and the pronoun suffixes, et, and the construct.", ids: ["he_gender", "he_def", "he_adj", "he_pres", "he_yesh", "he_et", "he_smichut"] },
-    { title: "Vocabulary by theme", sub: "Toward a thousand words", blurb: "Food, daily life, the city, work, the body, feelings, nature, society, connectors, slang.", ids: ["he_v5", "he_v6", "he_v7", "he_v8", "he_v9", "he_v10", "he_v11", "he_v12", "he_v13", "he_v14"] },
-    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim.", ids: ["he_binyan", "he_past", "he_fut"] },
-    { title: "Conversation", sub: "Output with feedback", blurb: "Scripted scenarios you must answer, and shadowing with Israeli audio.", ids: ["he_conv", "he_shadow"] },
-    { title: "Reading and listening", sub: "Readers, dictation, writing", blurb: "Four readers from A1 to B2, dictation at speed, and translation into Hebrew.", ids: HE_READINGS.map(function (r) { return r.id; }).concat(["he_dict", "he_write"]) },
+    { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, the core verbs and their present forms, numbers, time and the first nouns.", ids: ["he_v1", "he_v2", "he_num", "he_v3", "he_v4"] },
+    { title: "Grammar core", sub: "Gender, the article, present tense, suffixes", blurb: "Gender and plurals, counting things, ha- and adjectives, the four-form present, the infinitive after want, can and have to, yesh/ein and the pronoun suffixes, et, and the construct.", ids: ["he_gender", "he_count", "he_def", "he_adj", "he_pres", "he_inf", "he_yesh", "he_et", "he_smichut"] },
+    { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["he_conv", "he_r1", "he_dict", "he_write", "he_shadow"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "A hundred and fifty words by theme, with comparison.", ids: ["he_v5", "he_v6", "he_comp", "he_v7", "he_v8", "he_v9"] },
+    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim, commands, and two readers.", ids: ["he_binyan", "he_past", "he_r2", "he_v10", "he_fut", "he_cmd", "he_v11", "he_r3"] },
+    { title: "Joining ideas", sub: "She-, conditions, the news", blurb: "Clauses with she-, 'if I had, I would', connectors, society and slang, and a B2 reader.", ids: ["he_v12", "he_she", "he_v13", "he_cond", "he_v14", "he_r4"] },
     { title: "Biblical Hebrew", sub: "The text itself", blurb: "What changes, the most frequent words of the Tanakh, the Qal paradigm, parsing, and Genesis 1, Psalm 23 and the Shema word by word.", ids: ["bh_intro", "bh_v1", "bh_v2", "bh_v3", "bh_qal", "bh_parse"].concat(BH_TEXTS.map(function (t) { return "bh_" + t.id; })) },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, both Hebrews, and the log.", ids: ["he_pro"] }
   ];
@@ -10071,6 +10677,8 @@ var BH_TEXTS = [
   function tts(text, caps) { return caps && caps.tts ? { text: text, lang: "he-IL" } : null; }
   var ALLV = [];
   Object.keys(V).forEach(function (k) { V[k].forEach(function (r) { ALLV.push(r); }); });
+  /* the example sentence of every modern word, with the level of its set, for dictation */
+  var EXAMPLES = lgExamples(V, "he", { he_v1: "A1", he_v2: "A1", he_v3: "A1", he_v4: "A1", he_v12: "B1", he_v13: "B1", he_v14: "B1" });
   var DRILLS = {
     heletter: { name: "Letters", target: 6, gen: function (ctx) {
       var row = pick(LET, ctx.rnd), kind = ctx.rnd();
@@ -10114,7 +10722,7 @@ var BH_TEXTS = [
       return { kind: "choice", question: "<span dir='ltr'>Which is right for <b>" + (def ? g[1] || g[0] : g[0]).replace(/\.$/, "") + "</b>?</span>", options: lgShuffle(options, ctx.rnd), answer: right, target: 7, explain: ["<b>" + right + "</b>", def ? "The object is definite, so אֶת goes before it." : "The object is indefinite: no אֶת."], speakAfter: tts(right, ctx.caps), rtl: true };
     } },
     hedict: { name: "Dictation", target: 22, gen: function (ctx) {
-      var r = pick(HE_DICTATION, ctx.rnd);
+      var r = pick(ctx.rnd() < 0.3 ? HE_DICTATION : EXAMPLES, ctx.rnd);
       return { kind: "text", question: "Type what you " + (ctx.caps && ctx.caps.tts ? "hear" : "read, after it hides") + ". <small>(" + r[1] + ")</small>", answer: r[0], accept: [r[0]], target: 22, explain: ["<b>" + r[0] + "</b>"], speak: tts(r[0], ctx.caps), flash: !(ctx.caps && ctx.caps.tts) ? r[0] : null, hideText: true, keyboard: "he", rtl: true };
     } },
     hewrite: { name: "Writing", target: 22, gen: function (ctx) {
@@ -10176,6 +10784,8 @@ var BH_TEXTS = [
       return q;
     };
   });
+
+  Object.assign(DRILLS, HE_MORE.drills);   /* written in full spelling already */
 
   var FORMULAS = [
     { id: "he_finals", name: "The five final letters", topic: "The alef-bet", lesson: "he_alef2", f: "כ→ך · מ→ם · נ→ן · פ→ף · צ→ץ", anchors: [["שָׁלוֹם", "final mem"], ["אֶרֶץ", "final tsadi"]], note: "Same sound, end-of-word shape." },
@@ -10927,6 +11537,207 @@ var ES_WRITING = [
 ];
 
 /* ============================================================
+   SPANISH: the grammar between the present tense and B2
+   Reflexives, the everyday verb phrases, comparison, por and para,
+   the compound tenses, commands, se, when to use the subjunctive,
+   si clauses and relatives. Each drill builds its sentences from
+   parts where it can, so an answer cannot be remembered.
+   es_course.js puts the lessons in the path.
+   ============================================================ */
+var ES_MORE = (function () {
+  var LESSONS = [], DRILLS = {};
+  function L(id, mode, title, sub, gist, blocks, ask, steps, tip) {
+    LESSONS.push({ id: id, mode: mode, pass: 7, of: 10, title: title, sub: sub, gist: gist, blocks: blocks.concat([{ t: "how", drill: title, ask: ask, steps: steps, tip: tip }]) });
+  }
+  function D(id, name, target, gen) { DRILLS[id] = { name: name, target: target, gen: gen }; }
+  function ask(ctx, q, acc, why, o) { return lgAsk("es", ctx, q, acc, why, o); }
+  var PERS = ["yo", "tú", "él", "nosotros", "ellos"], REFL = ["me", "te", "se", "nos", "se"], HE = ["he", "has", "ha", "hemos", "han"], HABIA = ["había", "habías", "había", "habíamos", "habían"];
+  var SUBJ = [["I", "am", "have", "had"], ["You", "are", "have", "had"], ["He", "is", "has", "had"], ["We", "are", "have", "had"], ["They", "are", "have", "had"]];
+  /* with and without the subject pronoun, which Spanish usually drops */
+  function both(p, s) { return [lgCap(s) + ".", lgCap(PERS[p]) + " " + s + "."].concat(p === 4 ? ["Ellas " + s + "."] : p === 3 ? ["Nosotras " + s + "."] : []); }
+
+  /* ---- reflexive verbs ---- */
+  var REFLV = [["levantarse", ["levanto", "levantas", "levanta", "levantamos", "levantan"], "get up"], ["despertarse", ["despierto", "despiertas", "despierta", "despertamos", "despiertan"], "wake up"], ["ducharse", ["ducho", "duchas", "ducha", "duchamos", "duchan"], "shower"],
+    ["vestirse", ["visto", "vistes", "viste", "vestimos", "visten"], "get dressed"], ["sentarse", ["siento", "sientas", "sienta", "sentamos", "sientan"], "sit down"], ["acostarse", ["acuesto", "acuestas", "acuesta", "acostamos", "acuestan"], "go to bed"],
+    ["dormirse", ["duermo", "duermes", "duerme", "dormimos", "duermen"], "fall asleep"], ["quedarse", ["quedo", "quedas", "queda", "quedamos", "quedan"], "stay"], ["irse", ["voy", "vas", "va", "vamos", "van"], "leave"],
+    ["sentirse", ["siento", "sientes", "siente", "sentimos", "sienten"], "feel"], ["llamarse", ["llamo", "llamas", "llama", "llamamos", "llaman"], "be called"], ["ponerse", ["pongo", "pones", "pone", "ponemos", "ponen"], "put on"]];
+  D("esrefl", "Reflexive verbs", 9, function (ctx) {
+    var v = lgPick(REFLV, ctx.rnd), p = (ctx.rnd() * 5) | 0, form = function (i) { return REFL[i] + " " + v[1][i]; };
+    return ask(ctx, "<b class='tw'>" + v[0] + "</b> (" + v[2] + "): give the form for <b>" + PERS[p] + "</b>, with its pronoun.", form(p), ["The pronoun matches the person: me, te, se, nos, se. Then conjugate the verb as usual.", PERS.map(function (x, i) { return x + " " + form(i); }).join(" · ")],
+      { near: [form((p + 1) % 5), form((p + 3) % 5), REFL[2] === REFL[p] ? "me " + v[1][p] : "se " + v[1][p]], target: 9 });
+  });
+  L("es_refl", "esrefl", "Reflexive verbs", "Me levanto, te vas, se llama", "A daily routine in Spanish is a list of reflexive verbs: the pronoun says that the subject does it to itself, or simply belongs to the verb.", [
+    { t: "p", x: "Verbs listed with -se carry a pronoun that matches the subject: me, te, se, nos, os, se. Some are truly reflexive (me ducho, I shower myself), and for others the pronoun changes the meaning: ir is to go and irse to leave; dormir is to sleep and dormirse to fall asleep; poner is to put and ponerse to put on." },
+    { t: "tbl", head: ["", "levantarse", "irse", "vestirse"], rows: [["yo", "me levanto", "me voy", "me visto"], ["tú", "te levantas", "te vas", "te vistes"], ["él / ella", "se levanta", "se va", "se viste"], ["nosotros", "nos levantamos", "nos vamos", "nos vestimos"], ["vosotros", "os levantáis", "os vais", "os vestís"], ["ellos", "se levantan", "se van", "se visten"]] },
+    { t: "rule", x: "before a conjugated verb: me levanto · no me levanto\nattached to an infinitive or gerund: quiero levantarme · estoy levantándome", note: "Parts of the body and clothes take the article, because the pronoun already says whose: me lavo las manos, me pongo la chaqueta." },
+    { t: "key", x: "me te se nos os se, matching the subject, before the conjugated verb or on the end of an infinitive. Irse = leave, dormirse = fall asleep, ponerse = put on." }],
+    "Give the pronoun and the verb for the person.", ["Pick the pronoun for the person: me, te, se, nos, se.", "Conjugate the verb without its -se. Boot verbs still change: me despierto, me acuesto, me visto."], "Say your morning in order: me despierto, me levanto, me ducho, me visto, me voy.");
+
+  /* ---- verb phrases ---- */
+  var ACT = [["estudiar", "estudiando", "study", "studying", "studied"], ["comer", "comiendo", "eat", "eating", "eaten"], ["entrenar", "entrenando", "train", "training", "trained"], ["leer el libro", "leyendo el libro", "read the book", "reading the book", "read the book"], ["escribir un correo", "escribiendo un correo", "write an email", "writing an email", "written an email"],
+    ["cocinar", "cocinando", "cook", "cooking", "cooked"], ["trabajar", "trabajando", "work", "working", "worked"], ["hablar con Ana", "hablando con Ana", "talk to Ana", "talking to Ana", "talked to Ana"], ["limpiar la cocina", "limpiando la cocina", "clean the kitchen", "cleaning the kitchen", "cleaned the kitchen"], ["ver la película", "viendo la película", "watch the film", "watching the film", "watched the film"]];
+  var ESTAR = ["estoy", "estás", "está", "estamos", "están"], IR = ["voy", "vas", "va", "vamos", "van"], ACABAR = ["acabo", "acabas", "acaba", "acabamos", "acaban"], TENER = ["tengo", "tienes", "tiene", "tenemos", "tienen"], SEGUIR = ["sigo", "sigues", "sigue", "seguimos", "siguen"], VOLVER = ["vuelvo", "vuelves", "vuelve", "volvemos", "vuelven"];
+  D("esperi", "Verb phrases", 14, function (ctx) {
+    var a = lgPick(ACT, ctx.rnd), p = (ctx.rnd() * 5) | 0, S = SUBJ[p], k = (ctx.rnd() * 6) | 0, s3 = p === 2;
+    var en = [S[0] + " " + S[1] + " " + a[3] + " right now.", S[0] + " " + S[1] + " going to " + a[2] + ".", S[0] + " " + S[2] + " just " + a[4] + ".", S[0] + " " + S[2] + " to " + a[2] + ".", S[0] + " " + S[1] + " still " + a[3] + ".", S[0] + " " + a[2].replace(/^\S+/, function (w) { return s3 ? w === "study" ? "studies" : w === "watch" ? "watches" : w + "s" : w; }) + " again."][k];
+    var es = [ESTAR[p] + " " + a[1], IR[p] + " a " + a[0], ACABAR[p] + " de " + a[0], TENER[p] + " que " + a[0], SEGUIR[p] + " " + a[1], VOLVER[p] + " a " + a[0]][k];
+    var acc = both(p, es); if (k === 0) acc = acc.concat(both(p, es + " ahora"), both(p, "ahora " + es), both(p, es + " ahora mismo")); if (k === 4) acc = acc.concat(both(p, "todavía " + ESTAR[p] + " " + a[1])); if (k === 3) acc = acc.concat(both(p, ["debo", "debes", "debe", "debemos", "deben"][p] + " " + a[0]));
+    return ask(ctx, "Translate: <b>" + en + "</b>" + (k === 5 ? " <small>(use volver a)</small>" : ""), acc, ["estar + -ando / -iendo (in progress) · ir a (going to) · acabar de (have just) · tener que (have to) · seguir + -ando / -iendo (still) · volver a (again)"]);
+  });
+  L("es_peri", "esperi", "Six verb phrases that do most of the work", "Voy a, acabo de, tengo que, sigo …ando", "With the present tense of six verbs you can already say what is happening, what comes next, what just happened, what must happen, what still goes on and what happens again.", [
+    { t: "p", x: "Spanish builds many meanings from a conjugated verb plus an infinitive or a gerund. You only conjugate the first verb, so these phrases give you a near future and a recent past long before you learn those tenses." },
+    { t: "tbl", head: ["Phrase", "Meaning", "Example"], rows: [["estar + gerund", "in progress now", "Estoy comiendo."], ["ir a + infinitive", "going to", "Voy a entrenar."], ["acabar de + infinitive", "have just", "Acabo de llegar."], ["tener que + infinitive", "have to", "Tengo que estudiar."], ["seguir + gerund", "still, keep on", "Sigo trabajando."], ["volver a + infinitive", "again", "Vuelvo a leerlo."], ["hay que + infinitive", "one has to (no person)", "Hay que practicar."]] },
+    { t: "rule", x: "gerund: -ar → -ando · -er / -ir → -iendo\nleer → leyendo · dormir → durmiendo · decir → diciendo · ir → yendo", note: "Estoy comiendo is only for right now. For plans use ir a or the plain present: mañana como con Ana, never 'estoy comiendo mañana'." },
+    { t: "key", x: "estar -ndo now · ir a next · acabar de just · tener que must · seguir -ndo still · volver a again. Conjugate only the first verb." }],
+    "Translate the sentence with the right phrase.", ["Find the time idea: now, next, just, must, still or again.", "Conjugate the first verb for the person.", "Then the infinitive, or the gerund after estar and seguir."], "Narrate what you are doing, what you just did and what you are about to do, three sentences at a time.");
+
+  /* ---- comparison ---- */
+  var CADJ = [["alto", "alta", "tall", "taller"], ["rápido", "rápida", "fast", "faster"], ["fuerte", "fuerte", "strong", "stronger"], ["divertido", "divertida", "funny", "funnier"], ["simpático", "simpática", "nice", "nicer"], ["trabajador", "trabajadora", "hard-working", "more hard-working"], ["nervioso", "nerviosa", "nervous", "more nervous"], ["tranquilo", "tranquila", "calm", "calmer"]];
+  var CPEO = [["Ana", 1], ["Pablo", 0], ["Lucía", 1], ["Diego", 0], ["mi hermano", 0, "my brother"], ["mi hermana", 1, "my sister"], ["el profesor", 0, "the teacher"]];
+  D("escomp", "Comparisons", 13, function (ctx) {
+    var r = ctx.rnd, A = lgPick(CPEO, r), B = lgPick(CPEO.filter(function (x) { return x !== A; }), r), a = lgPick(CADJ, r), k = (r() * 4) | 0, adj = a[A[1]], en = function (x) { return x[2] || x[0]; };
+    if (r() < 0.25) {
+      var irr = lgPick([["mejor", "better", "Mi equipo es ___ que el tuyo.", "My team is better than yours."], ["peor", "worse", "Este café es ___ que el otro.", "This coffee is worse than the other one."], ["mayor", "older", "Mi hermana es ___ que yo.", "My sister is older than me."], ["menor", "younger", "Pablo es ___ que Ana.", "Pablo is younger than Ana."]], r);
+      return lgGapQ("es", ctx, [irr[2], irr[0], irr[3], "Bueno, malo and age have their own comparatives: mejor, peor, mayor, menor. No más in front."], ["mejor", "peor", "mayor", "menor"]);
+    }
+    var sup = A[1] ? "la" : "el", acc, e;
+    if (k === 0) { e = en(A) + " is " + a[3] + " than " + en(B); acc = [A[0] + " es más " + adj + " que " + B[0]]; }
+    else if (k === 1) { e = en(A) + " is less " + a[2] + " than " + en(B); acc = [A[0] + " es menos " + adj + " que " + B[0]]; }
+    else if (k === 2) { e = en(A) + " is as " + a[2] + " as " + en(B); acc = [A[0] + " es tan " + adj + " como " + B[0]]; }
+    else { e = en(A) + " is the most " + a[2] + " on the team"; acc = [A[0] + " es " + sup + " más " + adj + " del equipo"]; }
+    return ask(ctx, "Translate: <b>" + lgCap(e) + ".</b>", acc.map(function (x) { return lgCap(x) + "."; }), ["más / menos … que · tan … como · el / la más … de. The adjective agrees with the first person: " + a[0] + " / " + a[1] + "."]);
+  });
+  L("es_comp", "escomp", "Comparisons", "Más que, tan como, el mejor", "Three frames cover every comparison: más or menos … que, tan … como, and el más … de. Four irregular words complete the set.", [
+    { t: "p", x: "Put más or menos before the adjective and que after it. For equality use tan with an adjective and tanto, which agrees, with a noun. For 'the most', add the article, and say 'in' or 'on' with de." },
+    { t: "tbl", head: ["Idea", "Spanish", "Example"], rows: [["more … than", "más … que", "Ana es más alta que Pablo."], ["less … than", "menos … que", "Pablo es menos rápido que Ana."], ["as … as", "tan … como", "Es tan fuerte como tú."], ["as much / many … as", "tanto/a/os/as … como", "Tengo tantos libros como ella."], ["the most … in", "el / la más … de", "Es la más rápida del equipo."], ["better, worse, older, younger", "mejor, peor, mayor, menor", "Juega mejor que yo."]] },
+    { t: "warn", x: "Before a number, 'more than' is más de: más de cien personas. And 'than what' with a verb is de lo que: es más difícil de lo que parece." },
+    { t: "key", x: "más / menos … que · tan … como · el más … de. Mejor, peor, mayor, menor never take más. Más de before numbers." }],
+    "Translate the comparison.", ["More, less, equal or most?", "Make the adjective agree with the first person.", "Close with que, como or de."], "Compare two teammates, two cities and two films out loud.");
+
+  /* ---- por and para ---- */
+  var PORPARA = [
+    ["Este regalo es ___ ti.", "para", "This present is for you.", "Recipient: para."], ["Estudio ___ ser ingeniero.", "para", "I study in order to be an engineer.", "Purpose, 'in order to': para + infinitive."], ["Salimos ___ Madrid mañana.", "para", "We leave for Madrid tomorrow.", "Destination: para."], ["La tarea es ___ el lunes.", "para", "The homework is for Monday.", "Deadline: para."],
+    ["Trabajo ___ una empresa sueca.", "para", "I work for a Swedish company.", "Employer: para."], ["___ mí, es demasiado caro.", "Para", "To me, it's too expensive.", "Opinion: para mí."], ["Necesito gafas ___ leer.", "para", "I need glasses to read.", "Purpose: para."], ["Es alto ___ su edad.", "para", "He is tall for his age.", "Compared with what you expect: para."],
+    ["Entreno ___ ganar.", "para", "I train to win.", "Purpose: para."], ["¿Hay una carta ___ mí?", "para", "Is there a letter for me?", "Recipient: para."],
+    ["Gracias ___ tu ayuda.", "por", "Thanks for your help.", "Gracias por, always."], ["Paseamos ___ el parque.", "por", "We walk through the park.", "Through or around a place: por."], ["Pagué veinte euros ___ la camiseta.", "por", "I paid twenty euros for the shirt.", "Exchange, a price: por."], ["Estudio ___ la mañana.", "por", "I study in the morning.", "Parts of the day: por."],
+    ["Hablamos ___ teléfono.", "por", "We talk on the phone.", "Means of communication: por."], ["Cancelaron el partido ___ la nieve.", "por", "They cancelled the game because of the snow.", "Cause: por."], ["El libro fue escrito ___ Cervantes.", "por", "The book was written by Cervantes.", "The doer in a passive: por."], ["Voy al gimnasio tres veces ___ semana.", "por", "I go to the gym three times a week.", "Rate: por."],
+    ["Lo hago ___ mi familia.", "por", "I do it for my family's sake.", "For the sake of, the motive: por."], ["Viajamos ___ España durante un mes.", "por", "We travel around Spain for a month.", "Around a place: por."], ["Fui a la tienda ___ leche.", "por", "I went to the shop for milk.", "To go and fetch: por."], ["Te cambio mi bocadillo ___ tu manzana.", "por", "I'll swap you my sandwich for your apple.", "Exchange: por."],
+    ["Llegué tarde ___ el tráfico.", "por", "I arrived late because of the traffic.", "Cause: por."], ["Tenemos que terminar ___ el viernes.", "para", "We have to finish by Friday.", "Deadline: para."]];
+  D("esporpara", "Por or para", 7, function (ctx) { var r = lgPick(PORPARA, ctx.rnd), cap = /^P/.test(r[1]); return lgGapQ("es", ctx, r, cap ? ["Por", "Para"] : ["por", "para"], 7); });
+  L("es_porpara", "esporpara", "Por or para", "Two words for 'for'", "Para looks forward, to a goal, a person or a deadline. Por looks back or around, to a cause, an exchange or a route.", [
+    { t: "p", x: "English 'for' splits in two. Ask where the arrow points. If it points ahead to a purpose, a recipient, a destination or a date, it is para. If it points back to a reason, or describes a trade, a path or a means, it is por." },
+    { t: "tbl", head: ["Para", "Por"], rows: [["purpose: estudio para aprender", "cause: tarde por el tráfico"], ["recipient: es para ti", "exchange: diez euros por el libro"], ["destination: salgo para Madrid", "route: paseo por el parque"], ["deadline: para el lunes", "part of the day: por la mañana"], ["employer: trabajo para ellos", "rate: tres veces por semana"], ["opinion: para mí", "means and the doer: por teléfono, escrito por ella"]] },
+    { t: "rule", x: "¿para qué? what for, asks for the purpose\n¿por qué? why, asks for the cause", note: "The pair shows the difference: ¿Por qué estudias? Porque tengo examen. ¿Para qué estudias? Para ser médico." },
+    { t: "key", x: "Para → goal, person, destination, deadline. Por ← cause, exchange, route, means, rate. Gracias por, por la mañana, por favor are fixed." }],
+    "Por or para?", ["Can you say 'in order to'? Para.", "A person receiving, a place to reach, a date to meet? Para.", "Because of, in exchange for, through, by, per? Por."], "Keep a list of the fixed ones: por fin, por eso, por ejemplo, por supuesto, para siempre.");
+
+  /* ---- present perfect and pluperfect ---- */
+  var PART = [["hablar con Ana", "hablado con Ana", "talked to Ana"], ["comer", "comido", "eaten"], ["llegar", "llegado", "arrived"], ["terminar el trabajo", "terminado el trabajo", "finished the work"], ["perder las llaves", "perdido las llaves", "lost the keys"], ["ganar el partido", "ganado el partido", "won the game"],
+    ["escribir la carta", "escrito la carta", "written the letter"], ["ver la película", "visto la película", "seen the film"], ["hacer los deberes", "hecho los deberes", "done the homework"], ["decir la verdad", "dicho la verdad", "told the truth"], ["volver a casa", "vuelto a casa", "returned home"], ["abrir la ventana", "abierto la ventana", "opened the window"], ["romper la mesa", "roto la mesa", "broken the table"], ["poner la mesa", "puesto la mesa", "set the table"], ["leer el libro", "leído el libro", "read the book"]];
+  D("esperf", "Perfect tenses", 13, function (ctx) {
+    var r = ctx.rnd, v = lgPick(PART, r), p = (r() * 5) | 0, plu = r() < 0.35, S = SUBJ[p], neg = r() < 0.25, aux = (neg ? "no " : "") + (plu ? HABIA[p] : HE[p]);
+    var en = S[0] + " " + (plu ? S[3] : S[2]) + (neg ? " not " : plu ? " already " : " ") + v[2] + ".", core = aux + " " + v[1];
+    return ask(ctx, "Translate: <b>" + en + "</b> <small>(" + (plu ? "pluperfect" : "present perfect") + ")</small>", !plu || neg ? both(p, core) : both(p, "ya " + core).concat(both(p, core + " ya"), both(p, core)), [(plu ? "había habías había habíamos habían" : "he has ha hemos han") + " + participle. The participle never changes here: " + v[0] + " → " + v[1] + "."]);
+  });
+  L("es_perf", "esperf", "The perfect tenses", "He comido, había llegado", "Haber plus a participle: he comido, I have eaten; había comido, I had eaten. The pattern matches English word for word, apart from a dozen irregular participles.", [
+    { t: "p", x: "Form the participle with -ado for -ar verbs and -ido for the rest. The present of haber in front gives the present perfect, and its imperfect gives the pluperfect, the past before another past: cuando llegué, ya habían comido. Nothing may stand between haber and the participle, so no and the pronouns go in front: no lo he visto." },
+    { t: "tbl", head: ["", "present perfect", "pluperfect"], rows: [["yo", "he hablado", "había hablado"], ["tú", "has hablado", "habías hablado"], ["él / ella", "ha hablado", "había hablado"], ["nosotros", "hemos hablado", "habíamos hablado"], ["vosotros", "habéis hablado", "habíais hablado"], ["ellos", "han hablado", "habían hablado"]] },
+    { t: "rule", x: "irregular: hecho · dicho · visto · escrito · puesto · vuelto · abierto · roto · muerto · cubierto", note: "In most of Spain today's events take the perfect (hoy he entrenado). In much of Latin America the preterite does that job (hoy entrené), and the perfect is for life experience. Both are understood everywhere." },
+    { t: "key", x: "he has ha hemos habéis han + -ado / -ido. había… for the past before the past. Learn hecho, dicho, visto, escrito, puesto, vuelto, abierto, roto." }],
+    "Translate with haber and the participle.", ["Has or have: he, has, ha, hemos, han. Had: había, habías, había, habíamos, habían.", "Participle: -ado or -ido, or one of the irregular ones.", "No goes in front of haber."], "Every evening say five things you have done today: he entrenado, he leído, he visto…");
+
+  /* ---- commands ---- */
+  var CMD = [["hablar", "habla", "no hables", "hable", "speak"], ["comer", "come", "no comas", "coma", "eat"], ["escribir", "escribe", "no escribas", "escriba", "write"], ["esperar", "espera", "no esperes", "espere", "wait"], ["mirar", "mira", "no mires", "mire", "look"], ["cerrar", "cierra", "no cierres", "cierre", "close"], ["volver", "vuelve", "no vuelvas", "vuelva", "come back"],
+    ["decir", "di", "no digas", "diga", "say"], ["hacer", "haz", "no hagas", "haga", "do"], ["ir", "ve", "no vayas", "vaya", "go"], ["poner", "pon", "no pongas", "ponga", "put"], ["salir", "sal", "no salgas", "salga", "go out"], ["ser", "sé", "no seas", "sea", "be"], ["tener", "ten", "no tengas", "tenga", "have"], ["venir", "ven", "no vengas", "venga", "come"]];
+  D("escmd", "Commands", 9, function (ctx) {
+    var v = lgPick(CMD, ctx.rnd), k = 1 + ((ctx.rnd() * 3) | 0), names = ["", "tell a friend (tú) to do it", "tell a friend (tú) not to do it", "tell a stranger (usted) to do it"];
+    return ask(ctx, "<b class='tw'>" + v[0] + "</b> (" + v[4] + "): " + names[k] + ".", v[k], ["tú: " + v[1] + " · negative tú: " + v[2] + " · usted: " + v[3], "Tú takes the él form of the present, except the eight short ones. Everything else is the present subjunctive."], { near: [v[1], v[2], v[3], "no " + v[1]].filter(function (x) { return x !== v[k]; }), target: 9 });
+  });
+  L("es_cmd", "escmd", "Commands", "Ven, no te vayas, siga recto", "To a friend, the command is the he/she form of the present. For everything else, no hables, hable, borrow the subjunctive forms.", [
+    { t: "p", x: "Affirmative tú commands look like the él form: habla, come, escribe. Eight common verbs are shorter. Negative commands and all usted commands take the opposite vowel: no hables, hable; no comas, coma. Those are the present subjunctive, which has a lesson of its own later, so learning them here gives you a head start." },
+    { t: "tbl", head: ["Verb", "tú", "no … (tú)", "usted"], rows: CMD.map(function (r) { return [r[0], r[1], r[2], r[3]]; }) },
+    { t: "rule", x: "the eight: di · haz · ve · pon · sal · sé · ten · ven\naffirmative + pronoun attached: dime, siéntate, dámelo\nnegative + pronoun in front: no me digas, no te sientes", note: "Vosotros in Spain: hablad, comed, venid; negative no habléis. Latin America uses ustedes: hablen, coman, vengan." },
+    { t: "key", x: "Tú = the él form, plus di haz ve pon sal sé ten ven. Negative and usted = the opposite vowel. Pronouns on the end of a yes, in front of a no." }],
+    "Give the command.", ["Friend, affirmative: the él form, or one of the eight short ones.", "Friend, negative: no + the opposite vowel + -s.", "Stranger: the opposite vowel, no -s."], "Give yourself orders at the gym: corre, respira, no pares.");
+
+  /* ---- se: no person in charge ---- */
+  var SEV = [["vender", "vende", "venden", "sold"], ["hablar", "habla", "hablan", "spoken"], ["comprar", "compra", "compran", "bought"], ["buscar", "busca", "buscan", "wanted"], ["alquilar", "alquila", "alquilan", "rented"], ["servir", "sirve", "sirven", "served"], ["aceptar", "acepta", "aceptan", "accepted"], ["necesitar", "necesita", "necesitan", "needed"]];
+  var SEN = { vender: [["pan", "Bread"], ["libros", "Books", 1], ["fruta", "Fruit"], ["entradas", "Tickets", 1]], hablar: [["español", "Spanish"], ["muchos idiomas", "Many languages", 1]], comprar: [["ropa usada", "Used clothing"], ["coches viejos", "Old cars", 1]], buscar: [["camarero", "A waiter"], ["jugadores", "Players", 1]], alquilar: [["un piso", "A flat"], ["bicicletas", "Bicycles", 1]], servir: [["el desayuno", "Breakfast"], ["comidas", "Meals", 1]], aceptar: [["efectivo", "Cash"], ["tarjetas", "Cards", 1]], necesitar: [["ayuda", "Help"], ["voluntarios", "Volunteers", 1]] };
+  var SEP = [["aquí", "here"], ["en esta tienda", "in this shop"], ["en el centro", "in the centre"], ["en Madrid", "in Madrid"]];
+  D("esse", "Se without a person", 13, function (ctx) {
+    var r = ctx.rnd, v = lgPick(SEV, r), n = lgPick(SEN[v[0]], r), p = lgPick(SEP, r), f = "se " + (n[2] ? v[2] : v[1]), P = lgCap(p[0]);
+    return ask(ctx, "Translate with <b>se</b>: <b>" + n[1] + " " + (n[2] ? "are " : "is ") + v[3] + " " + p[1] + ".</b> <small>(" + v[0] + ", " + n[0] + ")</small>", [P + " " + f + " " + n[0] + ".", lgCap(f) + " " + n[0] + " " + p[0] + "."], [n[2] ? "Plural thing, plural verb: " + f + " " + n[0] + "." : "Singular thing, singular verb: " + f + " " + n[0] + "."]);
+  });
+  L("es_se", "esse", "Se without a person", "Se habla español, se me olvidó", "Signs, recipes, rules and excuses all use se: it lets you say what is done without saying who does it.", [
+    { t: "p", x: "English says 'Spanish is spoken' or 'you turn left here'. Spanish puts se before the verb: se habla español, aquí se gira a la izquierda. The verb agrees with the thing: se vende pan, se venden libros. With no thing at all it stays singular: aquí se come bien." },
+    { t: "tbl", head: ["Use", "Example", "Meaning"], rows: [["something is done", "Se venden entradas.", "Tickets are sold."], ["people in general", "Aquí se vive bien.", "People live well here."], ["rules", "No se fuma.", "No smoking."], ["accidents", "Se me olvidó la llave.", "I forgot the key (it slipped my mind)."], ["accidents", "Se nos rompió el coche.", "Our car broke down."]] },
+    { t: "rule", x: "accidents: se + me / te / le / nos / les + verb that agrees with the thing\nse me cayó el vaso · se me cayeron los vasos", note: "The accident form moves the blame away from you. Romper el vaso is something you did; se me rompió el vaso is something that happened to you." },
+    { t: "key", x: "se + verb agreeing with the thing: se vende, se venden. No thing: singular. Accidents: se me olvidó, se me cayó." }],
+    "Say what is done, with no person.", ["Put se in front of the verb.", "Is the thing singular or plural? The verb follows it.", "The place can go first or last."], "Read every sign you meet in Spanish: se alquila, se busca, se prohíbe.");
+
+  /* ---- subjunctive or indicative ---- */
+  var MOOD = [
+    ["Quiero que ___ al partido.", "vengas", "vienes", "I want you to come to the game.", "Wanting someone else to act: subjunctive."], ["Creo que ___ razón.", "tienes", "tengas", "I think you're right.", "Creer que states a belief: indicative."], ["No creo que ___ razón.", "tengas", "tienes", "I don't think you're right.", "Doubt or denial: subjunctive."], ["Sé que ___ cansado.", "estás", "estés", "I know you are tired.", "Knowing states a fact: indicative."],
+    ["Espero que ___ bien.", "estés", "estás", "I hope you are well.", "Hoping: subjunctive."], ["Es verdad que ___ mucho.", "llueve", "llueva", "It's true that it rains a lot.", "Es verdad que asserts: indicative."], ["Es posible que ___ mañana.", "llueva", "llueve", "It's possible that it will rain tomorrow.", "Possibility: subjunctive."], ["Me alegro de que ___ aquí.", "estés", "estás", "I'm glad you're here.", "Emotion about it: subjunctive."],
+    ["Cuando ___ a casa, llámame.", "llegues", "llegas", "When you get home, call me.", "Cuando + something still to come: subjunctive."], ["Cuando ___ a casa, siempre ceno.", "llego", "llegue", "When I get home, I always have dinner.", "Cuando + a habit: indicative."], ["Te lo explico para que lo ___.", "entiendas", "entiendes", "I explain it so that you understand.", "Para que always takes the subjunctive."], ["Estudio porque ___ un examen.", "tengo", "tenga", "I'm studying because I have an exam.", "Porque gives a fact: indicative."],
+    ["Busco un piso que ___ barato.", "sea", "es", "I'm looking for a flat that is cheap (any one).", "The flat may not exist: subjunctive."], ["Tengo un piso que ___ barato.", "es", "sea", "I have a flat that is cheap.", "The flat exists: indicative."], ["Es importante que ___ bien.", "duermas", "duermes", "It's important that you sleep well.", "A judgement: subjunctive."], ["Dice que ___ mañana.", "viene", "venga", "He says that he is coming tomorrow.", "Reporting: indicative."],
+    ["Antes de que ___, quiero hablar contigo.", "salgas", "sales", "Before you leave, I want to talk to you.", "Antes de que always takes the subjunctive."], ["Dudo que ___ tiempo.", "tengan", "tienen", "I doubt they have time.", "Doubt: subjunctive."], ["Parece que ___ a nevar.", "va", "vaya", "It looks like it's going to snow.", "Parece que states what you see: indicative."], ["Ojalá ___ el sábado.", "ganemos", "ganamos", "I hope we win on Saturday.", "Ojalá always takes the subjunctive."],
+    ["Te pido que me ___.", "ayudes", "ayudas", "I'm asking you to help me.", "A request: subjunctive."], ["No hay nadie que lo ___.", "sepa", "sabe", "There is nobody who knows it.", "A person who does not exist: subjunctive."], ["Aunque ___ mañana, jugaremos.", "llueva", "llueve", "Even if it rains tomorrow, we'll play.", "Aunque + not known yet (even if): subjunctive."], ["Está claro que ___ mejorado.", "has", "hayas", "It's clear that you have improved.", "Está claro que asserts: indicative."]];
+  D("esmood", "Subjunctive or indicative", 9, function (ctx) { var r = lgPick(MOOD, ctx.rnd); return lgGapQ("es", ctx, [r[0], r[1], r[3], r[4]], [r[1], r[2]], 9); });
+  L("es_mood", "esmood", "Subjunctive or indicative", "Choosing the mood", "The forms were the easy half. This is the choice: do you state it as a fact, or do you want it, doubt it, feel something about it, or wait for it?", [
+    { t: "p", x: "Ask what the first part of the sentence does to the second. If it declares it (creo que, sé que, dice que, es verdad que), use the indicative. If it does anything else, wants, doubts, judges, reacts, or points to something that has not happened or may not exist, use the subjunctive. The same word can go either way: cuando llego is every day, cuando llegue is later today." },
+    { t: "tbl", head: ["Indicative: declared", "Subjunctive: not declared"], rows: [["Creo que viene.", "No creo que venga."], ["Sé que está aquí.", "Quiero que esté aquí."], ["Cuando llego, ceno. (always)", "Cuando llegue, cenaré. (later)"], ["Tengo un amigo que habla sueco.", "Busco un amigo que hable sueco."], ["Aunque llueve, jugamos. (it is raining)", "Aunque llueva, jugaremos. (even if)"], ["Estudio porque quiero.", "Estudio para que estés contento."]] },
+    { t: "rule", x: "always subjunctive: ojalá · para que · antes de que · sin que · a menos que · con tal de que\nby meaning: cuando · hasta que · en cuanto · aunque · que (relative)", note: "If both halves have the same subject, skip the clause and use an infinitive: quiero venir, not 'quiero que yo venga'." },
+    { t: "key", x: "Declare it: indicative. Want, doubt, judge, react, await, or not sure it exists: subjunctive. Cuando + future = subjunctive." }],
+    "Which form fits?", ["What does the first part do: declare, or want, doubt, judge and wait?", "Declares: indicative.", "Anything else: subjunctive. Check whether cuando and aunque talk about a habit or about something still to come."], "Take one idea, él viene, and put it after sé que, quiero que, dudo que and cuando.");
+
+  /* ---- si clauses ---- */
+  var SI = [["tener", "tuviera", "tuvieras", "tuviéramos", "tiempo", "had time"], ["ser", "fuera", "fueras", "fuéramos", "más fuerte", "were stronger"], ["poder", "pudiera", "pudieras", "pudiéramos", "elegir", "could choose"], ["vivir", "viviera", "vivieras", "viviéramos", "en México", "lived in Mexico"], ["saber", "supiera", "supieras", "supiéramos", "la respuesta", "knew the answer"], ["ganar", "ganara", "ganaras", "ganáramos", "la lotería", "won the lottery"], ["estar", "estuviera", "estuvieras", "estuviéramos", "de vacaciones", "were on holiday"]];
+  var SIR = [["viajaría", "viajarías", "viajaríamos", "más", "travel more"], ["compraría", "comprarías", "compraríamos", "una casa", "buy a house"], ["estaría", "estarías", "estaríamos", "feliz", "be happy"], ["diría", "dirías", "diríamos", "la verdad", "tell the truth"], ["haría", "harías", "haríamos", "un viaje", "take a trip"], ["dormiría", "dormirías", "dormiríamos", "más", "sleep more"]];
+  D("essi", "If I had, I would", 20, function (ctx) {
+    var r = ctx.rnd, a = lgPick(SI, r), b = lgPick(SIR, r), p = (r() * 3) | 0, who = ["I", "you", "we"][p], n = function (x) { return p === 2 && x === "más fuerte" ? "más fuertes" : p === 2 && x === "feliz" ? "felices" : x; };
+    if (r() < 0.4) {
+      var f = [a[1], a[2], a[3]][p], wrong = [b[p], { tener: ["tengo", "tienes", "tenemos"], ser: ["soy", "eres", "somos"], poder: ["puedo", "puedes", "podemos"], vivir: ["vivo", "vives", "vivimos"], saber: ["sé", "sabes", "sabemos"], ganar: ["gano", "ganas", "ganamos"], estar: ["estoy", "estás", "estamos"] }[a[0]][p]];
+      return lgGapQ("es", ctx, ["Si ___ " + n(a[4]) + ", " + b[p] + " " + n(b[3]) + ".", f, "If " + who + " " + a[5] + ", " + who + " would " + b[4] + ".", "Unreal condition: imperfect subjunctive after si, conditional in the other half. Never the conditional after si."], [f].concat(wrong), 12);
+    }
+    var c1 = "si " + [a[1], a[2], a[3]][p] + " " + n(a[4]), alt = c1.replace(/iéramos/, "iésemos").replace(/fuéramos/, "fuésemos").replace(/áramos/, "ásemos").replace(/iera(s?) /, "iese$1 ").replace(/fuera(s?) /, "fuese$1 ").replace(/ganara(s?) /, "ganase$1 "), c2 = b[p] + " " + n(b[3]);
+    var acc = [lgCap(c1) + ", " + c2 + ".", lgCap(c2) + " " + c1 + ".", lgCap(alt) + ", " + c2 + "."]; if (p === 2) acc = acc.concat(acc.map(function (x) { return x.replace("más fuertes", "más fuerte"); }));
+    return ask(ctx, "Translate: <b>If " + who + " " + a[5] + ", " + who + " would " + b[4] + ".</b> <small>(" + a[0] + (p === 1 ? ", tú" : "") + ")</small>", acc, ["Si + imperfect subjunctive, then the conditional. From the ellos preterite: " + { tener: "tuvieron", ser: "fueron", poder: "pudieron", vivir: "vivieron", saber: "supieron", ganar: "ganaron", estar: "estuvieron" }[a[0]] + " → drop -ron, add -ra."], { target: 22 });
+  });
+  L("es_si", "essi", "If I had, I would", "Si tuviera, compraría", "Three kinds of 'if'. The real one uses the present; the imagined one uses the imperfect subjunctive with the conditional; the one that is too late uses hubiera.", [
+    { t: "p", x: "For a real possibility, use the present after si: si llueve, me quedo en casa. For something imagined, use the imperfect subjunctive after si and the conditional in the other half: si tuviera tiempo, viajaría. For a past that cannot change, use hubiera and a participle in both halves: si hubiera estudiado, habría aprobado." },
+    { t: "rule", x: "imperfect subjunctive = ellos preterite − ron + ra ras ra ramos rais ran\ntuvieron → tuviera · fueron → fuera · hablaron → hablara · pudieron → pudiera", note: "There is a second set with -se (tuviese), with the same meaning; you will read it more than say it. The nosotros form carries an accent: tuviéramos, habláramos." },
+    { t: "tbl", head: ["Kind", "After si", "Other half", "Example"], rows: [["real", "present", "present, future or command", "Si llueve, no iré."], ["imagined", "imperfect subjunctive", "conditional", "Si lloviera, no iría."], ["too late", "hubiera + participle", "habría + participle", "Si hubiera llovido, no habría ido."]] },
+    { t: "warn", x: "Never put the present subjunctive or the conditional straight after si: 'si tenga' and 'si tendría' are the two classic mistakes. The same forms follow como si: habla como si fuera español." },
+    { t: "key", x: "Si + present: real. Si + tuviera, … -ría: imagined. Si hubiera -ado, habría -ado: too late. Imperfect subjunctive from the ellos preterite, -ron → -ra." }],
+    "Complete or translate the imagined condition.", ["Take the ellos preterite: tuvieron, fueron, pudieron.", "Drop -ron and add -ra, -ras, -ramos. That goes after si.", "The other half is the conditional: infinitive + ía."], "Finish the same line ten ways: si fuera entrenador…");
+
+  /* ---- relatives ---- */
+  var REL = [
+    ["El jugador ___ marcó el gol es sueco.", "que", "The player who scored the goal is Swedish.", "People and things, right after the noun: que. Never quien here."], ["El libro ___ leo es interesante.", "que", "The book I'm reading is interesting.", "Que cannot be dropped, though English can drop 'that'."], ["La chica con ___ hablé es médica.", "quien", "The girl I spoke with is a doctor.", "A person after a preposition: quien (or la que)."], ["No entiendo ___ dices.", "lo que", "I don't understand what you're saying.", "'What' as 'the thing that': lo que."],
+    ["___ más me gusta es el mar.", "Lo que", "What I like most is the sea.", "'What', the thing that: lo que."], ["El autor ___ novela leímos vive aquí.", "cuya", "The author whose novel we read lives here.", "Whose: cuyo, agreeing with the thing owned (novela)."], ["La ciudad ___ nací es pequeña.", "donde", "The town where I was born is small.", "A place: donde (or en la que)."], ["El amigo a ___ llamé no contestó.", "quien", "The friend I called didn't answer.", "A person after a: quien."],
+    ["Las chicas ___ entrenan aquí son fuertes.", "que", "The girls who train here are strong.", "Right after the noun: que."], ["Haz ___ quieras.", "lo que", "Do what you want.", "The thing that: lo que."], ["El niño ___ padres trabajan aquí es mi primo.", "cuyos", "The boy whose parents work here is my cousin.", "Cuyos agrees with padres."], ["El bar ___ nos conocimos está cerrado.", "donde", "The bar where we met is closed.", "A place: donde."],
+    ["Todo ___ dijo es verdad.", "lo que", "Everything he said is true.", "All that: todo lo que."], ["La persona para ___ trabajo es amable.", "quien", "The person I work for is kind.", "A person after a preposition: quien."], ["El tren ___ sale a las ocho está lleno.", "que", "The train that leaves at eight is full.", "Right after the noun: que."], ["Una empresa ___ jefe es joven crece rápido.", "cuyo", "A company whose boss is young grows fast.", "Cuyo agrees with jefe."]];
+  D("esrel", "Que, quien, lo que", 8, function (ctx) {
+    var r = lgPick(REL, ctx.rnd), up = /^[A-Z]/.test(r[1]), base = /^cuy/.test(r[1]) ? [r[1], "que", "quien", "donde"] : [r[1].toLowerCase()].concat(lgShuffle(["que", "quien", "lo que", "donde"].filter(function (x) { return x !== r[1].toLowerCase(); }), ctx.rnd));
+    return lgGapQ("es", ctx, r, up ? base.map(lgCap) : base, 8);
+  });
+  L("es_rel", "esrel", "Joining sentences: que, quien, lo que", "Relative clauses", "One word, que, joins most clauses. Quien, lo que, donde and cuyo cover the rest, and with them your sentences stop being short.", [
+    { t: "p", x: "Que follows the noun directly, for people and things, and it can never be left out: el libro que leo. After a preposition a person takes quien, and a thing takes el que, la que: la casa en la que vivo. The preposition comes first; Spanish never ends a sentence with it. Lo que means 'what' in the sense of 'the thing that'." },
+    { t: "tbl", head: ["Word", "Use", "Example"], rows: [["que", "who, which, that", "el chico que juega"], ["quien / quienes", "a person after a preposition", "la chica con quien vivo"], ["el / la / los / las que", "a thing after a preposition", "la razón por la que vine"], ["lo que", "what, the thing that", "lo que quiero"], ["donde", "where", "el bar donde trabajo"], ["cuyo/a/os/as", "whose, agrees with the thing owned", "un autor cuyos libros leo"]] },
+    { t: "warn", x: "In a question 'what' is qué, with an accent. In the middle of a statement it is lo que: ¿Qué dices? but No entiendo lo que dices." },
+    { t: "key", x: "Noun + que. Preposition + quien for people, el que for things. Lo que = the thing that. Cuyo agrees with what is owned." }],
+    "Which word joins the sentence?", ["Straight after a noun: que.", "After a preposition, a person: quien.", "No noun before it, 'the thing that': lo que. Whose: cuyo. Where: donde."], "Take two short sentences you just said and join them with que.");
+
+  /* ---- more to write: [English, [accepted, ...], level] ---- */
+  var WRITING = [
+    ["My name is Ana.", ["Me llamo Ana.", "Mi nombre es Ana.", "Soy Ana."], "A1"], ["I have two brothers.", ["Tengo dos hermanos."], "A1"], ["The coffee is very good.", ["El café está muy bueno.", "El café es muy bueno.", "El café está muy rico."], "A1"], ["Where is the station?", ["¿Dónde está la estación?"], "A1"], ["I want a coffee, please.", ["Quiero un café, por favor.", "Un café, por favor."], "A1"], ["She lives in Mexico.", ["Vive en México.", "Ella vive en México."], "A1"], ["I like music.", ["Me gusta la música.", "A mí me gusta la música."], "A1"], ["What time is it?", ["¿Qué hora es?", "¿Qué horas son?"], "A1"],
+    ["I get up at seven.", ["Me levanto a las siete.", "Yo me levanto a las siete."], "A2"], ["I have to study tonight.", ["Tengo que estudiar esta noche.", "Esta noche tengo que estudiar."], "A2"], ["We have just arrived.", ["Acabamos de llegar.", "Nosotros acabamos de llegar."], "A2"], ["Ana is taller than Pablo.", ["Ana es más alta que Pablo."], "A2"], ["They went to the cinema yesterday.", ["Ayer fueron al cine.", "Fueron al cine ayer.", "Ellos fueron al cine ayer.", "Ayer ellos fueron al cine."], "A2"], ["It's cold today.", ["Hoy hace frío.", "Hace frío hoy."], "A2"],
+    ["I have never been to Spain.", ["Nunca he estado en España.", "No he estado nunca en España.", "Nunca he ido a España."], "B1"], ["I want you to come.", ["Quiero que vengas.", "Quiero que venga."], "B1"], ["When I was a child, I lived in Madrid.", ["Cuando era niño, vivía en Madrid.", "Cuando era niña, vivía en Madrid.", "De niño vivía en Madrid.", "De niña vivía en Madrid.", "Cuando era pequeño, vivía en Madrid."], "B1"], ["Don't forget the keys.", ["No olvides las llaves.", "No te olvides de las llaves.", "No te olvides las llaves.", "No olvide las llaves."], "B1"], ["I don't know what he wants.", ["No sé lo que quiere.", "No sé qué quiere.", "No sé lo que él quiere."], "B1"],
+    ["If I had more time, I would read more.", ["Si tuviera más tiempo, leería más.", "Si tuviese más tiempo, leería más.", "Leería más si tuviera más tiempo."], "B2"], ["I doubt that they will win.", ["Dudo que ganen.", "Dudo que vayan a ganar.", "Dudo que ellos ganen."], "B2"], ["I forgot the keys (they slipped my mind).", ["Se me olvidaron las llaves."], "B2"], ["Call me when you arrive.", ["Llámame cuando llegues.", "Cuando llegues, llámame.", "Llámeme cuando llegue."], "B2"], ["The book I'm reading was written by a friend.", ["El libro que estoy leyendo fue escrito por un amigo.", "El libro que leo fue escrito por un amigo.", "El libro que estoy leyendo fue escrito por una amiga.", "El libro que estoy leyendo lo escribió un amigo."], "B2"]];
+  return { lessons: LESSONS, drills: DRILLS, writing: WRITING };
+})();
+/* ============================================================
    SPANISH: the course
    Eight stages from the sounds to a C-level programme. Spanish is
    FSI category I like Swedish (about 600–750 hours), with a bigger
@@ -11046,10 +11857,10 @@ var ES_WRITING = [
   add(vocabLesson("es_v7", "Out and about", "Streets, transport, directions", "Asking the way, buying a ticket, saying where you are.", "'Where' takes estar: ¿dónde está la estación? Directions use the imperative, usted form in the street: siga, gire, tome. You will hear them long before you produce them."));
   add(vocabLesson("es_v8", "Work and study", "The university, the office, right and wrong", "A student's week in Spanish.", "Tener does a lot: tener razón (be right), tener hambre, tener sed, tener frío, tener miedo, tener ganas de, tener que + infinitive (have to). Learn tener que early; it is the everyday 'must'."));
   add(vocabLesson("es_v9", "Body and health", "Hurting, being ill, the doctor", "What hurts, where, since when.", "Doler works like gustar: me duele la cabeza, me duelen los pies. The body part takes the article, not the possessive: me lavo las manos, not mis manos."));
-  add(vocabLesson("es_v10", "Feelings and opinions", "Feliz, triste, creo que", "How you feel and what you think, with the hedges.", "Feelings take estar (estoy contento) or tener (tengo miedo). Opinions: creo que, pienso que, me parece que + indicative; no creo que + subjunctive, which is stage 4."));
+  add(vocabLesson("es_v10", "Feelings and opinions", "Feliz, triste, creo que", "How you feel and what you think, with the hedges.", "Feelings take estar (estoy contento) or tener (tengo miedo). Opinions: creo que, pienso que, me parece que + indicative; no creo que + subjunctive, which comes near the end of the path."));
   add(vocabLesson("es_v11", "Nature and weather", "Seasons, animals, the sky", "The weather is 'hace': hace frío, hace sol, hace viento.", "Weather uses hacer (hace calor), hay (hay nubes), and impersonal verbs (llueve, nieva). Tener frío is a person being cold; hace frío is the weather; está frío is a thing."));
   add(vocabLesson("es_v12", "Society and news", "Politics, money, the world", "The front page of El País, which is where B1 reading begins.", "Greek -ma nouns are masculine despite the -a: el problema, el sistema, el clima, el idioma, el programa. A list worth memorising as a chant."));
-  add(vocabLesson("es_v13", "Connectors", "Porque, aunque, sin embargo, todavía", "The words that join sentences into arguments.", "Some connectors decide the mood of the clause after them: porque, ya que + indicative; mientras + indicative for what is happening, + subjunctive for the future or hypothetical (mientras vivas); para que, antes de que, a menos que + subjunctive; aunque with either, by meaning (stage 4)."));
+  add(vocabLesson("es_v13", "Connectors", "Porque, aunque, sin embargo, todavía", "The words that join sentences into arguments.", "Some connectors decide the mood of the clause after them: porque, ya que + indicative; mientras + indicative for what is happening, + subjunctive for the future or hypothetical (mientras vivas); para que, antes de que, a menos que + subjunctive; aunque with either, by meaning (the subjunctive lessons)."));
   add(vocabLesson("es_v14", "Idioms and the words that make you sound Spanish", "Vale, venga, echar de menos, ojalá", "Thirty expressions a textbook never teaches.", "Vale and venga are Spain; Latin America says bueno, dale, órale (Mexico), listo. Ojalá (from Arabic 'God willing') takes the subjunctive and expresses every wish you have."));
 
   /* ---------------- stage 4: tenses and moods ---------------- */
@@ -11112,24 +11923,31 @@ var ES_WRITING = [
   add({ id: "es_pro", mode: "none", title: "From B1 to native: the programme", sub: "Hours, sources, and the log", gist: "Spanish is FSI category I: about 600–750 hours to professional proficiency, the same as Swedish, with far more native material available. The drills take you to B1; the hours take you the rest of the way.",
     blocks: [
       { t: "p", x: "The Foreign Service Institute puts Spanish among the easiest languages for English speakers: 600–750 classroom hours to C1-level working proficiency. The structured part of that is here; the rest is input and output, and Spanish has more of both freely available than any language on earth: five hundred million speakers, a film and television industry on two continents, and a thriving learner-podcast scene." },
-      { t: "tbl", head: ["Level", "What it looks like", "Hours (rough)", "What to do"], rows: [["A1–A2", "Survive: order, ask, introduce", "0–150", "Stages 0–5 here, daily reviews"], ["B1", "Hold a conversation, read easy news", "150–350", "Readers here, Notes in Spanish, Dreaming Spanish daily, one dialogue a day"], ["B2", "Fluent conversation, native TV with subtitles", "350–600", "An hour of native input a day, 100 written words a day, a tutor or tandem partner twice a week (italki, Tandem)"], ["C1", "Professional use, argue, read anything", "600–900", "Native media without subtitles, novels (García Márquez, Zafón), long podcasts; speak daily"], ["C2", "Near-native", "1000+", "Live in the language; DELE C2 as a target"]] },
+      { t: "tbl", head: ["Level", "What it looks like", "Hours (rough)", "What to do"], rows: [["A1–A2", "Survive: order, ask, introduce", "0–150", "Stages 0–5 here, daily reviews, one conversation or dictation a day from stage 3"], ["B1", "Hold a conversation, read easy news", "150–350", "Readers here, Notes in Spanish, Dreaming Spanish daily, one dialogue a day"], ["B2", "Fluent conversation, native TV with subtitles", "350–600", "An hour of native input a day, 100 written words a day, a tutor or tandem partner twice a week (italki, Tandem)"], ["C1", "Professional use, argue, read anything", "600–900", "Native media without subtitles, novels (García Márquez, Zafón), long podcasts; speak daily"], ["C2", "Near-native", "1000+", "Live in the language; DELE C2 as a target"]] },
       { t: "rule", x: "the level model = words known + grammar passed + applied skill + logged hours\nhours count toward 700", note: "Log every minute of real Spanish on the Level page; the calendar schedules the immersion sessions like any other." },
       { t: "key", x: "After B1: native input daily, written output daily, spoken output twice a week with a native, all logged. DELE B2 then C1 as milestones." }
     ] });
 
+  /* the grammar between the core and B2, from es_more.js */
+  ES_MORE.lessons.forEach(add);
+
+  /* reading, writing and conversation start as soon as the present tense is in place, and each later stage has its own reader */
   var PATH = [
     { title: "Sounds", sub: "Vowels, consonants, stress", blurb: "Five pure vowels, the consonant rules, and where the stress falls.", ids: ["es_sounds", "es_stress", "es_pairs"] },
-    { title: "First words", sub: "The hundred that cover half of speech", blurb: "Pronouns, ser and estar, the core verbs, numbers, time and the first nouns.", ids: ["es_v1", "es_v2", "es_num", "es_v3", "es_v4"] },
-    { title: "Grammar core", sub: "Gender, the present, ser/estar, pronouns", blurb: "El/la, plurals and agreement, the three conjugations, ser versus estar, object pronouns, gustar.", ids: ["es_gender", "es_plural", "es_pres", "es_serestar", "es_pron", "es_gustar"] },
-    { title: "Vocabulary by theme", sub: "Toward a thousand words", blurb: "Food, daily life, the city, work, the body, feelings, nature, society, connectors, idioms.", ids: ["es_v5", "es_v6", "es_v7", "es_v8", "es_v9", "es_v10", "es_v11", "es_v12", "es_v13", "es_v14"] },
-    { title: "Tenses and moods", sub: "The pasts, the future, the subjunctive", blurb: "Preterite and imperfect and choosing between them, future and conditional, and the subjunctive.", ids: ["es_pret", "es_imp", "es_fut", "es_subj"] },
-    { title: "Conversation", sub: "Output with feedback", blurb: "Scripted scenarios you must answer, and shadowing with native audio.", ids: ["es_conv", "es_shadow"] },
-    { title: "Reading and listening", sub: "Readers, dictation, writing", blurb: "Six readers from A1 to B2, dictation, and translation into Spanish.", ids: ES_READINGS.map(function (r) { return r.id; }).concat(["es_dict", "es_write"]) },
+    { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, ser and estar, the core verbs, numbers, time and the first nouns.", ids: ["es_v1", "es_v2", "es_num", "es_v3", "es_v4"] },
+    { title: "Grammar core", sub: "Gender, the present, ser/estar, pronouns", blurb: "El/la, plurals and agreement, the three conjugations, ser versus estar, reflexives, gustar, object pronouns, and six verb phrases that give you a future and a past before you learn the tenses.", ids: ["es_gender", "es_plural", "es_pres", "es_serestar", "es_refl", "es_gustar", "es_pron", "es_peri"] },
+    { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["es_conv", "es_r1", "es_dict", "es_write", "es_shadow"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "A hundred and fifty words by theme, with comparison and the two words for 'for'.", ids: ["es_v5", "es_v6", "es_comp", "es_v7", "es_v8", "es_porpara", "es_v9"] },
+    { title: "Telling what happened", sub: "The pasts", blurb: "The preterite, the imperfect and choosing between them, the perfect tenses, and two readers that use them.", ids: ["es_pret", "es_imp", "es_r2", "es_v10", "es_perf", "es_v11", "es_r3"] },
+    { title: "Plans, requests and the news", sub: "Future, commands, se", blurb: "The future and conditional, commands, se without a person, and the words for society and argument.", ids: ["es_fut", "es_cmd", "es_v12", "es_se", "es_v13", "es_r4", "es_r5"] },
+    { title: "Wishes, doubts and conditions", sub: "The subjunctive, B1 to B2", blurb: "The subjunctive's forms and when to choose it, 'if I had, I would', relative clauses, idioms, and a B2 reader.", ids: ["es_subj", "es_mood", "es_si", "es_rel", "es_v14", "es_r6"] },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, and the log.", ids: ["es_pro"] }
   ];
 
   function pick(a, rnd) { return a[((rnd || Math.random)() * a.length) | 0]; }
   function tts(text, caps) { return caps && caps.tts ? { text: text, lang: LG_LANG.es.code } : null; }
+  /* the example sentence of every word, with the level of its set, for dictation */
+  var EXAMPLES = lgExamples(V, "es", { es_v1: "A1", es_v2: "A1", es_v3: "A1", es_v4: "A1", es_v12: "B1", es_v13: "B1", es_v14: "B1" });
   var DRILLS = {
     essound: { name: "Sound rules", target: 6, gen: function (ctx) {
       var row = pick(ES_SOUNDS, ctx.rnd), opts = lgOptions(row[1], ES_SOUND_RULES, 3, ctx.rnd, "es");
@@ -11165,14 +11983,15 @@ var ES_WRITING = [
     esfut: { name: "Future and conditional", target: 9, gen: function (ctx) { return lgFormQ(ES_FUTURE, "es", ctx.rnd, ctx.caps); } },
     essubj: { name: "Subjunctive", target: 10, gen: function (ctx) { return lgFormQ(ES_SUBJ, "es", ctx.rnd, ctx.caps); } },
     esdict: { name: "Dictation", target: 20, gen: function (ctx) {
-      var r = pick(ES_DICTATION, ctx.rnd);
+      var r = pick(ctx.rnd() < 0.3 ? ES_DICTATION : EXAMPLES, ctx.rnd);
       return { kind: "text", question: "Type what you " + (ctx.caps && ctx.caps.tts ? "hear" : "read, after it hides") + ". <small>(" + r[1] + ")</small>", answer: r[0], accept: [r[0]], target: 20, explain: ["<b>" + r[0] + "</b>"], speak: tts(r[0], ctx.caps), flash: !(ctx.caps && ctx.caps.tts) ? r[0] : null, hideText: true };
     } },
     eswrite: { name: "Writing", target: 20, gen: function (ctx) {
-      var r = pick(ES_WRITING, ctx.rnd);
+      var r = pick(ES_WRITING.concat(ES_MORE.writing), ctx.rnd);
       return { kind: "text", question: "Translate into Spanish: <b>" + r[0] + "</b> <small>(" + r[2] + ")</small>", answer: r[1][0], accept: r[1], target: 20, explain: ["<b>" + r[1][0] + "</b>" + (r[1].length > 1 ? " (also: " + r[1].slice(1).join(" / ") + ")" : "")], speakAfter: tts(r[1][0], ctx.caps) };
     } }
   };
+  Object.assign(DRILLS, ES_MORE.drills);
   function esNumber(n) {
     var ones = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
     var tens = ["", "", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
@@ -11223,7 +12042,7 @@ var ES_WRITING = [
   registerCourse({
     id: "es", name: "Spanish", short: "ES", glyph: "Ñ", kind: "lang", lang: "es", color: "#D14B41",
     tagline: "Reading, writing, listening and speaking, from the sounds to native.",
-    blurb: "Five vowels and a stress rule, the thousand words that matter, the verb system from the present to the subjunctive, scripted conversation, dictation and translation, and a logged immersion programme with the richest native material of any language.",
+    blurb: "Five vowels and a stress rule, 425 core words, the verb system from the present to the imperfect subjunctive, scripted conversation, dictation and translation, and a logged immersion programme with the richest native material of any language.",
     path: PATH, lessons: LESSONS, drills: DRILLS, vocab: V, formulas: FORMULAS, glossary: GLOSSARY, reading: READING, ranks: RANKS,
     dialogues: ES_DIALOGUES, readings: ES_READINGS, need: 700,
     apply: [{ id: "conv", label: "Conversation", blurb: "Six scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Spanish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
@@ -24562,7 +25381,7 @@ function listen(code, onResult, onErr) {
 }
 
 /* ---- PokerPro's saved progress, read from the same browser storage ---- */
-var POKER_TOTAL_LESSONS = 39;
+var POKER_TOTAL_LESSONS = 42;
 function pokerRead() {
   var out = { has: false, lessons: 0, due: 0, dueMin: 0, rawMin: 0, overdue: 0, skills: 0, auto: 0, xp: 0, minutesToday: 0, level: null, streak: 0, hands: 0, quality: null, nextTitle: "", plog: {} };
   try {
@@ -24846,7 +25665,7 @@ function next() {
   var stage = $("stage"); stage.innerHTML = "";
   if (q.board) stage.appendChild(boardWidget(q.board.fen, { flip: q.board.flip, mark: (q.board.mark || []).concat(easeMarks(q)), coords: q.board.coords !== false, size: "", interactive: q.kind === "square" || q.kind === "move", onSquare: q.kind === "square" ? function (sq) { submit(sq); } : null, onMove: q.kind === "move" ? function (m, S) { submit(chSan(S, m)); } : null }));
   if (q.lines) { var facts = el("dl", "facts"); q.lines.forEach(function (p) { facts.innerHTML += "<div class='fact'><dt>" + esc(p[0]) + "</dt><dd>" + esc(p[1]) + "</dd></div>"; }); stage.appendChild(facts); }
-  var ask = $("ask"); ask.className = "ask" + (q.rtl && q.kind !== "text" ? " rtl" : ""); ask.innerHTML = q.question || "";
+  var ask = $("ask"); ask.className = "ask" + (askRtl(q) ? " rtl" : ""); ask.innerHTML = q.question || "";
   if (q.speak) { var sb = el("button", "speakbtn", "🔊"); sb.type = "button"; sb.title = "Play again"; sb.setAttribute("aria-label", "Listen again"); sb.onclick = function () { speak(q.speak.text, q.speak.lang); }; ask.appendChild(document.createTextNode(" ")); ask.appendChild(sb); setTimeout(function () { speak(q.speak.text, q.speak.lang); }, 150); }
   if (q.flash) { var f = el("span", "flashtext" + (q.rtl ? " rtl" : ""), esc(q.flash)); ask.appendChild(f); setTimeout(function () { f.textContent = "…"; }, Math.max(2500, 120 * q.flash.length)); }
   var ez = $("ease"); ez.innerHTML = ""; ez.hidden = !q.tier || !!(cp && cp.placement);
@@ -24924,7 +25743,7 @@ function submit(raw, selfGraded) {
   else { g = gradeAnswer(q, raw, q.lang); if (!g) return; }
   answered = true; cancelAnimationFrame(raf); q.graded = g;
   var ok = g.ok, cid = q.course, skId = q.skill, sk = skillOf(skId), wasDue = Date.now() >= sk.due;
-  if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) sess.ok++; }
+  if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) { sess.ok++; sess.pts = (sess.pts || 0) + (LG_STEP_WORTH[q.tier || 0] || 1); } }
   q.helped = !!q.asked;
   if (q.tier && !(cp && cp.placement)) { if (easeWant[skId]) easeSet(sk, easeWant[skId]); q.step = easeRecord(sk, ok, q.helped, q.tier); delete easeWant[skId]; }
   /* a right answer that took a hint counts as a slow one: it keeps the skill where it is */
@@ -25014,6 +25833,8 @@ document.addEventListener("keydown", function (e) {
 
 /* ---- sessions ---- */
 /* the result panel lives at #/drill too, so setting the hash again would not fire hashchange: draw directly then */
+/* a question runs right to left only when it is all Hebrew: an English sentence that opens with a Hebrew word still reads left to right */
+function askRtl(q) { return !!q.rtl && q.kind !== "text" && !/[a-z]/i.test(String(q.question).replace(/<[^>]*>|&[a-z]+;/gi, "")); }
 function goDrill() { if (location.hash === "#/drill") route(); else location.hash = "#/drill"; }
 /* mins: a sitting of that length, on the most overdue reviews that fit in it */
 function startSession(kind, cid, only, mins) {
@@ -25569,7 +26390,7 @@ function glossify(root, c, lessonId) {
 function miniQ(box, c, L) {
   box.innerHTML = '<div class="ph"><h3>Try one</h3><span>free: it does not touch your schedule</span></div>';
   var qq = cpQuestion(c, L, { caps: capsFor(c.lang), box: 2, tierOf: function (id) { return easeOf(skills[id]); } });
-  var ask = el("div", "ask" + (qq.rtl && qq.kind !== "text" ? " rtl" : ""), qq.question); box.appendChild(ask);
+  var ask = el("div", "ask" + (askRtl(qq) ? " rtl" : ""), qq.question); box.appendChild(ask);
   if (qq.speak) setTimeout(function () { speak(qq.speak.text, qq.speak.lang); }, 100);
   if (qq.board) box.appendChild(boardWidget(qq.board.fen, { flip: qq.board.flip, mark: (qq.board.mark || []).concat(easeMarks(qq)), size: "sm", interactive: qq.kind === "square" || qq.kind === "move", onSquare: function (sq) { done(gradeAnswer(qq, sq).ok, sq); }, onMove: function (m, S) { done(gradeAnswer(qq, chSan(S, m)).ok, chSan(S, m)); } }));
   if (qq.tier) { var help = el("div", "easehelp"); easeHelp(help, qq, function (sqs) { var b = box.querySelector(".board"); if (b) b.set(qq.board.fen, { mark: (qq.board.mark || []).concat(sqs) }); }); box.appendChild(help); }
@@ -27666,8 +28487,8 @@ function finishConv(c) {
 function drawApplyDrill(box, c, kind) {
   var mode = kind === "listen" ? (c.id + "dict") : (c.id + "write");
   var p = el("div", "panel");
-  p.innerHTML = '<div class="ph"><h3>' + (kind === "listen" ? "Dictation" : "Writing") + '</h3><span>eight sentences, A1 to B2</span></div><p class="pnote">' + (kind === "listen" ? "Sentences read aloud at natural speed; you type them. If the device has no " + c.name + " voice, each sentence shows briefly and then hides." : "Short English sentences to translate into " + c.name + ", each with several accepted answers. Word order, agreement and tense are tested together.") + ' The session score counts toward your level and the sentences are also drilled on your schedule.</p>';
-  var A = (HUB.apply || {})[c.id + ":" + kind]; if (A && A.n) p.innerHTML += '<p class="pnote">Average so far: <b>' + pct(A.sum / A.n) + '</b> over ' + plural(A.n, "session") + '; best ' + pct(A.best) + '.</p>';
+  p.innerHTML = '<div class="ph"><h3>' + (kind === "listen" ? "Dictation" : "Writing") + '</h3><span>eight sentences at your difficulty step</span></div><p class="pnote">' + (kind === "listen" ? "Sentences read aloud at natural speed; you type them. If the device has no " + c.name + " voice, each sentence shows briefly and then hides." : "Short English sentences to translate into " + c.name + ", each with several accepted answers. Word order, agreement and tense are tested together.") + ' The session score counts toward your level and the sentences are also drilled on your schedule.</p>';
+  var A = (HUB.apply || {})[c.id + ":" + kind]; if (A && A.n) p.innerHTML += '<p class="pnote">Average toward your level: <b>' + pct(A.sum / A.n) + '</b> over ' + plural(A.n, "session") + '; best ' + pct(A.best) + '. The easier steps count for less.</p>';
   var r = el("div", "row"); r.appendChild(btn("Start a session", "go", function () { startApplySession(c, kind, mode); })); p.appendChild(r); box.appendChild(p);
 }
 function startApplySession(c, kind, mode) {
@@ -27677,7 +28498,7 @@ function startApplySession(c, kind, mode) {
 }
 var _endSession = endSession;
 endSession = function () {
-  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, score); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
+  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, sess.applyKind === "timed" ? score : (sess.pts || 0) / sess.n); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
   if (sess && sess.kind === "rush" && sess.n >= 5) applyRecord("chess", "rush", sess.ok / sess.n);
   _endSession();
 };

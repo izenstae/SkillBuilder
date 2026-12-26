@@ -251,7 +251,7 @@ function glossify(root, c, lessonId) {
 function miniQ(box, c, L) {
   box.innerHTML = '<div class="ph"><h3>Try one</h3><span>free: it does not touch your schedule</span></div>';
   var qq = cpQuestion(c, L, { caps: capsFor(c.lang), box: 2, tierOf: function (id) { return easeOf(skills[id]); } });
-  var ask = el("div", "ask" + (qq.rtl && qq.kind !== "text" ? " rtl" : ""), qq.question); box.appendChild(ask);
+  var ask = el("div", "ask" + (askRtl(qq) ? " rtl" : ""), qq.question); box.appendChild(ask);
   if (qq.speak) setTimeout(function () { speak(qq.speak.text, qq.speak.lang); }, 100);
   if (qq.board) box.appendChild(boardWidget(qq.board.fen, { flip: qq.board.flip, mark: (qq.board.mark || []).concat(easeMarks(qq)), size: "sm", interactive: qq.kind === "square" || qq.kind === "move", onSquare: function (sq) { done(gradeAnswer(qq, sq).ok, sq); }, onMove: function (m, S) { done(gradeAnswer(qq, chSan(S, m)).ok, chSan(S, m)); } }));
   if (qq.tier) { var help = el("div", "easehelp"); easeHelp(help, qq, function (sqs) { var b = box.querySelector(".board"); if (b) b.set(qq.board.fen, { mark: (qq.board.mark || []).concat(sqs) }); }); box.appendChild(help); }

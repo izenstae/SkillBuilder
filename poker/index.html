@@ -4154,11 +4154,70 @@ function genICM() {
   };
 }
 
+/* a value bet on the river, last to act: he folds hands you beat anyway, so only the hands that call count */
+function genValue() {
+  var v = randInt(3), pot = pick(POTS), bet = betOf(pot, pick(FRACS));
+  var W = pick([6, 9, 12, 15, 18, 24, 30]), L = pick([3, 6, 9, 12, 16, 20]), F = pick([10, 20, 30, 40]);
+  if (v === 2) {
+    /* two sizes: the bigger one loses callers, mostly the worse ones */
+    var small = betOf(pot, 0.5), big = pot, W2 = Math.round(W * pick([0.3, 0.4, 0.5, 0.6, 0.7])), L2 = Math.min(L, W);
+    var g1 = (W - L2) * small, g2 = (W2 - L2) * big;
+    if (Math.abs(g1 - g2) >= 0.5 * small && Math.max(g1, g2) !== 0) {
+      var bestSmall = g1 > g2, none = Math.max(g1, g2) <= 0, per = function (w, b) { return w + " × " + money(b) + " − " + L2 + " × " + money(b) + " = " + (w >= L2 ? "" : "−") + money(Math.abs(w - L2) * b); };
+      return {
+        mode: "value", target: 30, kind: "choice", options: ["BET " + money(small), "BET " + money(big), "CHECK"], answer: none ? "CHECK" : bestSmall ? "BET " + money(small) : "BET " + money(big),
+        lines: [["River, he has checked to you. Pot", money(pot)], ["Call " + money(small), W + " worse combos, " + L2 + " better"], ["Call " + money(big), W2 + " worse combos, " + L2 + " better"], ["He never raises", "the hands he folds are all worse than yours"]],
+        question: "What earns the most?", bar: null,
+        math: ["Only the hands that call change your result. Each worse one pays you the bet, each better one costs you the bet.", money(small) + ": " + per(W, small) + ".", money(big) + ": " + per(W2, big) + ".", none ? "Neither size is called by more worse hands than better ones. Check and show it down." : "The size with the larger total wins the most, and that is not always the size that gets called most."]
+      };
+    }
+  }
+  var T = W + L + F, gain = (W - L) * bet / T, share = 100 * W / (W + L);
+  var lines = [["River, he has checked to you. Pot", money(pot)], ["You can bet", money(bet)], ["Worse hands that call", W + " combos"], ["Better hands that call", L + " combos"], ["Hands that fold", F + " combos, all worse than yours"]];
+  var math = ["If he folds, you win the pot you would have won by checking. The bet only matters when he calls.", "Worse hands among the callers: " + W + " / " + (W + L) + " = " + share.toFixed(0) + "%.", "Gain = (" + W + " − " + L + ") × " + money(bet) + " / " + T + " combos = " + (gain < 0 ? "−" : "") + "$" + Math.abs(gain).toFixed(1) + ".", gain > 0 ? "More than half of the hands that call are worse: bet." : gain < 0 ? "More than half of the hands that call beat you: check." : "Exactly half: the bet gains nothing."];
+  var bar = { fill: share, tick: 50, fillLabel: "callers you beat " + share.toFixed(0) + "%", tickLabel: "break-even 50%" };
+  if (v === 1) return { mode: "value", target: 30, unit: "$", kind: "number", tol: Math.max(0.6, Math.abs(gain) * 0.06), answer: gain, lines: lines, question: "How much does betting gain over checking, on average? (Negative if it loses.)", bar: null, math: math };
+  if (W === L) return genValue();
+  return { mode: "value", target: 15, kind: "choice", options: ["BET", "CHECK"], answer: gain > 0 ? "BET" : "CHECK", lines: lines, question: "He never raises. Bet for value, or check?", bar: bar, math: math };
+}
+
+/* defending the big blind against one raise: the discount, and the equity you do not get to keep */
+function genDefend() {
+  var v = randInt(3), r = pick([2, 2.25, 2.5, 3]), seat = pick([["the button", [38, 42, 46, 50]], ["the cutoff", [34, 38, 42, 46]], ["UTG", [28, 32, 36, 40]]]);
+  var call = r - 1, final = 2 * r + 0.5, price = 100 * call / final, R = pick([0.6, 0.7, 0.75, 0.8, 0.9]), eq = pick(seat[1]);
+  var lines = [["You are in the big blind", "1 bb already in"], ["Raise from " + seat[0], r + " bb"], ["The small blind folds", "0.5 bb dead"]];
+  var first = "You add " + r + " − 1 = " + call + " bb. The pot after you call is " + r + " + " + r + " + 0.5 = " + final + " bb.", second = "Price = " + call + " / " + final + " = " + price.toFixed(1) + "%.";
+  if (v === 0) return { mode: "defend", target: 15, unit: "%", kind: "number", tol: 1.5, answer: price, lines: lines, question: "What equity does the call need, before counting position?", bar: { fill: price, tick: null, fillLabel: "price " + price.toFixed(1) + "%", tickLabel: "" },
+    math: [first, second, "The blind you already posted is part of the pot now, so you count only what you add. That is why the big blind calls with hands no other seat would."] };
+  if (v === 1) return { mode: "defend", target: 20, unit: "%", kind: "number", tol: 1.5, answer: price / R, lines: lines.concat([["Share of your equity you will win, out of position", Math.round(R * 100) + "%"]]), question: "What raw equity do you need to call?", bar: { fill: price / R, tick: price, fillLabel: "raw equity needed " + (price / R).toFixed(1) + "%", tickLabel: "price " + price.toFixed(1) + "%" },
+    math: [first, second, "You collect only " + Math.round(R * 100) + "% of your equity: " + price.toFixed(1) + "% / " + R + " = " + (price / R).toFixed(1) + "%.", "Suited and connected hands keep more of their equity than offsuit ones, so the same raw number is worth more with them."] };
+  var real = eq * R, go = real >= price;
+  return { mode: "defend", target: 20, kind: "choice", options: ["CALL", "FOLD"], answer: go ? "CALL" : "FOLD", lines: lines.concat([["Your equity against that range", eq + "%"], ["Share of it you will win, out of position", Math.round(R * 100) + "%"]]), question: "Call or fold in the big blind?", bar: { fill: real, tick: price, fillLabel: "equity you keep " + real.toFixed(1) + "%", tickLabel: "price " + price.toFixed(1) + "%" },
+    math: [first, second, "Equity you keep = " + eq + "% × " + R + " = " + real.toFixed(1) + "%.", go ? "It clears the price: call. Folding here gives up a blind you have already paid." : "It misses the price: fold. The discount is real, but this hand gives too much back after the flop."] };
+}
+
+/* narrowing a range: start with combos by kind of hand, keep the share of each that takes his action, street by street */
+var RANGE_KINDS = ["Two pair or better", "One pair", "Draws", "Nothing"];
+function genNarrow() {
+  var two = typeof DRILL_TIER !== "undefined" && DRILL_TIER < 3 ? false : Math.random() < 0.6, passive = Math.random() < 0.5;
+  var start = [pick([10, 20, 30]), pick([40, 50, 60]), pick([20, 30, 40]), pick([40, 60, 80])];
+  var act = function () { return passive ? [pick([0.5, 1]), pick([0.5, 0.8]), pick([0.5, 1]), pick([0, 0.1, 0.2])] : [pick([0.5, 0.8, 1]), pick([0.1, 0.2]), pick([0.2, 0.5]), pick([0, 0.1, 0.2])]; };
+  var word = passive ? "calls" : "raises", steps = two ? [["Flop", act()], ["Turn", act()]] : [["Flop", act()]], left = start.slice(), math = [];
+  steps.forEach(function (st) { left = left.map(function (n, i) { return n * st[1][i]; }); math.push("After the " + st[0].toLowerCase() + ": " + left.map(function (n, i) { return RANGE_KINDS[i].toLowerCase() + " " + +n.toFixed(1); }).join(", ") + "."); });
+  var total = left.reduce(function (a, b) { return a + b; }, 0), which = pick([0, 0, 1, 2]), share = 100 * left[which] / total, all = start.reduce(function (a, b) { return a + b; }, 0);
+  math.push("Combos left: " + +total.toFixed(1) + ". " + RANGE_KINDS[which] + ": " + +left[which].toFixed(1) + " / " + +total.toFixed(1) + " = " + share.toFixed(0) + "%.", "He began with " + Math.round(100 * start[which] / all) + "% of that kind. Every action removes the hands that would not have taken it.");
+  return { mode: "narrow", target: two ? 45 : 30, unit: "%", kind: "number", tol: 3, answer: share,
+    lines: RANGE_KINDS.map(function (k, i) { return [k + ", " + start[i] + " combos", steps.map(function (st) { return Math.round(st[1][i] * 100) + "%"; }).join(", then ")]; }),
+    question: "You bet the flop" + (two ? " and the turn, and he " + word + " both times" : " and he " + word) + ". The table shows how often each kind of hand does that. What share of his range is now " + RANGE_KINDS[which].toLowerCase() + "?",
+    bar: { fill: share, tick: 100 * start[which] / all, fillLabel: "now " + share.toFixed(0) + "%", tickLabel: "at the start " + Math.round(100 * start[which] / all) + "%" }, math: math };
+}
+
 /* ---------------- registry ---------------- */
 GENS.rules = genRules; GENS.position = genPosition; GENS.prob = genProb; GENS.ev = genEV;
 GENS.rfi = genRFI; GENS.threebet = genThreeBet; GENS.spr = genSPR;
 GENS.eqr = genEQR; GENS.cbet = genCbet; GENS.geo = genGeo; GENS.multi = genMulti;
 GENS.akq = genAKQ; GENS.jam = genJam; GENS.icm = genICM;
+GENS.value = genValue; GENS.defend = genDefend; GENS.narrow = genNarrow;
 
 /* ============================================================
    EASE: how hard a drill asks, separate from when it is due
@@ -4279,10 +4338,13 @@ var PK_CUES = {
   pfeq: "Bigger pair against smaller pair: about 80%. Pair against two higher cards: about 55%. Sharing a card with the worse kicker: about 25 to 30%.",
   rfi: "Early seats open few hands, the button opens most. Every pair and every suited ace opens from any seat.",
   threebet: "Bluffing: your raise ÷ (your raise + the pot already there). Calling: what you add ÷ the pot after you call.",
+  defend: "You add the raise minus your blind. The pot after you call is twice the raise plus the small blind. Out of position you keep only part of your equity.",
   spr: "Stack left after the preflop bets ÷ the pot on the flop.",
   combos: "A pair is 6 combos, a suited hand 4, an offsuit hand 12. Cards you can see take some away.",
   blocker: "He needs the ace and one more card of the suit. If you hold the ace, he has none. If not, count the other cards of the suit you cannot see.",
   beat: "Go through his range one hand at a time. Before removal a pair is 6 combos and any two different ranks 16. Add up the ones ahead of you.",
+  narrow: "Multiply each kind of hand by how often it takes that action. Then divide the kind you want by everything left.",
+  value: "Forget the hands that fold. Among the hands that call, are there more worse ones or more better ones?",
   indiff: "Bluffs in a betting range: bet ÷ (pot + 2 × bet). Calls against a bet: pot ÷ (pot + bet).",
   alpha: "Bet ÷ (pot + 2 × bet).",
   mdf: "Pot ÷ (pot + bet).",
@@ -4305,7 +4367,7 @@ var PK_CUES = {
 
 /* which draws are easy enough for the lower steps; a drill not listed takes any */
 var PK_PLAIN = {
-  allin: pkClear, cbet: pkClear, eqr: pkClear, deviate: pkClear,
+  allin: pkClear, cbet: pkClear, eqr: pkClear, defend: pkClear, value: pkClear, deviate: pkClear,
   bluff: function (q) { return !/equity/i.test(JSON.stringify(q.lines)); },
   ev: function (q, tier) { return tier === 2 || q.target < 25; },
   combos: function (q, tier) { return tier === 2 || q.target === 5; },
@@ -6277,6 +6339,11 @@ var FORMULAS = [
     vars: [["pot", "your open + their 3-bet + dead blinds"], ["3bet − open", "what you must add"]],
     anchors: [["open 2.5, 3-bet to 9", "33%"], ["open 2.5, 3-bet to 11", "36%"]],
     note: "Out of position, defend tighter than the bare price: you realise less of your equity." },
+  { id: "bbprice", name: "Price in the big blind", topic: "Preflop", lesson: "defend",
+    f: "price = [r − 1 // 2r + 0.5]",
+    vars: [["r", "the raise in big blinds, small blind folded"]],
+    anchors: [["2 bb", "22%"], ["2.5 bb", "27%"], ["3 bb", "31%"]],
+    note: "Then cut your equity for being out of position before you compare." },
   { id: "spr", name: "Stack-to-pot ratio", topic: "Preflop", lesson: "spr",
     f: "SPR = [effective stack behind // pot on the flop]",
     vars: [["effective stack", "the smaller of the two stacks"]],
@@ -6504,7 +6571,7 @@ var GLOSSARY = [
   ["street", ["streets"], "One betting round: preflop, flop, turn or river.", "shape"],
   ["t-stat", ["t-statistic"], "Winrate divided by its standard error. Above about 2, the edge is probably real.", "tstat"],
   ["turn card", ["the turn"], "The fourth community card, and the third betting round.", "shape"],
-  ["value bet", ["value bets", "value betting"], "A bet that wants a call, made with a hand that is ahead when called.", "sizing"],
+  ["value bet", ["value bets", "value betting"], "A bet that wants a call, made with a hand that is ahead when called.", "value"],
   ["variance", [], "The spread of results around the average. Short-run results in poker are mostly variance.", "tstat"],
   ["winrate", ["win rate", "bb/100"], "Average profit, usually in big blinds per 100 hands.", "tstat"]
 ];
@@ -7942,10 +8009,85 @@ var L_ICM = {
   ]
 };
 
+var L_VALUE = {
+  id: "value", mode: "value", pass: 4, of: 5,
+  title: "Value betting",
+  sub: "Get paid by worse hands",
+  gist: "A value bet earns money when more than half of the hands that call it are worse than yours. Most of a winning player's profit at low stakes comes from here, not from bluffs.",
+  blocks: [
+    { t:"p", x:"There are two reasons to bet the river. A bluff wants better hands to fold. A value bet wants worse hands to call. If you can't name the worse hands that call, it is not a value bet, however strong your hand looks." },
+    { t:"rule", x:"last to act, no raise to fear:\nbet for value ⇔ worse hands that call > better hands that call\ngain over checking = (worse − better) × bet / all his combos", note:"Hands that fold do not change anything here. You would have beaten them at showdown anyway." },
+    { t:"ex", title:"Worked example",
+      facts:[["River pot","$60, he checks"],["Your hand","top pair"],["You bet $40. Calls from","18 worse combos, 9 better"],["Folds","33 combos"]],
+      steps:[
+        "Of the 27 combos that call, 18 are worse: 67%. That is more than half.",
+        "Gain when called: (18 − 9) × $40 = $360 across his whole range.",
+        "Spread over 60 combos: $6 a hand more than checking."
+      ],
+      bar:{ fill:67, tick:50, fillLabel:"callers you beat 67%", tickLabel:"break-even 50%" },
+      punch:"Checking felt safe and would have cost $6 every time." },
+    { t:"p", x:"Size follows the same count. A bigger bet wins more from each caller but loses some of the worse ones. Compare the totals: worse minus better, times the size. Against players who call too much, bet bigger with your good hands and do not bluff them." },
+    { t:"warn", x:"If he can raise, or you act first, a thin value bet is worth less, because you can be pushed off your hand. Ask for clearly more than half in those spots." },
+    { t:"key", x:"Name the worse hands that call. More of them than better ones: bet. Then pick the size with the largest total." },
+    { t:"how", drill:"Value bets", ask:"Bet or check, how much a bet gains, or which size earns more.",
+      steps:["Ignore the hands that fold.","Compare worse callers with better callers.","For an amount: the difference × the bet, divided by all his combos."],
+      tip:"At the table the quick version is: can I list three worse hands that call?" }
+  ]
+};
+
+var L_DEFEND = {
+  id: "defend", mode: "defend", pass: 4, of: 5,
+  title: "Defending the big blind",
+  sub: "The seat you play worst from, most often",
+  gist: "You have already paid one blind, so calling a raise is cheap. You will also be out of position all hand. Defending well means counting both.",
+  blocks: [
+    { t:"p", x:"Every player loses money from the big blind. The aim is to lose less than the blind you would give up by folding. When one player raises and the others fold, you are offered a discount that no other seat gets: 1 bb of the call is already in the middle." },
+    { t:"rule", x:"raise to r bb, small blind folds:\nprice = (r − 1) / (2r + 0.5)", note:"Against 2.5 bb that is 1.5 / 5.5 = 27%. Against 2 bb it is 1 / 4.5 = 22%. Smaller raises should be called with many more hands." },
+    { t:"p", x:"The price is not the whole story. Out of position you will not get to see every card, so you keep only part of your equity, often 60 to 90% of it. The lesson on equity realisation later in the path covers this fully. For now, multiply your equity by that share before you compare it with the price." },
+    { t:"tbl", head:["Hand","Versus a late raise","Why"], rows:[
+      ["Pairs, suited aces, suited connectors","call, and re-raise the best","they make strong hands and draws, so they keep their equity"],
+      ["Offsuit broadway such as KTo, QJo","call against late seats","good pairs, but they can be second best"],
+      ["Weak offsuit hands such as J4o, 92o","fold","they have the raw equity, but rarely get to use it"]
+    ], caption:"A sound starting point. Against a raise from an early seat, drop the offsuit middle row." },
+    { t:"ex", title:"Worked example",
+      facts:[["Raise","2.5 bb from the button"],["Your hand's equity","40% against that range"],["Share you will keep","75%"]],
+      steps:["Price: 1.5 / 5.5 = 27.3%.","Equity you keep: 40% × 0.75 = 30%.","30% beats 27.3%: call."],
+      bar:{ fill:30, tick:27.3, fillLabel:"equity you keep 30%", tickLabel:"price 27.3%" },
+      punch:"The same hand under the gun would be an easy fold. The blind already in the pot changes the answer." },
+    { t:"key", x:"You add r − 1 to win a pot of 2r + 0.5. Cut your equity for position, then compare. Suited and connected before high and offsuit." },
+    { t:"how", drill:"Big blind defence", ask:"The price, the equity you need, or call or fold.",
+      steps:["Subtract the blind you already posted from the raise.","Divide by the pot after your call: both raises plus the small blind.","Multiply your equity by the share you keep, and compare."],
+      tip:"Learn three prices by heart: 2 bb is 22%, 2.5 bb is 27%, 3 bb is 31%." }
+  ]
+};
+
+var L_NARROW = {
+  id: "narrow", mode: "narrow", pass: 4, of: 5,
+  title: "Narrowing a range",
+  sub: "Every action removes hands",
+  gist: "Nobody guesses a hand. You start with everything he could hold before the flop, and each call, raise or check removes the hands that would not have done that.",
+  blocks: [
+    { t:"p", x:"Reading hands is bookkeeping. Give him a preflop range from his seat. On each street ask, for each kind of hand he could hold: how often would it do what he just did? Keep that share and drop the rest. By the river a wide range has become a short list with weights." },
+    { t:"rule", x:"combos left = combos before × how often that hand takes this action\nshare = combos left of that kind / all combos left", note:"This is Bayes' rule, done one street at a time. The stage on exploitative play uses the same step to update reads on a player." },
+    { t:"ex", title:"Worked example",
+      facts:[["Flop range","20 strong, 50 one pair, 30 draws, 60 nothing"],["You bet, he calls with","100%, 80%, 100%, 10%"]],
+      steps:["Strong: 20 × 100% = 20. One pair: 50 × 80% = 40.","Draws: 30 × 100% = 30. Nothing: 60 × 10% = 6.","96 combos left. One pair is now 40 / 96 = 42% of them."],
+      bar:{ fill:42, tick:31, fillLabel:"one pair now 42%", tickLabel:"at the start 31%" },
+      punch:"One call moved his empty hands from 38% of the range to 6%. A second bluff now has far fewer hands to fold out." },
+    { t:"p", x:"Two habits make this work at the table. Decide the preflop range before the flop comes, so the cards don't talk you into a story. And never put a hand back in: if he would have raised the flop with a set, he does not have one on the river." },
+    { t:"warn", x:"The percentages are your estimates. Get them from what this kind of player does, not from what you would do." },
+    { t:"key", x:"Start wide. For each action, keep the hands that would take it and drop the rest. Then count what is left." },
+    { t:"how", drill:"Narrow the range", ask:"After his action, what share of his range is a given kind of hand?",
+      steps:["Multiply each group's combos by how often it takes the action.","With two streets, multiply twice.","Divide the group you want by the new total."],
+      tip:"Say it out loud in hands you are not playing. That is free practice, two hundred times an evening." }
+  ]
+};
+
 /* where each new lesson sits: inserted before the named existing lesson, or appended to a new stage */
 var NEW_LESSONS = {
   rules: L_RULES, seats: L_SEATS, prob: L_PROB, ev: L_EV, rfi: L_RFI, threebet: L_3BET, spr: L_SPR,
-  akq: L_AKQ, eqr: L_EQR, cbet: L_CBET, geo: L_GEO, multi: L_MULTI, jam: L_JAM, icm: L_ICM
+  akq: L_AKQ, eqr: L_EQR, cbet: L_CBET, geo: L_GEO, multi: L_MULTI, jam: L_JAM, icm: L_ICM,
+  value: L_VALUE, defend: L_DEFEND, narrow: L_NARROW
 };
 
 /* ============================================================
@@ -7961,11 +8103,11 @@ var PATH = [
     blurb: "Counting, pot odds, outs, expected value, fold equity and implied odds. Easy maths; the skill is doing it fast.",
     ids: ["prob", "price", "outs", "decide", "ev", "fold", "implied", "shapes", "table"] },
   { title: "Preflop", sub: "The first decision",
-    blurb: "Opening charts by seat, the maths of 3-bets, and the stack-to-pot ratio that decides how the rest of the hand plays.",
-    ids: ["rfi", "threebet", "spr"] },
+    blurb: "Opening charts by seat, the maths of 3-bets, defending the big blind, and the stack-to-pot ratio that decides how the rest of the hand plays.",
+    ids: ["rfi", "threebet", "defend", "spr"] },
   { title: "Ranges", sub: "Thinking in combos",
-    blurb: "Stop putting them on a hand and start counting combos, card removal and blockers. Where most players stall.",
-    ids: ["combos", "removal", "blockers", "counting"] },
+    blurb: "Stop putting them on a hand and start counting: combos, card removal and blockers, narrowing a range street by street, and betting for value. Where most players stall.",
+    ids: ["combos", "removal", "blockers", "counting", "narrow", "value"] },
   { title: "Game theory", sub: "Equilibrium",
     blurb: "Indifference, alpha, MDF, sizing, the AKQ toy game, and four working solvers you can watch converge.",
     ids: ["indiff", "alpha", "mdf", "sizing", "akq", "cfrlab", "leduc", "river", "turn"] },
@@ -8029,8 +8171,8 @@ var MODE_META = {
   rules:"Rules", ladder:"Hand ladder", read:"Read your hand", who:"Who wins", position:"Position",
   prob:"Probability", potodds:"Pot odds", outs:"Outs to equity", allin:"Call or fold", ev:"Expected value",
   bluff:"Fold equity", implied:"Implied odds", pfeq:"Preflop equity",
-  rfi:"Opening ranges", threebet:"3-bets", spr:"SPR",
-  combos:"Combos", blocker:"Blockers", beat:"What beats you",
+  rfi:"Opening ranges", threebet:"3-bets", defend:"Big blind defence", spr:"SPR",
+  combos:"Combos", blocker:"Blockers", beat:"What beats you", narrow:"Narrow the range", value:"Value bets",
   indiff:"Indifference", alpha:"Alpha", mdf:"MDF", ratio:"Bluff ratio", akq:"AKQ game",
   eqr:"Realisation", cbet:"C-bets", geo:"Geometric sizing", multi:"Two-street bluffs",
   jam:"Push or fold", icm:"ICM",

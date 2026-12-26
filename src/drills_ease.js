@@ -22,10 +22,13 @@ var PK_CUES = {
   pfeq: "Bigger pair against smaller pair: about 80%. Pair against two higher cards: about 55%. Sharing a card with the worse kicker: about 25 to 30%.",
   rfi: "Early seats open few hands, the button opens most. Every pair and every suited ace opens from any seat.",
   threebet: "Bluffing: your raise ÷ (your raise + the pot already there). Calling: what you add ÷ the pot after you call.",
+  defend: "You add the raise minus your blind. The pot after you call is twice the raise plus the small blind. Out of position you keep only part of your equity.",
   spr: "Stack left after the preflop bets ÷ the pot on the flop.",
   combos: "A pair is 6 combos, a suited hand 4, an offsuit hand 12. Cards you can see take some away.",
   blocker: "He needs the ace and one more card of the suit. If you hold the ace, he has none. If not, count the other cards of the suit you cannot see.",
   beat: "Go through his range one hand at a time. Before removal a pair is 6 combos and any two different ranks 16. Add up the ones ahead of you.",
+  narrow: "Multiply each kind of hand by how often it takes that action. Then divide the kind you want by everything left.",
+  value: "Forget the hands that fold. Among the hands that call, are there more worse ones or more better ones?",
   indiff: "Bluffs in a betting range: bet ÷ (pot + 2 × bet). Calls against a bet: pot ÷ (pot + bet).",
   alpha: "Bet ÷ (pot + 2 × bet).",
   mdf: "Pot ÷ (pot + bet).",
@@ -48,7 +51,7 @@ var PK_CUES = {
 
 /* which draws are easy enough for the lower steps; a drill not listed takes any */
 var PK_PLAIN = {
-  allin: pkClear, cbet: pkClear, eqr: pkClear, deviate: pkClear,
+  allin: pkClear, cbet: pkClear, eqr: pkClear, defend: pkClear, value: pkClear, deviate: pkClear,
   bluff: function (q) { return !/equity/i.test(JSON.stringify(q.lines)); },
   ev: function (q, tier) { return tier === 2 || q.target < 25; },
   combos: function (q, tier) { return tier === 2 || q.target === 5; },

@@ -100,7 +100,7 @@ function next() {
   var stage = $("stage"); stage.innerHTML = "";
   if (q.board) stage.appendChild(boardWidget(q.board.fen, { flip: q.board.flip, mark: (q.board.mark || []).concat(easeMarks(q)), coords: q.board.coords !== false, size: "", interactive: q.kind === "square" || q.kind === "move", onSquare: q.kind === "square" ? function (sq) { submit(sq); } : null, onMove: q.kind === "move" ? function (m, S) { submit(chSan(S, m)); } : null }));
   if (q.lines) { var facts = el("dl", "facts"); q.lines.forEach(function (p) { facts.innerHTML += "<div class='fact'><dt>" + esc(p[0]) + "</dt><dd>" + esc(p[1]) + "</dd></div>"; }); stage.appendChild(facts); }
-  var ask = $("ask"); ask.className = "ask" + (q.rtl && q.kind !== "text" ? " rtl" : ""); ask.innerHTML = q.question || "";
+  var ask = $("ask"); ask.className = "ask" + (askRtl(q) ? " rtl" : ""); ask.innerHTML = q.question || "";
   if (q.speak) { var sb = el("button", "speakbtn", "🔊"); sb.type = "button"; sb.title = "Play again"; sb.setAttribute("aria-label", "Listen again"); sb.onclick = function () { speak(q.speak.text, q.speak.lang); }; ask.appendChild(document.createTextNode(" ")); ask.appendChild(sb); setTimeout(function () { speak(q.speak.text, q.speak.lang); }, 150); }
   if (q.flash) { var f = el("span", "flashtext" + (q.rtl ? " rtl" : ""), esc(q.flash)); ask.appendChild(f); setTimeout(function () { f.textContent = "…"; }, Math.max(2500, 120 * q.flash.length)); }
   var ez = $("ease"); ez.innerHTML = ""; ez.hidden = !q.tier || !!(cp && cp.placement);
@@ -178,7 +178,7 @@ function submit(raw, selfGraded) {
   else { g = gradeAnswer(q, raw, q.lang); if (!g) return; }
   answered = true; cancelAnimationFrame(raf); q.graded = g;
   var ok = g.ok, cid = q.course, skId = q.skill, sk = skillOf(skId), wasDue = Date.now() >= sk.due;
-  if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) sess.ok++; }
+  if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) { sess.ok++; sess.pts = (sess.pts || 0) + (LG_STEP_WORTH[q.tier || 0] || 1); } }
   q.helped = !!q.asked;
   if (q.tier && !(cp && cp.placement)) { if (easeWant[skId]) easeSet(sk, easeWant[skId]); q.step = easeRecord(sk, ok, q.helped, q.tier); delete easeWant[skId]; }
   /* a right answer that took a hint counts as a slow one: it keeps the skill where it is */
@@ -268,6 +268,8 @@ document.addEventListener("keydown", function (e) {
 
 /* ---- sessions ---- */
 /* the result panel lives at #/drill too, so setting the hash again would not fire hashchange: draw directly then */
+/* a question runs right to left only when it is all Hebrew: an English sentence that opens with a Hebrew word still reads left to right */
+function askRtl(q) { return !!q.rtl && q.kind !== "text" && !/[a-z]/i.test(String(q.question).replace(/<[^>]*>|&[a-z]+;/gi, "")); }
 function goDrill() { if (location.hash === "#/drill") route(); else location.hash = "#/drill"; }
 /* mins: a sitting of that length, on the most overdue reviews that fit in it */
 function startSession(kind, cid, only, mins) {

@@ -67,6 +67,8 @@ function lgMatch(said, answers, lang) {
        (en casa is not casa) and un/una can carry meaning (un poco is not poco), so only el/la/los/las drop */
     var art = LG_ARTICLES[lang] || LG_ARTICLES.en;
     var loose = function (x) { return art.reduce(function (y, r) { return y.replace(r, ""); }, x); };
+    /* left out is fine, wrong is not: ett bil is no answer to en bil */
+    if ((lang === "sv" || lang === "es") && loose(n) !== n && loose(s) !== s) return false;
     return loose(n) === loose(s);
   });
 }
@@ -177,6 +179,7 @@ function lgFormQ(table, lang, rnd, caps) {
   var q = { kind: "text", question: table.q ? table.q.replace("{w}", "<b class='tw'>" + row[given] + "</b>").replace("{g}", row[table.gloss == null ? row.length - 1 : table.gloss]).replace("{form}", table.cols[ask]) :
     "<b class='tw'>" + row[given] + "</b> (" + row[row.length - 1] + "): give the <b>" + table.cols[ask] + "</b>.",
     answer: row[ask], accept: lgSplit(row[ask]).concat([row[ask]]), target: table.target || 10, explain: expl, lang: lang, rtl: L.rtl, keyboard: lang, speakAfter: caps.tts ? { text: lgSplit(row[ask])[0], lang: L.code } : null };
+  q.near = table.ask.filter(function (i) { return i !== ask; }).map(function (i) { return row[i]; });   /* the other forms of the same word, for the easy steps */
   if (table.choice) {
     /* distractors are the distinct other forms in the table; with fewer than two options the question stays typed */
     var opts = lgOptions(row[ask], table.rows.filter(function (r) { return r !== row; }).map(function (r) { return r[ask]; }), 3, rnd, lang);

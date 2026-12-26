@@ -30,6 +30,7 @@ function registerCourse(c) {
   });
   c.drills = c.drills || {};
   COURSES[c.id] = c;
+  if (c.kind === "lang" && typeof lgEaseCourse === "function") lgEaseCourse(c);
   if (COURSE_ORDER.indexOf(c.id) < 0) COURSE_ORDER.push(c.id);
   return c;
 }

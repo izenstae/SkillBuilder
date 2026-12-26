@@ -469,8 +469,83 @@ var L_ICM = {
   ]
 };
 
+var L_VALUE = {
+  id: "value", mode: "value", pass: 4, of: 5,
+  title: "Value betting",
+  sub: "Get paid by worse hands",
+  gist: "A value bet earns money when more than half of the hands that call it are worse than yours. Most of a winning player's profit at low stakes comes from here, not from bluffs.",
+  blocks: [
+    { t:"p", x:"There are two reasons to bet the river. A bluff wants better hands to fold. A value bet wants worse hands to call. If you can't name the worse hands that call, it is not a value bet, however strong your hand looks." },
+    { t:"rule", x:"last to act, no raise to fear:\nbet for value ⇔ worse hands that call > better hands that call\ngain over checking = (worse − better) × bet / all his combos", note:"Hands that fold do not change anything here. You would have beaten them at showdown anyway." },
+    { t:"ex", title:"Worked example",
+      facts:[["River pot","$60, he checks"],["Your hand","top pair"],["You bet $40. Calls from","18 worse combos, 9 better"],["Folds","33 combos"]],
+      steps:[
+        "Of the 27 combos that call, 18 are worse: 67%. That is more than half.",
+        "Gain when called: (18 − 9) × $40 = $360 across his whole range.",
+        "Spread over 60 combos: $6 a hand more than checking."
+      ],
+      bar:{ fill:67, tick:50, fillLabel:"callers you beat 67%", tickLabel:"break-even 50%" },
+      punch:"Checking felt safe and would have cost $6 every time." },
+    { t:"p", x:"Size follows the same count. A bigger bet wins more from each caller but loses some of the worse ones. Compare the totals: worse minus better, times the size. Against players who call too much, bet bigger with your good hands and do not bluff them." },
+    { t:"warn", x:"If he can raise, or you act first, a thin value bet is worth less, because you can be pushed off your hand. Ask for clearly more than half in those spots." },
+    { t:"key", x:"Name the worse hands that call. More of them than better ones: bet. Then pick the size with the largest total." },
+    { t:"how", drill:"Value bets", ask:"Bet or check, how much a bet gains, or which size earns more.",
+      steps:["Ignore the hands that fold.","Compare worse callers with better callers.","For an amount: the difference × the bet, divided by all his combos."],
+      tip:"At the table the quick version is: can I list three worse hands that call?" }
+  ]
+};
+
+var L_DEFEND = {
+  id: "defend", mode: "defend", pass: 4, of: 5,
+  title: "Defending the big blind",
+  sub: "The seat you play worst from, most often",
+  gist: "You have already paid one blind, so calling a raise is cheap. You will also be out of position all hand. Defending well means counting both.",
+  blocks: [
+    { t:"p", x:"Every player loses money from the big blind. The aim is to lose less than the blind you would give up by folding. When one player raises and the others fold, you are offered a discount that no other seat gets: 1 bb of the call is already in the middle." },
+    { t:"rule", x:"raise to r bb, small blind folds:\nprice = (r − 1) / (2r + 0.5)", note:"Against 2.5 bb that is 1.5 / 5.5 = 27%. Against 2 bb it is 1 / 4.5 = 22%. Smaller raises should be called with many more hands." },
+    { t:"p", x:"The price is not the whole story. Out of position you will not get to see every card, so you keep only part of your equity, often 60 to 90% of it. The lesson on equity realisation later in the path covers this fully. For now, multiply your equity by that share before you compare it with the price." },
+    { t:"tbl", head:["Hand","Versus a late raise","Why"], rows:[
+      ["Pairs, suited aces, suited connectors","call, and re-raise the best","they make strong hands and draws, so they keep their equity"],
+      ["Offsuit broadway such as KTo, QJo","call against late seats","good pairs, but they can be second best"],
+      ["Weak offsuit hands such as J4o, 92o","fold","they have the raw equity, but rarely get to use it"]
+    ], caption:"A sound starting point. Against a raise from an early seat, drop the offsuit middle row." },
+    { t:"ex", title:"Worked example",
+      facts:[["Raise","2.5 bb from the button"],["Your hand's equity","40% against that range"],["Share you will keep","75%"]],
+      steps:["Price: 1.5 / 5.5 = 27.3%.","Equity you keep: 40% × 0.75 = 30%.","30% beats 27.3%: call."],
+      bar:{ fill:30, tick:27.3, fillLabel:"equity you keep 30%", tickLabel:"price 27.3%" },
+      punch:"The same hand under the gun would be an easy fold. The blind already in the pot changes the answer." },
+    { t:"key", x:"You add r − 1 to win a pot of 2r + 0.5. Cut your equity for position, then compare. Suited and connected before high and offsuit." },
+    { t:"how", drill:"Big blind defence", ask:"The price, the equity you need, or call or fold.",
+      steps:["Subtract the blind you already posted from the raise.","Divide by the pot after your call: both raises plus the small blind.","Multiply your equity by the share you keep, and compare."],
+      tip:"Learn three prices by heart: 2 bb is 22%, 2.5 bb is 27%, 3 bb is 31%." }
+  ]
+};
+
+var L_NARROW = {
+  id: "narrow", mode: "narrow", pass: 4, of: 5,
+  title: "Narrowing a range",
+  sub: "Every action removes hands",
+  gist: "Nobody guesses a hand. You start with everything he could hold before the flop, and each call, raise or check removes the hands that would not have done that.",
+  blocks: [
+    { t:"p", x:"Reading hands is bookkeeping. Give him a preflop range from his seat. On each street ask, for each kind of hand he could hold: how often would it do what he just did? Keep that share and drop the rest. By the river a wide range has become a short list with weights." },
+    { t:"rule", x:"combos left = combos before × how often that hand takes this action\nshare = combos left of that kind / all combos left", note:"This is Bayes' rule, done one street at a time. The stage on exploitative play uses the same step to update reads on a player." },
+    { t:"ex", title:"Worked example",
+      facts:[["Flop range","20 strong, 50 one pair, 30 draws, 60 nothing"],["You bet, he calls with","100%, 80%, 100%, 10%"]],
+      steps:["Strong: 20 × 100% = 20. One pair: 50 × 80% = 40.","Draws: 30 × 100% = 30. Nothing: 60 × 10% = 6.","96 combos left. One pair is now 40 / 96 = 42% of them."],
+      bar:{ fill:42, tick:31, fillLabel:"one pair now 42%", tickLabel:"at the start 31%" },
+      punch:"One call moved his empty hands from 38% of the range to 6%. A second bluff now has far fewer hands to fold out." },
+    { t:"p", x:"Two habits make this work at the table. Decide the preflop range before the flop comes, so the cards don't talk you into a story. And never put a hand back in: if he would have raised the flop with a set, he does not have one on the river." },
+    { t:"warn", x:"The percentages are your estimates. Get them from what this kind of player does, not from what you would do." },
+    { t:"key", x:"Start wide. For each action, keep the hands that would take it and drop the rest. Then count what is left." },
+    { t:"how", drill:"Narrow the range", ask:"After his action, what share of his range is a given kind of hand?",
+      steps:["Multiply each group's combos by how often it takes the action.","With two streets, multiply twice.","Divide the group you want by the new total."],
+      tip:"Say it out loud in hands you are not playing. That is free practice, two hundred times an evening." }
+  ]
+};
+
 /* where each new lesson sits: inserted before the named existing lesson, or appended to a new stage */
 var NEW_LESSONS = {
   rules: L_RULES, seats: L_SEATS, prob: L_PROB, ev: L_EV, rfi: L_RFI, threebet: L_3BET, spr: L_SPR,
-  akq: L_AKQ, eqr: L_EQR, cbet: L_CBET, geo: L_GEO, multi: L_MULTI, jam: L_JAM, icm: L_ICM
+  akq: L_AKQ, eqr: L_EQR, cbet: L_CBET, geo: L_GEO, multi: L_MULTI, jam: L_JAM, icm: L_ICM,
+  value: L_VALUE, defend: L_DEFEND, narrow: L_NARROW
 };

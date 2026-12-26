@@ -622,11 +622,70 @@ function genICM() {
   };
 }
 
+/* a value bet on the river, last to act: he folds hands you beat anyway, so only the hands that call count */
+function genValue() {
+  var v = randInt(3), pot = pick(POTS), bet = betOf(pot, pick(FRACS));
+  var W = pick([6, 9, 12, 15, 18, 24, 30]), L = pick([3, 6, 9, 12, 16, 20]), F = pick([10, 20, 30, 40]);
+  if (v === 2) {
+    /* two sizes: the bigger one loses callers, mostly the worse ones */
+    var small = betOf(pot, 0.5), big = pot, W2 = Math.round(W * pick([0.3, 0.4, 0.5, 0.6, 0.7])), L2 = Math.min(L, W);
+    var g1 = (W - L2) * small, g2 = (W2 - L2) * big;
+    if (Math.abs(g1 - g2) >= 0.5 * small && Math.max(g1, g2) !== 0) {
+      var bestSmall = g1 > g2, none = Math.max(g1, g2) <= 0, per = function (w, b) { return w + " × " + money(b) + " − " + L2 + " × " + money(b) + " = " + (w >= L2 ? "" : "−") + money(Math.abs(w - L2) * b); };
+      return {
+        mode: "value", target: 30, kind: "choice", options: ["BET " + money(small), "BET " + money(big), "CHECK"], answer: none ? "CHECK" : bestSmall ? "BET " + money(small) : "BET " + money(big),
+        lines: [["River, he has checked to you. Pot", money(pot)], ["Call " + money(small), W + " worse combos, " + L2 + " better"], ["Call " + money(big), W2 + " worse combos, " + L2 + " better"], ["He never raises", "the hands he folds are all worse than yours"]],
+        question: "What earns the most?", bar: null,
+        math: ["Only the hands that call change your result. Each worse one pays you the bet, each better one costs you the bet.", money(small) + ": " + per(W, small) + ".", money(big) + ": " + per(W2, big) + ".", none ? "Neither size is called by more worse hands than better ones. Check and show it down." : "The size with the larger total wins the most, and that is not always the size that gets called most."]
+      };
+    }
+  }
+  var T = W + L + F, gain = (W - L) * bet / T, share = 100 * W / (W + L);
+  var lines = [["River, he has checked to you. Pot", money(pot)], ["You can bet", money(bet)], ["Worse hands that call", W + " combos"], ["Better hands that call", L + " combos"], ["Hands that fold", F + " combos, all worse than yours"]];
+  var math = ["If he folds, you win the pot you would have won by checking. The bet only matters when he calls.", "Worse hands among the callers: " + W + " / " + (W + L) + " = " + share.toFixed(0) + "%.", "Gain = (" + W + " − " + L + ") × " + money(bet) + " / " + T + " combos = " + (gain < 0 ? "−" : "") + "$" + Math.abs(gain).toFixed(1) + ".", gain > 0 ? "More than half of the hands that call are worse: bet." : gain < 0 ? "More than half of the hands that call beat you: check." : "Exactly half: the bet gains nothing."];
+  var bar = { fill: share, tick: 50, fillLabel: "callers you beat " + share.toFixed(0) + "%", tickLabel: "break-even 50%" };
+  if (v === 1) return { mode: "value", target: 30, unit: "$", kind: "number", tol: Math.max(0.6, Math.abs(gain) * 0.06), answer: gain, lines: lines, question: "How much does betting gain over checking, on average? (Negative if it loses.)", bar: null, math: math };
+  if (W === L) return genValue();
+  return { mode: "value", target: 15, kind: "choice", options: ["BET", "CHECK"], answer: gain > 0 ? "BET" : "CHECK", lines: lines, question: "He never raises. Bet for value, or check?", bar: bar, math: math };
+}
+
+/* defending the big blind against one raise: the discount, and the equity you do not get to keep */
+function genDefend() {
+  var v = randInt(3), r = pick([2, 2.25, 2.5, 3]), seat = pick([["the button", [38, 42, 46, 50]], ["the cutoff", [34, 38, 42, 46]], ["UTG", [28, 32, 36, 40]]]);
+  var call = r - 1, final = 2 * r + 0.5, price = 100 * call / final, R = pick([0.6, 0.7, 0.75, 0.8, 0.9]), eq = pick(seat[1]);
+  var lines = [["You are in the big blind", "1 bb already in"], ["Raise from " + seat[0], r + " bb"], ["The small blind folds", "0.5 bb dead"]];
+  var first = "You add " + r + " − 1 = " + call + " bb. The pot after you call is " + r + " + " + r + " + 0.5 = " + final + " bb.", second = "Price = " + call + " / " + final + " = " + price.toFixed(1) + "%.";
+  if (v === 0) return { mode: "defend", target: 15, unit: "%", kind: "number", tol: 1.5, answer: price, lines: lines, question: "What equity does the call need, before counting position?", bar: { fill: price, tick: null, fillLabel: "price " + price.toFixed(1) + "%", tickLabel: "" },
+    math: [first, second, "The blind you already posted is part of the pot now, so you count only what you add. That is why the big blind calls with hands no other seat would."] };
+  if (v === 1) return { mode: "defend", target: 20, unit: "%", kind: "number", tol: 1.5, answer: price / R, lines: lines.concat([["Share of your equity you will win, out of position", Math.round(R * 100) + "%"]]), question: "What raw equity do you need to call?", bar: { fill: price / R, tick: price, fillLabel: "raw equity needed " + (price / R).toFixed(1) + "%", tickLabel: "price " + price.toFixed(1) + "%" },
+    math: [first, second, "You collect only " + Math.round(R * 100) + "% of your equity: " + price.toFixed(1) + "% / " + R + " = " + (price / R).toFixed(1) + "%.", "Suited and connected hands keep more of their equity than offsuit ones, so the same raw number is worth more with them."] };
+  var real = eq * R, go = real >= price;
+  return { mode: "defend", target: 20, kind: "choice", options: ["CALL", "FOLD"], answer: go ? "CALL" : "FOLD", lines: lines.concat([["Your equity against that range", eq + "%"], ["Share of it you will win, out of position", Math.round(R * 100) + "%"]]), question: "Call or fold in the big blind?", bar: { fill: real, tick: price, fillLabel: "equity you keep " + real.toFixed(1) + "%", tickLabel: "price " + price.toFixed(1) + "%" },
+    math: [first, second, "Equity you keep = " + eq + "% × " + R + " = " + real.toFixed(1) + "%.", go ? "It clears the price: call. Folding here gives up a blind you have already paid." : "It misses the price: fold. The discount is real, but this hand gives too much back after the flop."] };
+}
+
+/* narrowing a range: start with combos by kind of hand, keep the share of each that takes his action, street by street */
+var RANGE_KINDS = ["Two pair or better", "One pair", "Draws", "Nothing"];
+function genNarrow() {
+  var two = typeof DRILL_TIER !== "undefined" && DRILL_TIER < 3 ? false : Math.random() < 0.6, passive = Math.random() < 0.5;
+  var start = [pick([10, 20, 30]), pick([40, 50, 60]), pick([20, 30, 40]), pick([40, 60, 80])];
+  var act = function () { return passive ? [pick([0.5, 1]), pick([0.5, 0.8]), pick([0.5, 1]), pick([0, 0.1, 0.2])] : [pick([0.5, 0.8, 1]), pick([0.1, 0.2]), pick([0.2, 0.5]), pick([0, 0.1, 0.2])]; };
+  var word = passive ? "calls" : "raises", steps = two ? [["Flop", act()], ["Turn", act()]] : [["Flop", act()]], left = start.slice(), math = [];
+  steps.forEach(function (st) { left = left.map(function (n, i) { return n * st[1][i]; }); math.push("After the " + st[0].toLowerCase() + ": " + left.map(function (n, i) { return RANGE_KINDS[i].toLowerCase() + " " + +n.toFixed(1); }).join(", ") + "."); });
+  var total = left.reduce(function (a, b) { return a + b; }, 0), which = pick([0, 0, 1, 2]), share = 100 * left[which] / total, all = start.reduce(function (a, b) { return a + b; }, 0);
+  math.push("Combos left: " + +total.toFixed(1) + ". " + RANGE_KINDS[which] + ": " + +left[which].toFixed(1) + " / " + +total.toFixed(1) + " = " + share.toFixed(0) + "%.", "He began with " + Math.round(100 * start[which] / all) + "% of that kind. Every action removes the hands that would not have taken it.");
+  return { mode: "narrow", target: two ? 45 : 30, unit: "%", kind: "number", tol: 3, answer: share,
+    lines: RANGE_KINDS.map(function (k, i) { return [k + ", " + start[i] + " combos", steps.map(function (st) { return Math.round(st[1][i] * 100) + "%"; }).join(", then ")]; }),
+    question: "You bet the flop" + (two ? " and the turn, and he " + word + " both times" : " and he " + word) + ". The table shows how often each kind of hand does that. What share of his range is now " + RANGE_KINDS[which].toLowerCase() + "?",
+    bar: { fill: share, tick: 100 * start[which] / all, fillLabel: "now " + share.toFixed(0) + "%", tickLabel: "at the start " + Math.round(100 * start[which] / all) + "%" }, math: math };
+}
+
 /* ---------------- registry ---------------- */
 GENS.rules = genRules; GENS.position = genPosition; GENS.prob = genProb; GENS.ev = genEV;
 GENS.rfi = genRFI; GENS.threebet = genThreeBet; GENS.spr = genSPR;
 GENS.eqr = genEQR; GENS.cbet = genCbet; GENS.geo = genGeo; GENS.multi = genMulti;
 GENS.akq = genAKQ; GENS.jam = genJam; GENS.icm = genICM;
+GENS.value = genValue; GENS.defend = genDefend; GENS.narrow = genNarrow;
 
 if (typeof module !== "undefined") module.exports = {
   RFI: RFI, SEATS6: SEATS6, POST6: POST6, HAND_CLASSES: HAND_CLASSES, rangeClasses: rangeClasses, rangePct: rangePct,
