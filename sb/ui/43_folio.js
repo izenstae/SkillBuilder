@@ -47,7 +47,7 @@ function folioLine() { var V = folioView(); if (!V.rows.length) return ""; retur
 
 function drawFolio(box) {
   var body = el("div"), L = foList(LIFE.holds); body.id = "folio"; box.appendChild(body); folioDraw();
-  var g = el("div", "wcols"); g.style.marginTop = "18px"; if (!L.length) g.classList.add("fnew"); folioImport(g); folioHand(g); box.appendChild(g); folioPrivacy(box, L.length); folioFetch();
+  var g = el("div", "wcols"); g.style.marginTop = "18px"; if (!L.length) g.classList.add("fnew"); folioImport(g); var s = el("div", "wside"); drawGemini(s); folioHand(s); g.appendChild(s); box.appendChild(g); folioPrivacy(box, L.length); folioFetch(); gemFetch();
 }
 /* the part that prices change; the forms below it stay as they are */
 function folioDraw() {
@@ -69,6 +69,7 @@ function folioDraw() {
       d.innerHTML = (S.length ? '<div class="stats">' + S.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("") + "</div>" : "") + '<p class="pnote">In ' + esc(r.accts.join(", ").replace(FOLIO_HAND, "what you added by hand")) + (r.quote ? ". Price from " + folioWhen(r.quote.t) : "") + ".</p>";
       var hand = r.ids.filter(function (id) { return LIFE.holds[id].src === "hand"; });
       if (hand.length) { var x = btn("Remove what I added", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Sure? Click again"; return; } hand.forEach(function (id) { LIFE.holds[id] = Object.assign({}, LIFE.holds[id], { del: true, at: Date.now() }); }); lifeSave(); folioOpen = ""; lifeRedraw(); }); x.style.marginTop = "10px"; d.appendChild(x); }
+      else if (r.ids.every(function (id) { return LIFE.holds[id].src === "live"; })) d.appendChild(el("p", "pnote", "It keeps itself up to date from Gemini."));
       else d.appendChild(el("p", "pnote", "It came from your Schwab file. Import a newer one to change it."));
       row.appendChild(d);
     }
@@ -114,9 +115,9 @@ function folioCheck(p) {
 
 /* ---- Bitcoin, and anything held elsewhere ---- */
 function folioHand(box) {
-  var p = el("section", "panel"), btc = LIFE.holds[foId(FOLIO_HAND, "btc")], has = btc && !btc.del, f = el("form", "fform"), num = function (ph) { var i = lifeInput(ph, "", 24); i.inputMode = "decimal"; return i; };
+  var p = el("section", "panel"), btc = LIFE.holds[foId(FOLIO_HAND, "btc")], has = btc && !btc.del, live = !!gemHeld(), f = el("form", "fform"), num = function (ph) { var i = lifeInput(ph, "", 24); i.inputMode = "decimal"; return i; };
   var q = num(has ? "New amount" : "0.05"), c = num("Optional"), note = el("p", "pnote"), b = btn(has ? "Update Bitcoin" : "Add Bitcoin", "go", null); b.type = "submit"; note.setAttribute("role", "status");
-  p.innerHTML = '<div class="sech2"><h3>Bitcoin</h3></div>'; f.appendChild(lifeField("fbtc", "How much you have, in BTC", q)); f.appendChild(lifeField("fbtcc", "What it cost in all, in dollars", c)); f.appendChild(b); p.appendChild(f); p.appendChild(note);
+  p.innerHTML = '<div class="sech2"><h3>' + (live ? "Bitcoin somewhere else" : "Bitcoin") + "</h3></div>" + (live ? '<p class="pnote">Only for Bitcoin that is not at Gemini. It is added to what is there.</p>' : ""); f.appendChild(lifeField("fbtc", "How much you have, in BTC", q)); f.appendChild(lifeField("fbtcc", "What it cost in all, in dollars", c)); f.appendChild(b); p.appendChild(f); p.appendChild(note);
   f.onsubmit = function (e) {
     e.preventDefault(); var n = foNum(q.value), k = foNum(c.value); if (!(n > 0)) { note.textContent = "Enter the amount as a number, such as 0.05."; q.focus(); return; } if (n > 21e6) { note.textContent = "That is more Bitcoin than will ever exist. Enter BTC, not dollars or satoshis."; q.focus(); return; } if (c.value.trim() && !(k > 0)) { note.textContent = "Enter the cost as a number, or leave it empty."; c.focus(); return; }
     folioPut("btc", "BTC", "Bitcoin", n, k == null && has ? btc.cost : k); 
@@ -132,7 +133,7 @@ function folioPut(kind, sym, name, q, cost) {
 }
 function folioPrivacy(box, any) {
   var open = lifeState() === "open", p = el("section", "panel"); p.style.marginTop = "18px";
-  p.innerHTML = '<div class="sech2"><h3>Who can see this</h3></div><p class="pnote">Only you. Your holdings are never part of the public site, and nothing here can sign in to Schwab or place a trade. Account numbers are dropped when the file is read. ' + (open ? (sync.token ? "Your other devices get them locked with your passphrase." : 'They stay on this device until you <a href="#/sync">turn on sync</a>, and then travel locked with your passphrase.') : 'They stay on this device. To have them on your others, <a href="#/sync">turn on sync and choose a passphrase</a>: they then travel locked.') + " A backup file you download holds them unlocked, so keep it private.</p>" + '<p class="pnote">Prices: Yahoo Finance through your connector, which can run some minutes behind, and Coinbase for Bitcoin. They are sent your tickers, never your amounts.</p>';
-  if (any) { var x = btn("Remove all holdings", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Remove them on every device? Click again"; return; } var now = Date.now(); foList(LIFE.holds).forEach(function (h) { LIFE.holds[h.id] = { id: h.id, acct: h.acct, src: h.src, at: now, del: true }; }); lifeSave(); FOLIO = { q: {}, btc: null, state: "" }; try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {} lifeRedraw(); }); x.style.marginTop = "14px"; p.appendChild(x); }
+  p.innerHTML = '<div class="sech2"><h3>Who can see this</h3></div><p class="pnote">Only you. Your holdings are never part of the public site, and nothing here can sign in to Schwab, place a trade or move Bitcoin. Account numbers are dropped when the file is read. ' + (open ? (sync.token ? "Your other devices get them locked with your passphrase." : 'They stay on this device until you <a href="#/sync">turn on sync</a>, and then travel locked with your passphrase.') : 'They stay on this device. To have them on your others, <a href="#/sync">turn on sync and choose a passphrase</a>: they then travel locked.') + " A backup file you download holds them unlocked, so keep it private.</p>" + '<p class="pnote">Prices: Yahoo Finance through your connector, which can run some minutes behind, and Coinbase for Bitcoin. They are sent your tickers, never your amounts.</p>';
+  if (any) { var x = btn("Remove all holdings", "danger sm", async function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Remove them on every device? Click again"; return; } if (gemOn() && !await gemEnd()) return; var now = Date.now(); foList(LIFE.holds).forEach(function (h) { LIFE.holds[h.id] = { id: h.id, acct: h.acct, src: h.src, at: now, del: true }; }); lifeSave(); FOLIO = { q: {}, btc: null, state: "" }; try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {} lifeRedraw(); }); x.style.marginTop = "14px"; p.appendChild(x); }
   box.appendChild(p);
 }
