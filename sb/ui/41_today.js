@@ -125,8 +125,7 @@ function homeTracks(now) {
   var out = [];
   schOrder(now).forEach(function (sc) { var R = schoolRead(sc), dm = schDemand(sc, R, now), before = schDaysUntil(sc.termStart, now); out.push({ k: "school:" + sc.id, name: sc.code, lv: dm.exam ? dm.exam.label.split("·")[0].trim() + " in " + dm.exam.days + " d" : schDone(sc, now) ? "Finished" : before > 0 ? "Starts in " + before + " d" : "Week " + dm.week, meta: R.native ? courseLessonsPassed(COURSES[sc.native]) + " of " + courseLessonsTotal(COURSES[sc.native]) + " lessons" : R.has ? Math.round(100 * R.mastery) + "% mastered" : "no progress saved yet", due: R.due + R.misses, bar: R.mastery }); });
   var P = pokerRead(); out.push({ k: "poker", name: "Poker", lv: courseLevel("poker").name, meta: P.lessons + " of " + POKER_TOTAL_LESSONS + " lessons", due: P.due, bar: P.lessons / POKER_TOTAL_LESSONS });
-  hubSkills().forEach(function (cid) { var c = COURSES[cid], n = courseLessonsPassed(c), all = courseLessonsTotal(c); out.push({ k: cid, name: c.name, lv: courseLevel(cid).name, meta: n + " of " + all + " lessons", due: dueIds(cid).length, bar: n / all }); });
-  var ql = qtLevel(HUB.quant); out.push({ k: "quant", name: "Quant", lv: ql.name, meta: qtPlayedToday(HUB.quant, todayKey(), dayKey) ? "played today" : "a 2-minute warm-up", due: 0, bar: ql.score / 100 });
+  hubSkills().forEach(function (cid) { var c = COURSES[cid], n = courseLessonsPassed(c), all = courseLessonsTotal(c); out.push({ k: cid, name: c.name, lv: courseLevel(cid).name, meta: n + " of " + all + " lessons" + (cid === "quant" && qtPlayedToday(HUB.quant, todayKey(), dayKey) ? ", played today" : ""), due: dueIds(cid).length, bar: n / all }); });
   out.push(pmCardData());
   return out;
 }
@@ -134,7 +133,7 @@ function drawTiles(box, now) {
   var s = el("section"); s.innerHTML = '<div class="sech2"><h3><a href="#/skills">Skill Builder</a></h3></div>';
   var g = el("div", "tiles");
   homeTracks(now).forEach(function (t) {
-    var a = el("a", "tile"); a.href = t.k === "quant" ? "#/quant" : trackHref(t.k); paint(a, t.k); a.title = t.name + ": " + t.lv + ", " + t.meta + (t.due ? ", " + t.due + " due" : "");
+    var a = el("a", "tile"); a.href = trackHref(t.k); paint(a, t.k); a.title = t.name + ": " + t.lv + ", " + t.meta + (t.due ? ", " + t.due + " due" : "");
     a.innerHTML = '<span class="tg" aria-hidden="true">' + trackGlyph(t.k) + "</span><b>" + esc(t.name) + "</b><small>" + esc(t.lv) + '</small><span class="tb"><i style="width:' + Math.round(100 * Math.min(1, t.bar)) + '%"></i></span>' + (t.due ? '<span class="td">' + t.due + '</span>' : "");
     g.appendChild(a);
   });
