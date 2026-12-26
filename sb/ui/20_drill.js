@@ -35,9 +35,10 @@ function tick() {
   raf = requestAnimationFrame(tick);
 }
 
-/* ---- how hard: the skill's own step (src/ease.js). A placement test asks at full difficulty, a checkpoint never does, a rush gives no first-step help ---- */
+/* ---- how hard: the skill's own step (src/ease.js). A placement test and a timed set ask at full difficulty, a checkpoint never does, a rush gives no first-step help ---- */
+function easeTimed() { return !!(sess && sess.applyKind === "timed"); }
 function easeAt(id) {
-  if (cp && cp.placement) return EASE_TOP;
+  if (cp && cp.placement || easeTimed()) return EASE_TOP;
   var lv = easeWant[id] || easeOf(skills[id]);
   return cp ? Math.min(3, lv) : sess && sess.kind === "rush" ? Math.max(2, lv) : lv;
 }
@@ -103,7 +104,7 @@ function next() {
   if (q.speak) { var sb = el("button", "speakbtn", "🔊"); sb.type = "button"; sb.title = "Play again"; sb.setAttribute("aria-label", "Listen again"); sb.onclick = function () { speak(q.speak.text, q.speak.lang); }; ask.appendChild(document.createTextNode(" ")); ask.appendChild(sb); setTimeout(function () { speak(q.speak.text, q.speak.lang); }, 150); }
   if (q.flash) { var f = el("span", "flashtext" + (q.rtl ? " rtl" : ""), esc(q.flash)); ask.appendChild(f); setTimeout(function () { f.textContent = "…"; }, Math.max(2500, 120 * q.flash.length)); }
   var ez = $("ease"); ez.innerHTML = ""; ez.hidden = !q.tier || !!(cp && cp.placement);
-  if (!ez.hidden) ez.appendChild(easeControl(q.tier, !!cp || !!(sess && sess.kind === "rush"), setEase));
+  if (!ez.hidden) ez.appendChild(easeControl(q.tier, !!cp || easeTimed() || !!(sess && sess.kind === "rush"), setEase));
   easeHelp($("help"), q, function (sqs) { var b = stage.querySelector(".board"); if (b) b.set(q.board.fen, { mark: (q.board.mark || []).concat(sqs) }); });
   buildControls(); typeset(drillHost);
   t0 = performance.now(); cancelAnimationFrame(raf); tick();

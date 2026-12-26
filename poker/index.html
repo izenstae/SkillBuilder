@@ -4158,6 +4158,7 @@ function easeHelp(box, q, mark) {
     box.appendChild(b);
   }
   box.hidden = !hs.length;
+  if (typeof typeset === "function") typeset(box);      /* the hub's: a hint with LaTeX in it */
 }
 function easeMarks(q) { return (q.hints || []).slice(0, q.open || 0).reduce(function (a, h) { return a.concat(h.mark || []); }, []); }
 

@@ -98,6 +98,38 @@ function isSkillId(id) { return !!skInfo(id); }
 function skillName(id) { var i = skInfo(id); return i ? i.name : id; }
 function skillTarget(id) { var i = skInfo(id); return i ? i.target : 10; }
 
+var EASE_FULL = 4;                /* EASE_TOP in src/ease.js, which a test of the full questions need not load */
+/* a drill made of a family of questions, asked at the difficulty steps of src/ease.js. list: before each question function
+   stands [step, hint, extra]: the first step that may ask it (1 Guided, 2 Easy, 3 Medium), its help, and fields to add to the
+   question on the lower steps (max: the largest value a choice may show). Full asks any of them, exactly as written, with no help.
+   Each step hands out all its questions in random order before repeating one. */
+function steppedDrill(name, target, list) {
+  var family = [], note = null, bags = {}, last = {};
+  list.forEach(function (x) {
+    if (Array.isArray(x)) { note = x; return; }
+    if (!note) throw new Error(name + ": a question without a step and a hint");
+    family.push({ gen: x, from: note[0], hint: note[1], extra: note[2] }); note = null;
+  });
+  function deal(step, r) {
+    var bag = bags[step];
+    if (!bag || !bag.length) {
+      bag = bags[step] = lgShuffle(family.filter(function (f) { return f.from <= step; }), r);
+      if (bag.length > 1 && bag[bag.length - 1] === last[step]) bag.unshift(bag.pop());   /* never the same one twice running */
+    }
+    return (last[step] = bag.pop());
+  }
+  return {
+    name: name, target: target, variants: family.length, family: family,
+    gen: function (ctx) { var r = (ctx && ctx.rnd) || Math.random, q = deal(EASE_FULL, r).gen(r); q.target = target; return q; },
+    eased: function (tier, ctx) {
+      var r = (ctx && ctx.rnd) || Math.random, q;
+      if (tier >= EASE_FULL) { q = this.gen(ctx); q.tier = EASE_FULL; q.hints = []; q.open = 0; return q; }
+      var f = deal(tier, r); q = f.gen(r); q.target = target; q.hints = [{ x: f.hint }];
+      return easeApply(Object.assign(q, f.extra), tier, r);
+    }
+  };
+}
+
 /* make a question for a skill. ctx: { caps, rnd, box } */
 function skQuestion(id, ctx) {
   var i = skInfo(id); if (!i) return null;

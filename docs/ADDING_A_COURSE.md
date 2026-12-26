@@ -30,7 +30,7 @@ There is a lighter path, and it is the one MATH 250 takes: write the course in t
 - software goes in a `{ t: "code", x: "...", caption: "..." }` block.
 - a class with nothing to study but hours to protect is a project, not a course: an entry in `SCHOOL_PROJECTS` (`{ id, n, h, from, to }`, `h` hours a week), editable under Calendar, Week & settings. The planner puts the hours into sessions, the longest on the biggest day of the week.
 - a calendar file can bring settings along: a line such as `X-SKILLBUILDER-SETUP:season=1 wake=06:00 rest=8.5 big=0` inside its `VCALENDAR` is applied on import (`icsSetup` lists the keys).
-- a new MATH 250 problem set: put its numbers in that class's `hw` in `la_course2.js`, then add the shapes it uses, not its numbers, to the matching drill in `la_drills.js` or as a new board.
+- a new MATH 250 problem set: put its numbers in that class's `hw` in `la_course2.js`, then add the shapes it uses, not its numbers, to the matching drill in `la_drills.js` (each with its `[step, hint]` in front: 1 Guided, 2 Easy, 3 Medium is the first difficulty that may ask it) or as a new board.
 
 ## Adding a skill track
 
