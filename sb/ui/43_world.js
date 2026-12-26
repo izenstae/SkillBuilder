@@ -8,7 +8,7 @@
    kept in this browser, out of the sync and the backup. The
    connector's address and key can sync, locked (linksOut).
    ============================================================ */
-var WORLD = { pub: null, priv: null }, NEWS_KEY = "sb-news-v1", NEWS_DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/news", worldBusy = false, worldTried = 0, worldKind = "";
+var WORLD = { pub: null, priv: null }, NEWS_KEY = "sb-news-v1", NEWS_DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/Ascend/tree/main/news", worldBusy = false, worldTried = 0, worldKind = "";
 (function () { try { var x = JSON.parse(STORE.get(WORLD_KEY) || "null"); if (x) WORLD = { pub: wdNorm(x.pub), priv: wdNorm(x.priv) }; } catch (e) {} })();
 function worldNow() { return wdJoin(WORLD.pub, newsCfg().url ? WORLD.priv : null); }
 function newsCfg() { var c = null; try { c = JSON.parse(STORE.get(NEWS_KEY) || "null"); } catch (e) {} return c && typeof c === "object" ? c : {}; }
@@ -224,7 +224,7 @@ function drawNewsSetup(box) {
     ol.appendChild(el("li", "", 'It also asks for two free keys of your own. <b>FINNHUB_KEY</b> makes fund prices real time: <a href="https://finnhub.io/register" target="_blank" rel="noopener">register at Finnhub</a> and copy the key it shows. <b>FRED_KEY</b> brings the figures of the economic calendar: <a href="https://fredaccount.stlouisfed.org/apikeys" target="_blank" rel="noopener">request one at FRED</a>. Both can be added later in Cloudflare, under the connector\'s Settings, Variables and Secrets.'));
     ol.appendChild(el("li", "", "Paste the address it gives you, which ends in .workers.dev.")); p.appendChild(ol);
   }
-  var a = lifeInput("skill-builder-news.you.workers.dev", c.url || ""), k = lifeInput("", newsKey()); a.autocapitalize = k.autocapitalize = "off"; a.spellcheck = k.spellcheck = false; var g = el("div", "grid2"); g.appendChild(lifeField("newsurl", "Connector address", a)); g.appendChild(lifeField("newskey", "Key", k)); p.appendChild(g);
+  var a = lifeInput("ascend-news.you.workers.dev", c.url || ""), k = lifeInput("", newsKey()); a.autocapitalize = k.autocapitalize = "off"; a.spellcheck = k.spellcheck = false; var g = el("div", "grid2"); g.appendChild(lifeField("newsurl", "Connector address", a)); g.appendChild(lifeField("newskey", "Key", k)); p.appendChild(g);
   var r = el("div", "row"); r.appendChild(btn("Save and check", "go", async function () {
     var u = whoopUrl(a.value), key = k.value.trim(); if (!u) { note.textContent = "That address should end in .workers.dev."; return; } if (key.length < 20) { note.textContent = "The key is too short. Copy the whole key."; return; }
     newsSave({ url: u, key: key, state: "", set: linkStamp("news") }); note.textContent = "Checking."; await worldFetch(true); if (newsCfg().state === "ok") go("#/world"); else { var n = document.querySelector(".lform [role=status]"); if (n) n.textContent = newsSay(newsCfg().state); }

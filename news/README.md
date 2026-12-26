@@ -13,7 +13,7 @@ The app shows these steps under News, Sources.
 1. Get two free keys. Both are optional and can be added later.
    - `FINNHUB_KEY`, from [finnhub.io/register](https://finnhub.io/register): US fund prices in real time (SPY, QQQ, IWM and five more). For personal use.
    - `FRED_KEY`, from [fredaccount.stlouisfed.org/apikeys](https://fredaccount.stlouisfed.org/apikeys): the economic calendar's figures and their past.
-2. [Deploy the connector](https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/news) to your free Cloudflare account. Paste the key the app shows as `APP_KEY`, then the two above.
+2. [Deploy the connector](https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/Ascend/tree/main/news) to your free Cloudflare account. Paste the key the app shows as `APP_KEY`, then the two above.
 3. Paste the connector's address, which ends in `.workers.dev`, into the app.
 
 Your other devices connect by themselves once they have your sync token and passphrase (Sync page): the address and `APP_KEY` travel locked in the sync file. Without a passphrase, enter both by hand on each device. Never put a key in this repository.

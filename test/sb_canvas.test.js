@@ -28,7 +28,7 @@ const G = require("../sb/grades.js"), L = require("../sb/life.js"), S = require(
   let was = seen.length; r = await call("GET /canvas", null, 1e6 + 6e4); ok(seen.length === was && !r[1].includes(TOKEN), "asked again within 15 minutes, Canvas is left alone"); await call("GET /canvas", null, 1e6 + 36e5); ok(seen.length > was, "later it is asked again");
   mode = "ended"; r = await call("GET /canvas", null, 1e6 + 72e5); eq(r, [502, '{"error":"token"}'], "an ended token is told apart"); ok(!!mem["canvas:site"], "and the address stays"); mode = "down"; eq((await call("GET /canvas", null, 1e6 + 72e5))[1], '{"error":"sources"}', "from a site that is down"); mode = "ok";
   await call("POST /canvas/forget", ""); eq(Object.keys(mem), [], "forgotten means gone");
-  const D = new N.Store({ storage: db }, { APP_URL: "https://izenstae.github.io/SkillBuilder/", APP_KEY: "k".repeat(32) }), door = async key => { const r = await D.fetch(new Request("https://x.dev/canvas", { headers: { authorization: "Bearer " + key } })); return [r.status, await r.text()]; };
+  const D = new N.Store({ storage: db }, { APP_URL: "https://izenstae.github.io/Ascend/", APP_KEY: "k".repeat(32) }), door = async key => { const r = await D.fetch(new Request("https://x.dev/canvas", { headers: { authorization: "Bearer " + key } })); return [r.status, await r.text()]; };
   eq([await door("wrong"), await door("k".repeat(32))], [[401, '{"error":"key"}'], [404, '{"error":"none"}']], "nothing without the key");
 
   /* into the tracker */

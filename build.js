@@ -1,5 +1,5 @@
 /* Builds two self-contained pages. No bundler, no deps.
-     index.html         the Skill Builder hub: sb/ modules + the poker schedule/game/level modules it shares
+     index.html         the Ascend hub: sb/ modules + the poker schedule/game/level modules it shares
                         + the Math 340 manifest, content and whole app (its views draw inside the hub)
      poker/index.html   PokerPro, from src/; the hub shows it inside its own shell at #/poker
    The Math 340 app is also served as-is from school/math340/ (its tests, and an app of its own). */
