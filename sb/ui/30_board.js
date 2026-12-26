@@ -66,7 +66,7 @@ function boardWidget(fen, opts) {
 }
 
 /* ---- Play ---- */
-var game = null, gameBoard = null, gameThinking = false;
+var game = null, gameBoard = null, gameThinking = false, gameTimer = 0;
 function drawPlay(host) {
   host.innerHTML = "";
   var c = COURSES.chess;
@@ -111,10 +111,12 @@ function heroPlays(m) {
   engineTurn();
 }
 function engineTurn() {
-  gameThinking = true; $("pFeed") && ($("pFeed").dataset.thinking = "1");
-  setTimeout(function () {
-    if (!game) return;
-    var mv = chEngineMove(game); gameThinking = false;
+  /* one reply at a time: a redraw while the engine thinks restarts its turn, where a second timer would play the hero's move */
+  clearTimeout(gameTimer); gameThinking = true;
+  gameTimer = setTimeout(function () {
+    gameThinking = false;
+    if (!game || game.over || game.s.side === game.color) return;
+    var mv = chEngineMove(game);
     if (mv) gameBoard.set(chToFen(game.s), { last: [chName(mv.from), chName(mv.to)] });
     drawPlaySide();
     if (game.over) finishGame();
