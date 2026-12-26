@@ -12,7 +12,7 @@ The place to run your day. One front page for tasks, goals, a line to get you go
 
 Each section's title opens its own page.
 
-- **Quote**: one a day from a collection of public-domain lines, or your own.
+- **Quote**: a different one for every day of the year, 366 in all, each looked up in the book or speech it names; add your own and they take every other day.
 - **Tasks**: to-dos, the goal steps set for today, and what your calendar says is due. The + button on most screens adds a task, a deadline or an idea; "Essay draft by friday" sets the date itself.
 - **Goals**: each counts its own week, from steps you tick off, lessons passed, reading days or study minutes. A step gets a time in the day's plan, in the free hours around classes and hockey.
 - **Grades** (Learn, Grades): scores and course weights, where each class stands, what the final has to be for each letter, and up to 30 more minutes a day for a course below your aim, as far as the day has room.
@@ -123,7 +123,8 @@ sb/
   week.js               the next seven days: a rehearsal of each with the same planner, and what moves to lighter days
   feeds.js              linked calendars: checking a link, their place beside the imports, what changed
   ics.js                calendar files: the .ics parser and recurrence, busy time and deadlines by date
-  life.js               goals, steps, tasks, ideas, check-ins, the Sunday reset, quotes, and their merge
+  life.js               goals, steps, tasks, ideas, check-ins, the Sunday reset, the day's quote, and their merge
+  quotes.js             the 366 quotes, by source
   grades.js             scores, weights, what the final has to be, and which course gets more time
   world.js              news, prices, the economic calendar: their shape, wording and graph rules
   search.js             what the search box can find, and how answers are ranked
