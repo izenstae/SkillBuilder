@@ -1,0 +1,54 @@
+name: Nightly look for exercise bugs
+
+# A publish runs the tests with fixed luck and a fixed date. This runs them with fresh luck and today's date, so a rare bad
+# question is still found, without holding back the site. A failure opens an issue with the command that repeats it.
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  explore:
+    runs-on: ubuntu-24.04   # as in deploy.yml
+    permissions:
+      contents: read
+      issues: write
+    env:
+      TZ: America/Chicago
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pick tonight's seed, date and clock speed
+        run: |
+          # a slow clock makes the generators that stop on time give up early, as they do on a slow phone
+          TICKS=(1 50 200)
+          { echo "TEST_SEED=$((GITHUB_RUN_ID % 1000000007))"; echo "TEST_NOW=$(date +%s)000"; echo "TEST_TICK=${TICKS[$((GITHUB_RUN_NUMBER % 3))]}"; } | tee -a "$GITHUB_ENV"
+      - run: node build.js
+      - id: suites
+        name: Every suite
+        run: |
+          set -o pipefail
+          node test/run.js | tee suites.txt
+      - id: screens
+        name: Every screen
+        if: always() && steps.suites.outcome != 'skipped'
+        run: |
+          set -o pipefail
+          for i in 1 2 3; do npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium && break; [ $i = 3 ] && exit 1; sleep 20; done
+          node tools/smoke.js | tee screens.txt
+      - name: Report what was found
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FOUND="$(cat suites.txt screens.txt 2>/dev/null | grep -E 'FAIL|To repeat it' | cut -c1-400 | head -n 30)"
+          sh tools/ci-issue.sh open nightly-check "The nightly check found a problem" "The site is not affected: this run uses random questions and today's date, apart from publishing.
+
+          $(printf '%s' "${FOUND:-It stopped before the checks finished.}" | sed 's/^/    /')
+
+          Full log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

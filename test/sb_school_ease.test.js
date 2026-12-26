@@ -9,8 +9,7 @@ vm.createContext(ctx);
 });
 var n = 0, fails = 0;
 function ok(c, m) { n++; if (!c) { fails++; if (fails < 40) console.log("  FAIL " + m); } }
-function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-var rnd = mulberry32(250), value = function (o) { return parseFloat(o.replace("−", "-").replace(/,/g, "")); };
+var rnd = require("./steady.js").rnd(250), value = function (o) { return parseFloat(o.replace("−", "-").replace(/,/g, "")); };
 function tex(s, at) {
   var rest = s.replace(/\\\(([\s\S]*?)\\\)/g, function (_, a) { try { katex.renderToString(a, { throwOnError: true, strict: false }); ok(true); } catch (e) { ok(false, at + ": " + e.message); } return ""; });
   ok(!/\\|[_^]\{|<[^b/]/.test(rest), at + ": stray LaTeX or markup in " + s);

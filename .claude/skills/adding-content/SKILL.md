@@ -51,7 +51,7 @@ node tools/smoke.js    # headless pass over every screen (Playwright; Chromium i
 
 The checks do not run KaTeX or render lessons. For new Math 340 variants or new hub lessons, open a few in the built app (`npm run serve`, then http://localhost:8000) and confirm they render.
 
-A new track or course also needs its own test in `test/` that loads it and asks every drill a few hundred times (copy `test/sb_lang.test.js`), added to `test:hub` in `package.json`.
+A new track or course also needs its own test in `test/` that loads it and asks every drill a few hundred times (copy `test/sb_lang.test.js`), named `test/sb_*.test.js` so `npm test` finds it.
 
 ## 4. Commit
 

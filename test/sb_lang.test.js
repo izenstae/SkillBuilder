@@ -8,7 +8,7 @@ vm.createContext(ctx);
 });
 var n = 0, fails = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.log("  FAIL " + m); } }
-var rnd = (function () { var s = 12345; return function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; })();
+var rnd = require("./steady.js").rnd(12345);
 
 ["sv", "he", "es"].forEach(function (cid) {
   var c = ctx.COURSES[cid];

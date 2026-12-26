@@ -10,7 +10,7 @@ vm.createContext(ctx);
 });
 var n = 0, fails = 0;
 function ok(c, m) { n++; if (!c) { fails++; if (fails < 40) console.log("  FAIL " + m); } }
-var rnd = (function () { var s = 4242; return function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; })();
+var rnd = require("./steady.js").rnd(4242);
 /* every \( \) and \[ \] in a string compiles; nothing outside them looks like stray LaTeX */
 var seen = {};
 function tex(s, where) {

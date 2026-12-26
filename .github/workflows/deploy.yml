@@ -29,6 +29,8 @@ jobs:
       - name: The committed bundles must match the source
         run: |
           if ! git diff --exit-code -- index.html poker/index.html sw.js; then
+            # the site is published from the build above, so on main a stale copy in the repository is no reason to hold it back
+            if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "::warning::The committed bundles are stale. The site is published from a fresh build; run 'node build.js' and commit the result."; exit 0; fi
             echo "::error::index.html, poker/index.html or sw.js is stale. Run 'node build.js' and commit the result."
             exit 1
           fi
@@ -36,8 +38,8 @@ jobs:
         run: npm test
       - name: Headless pass over every screen of the built hub
         run: |
-          npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps chromium
+          # a download that fails is tried again; the check itself runs once
+          for i in 1 2 3; do npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium && break; [ $i = 3 ] && exit 1; sleep 20; done
           node tools/smoke.js
       - name: Assemble the site
         run: |
@@ -61,7 +63,41 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.again.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - id: again
+        name: Try once more if GitHub Pages did not take it
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+  # a failed publish opens an issue assigned to the owner, and GitHub sends them that; the next good publish closes it
+  report:
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Report a failed publish, or close the report after a good one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ needs.build.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+          CHANGE: ${{ github.event.head_commit.message }}
+        run: |
+          RUN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$DEPLOY" = success ]; then
+            sh tools/ci-issue.sh close publish-failed "Published again: $RUN"
+          elif [ "$BUILD" = failure ] || [ "$DEPLOY" = failure ]; then
+            WHERE="while publishing to GitHub Pages"; [ "$BUILD" = failure ] && WHERE="in the build or its checks"
+            sh tools/ci-issue.sh open publish-failed "The site did not publish" "The latest change is not on the site. It stopped $WHERE, and the site still shows the version before it.
+
+          Change: $(printf '%s' "$CHANGE" | head -n 1)
+          What failed: $RUN
+
+          This closes by itself after the next publish that works."
+          fi

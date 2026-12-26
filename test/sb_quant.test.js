@@ -2,7 +2,7 @@
 var Q = require("../sb/quant.js");
 var n = 0, fails = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.log("  FAIL " + m); } }
-var rnd = (function () { var s = 99; return function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; })();
+var rnd = require("./steady.js").rnd(99);
 Q.QT_GAMES.forEach(function (G) {
   for (var k = 0; k < 400; k++) {
     var q = Q.qtQuestion(G.id, { rnd: rnd });

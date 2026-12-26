@@ -3,20 +3,27 @@
    the planner draws a day, the quant game runs, Math 340 runs inside the hub, PokerPro runs inside the hub's frame. */
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
-const root = path.join(__dirname, "..");
+const root = path.join(__dirname, ".."), PORT = +(process.env.PORT || 8765);
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf" };
 /* the hub's manifest and icons live in site/ and are copied to the root by the deploy; serve them from there */
 const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.split("?")[0]); if (u.endsWith("/")) u += "index.html"; if (/^\/(manifest\.webmanifest|icon\.svg|icon-180\.png)$/.test(u)) u = "/site" + u; const fp = path.join(root, u); fs.readFile(fp, (e, b) => { if (e) { s.statusCode = 404; s.end("nf"); return; } s.setHeader("content-type", types[path.extname(fp)] || "application/octet-stream"); s.end(b); }); });
 (async () => {
-  await new Promise(r => server.listen(8765, r));
+  await new Promise(r => server.listen(PORT, r));
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
-  const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  /* every page starts at the same moment with the same luck, as test/steady.js does for the suites; the nightly run changes both */
+  const SEED = +(process.env.TEST_SEED || 0), NOW = +(process.env.TEST_NOW || Date.UTC(2026, 11, 26, 16));
+  const steady = async ctx => {
+    await ctx.clock.install({ time: NOW });
+    await ctx.addInitScript(a => { Math.random = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, (1 + Math.imul(SEED, 0x9E3779B1)) | 0);
+  };
+  const open = async opts => { const c = await browser.newContext(opts); await steady(c); return c.newPage(); };
+  const page = await open({ viewport: { width: 1100, height: 900 } });
   const errors = [];
   page.on("pageerror", e => errors.push("pageerror: " + e.message));
   const cspHits = [];
   page.on("console", m => { if (/Content Security Policy/.test(m.text())) cspHits.push(m.text()); else if (m.type() === "error") errors.push("console: " + m.text()); });
   page.on("response", r => { if (r.status() === 404) errors.push("404: " + r.url()); });
-  const base = "http://localhost:8765/";
+  const base = "http://localhost:" + PORT + "/";
   let fails = 0, n = 0;
   const ok = (c, m) => { n++; if (!c) { fails++; console.log("  FAIL " + m); } };
   const go = async (hash) => { await page.evaluate(h => { location.hash = h; }, hash); await page.waitForTimeout(120); };
@@ -305,8 +312,9 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
   ok(!wide, "no horizontal overflow at phone width");
   for (const r of ["#/quant", "#/c/chess/apply", "#/library/all", "#/calendar/week", "#/school/math340/practice", "#/poker"]) { await go(r); await page.waitForTimeout(100); const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]); ok(w[0] <= w[1] + 2, "no horizontal overflow at 390px on " + r + " (" + w.join("/") + ")"); }
-  /* the daily plan, at two in the afternoon and again late in the evening */
-  { const at = h => { const d = new Date(); d.setHours(h, 0, 0, 0); return d; };
+  /* the daily plan, at two in the afternoon and again late in the evening. These scenarios are written for the week of the usual
+     date, before the term: once classes are on the plan the same numbers no longer apply, so another TEST_NOW leaves them out */
+  if (!process.env.TEST_NOW) { const at = h => { const d = new Date(NOW); d.setHours(h, 0, 0, 0); return d; };
     await page.clock.setFixedTime(at(14)); await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => { HUB.plan = plDefault(); HUB.pace = {}; HUB.apply = {}; HUB.gstate.planDone = {}; HUB.gstate.planLast = ""; delete plog[todayKey()]; PM = pmSeed(); pmWeekend = () => null; saveNow(); STORE.set(PM_KEY, JSON.stringify(PM)); });
     const plan = () => page.evaluate(() => { const p = planToday(); return { todo: p.todo, left: p.left, used: p.used, budget: p.budget, ends: p.ends, over: p.over, done: p.doneTotal, b: p.blocks.map(b => ({ s: b.skill, k: b.kind, m: b.min, at: b.at, d: !!b.done, w: !!b.deferred, l: b.label, p: b.pages })) }; });
@@ -372,7 +380,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await page.clock.setFixedTime(at(23)); await go("#/home"); const z = await plan(); ok(z.used === 0 && z.ends === null && z.b.every(b => !b.at), "at eleven no skill asks for more: " + JSON.stringify(z.b.map(b => [b.s, b.k, b.d, b.w])));
     ok(errors.length === 0, "no console errors in the plan: " + errors.slice(0, 4).join(" | ")); }
   /* sleep and recovery, on a phone, in a page of its own */
-  { const ph = await browser.newPage({ viewport: { width: 390, height: 844 } }); ph.on("pageerror", e => errors.push("sleep: " + e.message));
+  { const ph = await open({ viewport: { width: 390, height: 844 } }); ph.on("pageerror", e => errors.push("sleep: " + e.message));
     await ph.clock.setFixedTime(new Date(2027, 0, 12, 10, 0)); await ph.goto(base + "#/home", { waitUntil: "load" }); await ph.waitForTimeout(300);
     const hero = () => ph.textContent("#main"), redraw = () => ph.evaluate(() => route());
     await ph.evaluate(() => { HUB.plan = plDefault(); HUB.plan.week[1] = [{ n: "Hockey", k: "hockey", f: "19:00", t: "23:30" }]; route(); });
@@ -412,7 +420,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   ok(cspHits.length === 0, "no Content-Security-Policy violations: " + cspHits.slice(0, 3).join(" | "));
   console.log("smoke: " + (n - fails) + "/" + n + " passed" + (errors.length ? "\n" + errors.join("\n") : ""));
   /* months of overdue reviews, saved before the restart: the schedule starts today, once, and nothing earned is lost */
-  { const ctx2 = await browser.newContext({ viewport: { width: 1100, height: 900 } }), p2 = await ctx2.newPage(); p2.on("pageerror", e => errors.push("restart: " + e.message));
+  { const p2 = await open({ viewport: { width: 1100, height: 900 } }), ctx2 = p2.context(); p2.on("pageerror", e => errors.push("restart: " + e.message));
     await p2.clock.setFixedTime(new Date(2026, 11, 26, 9)); await p2.goto(base + "#/home"); 
     const read = () => p2.evaluate(() => ({ r: HUB.restart, late: Math.max(overdueDays(allSkillIds()), pokerRead().overdue), box: skills["chess:chvalue"] && skills["chess:chvalue"].box, xp: hubTotalXP(), lessons: Object.keys(progress).length, poker: pokerRead().skills, text: document.body.innerText }));
     await p2.evaluate(() => { const old = Date.now() - 91 * 864e5, sk = { box: 3, due: old, run: 0, n: 9, ok: 8, lapses: 0, last: old - 7 * 864e5, secs: 90, hist: [] };
@@ -426,6 +434,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await p2.clock.setFixedTime(new Date(2027, 0, 20, 9)); await p2.reload(); await p2.waitForTimeout(700); const b = await read();
     ok(b.r.at === a.r.at && b.late > 5 && !/schedule starts today/.test(b.text), "it runs once: a later backlog is shown as it is");
     await ctx2.close(); }
+  if (fails) console.log("To repeat it: TEST_SEED=" + SEED + (process.env.TEST_NOW ? " TEST_NOW=" + NOW : "") + " node tools/smoke.js");
   await browser.close(); server.close();
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); server.close(); process.exit(1); });

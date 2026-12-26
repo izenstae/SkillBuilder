@@ -5601,12 +5601,12 @@ function chdTacticAccept(s, isTheme) {
   if (!themes.some(function (m) { chMake(s, m); var r = chSearch(s, 2, 8000); chUnmake(s); return -r.score - before >= CH_FORK_GAIN; })) return null;
   var sc = chScoreMoves(s, 3, 20000);
   if (!sc.length || sc[0].score >= CH_MATE - 50 || sc[0].score - before < CH_FORK_GAIN) return null;
-  var acc = sc.filter(function (x) { return sc[0].score - x.score <= CH_FORK_SLACK; });
-  if (!acc.some(function (x) { return isTheme(x.move); })) return null;
-  /* one ply deeper, so a pawn that queens or a recapture just past the first search does not undo the win */
-  var theme = acc.filter(function (x) { return isTheme(x.move); })[0];
-  chMake(s, theme.move); var deep = chSearch(s, 3, 200000); chUnmake(s);
-  if (deep.depth < 3 || -deep.score - before < CH_FORK_GAIN) return null;
+  var acc = sc.filter(function (x) { return sc[0].score - x.score <= CH_FORK_SLACK; }), theme = acc.filter(function (x) { return isTheme(x.move); })[0];
+  if (!theme) return null;
+  /* one ply deeper, so a pawn that queens or a recapture just past the first search does not undo the win: the answer must hold, and any other move that does not is marked wrong */
+  var holds = function (x) { chMake(s, x.move); var deep = chSearch(s, 3, 200000); chUnmake(s); return deep.depth >= 3 && -deep.score - before >= CH_FORK_GAIN; };
+  if (!holds(theme)) return null;
+  acc = acc.filter(function (x) { return x === theme || holds(x); });
   return { accept: acc.map(function (x) { return x.san; }), best: sc[0], theme: theme };
 }
 
