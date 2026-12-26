@@ -4,6 +4,8 @@ Your own small service for Ascend. It collects headlines (WSJ markets, economy, 
 
 It also fetches the calendars you link under Calendar, Week & settings, since a web page cannot read those files itself. The app sends the private link with each request, and the connector stores neither the link nor the events.
 
+It can also read your scores and grade weights from Canvas, once you connect it on the app's Grades page with your school's Canvas address and an access token. The token opens your whole Canvas account, so it is kept only in this connector's own storage in your Cloudflare account. The connector uses it to read and never sends it back to the app. Schools limit how long a token lasts; when it ends, the Grades page asks for a new one. Disconnect there makes the connector forget it.
+
 It exists for two reasons. The WSJ's feeds are copyrighted and meant for a reader, and Ascend is a public page, so it must not print them. And the free data services need a key, which a public page cannot hide. Each story opens on wsj.com, where you are signed in. The connector never has your WSJ password.
 
 The app shows these steps under News, Sources.

@@ -8,7 +8,10 @@
               w: percent of the grade; drop: how many of the lowest scores do not count
               goal: the percent aimed for; fin: the part a needed score is worked out for
               cuts: { letter: lowest percent }, only where they differ from GR_CUTS
-     scores:  { id: { id, c: class, p: part, n, got, of, day, at, del } }
+              cv: its course in Canvas ("-" for none), map: { Canvas group: part or "-" } where chosen by hand
+              auto: the parts are Canvas's own groups and weights, and follow them. Such a part counts points (pts),
+              the way Canvas does, instead of the average of its scores
+     scores:  { id: { id, c: class, p: part, n, got, of, day, at, del } }     from Canvas: id "cv" + its assignment, cv: 1
      extra:   { course: { id, day, at } }   the day its extra practice was ticked off by hand
    A class with no record of its own takes its parts from its entry in
    sb/school.js (gradeWeights, gradeGate).
@@ -53,16 +56,25 @@ function grParse(text) {
   return of > 0 && got <= 2 * of ? { got: got, of: of } : null;
 }
 
+/* a part's percent. Its lowest scores are left out one by one, or, where points count, whichever ones leave the best total */
+function grPart(p, S) {
+  var k = Math.min(Math.max(0, Math.round(grNum(p.drop))), Math.max(0, S.length - 1)), q = 0, out = [], kept = S, i, v;
+  if (!S.length) return { pct: null, out: out };
+  for (i = 0; i < 30; i++) {
+    var R = S.slice().sort(function (a, b) { return (p.pts ? grNum(a.got) - q * a.of - grNum(b.got) + q * b.of : a.got / a.of - b.got / b.of) || (a.id < b.id ? -1 : 1); }); out = R.slice(0, k); kept = R.slice(k);
+    v = p.pts ? kept.reduce(function (a, s) { return a + grNum(s.got); }, 0) / kept.reduce(function (a, s) { return a + s.of; }, 0) : kept.reduce(function (a, s) { return a + grNum(s.got) / s.of; }, 0) / kept.length;
+    if (!p.pts || Math.abs(v - q) < 1e-12) break; q = v;
+  }
+  return { pct: 100 * v, out: out.map(function (s) { return s.id; }) };
+}
 /* where the class stands.
    { parts: [{ id, n, w, share (of the whole, 0 to 1), pct or null, n scores: count, out: [ids of dropped scores] }],
      now: the percent so far or null, done: the share graded, sum: the weights as typed, all: every part has a score } */
 function grStand(L, c) {
   var sum = c.parts.reduce(function (a, p) { return a + Math.max(0, grNum(p.w)); }, 0);
   var parts = c.parts.map(function (p) {
-    var S = grScores(L, c.id, p.id).map(function (s) { return { id: s.id, pct: 100 * grNum(s.got) / s.of }; }).sort(function (a, b) { return a.pct - b.pct || (a.id < b.id ? -1 : 1); });
-    var out = S.slice(0, Math.min(Math.max(0, Math.round(grNum(p.drop))), Math.max(0, S.length - 1))), kept = S.slice(out.length);
-    return { id: p.id, n: p.n, w: grNum(p.w), share: sum ? Math.max(0, grNum(p.w)) / sum : 0, count: S.length, out: out.map(function (s) { return s.id; }),
-      pct: kept.length ? kept.reduce(function (a, s) { return a + s.pct; }, 0) / kept.length : null };
+    var S = grScores(L, c.id, p.id), g = grPart(p, S);
+    return { id: p.id, n: p.n, w: grNum(p.w), share: sum ? Math.max(0, grNum(p.w)) / sum : 0, count: S.length, out: g.out, pct: g.pct };
   });
   var on = parts.filter(function (p) { return p.pct != null && p.share > 0; }), done = on.reduce(function (a, p) { return a + p.share; }, 0);
   return { parts: parts, sum: sum, done: done, all: on.length > 0 && done > 1 - 1e-9, now: done ? on.reduce(function (a, p) { return a + p.share * p.pct; }, 0) / done : null };
@@ -110,4 +122,44 @@ function grMore(list) {
   return out;
 }
 
-if (typeof module !== "undefined") module.exports = { GR_CUTS: GR_CUTS, GR_MORE_MAX: GR_MORE_MAX, grClass: grClass, grFinal: grFinal, grScores: grScores, grCuts: grCuts, grLetter: grLetter, grParse: grParse, grStand: grStand, grWith: grWith, grOpen: grOpen, grNeed: grNeed, grRest: grRest, grGap: grGap, grGateMet: grGateMet, grMore: grMore, grRound: grRound };
+/* ---- Canvas: the connector's answer (news/src/canvas.js) made into parts and scores ---- */
+var GR_KINDS = [/\bfinal project|\bproject/i, /\bfinal/i, /\bmid-?\s?term/i, /\bquiz/i, /\bhomework|\bhw\b|\bassignment|\bproblem set|\bpset/i, /\blab/i, /\bparticipation|\battendance/i, /\bpaper|\bessay/i, /\bpresentation/i, /\breading/i];
+function grKind(n) { for (var i = 0; i < GR_KINDS.length; i++) if (GR_KINDS[i].test(n)) return i; return -1; }
+/* the part a Canvas name belongs to: the same name, or the only part of the same kind; "" when that is not clear */
+function grMatch(parts, name) {
+  var same = parts.filter(function (p) { return grSlug(p.n) === grSlug(name); }); if (same.length) return same[0].id;
+  var k = grKind(name), like = k < 0 ? [] : parts.filter(function (p) { return grKind(p.n) === k; }); return like.length === 1 ? like[0].id : "";
+}
+/* where a group's score goes. A group such as "Exams" can hold both the midterm and the final, so then the score's own name decides */
+function grPlace(c, g, s) {
+  var m = (c.map || {})[g.id]; if (m === "-" || m && c.parts.some(function (p) { return p.id === m; })) return m === "-" ? "" : m;
+  if (c.parts.some(function (p) { return p.id === "g" + g.id; })) return "g" + g.id;
+  if (s && /^(assignments|exams?|tests?)$/i.test(g.n.trim())) { m = grMatch(c.parts, s.n); if (m) return m; }   /* "Assignments" is the group every Canvas course starts with */
+  return grMatch(c.parts, g.n) || (s ? grMatch(c.parts, s.n) : "");
+}
+/* the Canvas course of a class: the one chosen, or the first with its code, "MATH 250" also written MATH-250-01 */
+function grCanvas(c, list) {
+  if (c.cv) return list.filter(function (x) { return x.id === c.cv; })[0] || null;
+  var m = c.own ? null : /^([a-z]+)\s*(\d+)/i.exec(c.code || ""), re = m && new RegExp("(^|[^a-z])" + m[1] + "[\\s_-]*0*" + m[2] + "(?!\\d)", "i");
+  return re && list.filter(function (x) { return re.test(x.code) || re.test(x.name); })[0] || null;
+}
+function grAutoParts(k) { return k.weighted ? k.groups.filter(function (g) { return g.w > 0; }).map(function (g) { return { id: "g" + g.id, n: g.n, w: g.w, drop: g.drop, pts: 1 }; }) : []; }
+/* what has to change for class c to match its Canvas course k: { parts or null, put: [score records], lost: [groups with scores and no place] }.
+   Only scores that came from Canvas are ever changed or taken out; one typed by hand is left alone */
+function grPull(L, c, k, dayOf) {
+  var parts = null, put = [], lost = [], seen = {}, map = {};
+  if (c.auto || !c.parts.length) { var P = grAutoParts(k); if (P.length && JSON.stringify(P) !== JSON.stringify(c.parts)) parts = P; if (P.length) { k.groups.forEach(function (g) { if (g.w > 0) map[g.id] = "g" + g.id; }); c = Object.assign({}, c, { parts: P, map: map }); } }
+  k.groups.forEach(function (g) {
+    var miss = 0;
+    g.scores.forEach(function (s) {
+      var p = grPlace(c, g, s), id = "cv" + s.id, was = L.scores[id]; if (!p) { if ((c.map || {})[g.id] !== "-" && (!k.weighted || g.w > 0)) miss++; return; }
+      seen[id] = 1; var r = { id: id, c: c.id, p: p, n: s.n, got: s.got, of: s.of, day: dayOf(s.at), cv: 1, del: false };
+      if (!was || Object.keys(r).some(function (f) { return (was[f] || 0) !== (r[f] || 0); })) put.push(r);
+    });
+    if (miss) lost.push({ id: g.id, n: g.n, count: miss });
+  });
+  Object.keys(L.scores).forEach(function (id) { var s = L.scores[id]; if (s.cv && s.c === c.id && !s.del && !seen[id]) put.push({ id: id, del: true }); });
+  return { parts: parts, put: put, lost: lost };
+}
+
+if (typeof module !== "undefined") module.exports = { grMatch: grMatch, grCanvas: grCanvas, grAutoParts: grAutoParts, grPull: grPull, GR_CUTS: GR_CUTS, GR_MORE_MAX: GR_MORE_MAX, grClass: grClass, grFinal: grFinal, grScores: grScores, grCuts: grCuts, grLetter: grLetter, grParse: grParse, grStand: grStand, grWith: grWith, grOpen: grOpen, grNeed: grNeed, grRest: grRest, grGap: grGap, grGateMet: grGateMet, grMore: grMore, grRound: grRound };

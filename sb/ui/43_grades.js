@@ -64,11 +64,12 @@ var gradeLast = {};   /* the part last added to, per class */
 function gradeHref(c, sub) { return "#/school/grades/" + c.id + (sub ? "/" + sub : ""); }
 
 function drawGrades(box, id, sub) {
+  canvasFetch();
   var c = id && id !== "new" && grClass(LIFE, id, gradeCourse(id));
   if (id === "new" || c && sub === "edit") { drawGradeForm(box, c || null); return; }
   if (c) { drawGradePage(box, c); return; }
   gradesNeed();
-  box.innerHTML = '<div class="vhead"><div><h1>Grades</h1><p>Type in scores as they come back. See where each class stands and what the final has to be, and the course furthest below your aim gets more study time.</p></div></div>';
+  box.innerHTML = '<div class="vhead"><div><h1>Grades</h1><p>Scores fill in from Canvas, or type them as they come back. See where each class stands and what the final has to be, and the course furthest below your aim gets more study time.</p></div></div>';
   learnTabs(box, "school/grades");
   if (lifeHold) box.appendChild(el("p", "empty", "The saved grades on this device could not be read. Nothing is written over them. <a href='#/sync'>Sync or restore a backup</a>."));
   var grid = el("div", "ggrid"), more = Object.keys(schNeed);
@@ -81,7 +82,9 @@ function drawGrades(box, id, sub) {
     if (c.parts.length) { a = el("a", "act ghost sm", "Weights and aim"); a.href = gradeHref(c, "edit"); r.appendChild(a); }
     b.appendChild(r); k.appendChild(b); grid.appendChild(k);
   });
-  box.appendChild(grid);
+  if (CANVAS.err === "token" && canvasOn()) box.appendChild(el("div", "cverr", canvasSay("token") + ' <a href="#/school/grades" id="cvjump">Go to the box</a>'));
+  box.appendChild(grid); var cvs = el("div"); cvs.style.marginTop = "18px"; box.appendChild(cvs); drawCanvas(cvs);
+  if ($("cvjump")) $("cvjump").onclick = function (e) { e.preventDefault(); $("canvas").scrollIntoView(); $("cvtoken").focus(); };
   var p = el("section", "panel"), add = el("a", "act", "Add another class"); p.style.marginTop = "18px";
   p.innerHTML = '<div class="sech2"><h3>In your plan</h3></div><p class="pnote">' + (more.length ? more.map(function (id) { return "<b>" + esc(gradeCourse(id).code) + "</b> gets up to " + schNeed[id].min + " more minutes a day until it reaches your aim"; }).join(". ") + ". " : "No course is below your aim, so study time is shared as usual. ") + "A course below its aim gets 15 more minutes a day, or 30 when it is more than three points below. The time comes from your other skills, never from classes, hockey or sleep." + '</p>';
   add.href = "#/school/grades/new"; add.style.marginTop = "14px"; p.appendChild(add); box.appendChild(p);
@@ -98,14 +101,16 @@ function drawGradePage(box, c) {
     s.innerHTML = '<div class="sech2"><h3>' + esc(p.n) + "</h3><span>" + p.w + "% of the grade" + (p.pct == null ? "" : ", at <b>" + gradePct(p.pct) + "</b>") + "</span></div>";
     if (!S.length) s.appendChild(el("p", "pnote", "No scores yet." + (drop ? " The lowest " + (drop === 1 ? "one is" : drop + " are") + " dropped." : "")));
     S.forEach(function (x, i) {
-      var name = x.n || p.n + (S.length > 1 ? " " + (i + 1) : ""), out = p.out.indexOf(x.id) >= 0, r = el("div", "trow" + (out ? " grout" : "")); r.appendChild(el("span", "tt", "<b>" + esc(name) + "</b><small>" + (x.of === 100 ? "" : x.got + " of " + x.of + ", ") + "added " + lifeDay(x.day) + (out ? ", dropped as one of the lowest" : "") + "</small>"));
-      r.appendChild(el("b", "grs", gradePct(100 * x.got / x.of))); r.appendChild(lifeRemove("scores", x.id, name)); s.appendChild(r);
+      var name = x.n || p.n + (S.length > 1 ? " " + (i + 1) : ""), out = p.out.indexOf(x.id) >= 0, r = el("div", "trow" + (out ? " grout" : "")); r.appendChild(el("span", "tt", "<b>" + esc(name) + "</b><small>" + (x.of === 100 ? "" : x.got + " of " + x.of + ", ") + (x.cv ? "from Canvas" + (x.day ? ", graded " + lifeDay(x.day) : "") : "added " + lifeDay(x.day)) + (out ? ", dropped as one of the lowest" : "") + "</small>"));
+      r.appendChild(el("b", "grs", gradePct(100 * x.got / x.of))); if (!x.cv) r.appendChild(lifeRemove("scores", x.id, name)); s.appendChild(r);
     });
+    if (S.some(function (x) { return x.cv; }) && S.some(function (x) { return !x.cv; })) s.appendChild(el("p", "pnote", "Some of these you typed, and some came from Canvas. Remove a typed one that is here twice."));
     left.appendChild(s);
   });
   if (!c.parts.length) left.appendChild(el("div", "empty", "Add the parts of the grade and what each one weighs. They are on the syllabus."));
   if (grOpen(c, st)) gradeTry(side, c, st);
-  var k = el("section", "panel"), rest = grRest(c, st, c.goal); k.innerHTML = '<div class="sech2"><h3>How this is worked out</h3></div><p class="pnote">' + (st.sum && Math.abs(st.sum - 100) > .01 ? "<b>The weights add up to " + grRound(st.sum) + "%</b>, so each counts in proportion. " : "") + "Each score in a part counts the same. Parts with no score yet are left out of the grade so far" + (st.now != null && !st.all ? ", which rests on " + Math.round(100 * st.done) + "% of the total" : "") + ", and for the final they are taken at your average so far." + (rest != null ? " Across everything still to come, your aim takes an average of <b>" + (rest > 100 ? "more than 100" : Math.max(0, rest)) + "%</b>." : "") + (c.gate ? " " + gradeAn(c.gate.letter).replace(/^./, function (x) { return x.toUpperCase(); }) + " or higher also needs at least " + gradeAn(c.gate.letter) + " on " + c.gate.parts.map(function (g) { return "the " + g; }).join(" or ") + "." : "") + " Letters use " + (Object.keys(c.cuts || {}).length ? "the cutoffs you entered" : "the usual cutoffs. Your professor's may differ, and you can change them") + ".</p>";
+  drawCanvasClass(side, c);
+  var k = el("section", "panel"), rest = grRest(c, st, c.goal); k.innerHTML = '<div class="sech2"><h3>How this is worked out</h3></div><p class="pnote">' + (st.sum && Math.abs(st.sum - 100) > .01 ? "<b>The weights add up to " + grRound(st.sum) + "%</b>, so each counts in proportion. " : "") + (c.parts.some(function (p) { return p.pts; }) ? "Each point in a part counts the same, as in Canvas. " : "Each score in a part counts the same. ") + "Parts with no score yet are left out of the grade so far" + (st.now != null && !st.all ? ", which rests on " + Math.round(100 * st.done) + "% of the total" : "") + ", and for the final they are taken at your average so far." + (rest != null ? " Across everything still to come, your aim takes an average of <b>" + (rest > 100 ? "more than 100" : Math.max(0, rest)) + "%</b>." : "") + (c.gate ? " " + gradeAn(c.gate.letter).replace(/^./, function (x) { return x.toUpperCase(); }) + " or higher also needs at least " + gradeAn(c.gate.letter) + " on " + c.gate.parts.map(function (g) { return "the " + g; }).join(" or ") + "." : "") + " Letters use " + (Object.keys(c.cuts || {}).length ? "the cutoffs you entered" : "the usual cutoffs. Your professor's may differ, and you can change them") + ".</p>";
   e.href = gradeHref(c, "edit"); e.style.marginTop = "14px"; k.appendChild(e); side.appendChild(k);
   grid.appendChild(left); grid.appendChild(side); box.appendChild(grid);
 }
@@ -161,7 +166,8 @@ function drawGradeForm(box, c) {
     var lost = isNew ? [] : grScores(LIFE, c.id).filter(function (x) { return !P.some(function (p) { return p.id === x.p; }); });
     if (lost.length && !armed) { armed = true; say(plural(lost.length, "score") + " in a part you removed will go too. Save again to go on."); return; }
     lost.forEach(function (x) { lifePut("scores", x.id, { del: true }); });
-    var id = isNew ? lifeId() : c.id; lifePut("classes", id, Object.assign({ parts: P, goal: aim, fin: fin.value, cuts: own2, del: false }, own ? { own: true, name: name.value.trim() } : {})); go("#/school/grades/" + id);
+    var was = JSON.stringify(c.parts); P = P.map(function (p) { return Object.assign({}, c.parts.filter(function (x) { return x.id === p.id; })[0], p); });
+    var id = isNew ? lifeId() : c.id; lifePut("classes", id, Object.assign({ auto: !!c.auto && JSON.stringify(P) === was, parts: P, goal: aim, fin: fin.value, cuts: own2, del: false }, own ? { own: true, name: name.value.trim() } : {})); canvasApply(); go("#/school/grades/" + id);
   };
   box.appendChild(f); if (isNew) name.focus();
 }

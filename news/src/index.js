@@ -10,11 +10,13 @@
    POST /calendar  (key) a linked calendar's file (calendar.js)
    GET /holdings?s=AAPL,BRK.B  (key) prices for the Portfolio page
    /push...     (key) reminders on your phone, in push.js
+   GET /canvas  (key) your scores in Canvas, once POST /canvas/setup has its address and token (canvas.js)
 
    Two free keys of your own switch on the rest: FINNHUB_KEY for US prices in real time, FRED_KEY for the figures in the
    economic calendar. Without them, prices are Yahoo's, which can lag, and the calendar has dates only.
    One Durable Object keeps the last good copy. A source that fails keeps what it last gave, with its own older date. */
 import { calendar } from "./calendar.js";
+import { canvas } from "./canvas.js";
 import { schedule, figures, shown, nyDay } from "./econ.js";
 import { holdings, tickers } from "./holdings.js";
 import { Push } from "./push.js";
@@ -118,6 +120,7 @@ export class Store {
     if (!(await same(key, this.env.APP_KEY))) return json({ error: "key" }, 401);
     if (route === "POST /calendar") return calendar(req, head, json);
     if (/^\/push(\/|$)/.test(url.pathname)) return this.push.fetch(route, req, json);
+    if (url.pathname.startsWith("/canvas")) return canvas(req, route, this.db, json);
     if (route === "GET /live") {
       if (!this.now || Date.now() - this.now.at >= LIVE) { this.ask = this.ask || live(this.now, load, Date.now(), this.env.FINNHUB_KEY).then(n => { this.now = n; }).finally(() => { this.ask = null; }); await this.ask; }
       return json({ at: this.now.at, quotes: Object.values(this.now.q) });

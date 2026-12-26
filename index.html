@@ -179,7 +179,7 @@ table.tbl th{text-align:left; font:600 12px var(--sans); color:var(--ink2); padd
 table.tbl td{padding:8px 10px; border-bottom:1px solid var(--rule); vertical-align:top; font-variant-numeric:tabular-nums} table.tbl tr:last-child td{border-bottom:0}
 table.tbl td:first-child{color:var(--ink); font-weight:500} table.tbl.rtl td:first-child{font-size:16px}
 .cap{font-size:12.5px; color:var(--ink2); line-height:1.55; margin-top:8px; font-style:italic}
-input[type=text],input[type=search],input[type=number],input[type=time],input[type=date],select,textarea{background:var(--card); color:var(--ink); border:1px solid var(--rule2); border-radius:11px; padding:9px 11px; font:inherit; outline:none; width:100%; color-scheme:light}
+input[type=text],input[type=password],input[type=search],input[type=number],input[type=time],input[type=date],select,textarea{background:var(--card); color:var(--ink); border:1px solid var(--rule2); border-radius:11px; padding:9px 11px; font:inherit; outline:none; width:100%; color-scheme:light}
 :root[data-theme="dark"] input,:root[data-theme="dark"] select{color-scheme:dark}
 @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) input, :root:not([data-theme="light"]) select{color-scheme:dark} }
 input:focus,select:focus,textarea:focus{border-color:var(--ink); box-shadow:0 0 0 3px var(--tint-accent)}
@@ -741,6 +741,7 @@ a.wn{color:inherit; text-decoration:none; border-radius:14px; margin:-8px; paddi
 .grtry input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:44px; background:none; border:0; padding:0; margin:0; cursor:pointer} .grtry input::-webkit-slider-runnable-track{height:16px; border-radius:8px; background:linear-gradient(90deg, var(--tc) var(--p), var(--paper2) var(--p))} .grtry input::-moz-range-track{height:16px; border-radius:8px; background:linear-gradient(90deg, var(--tc) var(--p), var(--paper2) var(--p))} .grtry input::-webkit-slider-thumb{-webkit-appearance:none; width:34px; height:34px; margin-top:-9px; border-radius:12px; background:var(--ink); border:4px solid var(--card)} .grtry input::-moz-range-thumb{width:28px; height:28px; border-radius:12px; background:var(--ink); border:4px solid var(--card)}
 .grlet{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:10px} .grlet button{font:inherit; border:0; border-radius:14px; padding:10px 4px; min-height:62px; background:var(--paper2); color:var(--ink); cursor:pointer; transition:transform .25s var(--pop)} .grlet button:hover:not(:disabled){transform:translateY(-3px)} .grlet b{display:block; font-size:20px; font-weight:800} .grlet span{font-size:13.5px; font-variant-numeric:tabular-nums} .grlet .safe{background:var(--tint-green); color:var(--green)} .grlet .far{background:none; box-shadow:inset 0 0 0 1px var(--rule); color:var(--ink2); cursor:default}
 .grrow{display:grid; grid-template-columns:minmax(0,1fr) 84px 84px 44px; gap:8px; align-items:center; margin-bottom:8px} .grhead{font-size:13.5px; color:var(--ink2); margin-bottom:4px; align-items:end} .grform .row .pnote{margin:0} .grcuts{display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:10px; margin-top:12px} .grcuts span{display:block; font-size:14px; font-weight:700; margin-bottom:4px} .grcuts input{width:100%}
+.cverr{background:color-mix(in srgb, var(--red) 12%, var(--card)); color:var(--ink); border-radius:14px; padding:12px 16px; margin:0 0 14px; font-weight:600} .cvp{max-width:none} .panel .pnote+.field{margin-top:14px} .cvh{font-size:15px; margin:16px 0 4px} .cvp .steps{margin-top:10px} .panel .field+.field,.panel .field+.pnote{margin-top:12px} .grid2>.field+.field{margin-top:0}
 @media(max-width:760px){ .grrow{grid-template-columns:minmax(0,1fr) 62px 66px 40px; gap:6px} .grout2 b{font-size:38px} .grout2{gap:10px} }
 
 @media (pointer:coarse){
@@ -4613,7 +4614,10 @@ function lfQuote(L, today, skip) {
               w: percent of the grade; drop: how many of the lowest scores do not count
               goal: the percent aimed for; fin: the part a needed score is worked out for
               cuts: { letter: lowest percent }, only where they differ from GR_CUTS
-     scores:  { id: { id, c: class, p: part, n, got, of, day, at, del } }
+              cv: its course in Canvas ("-" for none), map: { Canvas group: part or "-" } where chosen by hand
+              auto: the parts are Canvas's own groups and weights, and follow them. Such a part counts points (pts),
+              the way Canvas does, instead of the average of its scores
+     scores:  { id: { id, c: class, p: part, n, got, of, day, at, del } }     from Canvas: id "cv" + its assignment, cv: 1
      extra:   { course: { id, day, at } }   the day its extra practice was ticked off by hand
    A class with no record of its own takes its parts from its entry in
    sb/school.js (gradeWeights, gradeGate).
@@ -4658,16 +4662,25 @@ function grParse(text) {
   return of > 0 && got <= 2 * of ? { got: got, of: of } : null;
 }
 
+/* a part's percent. Its lowest scores are left out one by one, or, where points count, whichever ones leave the best total */
+function grPart(p, S) {
+  var k = Math.min(Math.max(0, Math.round(grNum(p.drop))), Math.max(0, S.length - 1)), q = 0, out = [], kept = S, i, v;
+  if (!S.length) return { pct: null, out: out };
+  for (i = 0; i < 30; i++) {
+    var R = S.slice().sort(function (a, b) { return (p.pts ? grNum(a.got) - q * a.of - grNum(b.got) + q * b.of : a.got / a.of - b.got / b.of) || (a.id < b.id ? -1 : 1); }); out = R.slice(0, k); kept = R.slice(k);
+    v = p.pts ? kept.reduce(function (a, s) { return a + grNum(s.got); }, 0) / kept.reduce(function (a, s) { return a + s.of; }, 0) : kept.reduce(function (a, s) { return a + grNum(s.got) / s.of; }, 0) / kept.length;
+    if (!p.pts || Math.abs(v - q) < 1e-12) break; q = v;
+  }
+  return { pct: 100 * v, out: out.map(function (s) { return s.id; }) };
+}
 /* where the class stands.
    { parts: [{ id, n, w, share (of the whole, 0 to 1), pct or null, n scores: count, out: [ids of dropped scores] }],
      now: the percent so far or null, done: the share graded, sum: the weights as typed, all: every part has a score } */
 function grStand(L, c) {
   var sum = c.parts.reduce(function (a, p) { return a + Math.max(0, grNum(p.w)); }, 0);
   var parts = c.parts.map(function (p) {
-    var S = grScores(L, c.id, p.id).map(function (s) { return { id: s.id, pct: 100 * grNum(s.got) / s.of }; }).sort(function (a, b) { return a.pct - b.pct || (a.id < b.id ? -1 : 1); });
-    var out = S.slice(0, Math.min(Math.max(0, Math.round(grNum(p.drop))), Math.max(0, S.length - 1))), kept = S.slice(out.length);
-    return { id: p.id, n: p.n, w: grNum(p.w), share: sum ? Math.max(0, grNum(p.w)) / sum : 0, count: S.length, out: out.map(function (s) { return s.id; }),
-      pct: kept.length ? kept.reduce(function (a, s) { return a + s.pct; }, 0) / kept.length : null };
+    var S = grScores(L, c.id, p.id), g = grPart(p, S);
+    return { id: p.id, n: p.n, w: grNum(p.w), share: sum ? Math.max(0, grNum(p.w)) / sum : 0, count: S.length, out: g.out, pct: g.pct };
   });
   var on = parts.filter(function (p) { return p.pct != null && p.share > 0; }), done = on.reduce(function (a, p) { return a + p.share; }, 0);
   return { parts: parts, sum: sum, done: done, all: on.length > 0 && done > 1 - 1e-9, now: done ? on.reduce(function (a, p) { return a + p.share * p.pct; }, 0) / done : null };
@@ -4713,6 +4726,46 @@ function grMore(list) {
     var m = Math.min(left, x.gap > GR_FAR ? 2 * GR_MORE : GR_MORE); if (m > 0) { out[x.id] = m; left -= m; }
   });
   return out;
+}
+
+/* ---- Canvas: the connector's answer (news/src/canvas.js) made into parts and scores ---- */
+var GR_KINDS = [/\bfinal project|\bproject/i, /\bfinal/i, /\bmid-?\s?term/i, /\bquiz/i, /\bhomework|\bhw\b|\bassignment|\bproblem set|\bpset/i, /\blab/i, /\bparticipation|\battendance/i, /\bpaper|\bessay/i, /\bpresentation/i, /\breading/i];
+function grKind(n) { for (var i = 0; i < GR_KINDS.length; i++) if (GR_KINDS[i].test(n)) return i; return -1; }
+/* the part a Canvas name belongs to: the same name, or the only part of the same kind; "" when that is not clear */
+function grMatch(parts, name) {
+  var same = parts.filter(function (p) { return grSlug(p.n) === grSlug(name); }); if (same.length) return same[0].id;
+  var k = grKind(name), like = k < 0 ? [] : parts.filter(function (p) { return grKind(p.n) === k; }); return like.length === 1 ? like[0].id : "";
+}
+/* where a group's score goes. A group such as "Exams" can hold both the midterm and the final, so then the score's own name decides */
+function grPlace(c, g, s) {
+  var m = (c.map || {})[g.id]; if (m === "-" || m && c.parts.some(function (p) { return p.id === m; })) return m === "-" ? "" : m;
+  if (c.parts.some(function (p) { return p.id === "g" + g.id; })) return "g" + g.id;
+  if (s && /^(assignments|exams?|tests?)$/i.test(g.n.trim())) { m = grMatch(c.parts, s.n); if (m) return m; }   /* "Assignments" is the group every Canvas course starts with */
+  return grMatch(c.parts, g.n) || (s ? grMatch(c.parts, s.n) : "");
+}
+/* the Canvas course of a class: the one chosen, or the first with its code, "MATH 250" also written MATH-250-01 */
+function grCanvas(c, list) {
+  if (c.cv) return list.filter(function (x) { return x.id === c.cv; })[0] || null;
+  var m = c.own ? null : /^([a-z]+)\s*(\d+)/i.exec(c.code || ""), re = m && new RegExp("(^|[^a-z])" + m[1] + "[\\s_-]*0*" + m[2] + "(?!\\d)", "i");
+  return re && list.filter(function (x) { return re.test(x.code) || re.test(x.name); })[0] || null;
+}
+function grAutoParts(k) { return k.weighted ? k.groups.filter(function (g) { return g.w > 0; }).map(function (g) { return { id: "g" + g.id, n: g.n, w: g.w, drop: g.drop, pts: 1 }; }) : []; }
+/* what has to change for class c to match its Canvas course k: { parts or null, put: [score records], lost: [groups with scores and no place] }.
+   Only scores that came from Canvas are ever changed or taken out; one typed by hand is left alone */
+function grPull(L, c, k, dayOf) {
+  var parts = null, put = [], lost = [], seen = {}, map = {};
+  if (c.auto || !c.parts.length) { var P = grAutoParts(k); if (P.length && JSON.stringify(P) !== JSON.stringify(c.parts)) parts = P; if (P.length) { k.groups.forEach(function (g) { if (g.w > 0) map[g.id] = "g" + g.id; }); c = Object.assign({}, c, { parts: P, map: map }); } }
+  k.groups.forEach(function (g) {
+    var miss = 0;
+    g.scores.forEach(function (s) {
+      var p = grPlace(c, g, s), id = "cv" + s.id, was = L.scores[id]; if (!p) { if ((c.map || {})[g.id] !== "-" && (!k.weighted || g.w > 0)) miss++; return; }
+      seen[id] = 1; var r = { id: id, c: c.id, p: p, n: s.n, got: s.got, of: s.of, day: dayOf(s.at), cv: 1, del: false };
+      if (!was || Object.keys(r).some(function (f) { return (was[f] || 0) !== (r[f] || 0); })) put.push(r);
+    });
+    if (miss) lost.push({ id: g.id, n: g.n, count: miss });
+  });
+  Object.keys(L.scores).forEach(function (id) { var s = L.scores[id]; if (s.cv && s.c === c.id && !s.del && !seen[id]) put.push({ id: id, del: true }); });
+  return { parts: parts, put: put, lost: lost };
 }
 
 /* ============================================================
@@ -31797,6 +31850,117 @@ function startTimedSet(c, modes) {
 }
 
 /* ============================================================
+   UI 4c: Canvas. Scores fill themselves in through your own
+   connector (news/src/canvas.js), which holds the access token and
+   only reads. The token passes through this page once, on its way
+   there, and is never kept here. What Canvas says about a course is
+   made into parts and scores by sb/grades.js; they are saved, locked
+   and synced with the typed ones. The connector's last answer stays
+   in this browser, out of the sync and the backup.
+   ============================================================ */
+var CANVAS_KEY = "sb-canvas-v1", CANVAS = canvasLoad(), canvasBusy = false, canvasTried = 0;
+function canvasLoad() { var c = null; try { c = JSON.parse(STORE.get(CANVAS_KEY) || "null"); } catch (e) {} return Object.assign({ at: 0, err: "", host: "", courses: [] }, c && Array.isArray(c.courses) ? c : {}); }
+function canvasSave() { try { STORE.set(CANVAS_KEY, JSON.stringify(CANVAS)); } catch (e) {} }
+function canvasOn() { return !!newsCfg().url && CANVAS.at > 0; }
+function canvasSay(e) {
+  return { url: "That is not your school's Canvas address. Open Canvas in a browser, sign in, and copy the address from there.", token: "Canvas did not accept the token. It may have ended, because schools limit how long one lasts. Make a new one and paste it here.",
+    sources: "Canvas did not answer. The last scores are still here.", offline: "The connector could not be reached. The last scores are still here.", key: "The connector did not accept its key.", setup: "The connector is missing its APP_KEY.",
+    path: "Your connector is from before Canvas was added. Deploy it again." }[e] || "The connector gave an answer the app could not read.";
+}
+async function canvasAsk(route, body) {
+  var c = newsCfg();
+  try { var q = await fetch(c.url + route, Object.assign({ headers: { authorization: "Bearer " + c.key }, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }, body == null ? {} : { method: "POST", body: body })), j = await q.json(); return q.ok ? { j: j } : { err: String(j && j.error || "bad") }; } catch (e) { return { err: "offline" }; }
+}
+/* the answer, or null when it is not one */
+function canvasTake(j) {
+  if (!j || !Array.isArray(j.courses)) return false;
+  CANVAS = { at: j.at || Date.now(), err: "", host: String(j.host || ""), courses: j.courses.filter(function (k) { return k && k.id && Array.isArray(k.groups) && k.groups.every(function (g) { return g && Array.isArray(g.scores); }); }) }; canvasSave(); return true;
+}
+/* write what is new into the store. Returns the number of scores that are new or changed */
+function canvasApply() {
+  if (lifeHold || !CANVAS.courses.length) return 0;
+  var n = 0, any = false, now = Date.now(), put = function (part, id, o) { LIFE[part][id] = Object.assign({ id: id }, LIFE[part][id], o, { at: now }); any = true; };
+  gradeClasses().forEach(function (c) {
+    var k = grCanvas(c, CANVAS.courses); if (!k) return;
+    var r = grPull(LIFE, c, k, function (t) { return t ? dayKey(t) : ""; });
+    if (r.parts) put("classes", c.id, { parts: r.parts, auto: true });
+    r.put.forEach(function (s) { put("scores", s.id, s); if (!s.del) n++; });
+  });
+  if (any) lifeSave(); return n;
+}
+/* every 15 minutes at most, and once a day where Canvas is not set up */
+async function canvasFetch(force) {
+  var now = Date.now(), c = newsCfg(); if (canvasBusy || !c.url || !c.key || !/^https?:$/.test(location.protocol)) return;
+  if (!force && now - canvasTried < (canvasOn() || !canvasTried ? 9e5 : 864e5)) return;
+  canvasBusy = true; canvasTried = now; var g = await canvasAsk("/canvas"), was = CANVAS.err, n = 0; canvasBusy = false; if (newsCfg().url !== c.url) return;
+  if (g.j && canvasTake(g.j)) n = canvasApply();
+  else if (g.err === "none") { if (CANVAS.at) { CANVAS = { at: 0, err: "", host: "", courses: [] }; canvasSave(); } }
+  else if (CANVAS.at) { CANVAS.err = g.err || "bad"; canvasSave(); }
+  if (n) toast("<b>Canvas:</b> " + plural(n, "new or changed score") + ". <a href='#/school/grades'>See your grades</a>", "");
+  if ((n || force || was !== CANVAS.err || gradesOpen()) && (gradesOpen() || view === "home" && n) && !lifeEditing()) lifeRedraw();
+}
+function canvasWhen() { var m = Math.round((Date.now() - CANVAS.at) / 60000); return m < 2 ? "just now" : m < 60 ? m + " minutes ago" : dayKey(CANVAS.at) === todayKey() ? "today at " + new Date(CANVAS.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : lifeDay(dayKey(CANVAS.at)); }
+
+/* the panel on Grades: connect, or what it is doing */
+function drawCanvas(box) {
+  var p = el("section", "panel lform cvp"), on = canvasOn(), ask = !on || CANVAS.err === "token"; p.id = "canvas";
+  p.innerHTML = '<div class="sech2"><h3>Fill in from Canvas</h3>' + (on ? "<span>checked " + canvasWhen() + "</span>" : "") + "</div>";
+  if (!newsCfg().url) { p.appendChild(el("p", "pnote", "Canvas can send your scores and weights here, so you only type what it does not have. It goes through your own connector, the same one that brings the news, because the page itself must never hold the key to your Canvas account.")); var a = el("a", "act go", "Set up the connector"); a.href = "#/world/setup"; a.style.marginTop = "14px"; p.appendChild(a); box.appendChild(p); return; }
+  if (on && CANVAS.err) p.appendChild(el("p", "cverr", canvasSay(CANVAS.err))); else if (on) p.appendChild(el("p", "pnote", "Scores and weights come from " + esc(CANVAS.host.replace(/^https:\/\//, "")) + ". The app only reads them. A score you typed yourself is never changed."));
+  if (ask) canvasForm(p, on);
+  if (on) {
+    var used = gradeClasses().map(function (c) { var k = grCanvas(c, CANVAS.courses); return k && k.id; }), more = CANVAS.courses.filter(function (k) { return used.indexOf(k.id) < 0; });
+    if (more.length) { p.appendChild(el("h4", "cvh", "Also in Canvas")); more.forEach(function (k) { var r = el("div", "trow", '<span class="tt"><b>' + esc(k.name) + "</b><small>" + (k.now == null ? "No grade there yet" : "Canvas shows " + gradePct(k.now)) + "</small></span>"); r.appendChild(btn("Add", "ghost sm", function () { lifePut("classes", "cv" + k.id, { own: true, name: k.name.slice(0, 60), cv: k.id, parts: grAutoParts(k), auto: k.weighted, goal: GR_GOAL, del: false }); canvasApply(); lifeRedraw(); })); r.lastChild.setAttribute("aria-label", "Add " + k.name); p.appendChild(r); }); }
+    var r = el("div", "row"), off = btn("Disconnect", "danger", async function () {
+      if (!off.dataset.armed) { off.dataset.armed = "1"; off.textContent = "Scores stay. Click again"; return; }
+      var g = await canvasAsk("/canvas/forget", ""); if (g.err) { toast(canvasSay(g.err), ""); return; } CANVAS = { at: 0, err: "", host: "", courses: [] }; canvasSave(); toast("Canvas is disconnected and the connector forgot the token.", ""); lifeRedraw();
+    });
+    r.style.marginTop = "14px"; r.appendChild(btn("Check now", "", function () { this.disabled = true; this.textContent = "Checking"; canvasFetch(true); })); r.appendChild(off); p.appendChild(r);
+  }
+  box.appendChild(p);
+}
+function canvasForm(p, again) {
+  var f = el("form"), g = el("div", "grid2"), u = lifeInput("yourschool.instructure.com", CANVAS.host.replace(/^https:\/\//, "")), t = lifeInput("", "", 300), b = btn(again ? "Use the new token" : "Connect", "go", null), note = el("p", "pnote"), r = el("div", "row"), ol = el("ol", "steps");
+  if (!again) p.appendChild(el("p", "pnote", "It takes an access token from Canvas. The token opens your whole account, so it goes straight to your own connector and is not kept on this page. Never put it in a chat or an email."));
+  ["In Canvas on a computer, open Account, then Settings.", "Under Approved Integrations, choose New Access Token. Write Ascend as the purpose and pick the latest end date it allows. Your school decides how long that is.", "Copy the token and paste it here. Canvas shows it only once."].forEach(function (x) { ol.appendChild(el("li", "", x)); }); f.appendChild(ol);
+  u.autocapitalize = "off"; u.spellcheck = false; u.inputMode = "url"; t.type = "password"; t.autocomplete = "new-password"; b.type = "submit"; note.setAttribute("role", "status");
+  g.appendChild(lifeField("cvurl", "Your school's Canvas address", u)); g.appendChild(lifeField("cvtoken", "Access token", t)); f.appendChild(g); r.appendChild(b); f.appendChild(r); f.appendChild(note);
+  f.onsubmit = async function (e) {
+    e.preventDefault(); if (!u.value.trim() || !t.value.trim()) { note.textContent = "Fill in both the address and the token."; (u.value.trim() ? t : u).focus(); return; }
+    b.disabled = true; note.textContent = "Asking Canvas."; var x = await canvasAsk("/canvas/setup", JSON.stringify({ url: u.value.trim(), token: t.value.trim() })); b.disabled = false;
+    if (!x.j || !canvasTake(x.j)) { note.textContent = canvasSay(x.err); return; }
+    t.value = ""; canvasTried = Date.now(); var n = canvasApply(); toast("<b>Canvas is connected.</b> " + (n ? plural(n, "score") + " filled in." : "No graded work there yet for your classes."), "goal"); lifeRedraw();
+  };
+  p.appendChild(f);
+}
+/* on a class's page: which Canvas course it is, scores without a place, and Canvas's own weights and number */
+function drawCanvasClass(box, c) {
+  if (!canvasOn()) return;
+  var k = grCanvas(c, CANVAS.courses), p = el("section", "panel lform"), s = lifeSelect([["-", "None"]].concat(CANVAS.courses.map(function (x) { return [x.id, x.name]; })), k ? k.id : "-");
+  p.innerHTML = '<div class="sech2"><h3>From Canvas</h3><span>checked ' + canvasWhen() + "</span></div>"; p.appendChild(lifeField("cvcourse", "Course in Canvas", s));
+  s.onchange = function () { lifePut("classes", c.id, { cv: s.value, map: {} }); canvasDrop(c.id, s.value); canvasApply(); s.blur(); lifeRedraw(); };
+  if (k) {
+    var r = grPull(LIFE, c, k, function () { return ""; });
+    if (k.now != null) p.appendChild(el("p", "pnote", "Canvas itself shows <b>" + gradePct(k.now) + "</b>. The two can differ, because Canvas " + (k.weighted ? "counts points inside each part" : "has no weights for this course and just adds up points") + (c.auto ? "" : ", while this page follows your syllabus") + "."));
+    if (!c.parts.length) p.appendChild(el("p", "pnote", "Canvas has no weights for this course. Add them from the syllabus and the scores fill in."));
+    else r.lost.forEach(function (g) {
+      var w = lifeSelect([["", "Choose a part"]].concat(c.parts.map(function (x) { return [x.id, x.n]; })).concat([["-", "Does not count"]]), ""); w.onchange = function () { if (!w.value) return; var m = Object.assign({}, c.map); m[g.id] = w.value; lifePut("classes", c.id, { map: m }); canvasApply(); w.blur(); lifeRedraw(); };
+      p.appendChild(lifeField("cvg" + g.id, plural(g.count, "score") + " in “" + esc(g.n) + "” " + (g.count === 1 ? "has" : "have") + " no place yet", w));
+    });
+    var A = grAutoParts(k); if (c.parts.length && !c.auto && A.length) { var b = btn("Use Canvas's weights", "ghost sm", function () { if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Replace the weights here? Click again"; return; } canvasSwap(c, A); }); p.appendChild(el("p", "pnote", "Weights in Canvas: " + A.map(function (x) { return esc(x.n) + " " + grRound(x.w) + "%"; }).join(" · ") + ".")); p.appendChild(b); }
+  }
+  box.appendChild(p);
+}
+/* the scores of a course this class is no longer tied to */
+function canvasDrop(id, cv) { var k = CANVAS.courses.filter(function (x) { return x.id === cv; })[0]; if (k) return; Object.keys(LIFE.scores).forEach(function (s) { var x = LIFE.scores[s]; if (x.cv && x.c === id && !x.del) LIFE.scores[s] = Object.assign({}, x, { del: true, at: Date.now() }); }); lifeSave(); }
+/* Canvas's parts in place of the ones here. Typed scores move to the part of the same kind; with none, they keep their old part, which stays on the list */
+function canvasSwap(c, A) {
+  var keep = c.parts.filter(function (p) { var to = grMatch(A, p.n), S = grScores(LIFE, c.id, p.id).filter(function (s) { return !s.cv; }); if (to) S.forEach(function (s) { LIFE.scores[s.id] = Object.assign({}, s, { p: to, at: Date.now() }); }); return !to && S.length; });
+  if (keep.length) toast(esc(keep.map(function (p) { return p.n; }).join(", ")) + " stays too, because it has scores you typed.", "");
+  lifePut("classes", c.id, { parts: A.concat(keep), auto: !keep.length, map: {}, fin: "" }); canvasApply(); lifeRedraw();
+}
+
+/* ============================================================
    UI 4f: the portfolio, at #/world/portfolio. The rules are in sb/folio.js.
    Dollar amounts and share counts are left out of the page until they
    are asked for, and go again on leaving it or switching away. Percentages
@@ -32385,11 +32549,12 @@ var gradeLast = {};   /* the part last added to, per class */
 function gradeHref(c, sub) { return "#/school/grades/" + c.id + (sub ? "/" + sub : ""); }
 
 function drawGrades(box, id, sub) {
+  canvasFetch();
   var c = id && id !== "new" && grClass(LIFE, id, gradeCourse(id));
   if (id === "new" || c && sub === "edit") { drawGradeForm(box, c || null); return; }
   if (c) { drawGradePage(box, c); return; }
   gradesNeed();
-  box.innerHTML = '<div class="vhead"><div><h1>Grades</h1><p>Type in scores as they come back. See where each class stands and what the final has to be, and the course furthest below your aim gets more study time.</p></div></div>';
+  box.innerHTML = '<div class="vhead"><div><h1>Grades</h1><p>Scores fill in from Canvas, or type them as they come back. See where each class stands and what the final has to be, and the course furthest below your aim gets more study time.</p></div></div>';
   learnTabs(box, "school/grades");
   if (lifeHold) box.appendChild(el("p", "empty", "The saved grades on this device could not be read. Nothing is written over them. <a href='#/sync'>Sync or restore a backup</a>."));
   var grid = el("div", "ggrid"), more = Object.keys(schNeed);
@@ -32402,7 +32567,9 @@ function drawGrades(box, id, sub) {
     if (c.parts.length) { a = el("a", "act ghost sm", "Weights and aim"); a.href = gradeHref(c, "edit"); r.appendChild(a); }
     b.appendChild(r); k.appendChild(b); grid.appendChild(k);
   });
-  box.appendChild(grid);
+  if (CANVAS.err === "token" && canvasOn()) box.appendChild(el("div", "cverr", canvasSay("token") + ' <a href="#/school/grades" id="cvjump">Go to the box</a>'));
+  box.appendChild(grid); var cvs = el("div"); cvs.style.marginTop = "18px"; box.appendChild(cvs); drawCanvas(cvs);
+  if ($("cvjump")) $("cvjump").onclick = function (e) { e.preventDefault(); $("canvas").scrollIntoView(); $("cvtoken").focus(); };
   var p = el("section", "panel"), add = el("a", "act", "Add another class"); p.style.marginTop = "18px";
   p.innerHTML = '<div class="sech2"><h3>In your plan</h3></div><p class="pnote">' + (more.length ? more.map(function (id) { return "<b>" + esc(gradeCourse(id).code) + "</b> gets up to " + schNeed[id].min + " more minutes a day until it reaches your aim"; }).join(". ") + ". " : "No course is below your aim, so study time is shared as usual. ") + "A course below its aim gets 15 more minutes a day, or 30 when it is more than three points below. The time comes from your other skills, never from classes, hockey or sleep." + '</p>';
   add.href = "#/school/grades/new"; add.style.marginTop = "14px"; p.appendChild(add); box.appendChild(p);
@@ -32419,14 +32586,16 @@ function drawGradePage(box, c) {
     s.innerHTML = '<div class="sech2"><h3>' + esc(p.n) + "</h3><span>" + p.w + "% of the grade" + (p.pct == null ? "" : ", at <b>" + gradePct(p.pct) + "</b>") + "</span></div>";
     if (!S.length) s.appendChild(el("p", "pnote", "No scores yet." + (drop ? " The lowest " + (drop === 1 ? "one is" : drop + " are") + " dropped." : "")));
     S.forEach(function (x, i) {
-      var name = x.n || p.n + (S.length > 1 ? " " + (i + 1) : ""), out = p.out.indexOf(x.id) >= 0, r = el("div", "trow" + (out ? " grout" : "")); r.appendChild(el("span", "tt", "<b>" + esc(name) + "</b><small>" + (x.of === 100 ? "" : x.got + " of " + x.of + ", ") + "added " + lifeDay(x.day) + (out ? ", dropped as one of the lowest" : "") + "</small>"));
-      r.appendChild(el("b", "grs", gradePct(100 * x.got / x.of))); r.appendChild(lifeRemove("scores", x.id, name)); s.appendChild(r);
+      var name = x.n || p.n + (S.length > 1 ? " " + (i + 1) : ""), out = p.out.indexOf(x.id) >= 0, r = el("div", "trow" + (out ? " grout" : "")); r.appendChild(el("span", "tt", "<b>" + esc(name) + "</b><small>" + (x.of === 100 ? "" : x.got + " of " + x.of + ", ") + (x.cv ? "from Canvas" + (x.day ? ", graded " + lifeDay(x.day) : "") : "added " + lifeDay(x.day)) + (out ? ", dropped as one of the lowest" : "") + "</small>"));
+      r.appendChild(el("b", "grs", gradePct(100 * x.got / x.of))); if (!x.cv) r.appendChild(lifeRemove("scores", x.id, name)); s.appendChild(r);
     });
+    if (S.some(function (x) { return x.cv; }) && S.some(function (x) { return !x.cv; })) s.appendChild(el("p", "pnote", "Some of these you typed, and some came from Canvas. Remove a typed one that is here twice."));
     left.appendChild(s);
   });
   if (!c.parts.length) left.appendChild(el("div", "empty", "Add the parts of the grade and what each one weighs. They are on the syllabus."));
   if (grOpen(c, st)) gradeTry(side, c, st);
-  var k = el("section", "panel"), rest = grRest(c, st, c.goal); k.innerHTML = '<div class="sech2"><h3>How this is worked out</h3></div><p class="pnote">' + (st.sum && Math.abs(st.sum - 100) > .01 ? "<b>The weights add up to " + grRound(st.sum) + "%</b>, so each counts in proportion. " : "") + "Each score in a part counts the same. Parts with no score yet are left out of the grade so far" + (st.now != null && !st.all ? ", which rests on " + Math.round(100 * st.done) + "% of the total" : "") + ", and for the final they are taken at your average so far." + (rest != null ? " Across everything still to come, your aim takes an average of <b>" + (rest > 100 ? "more than 100" : Math.max(0, rest)) + "%</b>." : "") + (c.gate ? " " + gradeAn(c.gate.letter).replace(/^./, function (x) { return x.toUpperCase(); }) + " or higher also needs at least " + gradeAn(c.gate.letter) + " on " + c.gate.parts.map(function (g) { return "the " + g; }).join(" or ") + "." : "") + " Letters use " + (Object.keys(c.cuts || {}).length ? "the cutoffs you entered" : "the usual cutoffs. Your professor's may differ, and you can change them") + ".</p>";
+  drawCanvasClass(side, c);
+  var k = el("section", "panel"), rest = grRest(c, st, c.goal); k.innerHTML = '<div class="sech2"><h3>How this is worked out</h3></div><p class="pnote">' + (st.sum && Math.abs(st.sum - 100) > .01 ? "<b>The weights add up to " + grRound(st.sum) + "%</b>, so each counts in proportion. " : "") + (c.parts.some(function (p) { return p.pts; }) ? "Each point in a part counts the same, as in Canvas. " : "Each score in a part counts the same. ") + "Parts with no score yet are left out of the grade so far" + (st.now != null && !st.all ? ", which rests on " + Math.round(100 * st.done) + "% of the total" : "") + ", and for the final they are taken at your average so far." + (rest != null ? " Across everything still to come, your aim takes an average of <b>" + (rest > 100 ? "more than 100" : Math.max(0, rest)) + "%</b>." : "") + (c.gate ? " " + gradeAn(c.gate.letter).replace(/^./, function (x) { return x.toUpperCase(); }) + " or higher also needs at least " + gradeAn(c.gate.letter) + " on " + c.gate.parts.map(function (g) { return "the " + g; }).join(" or ") + "." : "") + " Letters use " + (Object.keys(c.cuts || {}).length ? "the cutoffs you entered" : "the usual cutoffs. Your professor's may differ, and you can change them") + ".</p>";
   e.href = gradeHref(c, "edit"); e.style.marginTop = "14px"; k.appendChild(e); side.appendChild(k);
   grid.appendChild(left); grid.appendChild(side); box.appendChild(grid);
 }
@@ -32482,7 +32651,8 @@ function drawGradeForm(box, c) {
     var lost = isNew ? [] : grScores(LIFE, c.id).filter(function (x) { return !P.some(function (p) { return p.id === x.p; }); });
     if (lost.length && !armed) { armed = true; say(plural(lost.length, "score") + " in a part you removed will go too. Save again to go on."); return; }
     lost.forEach(function (x) { lifePut("scores", x.id, { del: true }); });
-    var id = isNew ? lifeId() : c.id; lifePut("classes", id, Object.assign({ parts: P, goal: aim, fin: fin.value, cuts: own2, del: false }, own ? { own: true, name: name.value.trim() } : {})); go("#/school/grades/" + id);
+    var was = JSON.stringify(c.parts); P = P.map(function (p) { return Object.assign({}, c.parts.filter(function (x) { return x.id === p.id; })[0], p); });
+    var id = isNew ? lifeId() : c.id; lifePut("classes", id, Object.assign({ auto: !!c.auto && JSON.stringify(P) === was, parts: P, goal: aim, fin: fin.value, cuts: own2, del: false }, own ? { own: true, name: name.value.trim() } : {})); canvasApply(); go("#/school/grades/" + id);
   };
   box.appendChild(f); if (isNew) name.focus();
 }
@@ -34749,10 +34919,10 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.
   gmCheckTrophies(); drawSyncPill(); drawThemeBtn();
   route();
   if (sync.token && sync.auto) syncNow("on open");
-  whoopFetch(); healthFetch(); worldFetch(); feedFetch(); if (lifeLock.key) lifeReady();
+  whoopFetch(); healthFetch(); worldFetch(); if (canvasOn()) canvasFetch(); feedFetch(); if (lifeLock.key) lifeReady();
   setInterval(function () { worldFetch(); feedFetch(); }, 60 * 1000);
   setInterval(function () { if (sync.token && sync.auto && !sync.busy) syncNow("every 5 minutes"); }, 5 * 60 * 1000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); healthFetch(); worldFetch(); feedFetch(); } });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); healthFetch(); worldFetch(); if (canvasOn()) canvasFetch(); feedFetch(); } });
   window.addEventListener("online", function () { whoopFetch(); healthFetch(); worldFetch(true); feedFetch(); if (sync.token && sync.auto) syncNow("back online"); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sync.token && sync.auto) syncNow("back to the tab"); });
   /* another tab, or PokerPro in its frame, saved: the numbers on Today and School change; a course page mid-session is left alone (its store rereads first) */
@@ -34901,7 +35071,7 @@ var FND_PAGES = [
   ["goals/checkin", "Evening check-in", "Three quick lines", "tonight journal"], ["goals/review", "Sunday reset", "Look back and set the week", "weekly review"], ["goals/quotes", "Quotes", "Your lines and the collection", ""],
   ["calendar/week", "Calendar", "The next seven days", "week plan schedule"], ["calendar/forecast", "Forecast", "Assignments, exams and reviews coming up", "deadlines assignments exams due"], ["calendar/month", "Month", "What you did, day by day", "history"], ["calendar/settings", "Week & settings", "Classes, hockey, sleep, limits and calendars", "settings schedule sleep hockey practice import linked calendars apple outlook canvas ics early mornings in season priorities pace"],
   ["world", "News", "Headlines and what they teach", "wsj espn"], ["world/markets", "Markets", "Prices and rates with their graphs", "stocks bonds yields"], ["world/portfolio", "Portfolio", "What you hold and what it is worth", "stocks schwab bitcoin holdings investments"], ["world/calendar", "Economic calendar", "Releases and their figures", "economy"], ["world/setup", "News connector", "Live prices and headlines", "setup keys"],
-  ["skills", "Skill Builder", "Every track and its level", "learn skills trophies"], ["school", "School", "Your courses and key dates", "courses classes"], ["school/grades", "Grades", "Where each course stands, and what the final has to be", "grade scores gpa weights final"], ["quant", "Quant games", "Timed games, no stakes", "mental math"],
+  ["skills", "Skill Builder", "Every track and its level", "learn skills trophies"], ["school", "School", "Your courses and key dates", "courses classes"], ["school/grades", "Grades", "Where each course stands, and what the final has to be", "grade scores gpa weights final canvas"], ["quant", "Quant games", "Timed games, no stakes", "mental math"],
   ["polymath", "Polymath", "Reading and depth", "reading pages"], ["polymath/library", "Polymath: Library", "The book you are on, and the queue", "books queue"], ["polymath/fields", "Polymath: Fields", "Deep fields, essays and the map", "essay map"], ["polymath/review", "Polymath: Review", "The quarterly review", ""],
   ["library/all", "Library", "Every reference card", "formulas"], ["library/glossary", "Glossary", "Every term", "definitions"], ["library/reading", "Reading lists", "Books for each skill", ""], ["method", "How this works", "The method and its sources", "the science method"],
   ["c/s63/exam", "Series 63: Exam plan", "The exam date, Knopman hours and scores", "knopman marks nasaa securities exam benchmark"],
