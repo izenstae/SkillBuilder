@@ -1,5 +1,5 @@
 {
-  "name": "ascend-whoop",
+  "name": "skill-builder-whoop",
   "private": true,
   "type": "module",
   "scripts": { "deploy": "wrangler deploy" },

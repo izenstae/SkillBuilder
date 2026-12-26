@@ -1,5 +1,6 @@
 {
-  "name": "ascend-whoop",
+  // keep this name: the running connector, its secrets and its WHOOP sign-in belong to it
+  "name": "skill-builder-whoop",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,

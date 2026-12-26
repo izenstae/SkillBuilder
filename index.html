@@ -34284,7 +34284,7 @@ function drawWhoop() {
     ol.lastChild.appendChild(copy(whoopKey(), "Copy key"));
     ol.appendChild(el("li", "", "Enter the connector's address, which ends in .workers.dev."));
     p.appendChild(ol);
-    var g = el("div", "grid2"), a = field("whoopurl", "Connector address", c.url || "", "ascend-whoop.you.workers.dev"), k = field("whoopkey", "Key", whoopKey(), ""); g.appendChild(a); g.appendChild(k); p.appendChild(g);
+    var g = el("div", "grid2"), a = field("whoopurl", "Connector address", c.url || "", "skill-builder-whoop.you.workers.dev"), k = field("whoopkey", "Key", whoopKey(), ""); g.appendChild(a); g.appendChild(k); p.appendChild(g);
     var r = el("div", "row"); r.appendChild(btn("Save", "go sm", function () {
       var u = whoopUrl(a.querySelector("input").value), key = k.querySelector("input").value.trim();
       if (!u) { note.textContent = "That address should end in .workers.dev."; return; }
