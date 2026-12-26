@@ -4262,14 +4262,16 @@ function pmSeed() {
           cards: { id: { id, step, due, at, del } },     questions kept from the News page
           quotes:{ id: { id, text, by, at, del } },      lines of your own for the front page
           days:  { "YYYY-MM-DD": { at, ok, slip, next } },   an evening's check-in
-          weeks: { "YYYY-MM-DD": { k, at } } }           the Sunday reset, for the week starting that day
+          weeks: { "YYYY-MM-DD": { k, at } },            the Sunday reset, for the week starting that day
+          links: { news | whoop: { id, url, key, at, del } } }   where your connectors are. Only ever filled in the locked sync
+                                                                 copy; on a device they are in the connectors' own settings
    Every record carries `at`, the time it was last edited; the newer
    one wins in a merge, and a removed record stays as a marker.
    This store leaves the device only locked with the person's
    passphrase (sb/ui/43_goals.js), or in a backup file they ask for.
    Weeks run Sunday to Saturday, like the planner's.
    ============================================================ */
-var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks"], LIFE_DONE_KEEP = 300;
+var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links"], LIFE_DONE_KEEP = 300;
 var LIFE_AREAS = [["learning", "Learning", "✶"], ["career", "Career", "↗"], ["body", "Body and hockey", "◐"], ["life", "Life", "☼"]];
 var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"]];
 /* a question kept from the news comes back after 2 days, then a week, a month and three months, like Polymath's */
@@ -4277,7 +4279,7 @@ var LIFE_GAPS = [2, 7, 30, 90];
 
 function lfObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
 function lfNum(x) { x = +x; return isFinite(x) ? x : 0; }
-function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {} }; }
+function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {} }; }
 function lfCanon(x) {
   if (x === null || typeof x !== "object") return JSON.stringify(x);
   if (Array.isArray(x)) return "[" + x.map(lfCanon).join(",") + "]";
@@ -30173,20 +30175,21 @@ function startTimedSet(c, modes) {
 var LIFE = null, lifeHold = false, lifeSkip = 0, LIFE_LOCK = "sb-life-lock-v1", lifeLock = { key: null, seen: null, over: 0 };   /* key: { s, raw }; seen: the lock on the synced copy; over: a lock to replace */
 function lifeLoad() {
   var raw = null; lifeHold = false;
-  try { raw = STORE.get(LIFE_KEY); LIFE = raw ? lfNorm(JSON.parse(raw)) : lfNew(); }
+  try { raw = STORE.get(LIFE_KEY); LIFE = raw ? lfNorm(JSON.parse(raw)) : lfNew(); LIFE.links = {}; }
   catch (e) { try { STORE.set(LIFE_KEY + ".corrupt", raw); } catch (e2) {} LIFE = lfNew(); lifeHold = true; }   /* never write over a copy that could not be read */
   try { var p = JSON.parse(STORE.get(LIFE_LOCK) || "null"); if (p) lifeLock = { key: p.key || null, seen: p.seen || null, over: p.over || 0 }; } catch (e) {}
 }
-function lifeSnapshot() { return LIFE && !lifeHold ? JSON.parse(JSON.stringify(LIFE)) : null; }
+/* links: with the connectors' addresses and keys, only for a copy that is about to be locked. A backup file gets none */
+function lifeSnapshot(links) { if (!LIFE || lifeHold) return null; var x = JSON.parse(JSON.stringify(LIFE)); x.links = links ? linksOut() : {}; return x; }
 /* another tab may have saved since this one loaded: merge with what is stored rather than overwrite it */
 function lifeSave() {
   if (lifeHold) { toast("<b>Not saved.</b> The saved goals on this device could not be read. Sync or restore a backup first.", ""); return; }
-  try { var raw = STORE.get(LIFE_KEY); if (raw) LIFE = lfMerge(JSON.parse(raw), LIFE); } catch (e) {}
+  try { var raw = STORE.get(LIFE_KEY); if (raw) LIFE = lfMerge(JSON.parse(raw), LIFE); LIFE.links = {}; } catch (e) {}
   try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; drawSaveTag(); return; }
   if (lifeLock.key) { lifeReady(); if (typeof syncSoon === "function") syncSoon(); }
 }
 function lifeLockSave() { try { STORE.set(LIFE_LOCK, JSON.stringify(lifeLock)); } catch (e) { saveState = "error"; drawSaveTag(); } }
-function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
+function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); linksTake(LIFE.links); LIFE.links = {}; lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
 lifeLoad();
 window.addEventListener("storage", function (e) {
   if (!e.newValue) return;
@@ -30194,7 +30197,7 @@ window.addEventListener("storage", function (e) {
   if ((view === "home" || view === "goals" || view === "tasks") && !lifeEditing()) lifeRedraw();
 });
 /* someone is typing: a sync that lands now must not redraw the form away */
-function lifeEditing() { var a = document.activeElement; return (view === "goals" || view === "home" || view === "world" || view === "tasks" || view === "sync") && !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox" && (view === "goals" || !!a.value); }
+function lifeEditing() { var a = document.activeElement; return (view === "goals" || view === "home" || view === "world" || view === "tasks" || view === "sync" || view === "calendar") && !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox" && (view === "goals" || !!a.value); }
 function lifeRedraw(focus) { if (view === "home") homeRedraw(); else { var y = window.scrollY; route(); window.scrollTo(0, y); } var f = focus && $(focus); if (f) f.focus({ preventScroll: true }); }
 function lifeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function lifePut(part, id, o) { LIFE[part][id] = Object.assign({ id: id }, LIFE[part][id], o, { at: Date.now() }); lifeSave(); return LIFE[part][id]; }
@@ -30421,9 +30424,9 @@ function lifeState() { var k = lifeLock.key, s = lifeLock.seen; return s && s.at
 function drawLock(box) {
   var p = el("section", "panel"), st = lifeState(), f = el("form", "row lockf"), i = el("input"), note = el("p", "pnote"), there = st === "locked", b = btn(there ? "Unlock" : "Lock and sync", "go", null); p.id = "lifelock"; p.style.marginTop = "18px"; note.setAttribute("role", "status");
   p.innerHTML = '<div class="sech2"><h3>Private when it syncs</h3></div>'; box.appendChild(p);
-  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks and check-ins are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
+  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
   if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks and check-ins stay on this device.")); return; }
-  p.appendChild(el("p", "pnote", there ? "Your goals, tasks and check-ins from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks and check-ins stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
+  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks and check-ins stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
   i.type = "password"; i.autocomplete = there ? "current-password" : "new-password"; i.placeholder = "Passphrase"; i.setAttribute("aria-label", "Passphrase for goals and tasks"); b.type = "submit"; f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
   if (there) { var o = btn("I lost it", "ghost sm", function () { if (!o.dataset.armed) { o.dataset.armed = "1"; o.textContent = "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }); p.appendChild(o); }
   f.onsubmit = async function (e) {
@@ -30452,7 +30455,7 @@ async function lifeUnlock(pass) {
 }
 /* what the sync file holds: { v, lock: { at, salt, check }, box: { iv, x } }. Kept ready, because a page that is closing cannot wait for the lock */
 var lifeBox = null;
-async function lifeReady() { var L = lifeSnapshot(), k = lifeLock.key; if (!L || !k) return null; var c = lfCanon(L), b = await lifeSeal(k.raw, "life", JSON.stringify(L)); if (lifeLock.key === k) lifeBox = { c: c, out: { v: 1, lock: k.lock, box: b } }; return { v: 1, lock: k.lock, box: b }; }
+async function lifeReady() { var L = lifeSnapshot(true), k = lifeLock.key; if (!L || !k) return null; var c = lfCanon(L), b = await lifeSeal(k.raw, "life", JSON.stringify(L)); if (lifeLock.key === k) lifeBox = { c: c, out: { v: 1, lock: k.lock, box: b } }; return { v: 1, lock: k.lock, box: b }; }
 /* open the synced copy: { life } when it can be read, { held: true } when it stays as it is */
 async function lifeFrom(x) {
   if (!x || !x.box || !x.lock) return { life: null };
@@ -30463,6 +30466,36 @@ async function lifeFrom(x) {
 }
 /* and what goes back: the same box when nothing changed, so that two devices do not take turns rewriting it */
 async function lifeTo(x, op, merged) { if (op.held || !lifeLock.key) return x || null; if (op.life && lfCanon(op.life) === lfCanon(merged)) return x; var out = await lifeReady(); if (out) { lifeLock.seen = out.lock; lifeLockSave(); } return out || x || null; }
+
+/* ---- the news and WHOOP connections, inside the locked copy, so that a new device needs only the sync token and the passphrase ----
+   A connector's settings hold what this device uses ({ url, key }, `set`: when it was entered) and `shared`, the synced record as last
+   seen. Only a connection that has worked here is shared. The later one wins; one from before there was a stamp counts as the oldest */
+var LINKS = { news: { get: function () { return newsCfg(); }, put: function (o) { newsSave(o); }, ok: ["ok"] }, whoop: { get: function () { return whoopCfg(); }, put: function (o) { whoopSave(o); }, ok: ["ok", "wait", "signin"] } };
+function linksOut() {
+  var out = {};
+  Object.keys(LINKS).forEach(function (id) { var c = LINKS[id].get(), s = c.shared, at = c.set || 1; if (c.url && c.key && LINKS[id].ok.indexOf(c.state) >= 0 && (!s || at > s.at)) s = { id: id, url: c.url, key: c.key, at: at }; if (s) out[id] = s; });
+  return out;
+}
+/* what the merge settled on. A connection entered here since then stays, and is shared once it has worked */
+function linksTake(got) {
+  Object.keys(LINKS).forEach(function (id) {
+    var r = got && got[id], L = LINKS[id], c = L.get(); if (!r || !r.del && (whoopUrl(r.url) !== r.url || typeof r.key !== "string" || r.key.length < 20)) return;
+    if (lfCanon(c.shared) !== lfCanon(r)) L.put({ shared: r });
+    if (c.url ? r.at < (c.set || 1) : r.del) return;
+    if (r.del) linkDrop(id);
+    else if (c.url !== r.url || c.key !== r.key) { L.put({ url: r.url, key: r.key, set: r.at, state: "", at: 0, day: "" }); if (id === "news") { worldTried = 0; setTimeout(function () { worldFetch(true); }, 0); } else setTimeout(function () { whoopFetch(); }, 0); }
+    else if (c.set !== r.at) L.put({ set: r.at });
+  });
+}
+/* a connection entered by hand: later than any that came before it */
+function linkStamp(id) { return Math.max(Date.now(), ((LINKS[id].get().shared || {}).at || 0) + 1); }
+function linkSoon() { if (lifeLock.key) { lifeReady(); syncSoon(); } }
+function linkDrop(id) { LINKS[id].put(id === "news" ? { url: "", state: "", set: 0 } : { url: "", state: "", set: 0, day: "", slept: null, need: null }); if (id === "news") { WORLD.priv = null; worldSaveNow(); } }
+/* disconnected by hand: on every device, if it was shared */
+function linkEnd(id) { var s = LINKS[id].get().shared, at = linkStamp(id); linkDrop(id); if (s) { LINKS[id].put({ shared: { id: id, at: at, del: 1 } }); linkSoon(); } }
+/* under each connector's settings */
+function linkSay(what) { return (lifeState() === "open" ? "The address and the key also go to your other devices, locked with your passphrase" + (sync.token ? "" : ', once you <a href="#/sync">turn on sync</a>') + "." : 'The address and the key stay in this browser. With sync and a passphrase, both on the <a href="#/sync">Sync page</a>, your other devices connect by themselves.') + " " + what; }
+function linkAsk() { return el("p", "pnote", '<b>Already set up on another device?</b> On the <a href="#/sync">Sync page</a>, ' + (sync.token ? "" : "connect with the same token and ") + (lifeState() === "open" ? "press Sync now" : "enter the same passphrase") + ". It then connects by itself."); }
 
 /* ============================================================ THE SUNDAY RESET ============================================================ */
 function drawReset(box) {
@@ -31108,7 +31141,8 @@ function pmDrawReview(box, qid) {
    shows the last copy it has, with its date, and nothing on the
    study plan ever waits for it.
    { pub: the site's public file, priv: the connector's answer } is
-   kept in this browser, out of the sync and the backup.
+   kept in this browser, out of the sync and the backup. The
+   connector's address and key can sync, locked (linksOut).
    ============================================================ */
 var WORLD = { pub: null, priv: null }, NEWS_KEY = "sb-news-v1", NEWS_DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/news", worldBusy = false, worldTried = 0, worldKind = "";
 (function () { try { var x = JSON.parse(STORE.get(WORLD_KEY) || "null"); if (x) WORLD = { pub: wdNorm(x.pub), priv: wdNorm(x.priv) }; } catch (e) {} })();
@@ -31126,7 +31160,7 @@ async function worldFetch(force) {
   worldBusy = true; worldTried = now; var was = JSON.stringify(WORLD), c = newsCfg();
   if (force || now - worldPub > 30 * 60000) { worldPub = now; try { var r = await fetch(WORLD_URL, { cache: "no-store" }); if (r.ok) { var a = wdNorm(await r.json()); if (a && (!WORLD.pub || a.at >= WORLD.pub.at)) WORLD.pub = a; } } catch (e) {} }
   if (c.url && c.key) {
-    var g = await newsGet("/latest"), b = g.j ? wdNorm(g.j) : null; if (newsCfg().url === c.url) { newsSave({ state: g.j ? b ? "ok" : "bad" : g.err }); if (b) WORLD.priv = b; }
+    var g = await newsGet("/latest"), b = g.j ? wdNorm(g.j) : null; var c2 = newsCfg(); if (c2.url === c.url && c2.key === c.key) { newsSave({ state: g.j ? b ? "ok" : "bad" : g.err }); if (b) WORLD.priv = b; if (b && c.state !== "ok") linkSoon(); }
   }
   worldBusy = false;
   if (JSON.stringify(WORLD) !== was) worldSaveNow();
@@ -31321,17 +31355,17 @@ function drawNewsSetup(box) {
   if (c.url) box.querySelector(".vhead p").textContent = newsSay(c.state);
   if (STORE.kind !== "local") { p.appendChild(el("p", "pnote", "This browser is not saving anything, so a connector cannot stay connected here.")); box.appendChild(p); return; }
   if (!c.url) {
-    var ol = el("ol", "steps"), li = el("li", "", '<a href="' + NEWS_DEPLOY + '" target="_blank" rel="noopener">Deploy the connector</a> to Cloudflare. When it asks for APP_KEY, use this key:'), r0 = el("div", "row"), code = el("code", "", esc(newsKey())); code.style.overflowWrap = "anywhere"; r0.style.margin = "8px 0"; r0.appendChild(code); r0.appendChild(btn("Copy key", "ghost sm", function () { copy(newsKey(), "Copied."); })); li.appendChild(r0); ol.appendChild(li);
+    p.appendChild(linkAsk()); var ol = el("ol", "steps"), li = el("li", "", '<a href="' + NEWS_DEPLOY + '" target="_blank" rel="noopener">Deploy the connector</a> to Cloudflare. When it asks for APP_KEY, use this key:'), r0 = el("div", "row"), code = el("code", "", esc(newsKey())); code.style.overflowWrap = "anywhere"; r0.style.margin = "8px 0"; r0.appendChild(code); r0.appendChild(btn("Copy key", "ghost sm", function () { copy(newsKey(), "Copied."); })); li.appendChild(r0); ol.appendChild(li);
     ol.appendChild(el("li", "", 'It also asks for two free keys of your own. <b>FINNHUB_KEY</b> makes fund prices real time: <a href="https://finnhub.io/register" target="_blank" rel="noopener">register at Finnhub</a> and copy the key it shows. <b>FRED_KEY</b> brings the figures of the economic calendar: <a href="https://fredaccount.stlouisfed.org/apikeys" target="_blank" rel="noopener">request one at FRED</a>. Both can be added later in Cloudflare, under the connector\'s Settings, Variables and Secrets.'));
-    ol.appendChild(el("li", "", "Paste the address it gives you, which ends in .workers.dev. On a second device, use the first one's address and key.")); p.appendChild(ol);
+    ol.appendChild(el("li", "", "Paste the address it gives you, which ends in .workers.dev.")); p.appendChild(ol);
   }
   var a = lifeInput("skill-builder-news.you.workers.dev", c.url || ""), k = lifeInput("", newsKey()); a.autocapitalize = k.autocapitalize = "off"; a.spellcheck = k.spellcheck = false; var g = el("div", "grid2"); g.appendChild(lifeField("newsurl", "Connector address", a)); g.appendChild(lifeField("newskey", "Key", k)); p.appendChild(g);
   var r = el("div", "row"); r.appendChild(btn("Save and check", "go", async function () {
     var u = whoopUrl(a.value), key = k.value.trim(); if (!u) { note.textContent = "That address should end in .workers.dev."; return; } if (key.length < 20) { note.textContent = "The key is too short. Copy the whole key."; return; }
-    newsSave({ url: u, key: key, state: "" }); note.textContent = "Checking."; await worldFetch(true); if (newsCfg().state === "ok") go("#/world"); else { var n = document.querySelector(".lform [role=status]"); if (n) n.textContent = newsSay(newsCfg().state); }
+    newsSave({ url: u, key: key, state: "", set: linkStamp("news") }); note.textContent = "Checking."; await worldFetch(true); if (newsCfg().state === "ok") go("#/world"); else { var n = document.querySelector(".lform [role=status]"); if (n) n.textContent = newsSay(newsCfg().state); }
   }));
-  if (c.url) { r.appendChild(btn("Copy key for another device", "ghost", function () { copy(c.key, "Copied. Enter it there with " + c.url); })); r.appendChild(btn("Disconnect", "danger", function () { newsSave({ url: "", state: "" }); WORLD.priv = null; try { STORE.set(WORLD_KEY, JSON.stringify(WORLD)); } catch (e) {} route(); })); }
-  p.appendChild(r); p.appendChild(note); p.appendChild(el("p", "pnote", "The address, the key and the headlines stay in this browser, out of the sync and the backup file.")); box.appendChild(p);
+  if (c.url) { r.appendChild(btn("Copy key for another device", "ghost", function () { copy(c.key, "Copied. Enter it there with " + c.url); })); var end = btn("Disconnect", "danger", function () { if (newsCfg().shared && !end.dataset.armed) { end.dataset.armed = "1"; end.textContent = "Every device? Click again"; return; } linkEnd("news"); route(); }); r.appendChild(end); }
+  p.appendChild(r); p.appendChild(note); p.appendChild(el("p", "pnote", linkSay("The headlines stay in this browser, and none of it is in the backup file."))); box.appendChild(p);
 }
 
 /* ============================================================
@@ -31638,7 +31672,7 @@ function nightLine(plan) {
 function windingDown(plan, now) { var d = new Date(now), m = d.getHours() * 60 + d.getMinutes(); return HUB.plan.rest !== 0 && !!plan.night && m >= plan.night.end; }
 
 /* ---- WHOOP, through the connector in whoop/ (a Cloudflare Worker of your own) ----
-   { url, key, state, at, day, slept, need }: kept in this browser, out of the sync and the backup file */
+   { url, key, state, at, day, slept, need }: kept in this browser, out of the backup file. Only url and key can sync, locked (linksOut) */
 var WHOOP_KEY = "sb-whoop-v1", WHOOP_DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/whoop";
 var whoopBusy = false;
 function whoopCfg() { var c = null; try { c = JSON.parse(STORE.get(WHOOP_KEY) || "null"); } catch (e) {} return c && typeof c === "object" ? c : {}; }
@@ -31660,11 +31694,12 @@ async function whoopFetch(force) {
   if (!c.url || !c.key || whoopBusy || (c.state === "off" && !force) || (!force && (c.day === key || now - (c.at || 0) < 5 * 60000 && now >= (c.at || 0)))) return;
   whoopBusy = true;
   var j = await whoopCall("GET", "/day"); whoopBusy = false;
-  if (whoopCfg().url !== c.url) return;   /* disconnected meanwhile */
+  if (whoopCfg().url !== c.url || whoopCfg().key !== c.key) return;   /* disconnected meanwhile */
   var got = j.day === todayKey() && typeof j.recovery === "number" && j.recovery >= 0 && j.recovery <= 100, h = function (x) { return typeof x === "number" && isFinite(x) ? x : null; };
   /* the nights go into this browser's own record, for the Recovery page */
   if (got) { var hist = c.hist && typeof c.hist === "object" ? c.hist : {}; hist[j.day] = [h(j.slept), h(j.need)]; Object.keys(hist).sort().slice(0, -30).forEach(function (k) { delete hist[k]; }); whoopSave({ state: "ok", at: now, day: j.day, slept: h(j.slept), need: h(j.need), hist: hist }); }
   else whoopSave({ state: j.error === "wait" ? "whoop" : j.error || "wait", at: now });
+  if (LINKS.whoop.ok.indexOf(c.state) < 0 && LINKS.whoop.ok.indexOf(whoopCfg().state) >= 0) linkSoon();
   if (got && plReady[j.day] == null) readySet(j.day, Math.round(j.recovery));
   if (document.activeElement && /^(readyin|whoopurl|whoopkey)$/.test(document.activeElement.id) && document.activeElement.value) return;   /* mid-typing */
   if (view === "home" && lifeEditing()) return;
@@ -31685,20 +31720,20 @@ function drawWhoop() {
   var field = function (id, label, val, ph) { var w = el("div", "field"); w.innerHTML = '<label class="f" for="' + id + '">' + label + '</label><input id="' + id + '" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + ph + '">'; w.querySelector("input").value = val; return w; };
   if (!c.url || c.state === "off") {
     if (STORE.kind !== "local") { p.appendChild(el("p", "pnote", "This browser is not saving anything, so WHOOP cannot stay connected here.")); return p; }
-    p.appendChild(el("p", "pnote", "WHOOP only signs in through a private service, so this uses a small one in your own free Cloudflare account. Until then, type the score in on Today."));
+    p.appendChild(el("p", "pnote", "WHOOP only signs in through a private service, so this uses a small one in your own free Cloudflare account. Until then, type the score in on Today.")); p.appendChild(linkAsk());
     var ol = el("ol", "steps");
     ol.appendChild(el("li", "", "In the " + out(["https://developer-dashboard.whoop.com", "WHOOP developer dashboard"]) + ", create an app with read:recovery and read:sleep. For the redirect URL use this page for now:"));
     ol.lastChild.appendChild(copy("https://izenstae.github.io/SkillBuilder/", "Copy address"));
     ol.appendChild(el("li", "", out([WHOOP_DEPLOY, "Deploy the connector"]) + " to Cloudflare. It asks for the client ID and secret from step 1, and for this key as APP_KEY:"));
     ol.lastChild.appendChild(copy(whoopKey(), "Copy key"));
-    ol.appendChild(el("li", "", "Enter the connector's address, which ends in .workers.dev. On a second device, enter the key from the first one too."));
+    ol.appendChild(el("li", "", "Enter the connector's address, which ends in .workers.dev."));
     p.appendChild(ol);
     var g = el("div", "grid2"), a = field("whoopurl", "Connector address", c.url || "", "skill-builder-whoop.you.workers.dev"), k = field("whoopkey", "Key", whoopKey(), ""); g.appendChild(a); g.appendChild(k); p.appendChild(g);
     var r = el("div", "row"); r.appendChild(btn("Save", "go sm", function () {
       var u = whoopUrl(a.querySelector("input").value), key = k.querySelector("input").value.trim();
       if (!u) { note.textContent = "That address should end in .workers.dev."; return; }
       if (key.length < 20) { note.textContent = "The key is too short. Copy the whole key."; return; }
-      whoopSave({ url: u, key: key, state: "new", at: 0, day: "" }); whoopFetch(true);
+      whoopSave({ url: u, key: key, state: "new", at: 0, day: "", set: linkStamp("whoop") }); whoopFetch(true);
     })); p.appendChild(r);
   } else {
     p.appendChild(el("p", "", (c.state === "signin" ? "Not signed in yet." : whoopSay(c)) + (c.state === "ok" && c.at ? " Last score " + fmtAgo(c.at) + "." : "")));
@@ -31710,11 +31745,11 @@ function drawWhoop() {
     var end = btn("Disconnect WHOOP", "danger sm", async function () {
       if (!end.dataset.armed) { end.dataset.armed = "1"; end.textContent = "Every device? Click again"; return; }
       var j = await whoopCall("POST", "/disconnect"); if (j.error) { note.textContent = whoopSay({ state: j.error }) + " Nothing was disconnected. You can also remove the app's access in the WHOOP app."; return; }
-      whoopSave({ url: "", state: "", day: "", slept: null, need: null }); route();
+      linkEnd("whoop"); route();
     }); q.appendChild(end); p.appendChild(q);
   }
   p.appendChild(note);
-  p.appendChild(el("p", "pnote", "The address, the key and your scores stay in this browser, out of the sync and the backup file."));
+  p.appendChild(el("p", "pnote", linkSay("Your scores stay in this browser, and none of it is in the backup file.")));
   return p;
 }
 
@@ -32207,7 +32242,7 @@ function guessDevice() { var u = navigator.userAgent || ""; return /iPad/.test(u
 function syncLogAdd(kind, msg) { sync.log.push({ t: Date.now(), k: kind, m: msg }); if (sync.log.length > 40) sync.log.shift(); }
 function syncLocal() { var pr = pokerRaw(); var m3 = null; try { m3 = JSON.parse(STORE.get("math340-progress-v1") || "null"); } catch (e) {} return { v: 1, hub: hubSnapshot(), poker: pr.course, pokerGame: pr.game, pokerSim: pr.sim ? Object.assign({ at: 0 }, pr.sim) : null, math340: m3, polymath: pmSnapshot(), life: lifeSnapshot(), devices: {} }; }
 /* for the sync file. Goals and tasks are left out here unless the caller locks them before they go (lifeTo) */
-function syncOut(life) { var x = syncLocal(); if (!life) x.life = null; return x; }
+function syncOut(life) { var x = syncLocal(); x.life = life ? lifeSnapshot(true) : null; return x; }
 function saveBackup() { var blob = new Blob([JSON.stringify(syncLocal(), null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ascend-backup-" + todayKey() + ".json"; a.click(); try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
 function syncApply(merged) {
   var before = hsCanon(syncLocal());
@@ -32242,6 +32277,7 @@ function syncNow(why) {
       merged.devices[sync.device.id] = { name: sync.device.name, seen: now, kind: guessDevice() };
       var changedHere = hsCanon(merged) !== hsCanon(mine), changedThere = hsCanon(merged) !== hsCanon(remote);
       if (changedHere) { syncApply(merged); if (view !== "drill" && !pmEditing() && !lifeEditing()) route(); }
+      if (merged.life) linksTake(merged.life.links);
       if (changedThere || JSON.stringify(merged.devices) !== JSON.stringify(remote.devices)) await hubWriteGist(sync.token, sync.gist, Object.assign({}, merged, { life: await lifeTo(boxed, op, merged.life) }));
       sync.remote = Object.assign({}, merged, { life: null }); sync.held = op.held || !lifeLock.key ? boxed || null : null; sync.state = "on"; sync.msg = ""; sync.at = now; sync.dirty = false;
       sync.last = changedHere && changedThere ? "Merged both ways" : changedHere ? "Received changes" : changedThere ? "Sent changes" : "Already up to date";
@@ -32292,7 +32328,7 @@ function drawSync(box) {
   inst.innerHTML = '<div class="ph"><h3>Install on your Mac, iPad and iPhone</h3><span>works offline after the first visit</span></div><div class="install"><b>iPhone and iPad (Safari):</b> open this page, tap Share, then <b>Add to Home Screen</b>. It opens full-screen with its own icon, and everything, including PokerPro and the Math 340 tool, works offline.<br><b>Mac (Safari 17+):</b> File › <b>Add to Dock</b>. <b>Mac (Chrome/Edge):</b> the install icon in the address bar, or the menu › Install Ascend.<br><b>Offline:</b> a service worker caches all three apps on the first visit. Progress made offline is saved on the device and merged with the gist the next time you are online, on every device.</div>' +
     '<p class="pnote">Status: ' + ("serviceWorker" in navigator ? (navigator.serviceWorker.controller ? "offline copy installed on this device." : "service worker registering; reload once to complete the offline copy.") : "this browser does not support offline installation.") + (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches ? " Running as an installed app." : "") + '</p>';
   box.appendChild(inst);
-  var ic = el("div", "panel"); ic.style.marginTop = "16px"; ic.innerHTML = '<div class="ph"><h3>Get the new name and icon</h3></div><p class="pnote">An app installed as Skill Builder keeps its old name and icon until you add it again. On Apple devices the installed app holds its own saved progress, so removing it first can lose what has not synced.</p><ol class="steps"><li>Open the installed app and check that sync is on, on this page. Press Sync now and wait for it to finish.</li><li>Also press Download backup and keep the file.</li><li>Leave the old app where it is. Open this page in Safari and add it again: Share, then Add to Home Screen on iPhone and iPad; File, then Add to Dock on Mac.</li><li>Open the new app, turn on sync with the same token, enter your passphrase if you chose one, and check your streak and goals are there.</li><li>Only then remove the old one. In Chrome or Edge on a Mac the icon usually changes by itself within a few days.</li></ol>'; box.appendChild(ic);
+  var ic = el("div", "panel"); ic.style.marginTop = "16px"; ic.innerHTML = '<div class="ph"><h3>Get the new name and icon</h3></div><p class="pnote">An app installed as Skill Builder keeps its old name and icon until you add it again. On Apple devices the installed app holds its own saved progress, so removing it first can lose what has not synced.</p><ol class="steps"><li>Open the installed app and check that sync is on, on this page. Press Sync now and wait for it to finish.</li><li>Also press Download backup and keep the file.</li><li>Leave the old app where it is. Open this page in Safari and add it again: Share, then Add to Home Screen on iPhone and iPad; File, then Add to Dock on Mac.</li><li>Open the new app, turn on sync with the same token, enter your passphrase if you chose one, and check your streak and goals are there. News and WHOOP connect by themselves once the passphrase is in.</li><li>Only then remove the old one. In Chrome or Edge on a Mac the icon usually changes by itself within a few days.</li></ol>'; box.appendChild(ic);
   if (sync.log.length) { var lg = el("div", "panel"); lg.style.marginTop = "16px"; lg.innerHTML = '<div class="ph"><h3>Sync log</h3></div><div class="slog">' + sync.log.slice().reverse().map(function (l) { return '<div><span class="t">' + new Date(l.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + '</span><span>' + esc(l.m) + '</span></div>'; }).join("") + '</div>'; box.appendChild(lg); }
 }
 $("syncPill").onclick = function () { go("#/sync"); };
