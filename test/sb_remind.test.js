@@ -1,4 +1,5 @@
 /* reminders: which ones, when, how many (sb/remind.js), the lock on each message, and the sender (news/src/push.js) */
+process.env.TZ = "America/Chicago";   /* a place whose clock changes, wherever this runs */
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log("  FAIL " + m); } }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ": " + JSON.stringify(a) + " is not " + JSON.stringify(b));
 const R = require("../sb/remind.js"), P = require("../sb/planner.js"), W = require("../sb/world.js");
 (async () => {
@@ -30,9 +31,11 @@ const R = require("../sb/remind.js"), P = require("../sb/planner.js"), W = requi
   const S2 = P.plDefault(); for (let d = 0; d < 7; d++) S2.week[d] = [{ n: "Class", k: "class", f: "08:30", t: "10:00" }, { n: "Lift", k: "hockey", f: "15:00", t: "16:00" }, { n: "Practice", k: "hockey", f: "16:00", t: "18:30" }, { n: "Film", k: "hockey", f: "18:30", t: "19:30" }];
   let bad = 0, most = 0; days.filter((k, i) => i % 13 === 0).forEach(k => {
     const A = R.rmPlan({ S: S2, todos: days.map(d => ({ text: "T", due: d })), econ: days.map(d => ({ id: "cpi", at: R.rmAt(d, 450), v: [] })), names: W.WORLD_EVENTS, set: { max: 3 }, now: 0, today: k }), by = {};
-    A.forEach(r => { const d = new Date(r.at), m = Math.round((r.at - R.rmAt(r.day, 0)) / 6e4), wd = P.plKeyDate(r.day).getDay(), nt = P.plNight(S2, wd, r.day); by[r.day] = (by[r.day] || 0) + 1; if (P.plBusy(S2, wd, r.day).some(b => m > b.f && m < b.t) || m < nt.start || m > nt.bed || r.exp <= r.at) bad++; });
+    A.forEach(r => { const d = new Date(r.at), m = d.getHours() * 60 + d.getMinutes() + (d.getDate() === P.plKeyDate(r.day).getDate() ? 0 : 1440), wd = P.plKeyDate(r.day).getDay(), nt = P.plNight(S2, wd, r.day); by[r.day] = (by[r.day] || 0) + 1; if (P.plBusy(S2, wd, r.day).some(b => m > b.f && m < b.t) || m < nt.start || m > nt.bed || r.exp <= r.at) bad++; });
     most = Math.max(most, ...Object.values(by));
   }); eq([bad, most], [0, 3], "over a year: none asleep, none in class or at practice, never over the limit");
+  /* the hours are the clock's on the two days it changes, not hours counted from midnight */
+  eq(["2027-03-14", "2027-11-07"].map(k => run({ today: k, now: R.rmAt(k, 0), todos: [{ text: "T", due: k }] }).filter(r => r.day === k).map(hm)), [["07:30", "21:45"], ["07:30", "21:45"]], "on the days the clock changes, reminders keep their hour");
 
   /* the lock: RFC 8291's own example, then a message opened with a device's private key */
   const b = R.rmBytes, curve = { name: "ECDH", namedCurve: "P-256" }, jw = (pub, d) => { const p = b(pub); return { kty: "EC", crv: "P-256", x: R.rmB64(p.slice(1, 33)), y: R.rmB64(p.slice(33)), d }; };
