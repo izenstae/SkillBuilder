@@ -54,6 +54,43 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   ok(await page.evaluate(() => /Draft the cover letter/.test(document.querySelector(".tasks").textContent) && weekPlan(Date.now()).rows[0].plan.blocks.some(b => b.kind === "step")), "its step for today is a task and a block in the plan");
   await go("#/goals/checkin"); await page.fill("#ci_ok", "secret words"); await page.fill("#ci_next", "Email first"); await page.click(".lform [type=submit]"); await page.waitForTimeout(120);
   ok(await page.evaluate(() => Object.values(LIFE.days)[0].ok === "secret words" && !syncOut(false).life), "a check-in is saved, and without a passphrase nothing of it goes to the sync");
+  /* a synced file that cannot be read is never taken for an empty one and written over; a full storage keeps the token and says so if it cannot */
+  const gist = await page.evaluate(async () => {
+    const real = [window.fetch, sync.token, sync.gist, sync.login, STORE.set, STORE.del, lifeLock], bad = [], ck = (c, m) => { if (!c) bad.push(m); }, big = JSON.stringify(Object.assign(hsEmpty(), { later: "kept" }));
+    let file = {}, raw = null, wrote = []; sync.token = "t"; sync.gist = "g"; sync.login = "me";
+    window.fetch = async (u, o) => { if (/^https:\/\/raw/.test(u)) { if (!raw) throw new TypeError("Load failed"); return raw; } if (o && o.method === "PATCH") wrote.push(JSON.parse(JSON.parse(o.body).files[HS_FILE].content)); return new Response(JSON.stringify({ files: { [HS_FILE]: file } }), { status: 200 }); };
+    const cut = { content: big.slice(0, 20), truncated: true, raw_url: "https://raw.example/x" };
+    for (const [m, f, r] of [["the long file never came", cut, null], ["an error page came for it", cut, new Response("slow down", { status: 429 })], ["it is cut short", { content: big.slice(0, 20) }, null], ["it is not a store", { content: "null" }, null]]) {
+      file = f; raw = r; await syncNow("test"); ck(!wrote.length && sync.state === "error" && /nothing was changed/.test(sync.msg), m); wrote = [];
+    }
+    lifeLock = { key: null, seen: null, over: 0 }; const box = document.createElement("div"); document.body.appendChild(box); drawLock(box); box.querySelector("input").value = "a long passphrase"; await box.querySelector("form").onsubmit({ preventDefault() {} }); ck(!lifeLock.key && /Sync has to work first/.test(box.textContent), "no second passphrase while the file is unreadable"); box.remove(); lifeLock = real[6];
+    file = cut; raw = new Response(big, { status: 200 }); await syncNow("test"); ck(sync.state === "on" && wrote.length === 1 && wrote[0].later === "kept", "a long file is read whole and merged");
+    let room = false; STORE.del = () => { room = true; }; STORE.set = (k, v) => { if (!room) throw new Error("full"); real[4](k, v); };
+    syncSaveCfg(); ck(room && !storeLost && JSON.parse(STORE.get(SYNC_CFG_KEY)).token === "t", "room is made for the token");
+    STORE.set = () => { throw new Error("full"); }; syncSaveCfg(); ck(storeLost && !document.querySelector("#saveBar").hidden && /forget your sync token/.test(document.querySelector("#saveBar").textContent), "it says when the token cannot be kept");
+    window.fetch = real[0]; sync.token = real[1]; sync.gist = real[2]; sync.login = real[3]; STORE.set = real[4]; STORE.del = real[5]; clearTimeout(sync.timer); sync.state = "off"; sync.msg = ""; sync.remote = null; sync.held = null; sync.dirty = false; syncSaveCfg(); drawSyncPill(); ck(!storeLost, "and stops saying it");
+    return bad.join("; ");
+  });
+  ok(!gist, "sync never writes over a file it could not read, and keeps its token: " + gist);
+  /* a lost passphrase: a phone with nothing on it cannot quietly replace a fuller copy, and the way back works */
+  const lost = await page.evaluate(async () => {
+    const real = [hubReadGist, hubWriteGist, sync.token, sync.gist, sync.login, lifeLock, LIFE, STORE.get(LIFE_KEY)], bad = [], ck = (c, m) => { if (!c) bad.push(m); }, D = {}; let file = null, at = "";
+    hubReadGist = async () => hsNorm(JSON.parse(file || "{}")); hubWriteGist = async (t, g, st) => { file = JSON.stringify(st); }; sync.token = "t"; sync.gist = "g"; sync.login = "me";
+    const be = n => { if (at) D[at] = [lifeLock, LIFE, lifeOldDone, sync.remote]; at = n; [lifeLock, LIFE, lifeOldDone, sync.remote] = D[n] || [{ key: null, seen: null, over: 0 }, lfNew(), 0, null]; STORE.set(LIFE_KEY, JSON.stringify(LIFE)); lifeBox = null; };
+    const box = () => { const x = document.createElement("div"); document.body.appendChild(x); drawLock(x); x.b = r => [...x.querySelectorAll("button")].find(b => r.test(b.textContent)); return x; };
+    const say = async (x, w) => { const f = x.querySelector("form"); f.querySelector("input").value = w; await f.onsubmit({ preventDefault() {} }); }, enter = async w => { const x = box(); await say(x, w); x.remove(); }, n = () => lfList(LIFE, "txns").length, aside = () => !!JSON.parse(file).lifeOld;
+    const reset = async w => { await syncNow("test"); const x = box(); x.b(/I lost it/).click(); const t = x.textContent; x.b(/Start again/).click(); ck(lifeState() === "locked", "one press does nothing"); x.b(/far less|Replace the synced/).click(); x.remove(); await enter(w); return t; };
+    be("mac"); for (let i = 0; i < 60; i++) LIFE.txns["t" + i] = { id: "t" + i, n: "Store", v: -i, d: "2026-01-02", at: 5 }; STORE.set(LIFE_KEY, JSON.stringify(LIFE)); await enter("first passphrase");
+    be("phone"); const t = await reset("second passphrase"); ck(/still shows your goals and finances/.test(t) && /holds much more/.test(t), "the warning"); ck(aside() && n() === 0, "the fuller copy is set aside");
+    be("mac"); await syncNow("test"); ck(lifeState() === "locked" && n() === 60, "the Mac keeps its own"); await enter("second passphrase"); await syncNow("test"); ck(!aside(), "and tidies up");
+    be("phone"); await syncNow("test"); ck(n() === 60, "the phone has it back");
+    be("mac"); const c = box(); c.b(/Change passphrase/).click(); await say(c, "third passphrase"); c.remove(); ck(lifeState() === "open" && !aside() && n() === 60, "a changed passphrase");
+    be("phone"); await syncNow("test"); ck(lifeState() === "locked", "asks for the new one"); await enter("third passphrase"); ck(lifeState() === "open" && n() === 60, "and opens with it");
+    be("new"); await reset("fourth passphrase"); be("new2"); await reset("fifth passphrase"); ck(aside(), "two resets keep the fuller copy"); await enter("not the old one"); ck(n() === 0 && aside(), "a wrong old passphrase"); await enter("third passphrase"); ck(n() === 60 && !aside() && lifeState() === "open", "the old passphrase brings it back");
+    hubReadGist = real[0]; hubWriteGist = real[1]; sync.token = real[2]; sync.gist = real[3]; sync.login = real[4]; lifeLock = real[5]; LIFE = real[6]; if (real[7]) STORE.set(LIFE_KEY, real[7]); else STORE.del(LIFE_KEY); STORE.del(LIFE_LOCK); lifeBox = null; lifeOldDone = 0; clearTimeout(sync.timer); sync.state = "off"; sync.remote = null; sync.held = null; sync.dirty = false; syncSaveCfg(); drawSyncPill();
+    return bad.join("; ");
+  });
+  ok(!lost, "a lost passphrase never costs the fuller copy: " + lost);
   /* two devices and a stand-in for the gist: locked in the file, opened by the passphrase only, merged both ways */
   ok(await page.evaluate(async () => {
     const files = { file: null }, real = [hubReadGist, hubWriteGist, sync.token, sync.gist, sync.login]; hubReadGist = async () => hsNorm(JSON.parse(files.file || "{}")); hubWriteGist = async (t, g, st) => { files.file = JSON.stringify(st); }; sync.token = "t"; sync.gist = "g"; sync.login = "me"; const why = [], ck = (c, m) => { if (!c) why.push(m); };

@@ -7,12 +7,12 @@
    the key made from the passphrase by PBKDF2); without one it stays on
    this device. The key is kept in LIFE_LOCK, in this browser only.
    ============================================================ */
-var LIFE = null, lifeHold = false, lifeSkip = 0, LIFE_LOCK = "sb-life-lock-v1", lifeLock = { key: null, seen: null, over: 0 };   /* key: { s, raw }; seen: the lock on the synced copy; over: a lock to replace */
+var LIFE = null, lifeHold = false, lifeSkip = 0, LIFE_LOCK = "sb-life-lock-v1", lifeLock = { key: null, seen: null, over: 0 };   /* key: { s, raw }; seen: the lock on the synced copy; over: a lock to replace; own: this device could read what that lock holds; prev: the key before this one */
 function lifeLoad() {
   var raw = null; lifeHold = false;
   try { raw = STORE.get(LIFE_KEY); LIFE = raw ? lfNorm(JSON.parse(raw)) : lfNew(); LIFE.links = {}; }
   catch (e) { try { STORE.set(LIFE_KEY + ".corrupt", raw); } catch (e2) {} LIFE = lfNew(); lifeHold = true; }   /* never write over a copy that could not be read */
-  try { var p = JSON.parse(STORE.get(LIFE_LOCK) || "null"); if (p) lifeLock = { key: p.key || null, seen: p.seen || null, over: p.over || 0 }; } catch (e) {}
+  try { var p = JSON.parse(STORE.get(LIFE_LOCK) || "null"); if (p) lifeLock = { key: p.key || null, seen: p.seen || null, over: p.over || 0, own: !!p.own, prev: p.prev || null }; } catch (e) {}
 }
 /* links: with the connectors' addresses and keys, only for a copy that is about to be locked. A backup file gets none */
 function lifeSnapshot(links) { if (!LIFE || lifeHold) return null; var x = JSON.parse(JSON.stringify(LIFE)); x.links = links ? linksOut() : {}; return x; }
@@ -24,7 +24,7 @@ function lifeSave() {
   if (lifeLock.key) { lifeReady(); if (typeof syncSoon === "function") syncSoon(); }
   if (typeof remindSoon === "function") remindSoon();
 }
-function lifeLockSave() { try { STORE.set(LIFE_LOCK, JSON.stringify(lifeLock)); } catch (e) { saveState = "error"; drawSaveTag(); } }
+function lifeLockSave() { storeKeep(LIFE_LOCK, JSON.stringify(lifeLock)); }
 function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); linksTake(LIFE.links); LIFE.links = {}; lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
 lifeLoad();
 window.addEventListener("storage", function (e) {
@@ -270,20 +270,74 @@ function lifeState() { var k = lifeLock.key, s = lifeLock.seen; return s && s.at
 function drawLock(box) {
   var p = el("section", "panel"), st = lifeState(), f = el("form", "row lockf"), i = el("input"), note = el("p", "pnote"), there = st === "locked", b = btn(there ? "Unlock" : "Lock and sync", "go", null); p.id = "lifelock"; p.style.marginTop = "18px"; note.setAttribute("role", "status");
   p.innerHTML = '<div class="sech2"><h3>Private when it syncs</h3></div>'; box.appendChild(p);
-  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins, grades, finances, your portfolio and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
+  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins, grades, finances, your portfolio and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); lockOld(p); lockChange(p); return; }
   if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks, check-ins, grades, finances and your portfolio stay on this device.")); return; }
-  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins, grades, finances, portfolio and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks, check-ins, grades, finances and your portfolio stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
+  p.appendChild(el("p", "pnote", there ? (lifeLock.key ? "<b>The passphrase was changed on another device.</b> Everything on this device is still here. Enter the new passphrase, and the two are merged." : "Your goals, tasks, check-ins, grades, finances, portfolio and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device.") : "Goals, tasks, check-ins, grades, finances and your portfolio stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only changed on a device that is still unlocked."));
   i.type = "password"; i.autocomplete = there ? "current-password" : "new-password"; i.placeholder = "Passphrase"; i.setAttribute("aria-label", "Passphrase for goals and tasks"); b.type = "submit"; f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
-  if (there) { var o = btn("I lost it", "ghost sm", function () { if (!o.dataset.armed) { o.dataset.armed = "1"; o.textContent = "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }); p.appendChild(o); }
+  if (there) lockLost(p, f);
+  else if (lifeLock.over && lifeLock.seen) p.appendChild(btn("I found the old passphrase", "ghost sm", function () { lifeLock.over = 0; lifeLockSave(); lifeRedraw(); }));
   f.onsubmit = async function (e) {
     e.preventDefault(); if (!there && i.value.length < 10) { note.textContent = "Use at least 10 characters."; return; }
     b.disabled = true; note.textContent = "One moment.";
     try {
-      if (!there && sync.token) { await syncNow("before locking"); if (lifeState() === "locked") { lifeRedraw(); return; } }   /* another device may have locked it already */
+      if (!there && sync.token) { await syncNow("before locking"); if (lifeState() === "locked") { lifeRedraw(); return; }   /* another device may have locked it already */
+        if (sync.state === "error") { note.textContent = "Sync has to work first, to see if another device already chose one: " + sync.msg + "."; b.disabled = false; return; } }
       if (there ? await lifeUnlock(i.value) : await lifeLockNew(i.value)) { i.value = ""; i.blur(); if (sync.token) await syncNow("after the passphrase"); lifeRedraw(); return; } note.textContent = "That is not the passphrase.";
     } catch (x) { note.textContent = "This browser could not do it: " + x.message; }
     b.disabled = false;
   };
+}
+/* what this device holds, in words */
+function lifeHas() {
+  var out = [["goals", "goal"], ["todos", "task"], ["txns", "money entry", "money entries"], ["holds", "holding"], ["scores", "grade"], ["days", "check-in"]].map(function (x) { var n = lfList(LIFE, x[0]).length; return n ? plural(n, x[1], x[2]) : ""; }).filter(Boolean);
+  return out.length ? out.join(", ") : "none of your goals, finances, holdings or connections";
+}
+/* a lost passphrase. A device that is unlocked can change it with nothing lost, so that comes first; replacing the synced copy from here is the last resort */
+function lockLost(p, f) {
+  var o = btn("I lost it", "ghost sm", function () {
+    o.remove(); var d = el("div", "lost"), kb = function (n) { return Math.max(1, Math.round(n / 1024)) + " KB"; }, there = sync.held && sync.held.box ? sync.held.box.x.length * 3 / 4 : 0, here = JSON.stringify(LIFE).length, less = there && here < there / 2; d.setAttribute("role", "status"); d.style.marginTop = "12px";
+    d.appendChild(el("p", "warn", "<b>Use a device that still shows your goals and finances, such as your Mac.</b> Open Ascend there, go to its Sync page and press <b>Change passphrase</b>. Then enter the new one here. Nothing is lost that way."));
+    d.appendChild(el("p", "pnote", "If no device shows them any more, you can start again from this one. It has " + lifeHas() + "." + (less ? " <b>The synced copy holds much more: about " + kb(there) + ", against " + kb(here) + " here.</b>" : "") + " The locked copy is set aside, and only the old passphrase opens it."));
+    var x = btn("Start again from this device", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = less ? "This device has far less. Replace the synced copy anyway?" : "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.own = false; if (lifeLock.key) lifeLock.prev = lifeLock.key; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }), r = el("div", "row");
+    r.appendChild(x); r.appendChild(btn("Cancel", "ghost sm", function () { d.remove(); p.appendChild(o); f.querySelector("input").focus(); })); d.appendChild(r); p.appendChild(d);
+  });
+  p.appendChild(o);
+}
+/* on an unlocked device: a new passphrase over the same data. It syncs first, so what other devices sent is in it */
+function lockChange(p) {
+  var o = btn("Change passphrase", "ghost sm", function () {
+    o.remove(); var f = el("form", "row lockf"), i = el("input"), b = btn("Change it", "go", null), note = el("p", "pnote", "Your other devices keep what they have, and ask for the new passphrase once."); i.type = "password"; i.autocomplete = "new-password"; i.placeholder = "New passphrase"; i.setAttribute("aria-label", "New passphrase"); b.type = "submit"; note.setAttribute("role", "status");
+    f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note); i.focus();
+    f.onsubmit = async function (e) {
+      e.preventDefault(); if (i.value.length < 10) { note.textContent = "Use at least 10 characters."; return; } b.disabled = true; note.textContent = "One moment.";
+      try {
+        if (sync.token) { await syncNow("before a new passphrase"); if (sync.state === "error") { note.textContent = "Sync has to work first: " + sync.msg + "."; b.disabled = false; return; } if (lifeState() !== "open") { lifeRedraw(); return; } }
+        var was = lifeLock.key; await lifeLockNew(i.value); lifeLock.prev = was; lifeLock.over = was.s; lifeLock.own = true; lifeLockSave();
+        i.value = ""; i.blur(); if (sync.token) await syncNow("after the new passphrase"); toast("<b>Passphrase changed.</b> Enter it once on each other device.", "goal"); lifeRedraw(); return;
+      } catch (x) { note.textContent = "This browser could not do it: " + x.message; } b.disabled = false;
+    };
+  });
+  p.appendChild(o);
+}
+/* the copy set aside when a device started again without the passphrase: it rides in the sync file as lifeOld, still locked */
+var lifeOldDone = 0;
+function lockOld(p) {
+  var old = sync.token && sync.remote && sync.remote.lifeOld; if (!old || !old.lock || !old.box || old.lock.at === lifeOldDone) return;
+  var f = el("form", "row lockf"), i = el("input"), b = btn("Bring it back", "go", null), note = el("p", "pnote"); i.type = "password"; i.autocomplete = "off"; i.placeholder = "Old passphrase"; i.setAttribute("aria-label", "Old passphrase"); b.type = "submit"; note.setAttribute("role", "status");
+  p.appendChild(el("p", "pnote", "<b>An older copy is set aside.</b> It was locked with your earlier passphrase when a device started again. If you find that passphrase, enter it to add what the copy holds. A device that was unlocked with it does this by itself once it has the new one.")); f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
+  f.onsubmit = async function (e) {
+    e.preventDefault(); b.disabled = true; note.textContent = "One moment."; var x = null;
+    try { x = await lifeOpenOld(old, await lifeDerive(i.value, old.lock.salt)); } catch (y) {}
+    if (!x) { note.textContent = "That is not the old passphrase."; b.disabled = false; return; }
+    lifeApplySync(lfMerge(lifeSnapshot(true), x)); lifeOldDone = old.lock.at; i.value = ""; i.blur(); await lifeReady(); await syncNow("an older copy brought back"); toast("<b>Brought back.</b> It is merged with what was here.", "goal"); lifeRedraw();
+  };
+}
+async function lifeOpenOld(old, raw) { try { return lfNorm(JSON.parse(await lifeUnseal(raw, "life", old.box))); } catch (e) { return null; } }
+/* what the sync file sets aside after this merge. `boxed` is the copy that was there. Two resets in a row must not push out the fuller one */
+function lifeAside(boxed, old) {
+  if (old && old.lock && old.lock.at === lifeOldDone) old = null;
+  if (!boxed || !boxed.box || !boxed.lock || !lifeLock.key || lifeLock.own || lifeLock.over !== boxed.lock.at) return old || null;
+  return old && old.box && String(old.box.x).length > String(boxed.box.x).length ? old : boxed;
 }
 function b64(buf) { var s = ""; new Uint8Array(buf).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s); }
 function unb64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
@@ -297,7 +351,7 @@ async function lifeLockNew(pass) {
 }
 async function lifeUnlock(pass) {
   var L = lifeLock.seen, raw = await lifeDerive(pass, L.salt); try { if (await lifeUnseal(raw, "check", L.check) !== "ascend") return false; } catch (e) { return false; }
-  lifeLock.key = { s: L.at, raw: raw, lock: L }; lifeLock.over = 0; lifeLockSave(); return true;
+  if (lifeLock.key) lifeLock.prev = lifeLock.key; lifeLock.key = { s: L.at, raw: raw, lock: L }; lifeLock.over = 0; lifeLock.own = false; lifeLockSave(); return true;
 }
 /* what the sync file holds: { v, lock: { at, salt, check }, box: { iv, x } }. Kept ready, because a page that is closing cannot wait for the lock */
 var lifeBox = null;
