@@ -1162,7 +1162,7 @@ body{padding-left:92px}
   .topr{flex-direction:row; margin-left:auto} .gpill{flex-direction:row} .gpill .gring{width:24px; height:24px} .spill{max-width:none; white-space:nowrap; min-height:40px}
   .readbar{top:52px; left:0}
 }
-.embedded body{padding-left:0; background:transparent} .embedded .wrap{max-width:none; padding:0 0 8px}
+.embedded{height:auto} .embedded body{padding-left:0; min-height:0; background:transparent} .embedded .wrap{max-width:none; padding:0 0 8px}
 
 /* ---- shared pieces ---- */
 .flood,.vhead{--accent:var(--on); position:relative; overflow:hidden; isolation:isolate; background:var(--tc); color:var(--on); border-radius:28px; padding:28px 34px; margin-bottom:18px}
@@ -1473,7 +1473,9 @@ if(EMBEDDED){
   var embedTheme = function(t){ document.documentElement.classList.toggle("light", t === "light"); document.documentElement.style.colorScheme = t === "light" ? "light" : "dark"; };
   try{ if(typeof window.parent.themeNow === "function") embedTheme(window.parent.themeNow()); }catch(e){}
   window.addEventListener("message", function(e){ if(e.origin === location.origin && e.data && typeof e.data.pokerproTheme === "string") embedTheme(e.data.pokerproTheme); });
-  var embedHeight = function(){ try{ window.parent.postMessage({ pokerproHeight: document.documentElement.scrollHeight }, location.origin); }catch(e){} };
+  /* the body's own height: the document's is never less than the frame's, so the frame could only ever grow */
+  var embedTall = function(){ return Math.ceil(document.body.getBoundingClientRect().bottom + window.scrollY); };
+  var embedHeight = function(){ try{ window.parent.postMessage({ pokerproHeight: embedTall() }, location.origin); }catch(e){} };
   window.addEventListener("DOMContentLoaded", function(){
     if(window.ResizeObserver) new ResizeObserver(embedHeight).observe(document.body);
     else setInterval(embedHeight, 500);
@@ -1772,6 +1774,22 @@ function setEase(n){
   else next();
 }
 
+/* bring a part of the drill into view, moving the page only as far as it has to. In the hub it is the hub's page that
+   scrolls, so the frame takes its new height first. The margins clear the bars at the top and bottom of a phone. */
+function drillSee(node){
+  var w = window, off = 0;
+  if(EMBEDDED) try{
+    var f = window.frameElement; f.style.height = Math.max(320, embedTall()) + "px"; window.scrollTo(0, 0);
+    w = window.parent; off = f.getBoundingClientRect().top;
+  }catch(e){ w = window; off = 0; }
+  var r = node.getBoundingClientRect(), phone = w.innerWidth <= 760;
+  var top = r.top + off - (phone ? 64 : 12), under = r.bottom + off - w.innerHeight + (phone ? 84 : 12);
+  var dy = top < 0 ? top : under > 0 ? Math.min(under, top) : 0;
+  if(Math.abs(dy) > 1) w.scrollBy(0, dy);
+}
+/* the next question, with its cards in view */
+function nextSeen(){ next(); drillSee(document.querySelector("#drillView .table")); }
+
 /* ---- render a question ---- */
 function next(){
   var now = Date.now();
@@ -1842,13 +1860,15 @@ function seat(label, cards, blanks){
   return d;
 }
 
+/* only Call and Fold have a colour of their own. Any other answer as a class name could meet a layout class: "Split" did */
+function optCls(v){ return "act" + (/^(call|fold)$/i.test(v) ? " " + v.toLowerCase() : ""); }
 function buildControls(){
   var c = $("controls"); c.innerHTML = "";
   if(q.kind === "recall"){
     var sh = el("button","act","Show the rule"); sh.type = "button";
     sh.onclick = showRule;
     c.appendChild(sh);
-    sh.focus();
+    sh.focus({ preventScroll: true });
     $("hint").textContent = "Retrieve it before you look. Enter or Space reveals.";
     return;
   }
@@ -1856,7 +1876,7 @@ function buildControls(){
     var opts = q.options || ["CALL","FOLD"];
     var grid = el("div","opts"), cf = opts.length === 2 && opts[0] === "CALL"; c.appendChild(grid);
     opts.forEach(function(v, i){
-      var b = el("button","act " + v.toLowerCase().replace(/[^a-z]/g,""), (cf ? v.charAt(0) + v.slice(1).toLowerCase() : v) + " <kbd>" + (cf ? v.charAt(0) : i + 1) + "</kbd>");
+      var b = el("button",optCls(v), (cf ? v.charAt(0) + v.slice(1).toLowerCase() : v) + " <kbd>" + (cf ? v.charAt(0) : i + 1) + "</kbd>");
       b.type = "button";
       b.onclick = function(){ submit(v); };
       grid.appendChild(b);
@@ -1876,9 +1896,9 @@ function buildControls(){
     go.onclick = function(){ submit(inp.value); };
     c.appendChild(go);
     var skip = el("button","act ghost","Skip"); skip.type = "button";
-    skip.onclick = function(){ next(); };
+    skip.onclick = nextSeen;
     c.appendChild(skip);
-    inp.focus();
+    inp.focus({ preventScroll: true });
     $("hint").textContent = "Estimate. Do not compute to the decimal. Graded within " +
       (q.unit === "$" ? "$" + Math.round(q.tol) : "\u00b1" + q.tol + (q.tol === 1 ? " point" : " points")) + ".";
   }
@@ -1931,7 +1951,8 @@ function submit(raw){
     if(!(q.mode in sess.from)) sess.from[q.mode] = sk.box;
     sess.n++; if(ok) sess.ok++;
   }
-  q.helped = !!q.asked;
+  q.helped = !!q.asked && q.tier > 2;      /* on Guided and Easy a hint is free */
+  $("help").querySelectorAll("button").forEach(function(b){ b.disabled = true; });
   if(q.tier && !(cp && cp.placement)){ if(easeWant[q.mode]) easeSet(sk, easeWant[q.mode]); q.step = easeRecord(sk, ok, q.helped, q.tier); delete easeWant[q.mode]; }
   /* a right answer that took a hint counts as a slow one: it keeps the skill where it is */
   q.res = srsRecord(sk, ok, q.helped ? Math.max(secs, q.goal + 1) : secs, q.target, Date.now());
@@ -1964,7 +1985,8 @@ function askConfidence(){
   });
   r.appendChild(box);
   $("hint").textContent = "1 guessing, 2 fairly sure, 3 sure. You can turn this off on the Skills page.";
-  box.querySelector("button").focus();
+  box.querySelector("button").focus({ preventScroll: true });
+  drillSee(r);
 }
 function pickConfidence(k){
   var P = q.confPending; if(!P) return;
@@ -1998,7 +2020,7 @@ function srsLine(){
 function advance(){
   if(cp && cp.marks.length >= cp.of) endCp();
   else if(sess && sessOver()) endSession();
-  else next();
+  else nextSeen();
 }
 
 function fmtNum(x, exact){
@@ -2126,8 +2148,9 @@ function drawReveal(ok, said, secs){
   go.style.marginTop = "16px";
   go.onclick = advance;
   r.appendChild(go);
-  go.focus();
+  go.focus({ preventScroll: true });
   $("hint").textContent = last ? "Press Enter for your result." : "Press Enter for the next hand.";
+  drillSee(r);
 }
 
 /* ---- readouts ---- */
@@ -2934,8 +2957,8 @@ function endSession(){
 
   $("drillView").hidden = true;
   d.hidden = false;
-  back.focus();
-  window.scrollTo(0,0);
+  back.focus({ preventScroll: true });
+  window.scrollTo(0,0); drillSee(d);
 }
 
 /* ---- reading list ---- */
@@ -3621,7 +3644,7 @@ function endPlacement(){
     var nx = nextUp(); if(nx) goLesson(nx.id); else setView("learn"); drawTOC();
   }));
   d.appendChild(row);
-  $("drillView").hidden = true; d.hidden = false; drawTOC(); window.scrollTo(0, 0);
+  $("drillView").hidden = true; d.hidden = false; drawTOC(); window.scrollTo(0, 0); drillSee(d);
 }
 
 function drawCp(){
@@ -3686,7 +3709,7 @@ function endCp(){
   $("drillView").hidden = true;
   d.hidden = false;
   drawTOC();
-  window.scrollTo(0,0);
+  window.scrollTo(0,0); drillSee(d);
 }
 
 function leaveSession(){ if(sess){ sess = null; $("modes").hidden = false; $("cpbar").hidden = true; } }
@@ -4262,7 +4285,7 @@ function miniQ(box, mode){
   }
   if(qq.kind === "choice"){
     var og = el("div", "opts"); ctl.appendChild(og);
-    qq.options.forEach(function(o){ og.appendChild(btnEl(o, o.toLowerCase().replace(/[^a-z]/g,""), function(){ done(o === qq.answer, o); })); });
+    qq.options.forEach(function(o){ og.appendChild(btnEl(o, optCls(o).slice(4), function(){ done(o === qq.answer, o); })); });
   } else {
     var entry = el("div","entry");
     if(qq.unit === "$") entry.appendChild(el("span","pre","$"));

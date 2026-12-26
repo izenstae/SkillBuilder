@@ -2,7 +2,9 @@
    EASIER POKER DRILLS
    easeDrill(mode, tier) asks a drill at one of the four steps in
    ease.js. The lower steps use round pots, half-pot and pot bets
-   and clear decisions, and show the method in words (PK_CUES).
+   and clear decisions, and keep the method in words (PK_CUES)
+   behind a button: nothing is shown before it is asked for. On
+   the first two steps asking is free.
    Step 4 is the generator exactly as it always was.
    ============================================================ */
 
@@ -58,6 +60,10 @@ var PK_PLAIN = {
   jam: function (q) { return q.gap >= 0.8; },
   geo: function (q, tier) { return q.lines[2][1] === "river only" || (tier === 2 && q.lines[2][1] === "turn and river"); }
 };
+/* what the steps mean here, where help waits for a tap; read by the buttons and the step-up line */
+EASE_ABOUT[1] = "The choices are narrowed, and a hint is free if you ask for one.";
+EASE_ABOUT[2] = "You find the answer. A hint is still free if you ask for one.";
+EASE_ABOUT[3] = "Harder spots, and an answer that used a hint does not build the run.";
 function pkClear(q, tier) { return q.kind !== "choice" || !q.bar || q.bar.tick == null || Math.abs(q.bar.fill - q.bar.tick) >= (tier === 1 ? 12 : 7); }
 
 var DRILL_TIER = EASE_TOP;            /* read by the generators that pick their own examples (opening ranges) */
@@ -72,5 +78,6 @@ function easeDrill(mode, tier) {
   } finally { POTS = pots; FRACS = fracs; DRILL_TIER = EASE_TOP; }
   if (PK_CUES[mode]) q.hints = [{ x: PK_CUES[mode] }];
   if (mode === "combos") q.pool = [3, 4, 6, 9, 12, 16];      /* the counts a hand can have */
-  return easeApply(q, tier);
+  easeApply(q, tier); q.open = 0;
+  return q;
 }
