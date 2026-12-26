@@ -121,7 +121,7 @@
     blocks: [
       { t: "p", x: "Word order is subject, verb, object, as in English, and questions keep the order with a rising tone or a question word in front. The one alien element is אֶת: it sits before a direct object that is definite (has הַ-, is a name, or has a possessive suffix). אֲנִי רוֹאֶה סֵפֶר (a book), אֲנִי רוֹאֶה אֶת הַסֵּפֶר (the book), אֲנִי רוֹאֶה אֶת דָּן." },
       { t: "rule", x: "verb + indefinite object:  רוֹאֶה סֵפֶר\nverb + אֶת + definite object:  רוֹאֶה אֶת הַסֵּפֶר", note: "With a pronoun object, אֶת takes the suffix: אוֹתִי, אוֹתְךָ, אוֹתוֹ." },
-      { t: "tbl", head: ["Indefinite", "Definite", ""], rows: HE_ET, rtl: true },
+      { t: "tbl", head: ["Indefinite", "Definite", ""], rows: HE_ET.slice(0, 6), rtl: true },
       { t: "key", x: "Definite direct object → אֶת before it. Names count as definite. Pronoun objects: oti, otcha, oto." },
       { t: "how", drill: "Et", ask: "Does the sentence need אֶת?", steps: ["Is there a direct object?", "Is it definite (ha-, a name, a suffix)?", "Both yes: אֶת."], tip: "Say 'et ha-' as one unit. It helps to treat אֶת as part of the article." }
     ] });
@@ -129,7 +129,7 @@
     blocks: [
       { t: "p", x: "Smichut (the construct) joins two nouns without 'of'. The first noun is the thing, the second its owner or type: בֵּית סֵפֶר (house of book = school), אֲרוּחַת בֹּקֶר (meal of morning = breakfast). Feminine -ָה becomes -ַת; masculine plural -ִים becomes -ֵי; the first noun may shorten (בַּיִת → בֵּית). The definite article goes on the second noun only: בֵּית הַסֵּפֶר = the school." },
       { t: "rule", x: "f. -ָה → -ַת:  אֲרוּחָה + בֹּקֶר → אֲרוּחַת בֹּקֶר\nm. pl. -ִים → -ֵי:  שִׁעוּרִים + בַּיִת → שִׁעוּרֵי בַּיִת\nthe: on the second noun only:  בֵּית הַסֵּפֶר", note: "In speech, שֶׁל (of) replaces most constructs except the fixed compounds: הַסֵּפֶר שֶׁל דָּן." },
-      { t: "tbl", head: ["Noun", "+ noun", "Construct", "Meaning"], rows: HE_SMICHUT.rows, rtl: true },
+      { t: "tbl", head: ["Noun", "+ noun", "Construct", "Meaning"], rows: HE_SMICHUT.rows.slice(0, 16), rtl: true },
       { t: "key", x: "Construct: first noun shortens (-a → -at, -im → -ei), article on the second. Fixed compounds use it; everyday possession uses shel." },
       { t: "how", drill: "Construct", ask: "Build the construct phrase.", steps: ["Change the first noun's ending.", "Put the second noun after it, unchanged."], tip: "Street names, institutions and food are mostly constructs: read them on signs." }
     ] });
@@ -175,7 +175,7 @@
     ] });
 
   /* ---------------- stage 5: conversation ---------------- */
-  add({ id: "he_conv", mode: "none", apply: "conv", title: "Conversation practice", sub: "Five scripted scenarios", gist: "Dialogues where you answer, graded on function. Output is the skill the other drills cannot build.",
+  add({ id: "he_conv", mode: "none", apply: "conv", title: "Conversation practice", sub: "Nine scripted scenarios", gist: "Dialogues where you answer, graded on function. Output is the skill the other drills cannot build.",
     blocks: [
       { t: "p", x: "Each scenario is a short exchange with an Israeli partner. Read (and hear) the line, type or speak your answer, get graded on whether it did the job, then compare with the model and say it aloud. Repeat until you can run it from memory, then without reading the partner's lines." },
       { t: "tbl", head: ["Scenario", "Level", "You practise"], rows: HE_DIALOGUES.map(function (d) { return [d.title, d.level, d.setting]; }) },
@@ -191,11 +191,9 @@
 
   /* ---------------- stage 6: reading and listening ---------------- */
   HE_READINGS.forEach(function (R) {
-    add({ id: R.id, mode: "quiz", pass: Math.max(2, R.qs.length - 1), of: R.qs.length, title: R.title, sub: "Reader · " + R.level, gist: lgStrip(R.text[0]).slice(0, 80) + "…", reading: R,
-      quiz: R.qs.map(function (q) { return { q: q.q, options: q.options, answer: q.answer }; }),
-      blocks: [{ t: "p", x: "Read once for the gist, once with the glossary, then listen with your eyes closed (the speaker button), then answer. The text is pointed; the questions are too. By the B2 reader you should try the unpointed version: tap the text to toggle the points." }]
-        .concat(R.text.map(function (p) { return { t: "p", x: p, lang: "he" }; }))
-        .concat([{ t: "tbl", head: ["Word", "Meaning"], rows: R.gloss, rtl: true }, { t: "key", x: "Extensive reading is how the vocabulary grows after the first thousand words. Finish the readers, then move to easy news on Kan and children's books from the Israeli library (Gesher le'Ivrit)." }]) });
+    add(lgReader(R, "he",
+      "Read once for the gist, once with the glossary, then listen with your eyes closed (the speaker button), then answer. The text is pointed; the questions are too. By the B2 reader you should try the unpointed version: tap the text to toggle the points.",
+      "Extensive reading is how the vocabulary grows after the first thousand words. Finish the readers, then move to easy news on Kan and children's books from the Israeli library (Gesher le'Ivrit)."));
   });
   add({ id: "he_dict", mode: "hedict", pass: 6, of: 8, title: "Dictation", sub: "Hear it, write it", gist: "Sentences at natural speed; you type them in Hebrew letters. Spelling, grammar and the ear, trained at once.",
     blocks: [{ t: "p", x: "Type without points. If the device has no Hebrew voice, the sentence shows for a few seconds and hides." }, { t: "key", x: "Listen twice, write once, compare letter by letter." }, { t: "how", drill: "Dictation", ask: "Type what you heard.", steps: ["Play it.", "Type the whole sentence.", "Compare; points and punctuation are ignored, letters are not."], tip: "Say it back before you type it." }] });
@@ -256,10 +254,11 @@
     { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, the core verbs and their present forms, numbers, time and the first nouns.", ids: ["he_v1", "he_v2", "he_num", "he_v3", "he_v4"] },
     { title: "Grammar core", sub: "Gender, the article, present tense, suffixes", blurb: "Gender and plurals, counting things, ha- and adjectives, the four-form present, the infinitive after want, can and have to, yesh/ein and the pronoun suffixes, et, and the construct, with the little words and the everyday verbs and adjectives that fill them.", ids: ["he_gender", "he_v15", "he_count", "he_def", "he_adj", "he_v18", "he_pres", "he_v17", "he_inf", "he_yesh", "he_v16", "he_et", "he_smichut"] },
     { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["he_conv", "he_r1", "he_dict", "he_write", "he_shadow"] },
-    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison.", ids: ["he_v20", "he_v5", "he_v21", "he_v6", "he_comp", "he_v22", "he_v7", "he_v8", "he_v9", "he_v24"] },
-    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim, commands, and two readers.", ids: ["he_binyan", "he_past", "he_r2", "he_v10", "he_v19", "he_fut", "he_v23", "he_cmd", "he_v11", "he_v25", "he_r3"] },
-    { title: "Joining ideas", sub: "She-, conditions, the news", blurb: "Clauses with she-, 'if I had, I would', connectors, society and slang, and a B2 reader.", ids: ["he_v12", "he_she", "he_v26", "he_v13", "he_cond", "he_v27", "he_v14", "he_r4"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison.", ids: ["he_v20", "he_v5", "he_v21", "he_v6", "he_comp", "he_v22", "he_v7", "he_v8", "he_v9", "he_r5", "he_v24"] },
+    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim, commands, and three readers.", ids: ["he_binyan", "he_past", "he_r2", "he_v10", "he_v19", "he_fut", "he_v23", "he_cmd", "he_v11", "he_v25", "he_r3", "he_r6"] },
+    { title: "Joining ideas", sub: "She-, conditions, the news", blurb: "Clauses with she-, 'if I had, I would', connectors, society and slang, and three readers up to B2.", ids: ["he_v12", "he_she", "he_v26", "he_v13", "he_cond", "he_v27", "he_v14", "he_r7", "he_r4", "he_r8"] },
     { title: "Toward a thousand words", sub: "From 800 to over 1,000", blurb: "Seven more sets: physical verbs, health, study and work, the news, nature, character, and the words of an argument.", ids: ["he_v28", "he_v29", "he_v30", "he_v31", "he_v32", "he_v33", "he_v34"] },
+    { title: "Past B2", sub: "Without points", blurb: "Two essays printed the way Israelis print them, with no vowel points: one to read and one to hear. With these, the debate in Apply.", ids: ["he_r9", "he_r10"] },
     { title: "Biblical Hebrew", sub: "The text itself", blurb: "What changes, the most frequent words of the Tanakh, the Qal paradigm, parsing, and Genesis 1, Psalm 23 and the Shema word by word.", ids: ["bh_intro", "bh_v1", "bh_v2", "bh_v3", "bh_qal", "bh_parse"].concat(BH_TEXTS.map(function (t) { return "bh_" + t.id; })) },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, both Hebrews, and the log.", ids: ["he_pro"] }
   ];
@@ -299,19 +298,24 @@
     hepast: { name: "Past tense", target: 10, gen: function (ctx) { return lgFormQ(HE_PAST, "he", ctx.rnd, ctx.caps); } },
     hefut: { name: "Future tense", target: 10, gen: function (ctx) { return lgFormQ(HE_FUTURE, "he", ctx.rnd, ctx.caps); } },
     heprep: { name: "Prepositions", target: 8, gen: function (ctx) { return lgFormQ(HE_PREP, "he", ctx.rnd, ctx.caps); } },
-    hesmichut: { name: "Construct", target: 9, gen: function (ctx) { return lgFormQ(HE_SMICHUT, "he", ctx.rnd, ctx.caps); } },
+    hesmichut: { name: "Construct", target: 9, gen: function (ctx) { return ctx.rnd() < 0.35 ? heSmichutThe(ctx) : lgFormQ(HE_SMICHUT, "he", ctx.rnd, ctx.caps); } },
     hebinyan: { name: "Binyanim", target: 6, gen: function (ctx) { return lgFormQ(HE_BINYAN, "he", ctx.rnd, ctx.caps); } },
     bhqal: { name: "Qal paradigm", target: 10, gen: function (ctx) { return lgFormQ(BH_QAL, "he", ctx.rnd, ctx.caps); } },
     bhparse: { name: "Parsing", target: 9, gen: function (ctx) { return lgFormQ(BH_PARSE, "he", ctx.rnd, ctx.caps); } },
     hedef: { name: "The article", target: 7, gen: function (ctx) {
       var r = pick(HE_DEF, ctx.rnd);
+      if (ctx.rnd() < 0.75) {   /* a noun and an adjective that agrees with it: both take the article */
+        var N = pick(HE_DEF_NOUNS, ctx.rnd), A = pick(HE_DEF_ADJ, ctx.rnd), f = N[2], e = A[1] + " " + N[1];
+        r = [N[0] + " " + A[0].split("|")[f], N[3] + " " + A[2].split("|")[f], (f < 2 ? "a " : "") + e + " / the " + e];
+      }
       return { kind: "text", question: "Make it definite: <b class='tw'>" + r[0] + "</b> <small>(" + r[2] + ")</small>", answer: r[1], accept: [r[1]], target: 7, explain: ["<b>" + r[1] + "</b>", "ha- on the noun, and on the adjective too if there is one."], speakAfter: tts(r[1], ctx.caps), keyboard: "he", rtl: true };
     } },
     heet: { name: "Et", target: 7, gen: function (ctx) {
-      var r = pick(HE_ET, ctx.rnd), def = ctx.rnd() < 0.5, right = def ? r[1] : r[0], wrong = def ? r[0].replace(/\.$/, "") .replace(/ (\S+)\.?$/, " הַ$1.") : r[1];
-      var g = r[2].split(" / ");
-      var options = def ? [r[1], r[1].replace("אֶת ", "")] : [r[0], r[0].replace(/(\S+)\.$/, "אֶת $1.")];
-      return { kind: "choice", question: "<span dir='ltr'>Which is right for <b>" + (def ? g[1] || g[0] : g[0]).replace(/\.$/, "") + "</b>?</span>", options: lgShuffle(options, ctx.rnd), answer: right, target: 7, explain: ["<b>" + right + "</b>", def ? "The object is definite, so אֶת goes before it." : "The object is indefinite: no אֶת."], speakAfter: tts(right, ctx.caps), rtl: true };
+      var r = pick(HE_ET, ctx.rnd), def = ctx.rnd() < 0.5, right = def ? r[1] : r[0];
+      var g = r[2].split(" / ").map(function (x) { return x.replace(/[.?]$/, ""); }), end = /\?$/.test(r[2]) ? "?" : "";
+      if (/^(the|this) /.test(g[1])) g[1] = g[0].replace(new RegExp("(an? )?" + g[1].replace(/^\S+ /, "") + "$"), g[1]);   /* the whole English sentence, not its last words */
+      var options = def ? [r[1], r[1].replace("אֶת ", "")] : [r[0], r[0].replace(/(\S+[.?])$/, "אֶת $1")];
+      return { kind: "choice", question: "<span dir='ltr'>Which is right for <b>" + (def ? g[1] : g[0]) + end + "</b></span>", options: lgShuffle(options, ctx.rnd), answer: right, target: 7, explain: ["<b>" + right + "</b>", def ? "The object is definite, so אֶת goes before it." : "The object is indefinite: no אֶת."], speakAfter: tts(right, ctx.caps), rtl: true };
     } },
     hedict: { name: "Dictation", target: 22, gen: function (ctx) {
       var r = pick(ctx.rnd() < 0.3 ? HE_DICTATION : EXAMPLES, ctx.rnd);
@@ -322,6 +326,12 @@
       return { kind: "text", question: "Translate into Hebrew: <b>" + r[0] + "</b> <small>(" + r[2] + ")</small>", answer: r[1][0], accept: r[1], target: 22, explain: ["<b>" + r[1][0] + "</b>" + (r[1].length > 1 ? " (also: " + r[1].slice(1).join(" / ") + ")" : "")], speakAfter: tts(r[1][0], ctx.caps), keyboard: "he", rtl: true };
     } }
   };
+  /* the article in a construct phrase goes on the second noun, never the first */
+  function heSmichutThe(ctx) {
+    var r = pick(HE_SMICHUT.rows, ctx.rnd), first = r[2].split(" ")[0], ans = first + " " + HE_SMICHUT_THE[r[1]], en = r[3].replace(/ \(.*\)$/, "").replace(/^a /, "");
+    return { kind: "text", question: "<b class='tw'>" + r[2] + "</b> is \"" + en + "\". Now say <b>the " + en + "</b>.", answer: ans, accept: [ans], near: ["הַ" + r[2], "הַ" + first + " " + HE_SMICHUT_THE[r[1]]], target: 9, lang: "he", rtl: true, keyboard: "he",
+      explain: ["<b>" + ans + "</b>", "In a construct phrase only the second noun takes הַ-, and it makes the whole phrase definite."], speakAfter: tts(ans, ctx.caps) };
+  }
   /* the Biblical texts: a word from the passage, pick its gloss */
   BH_TEXTS.forEach(function (T) {
     var words = [];
@@ -428,7 +438,7 @@
     blurb: "The letters and points, the thousand words that matter, the root-and-pattern verb system, output under pressure, and a Biblical track that reads Genesis 1, Psalm 23 and the Shema word by word.",
     path: PATH, lessons: LESSONS, drills: DRILLS, vocab: Object.assign({}, V, B), formulas: FORMULAS, glossary: GLOSSARY, reading: READING, ranks: RANKS,
     dialogues: HE_DIALOGUES, readings: HE_READINGS, texts: BH_TEXTS, need: 1100,
-    apply: [{ id: "conv", label: "Conversation", blurb: "Five scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Hebrew", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
+    apply: [{ id: "conv", label: "Conversation", blurb: "Nine scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Hebrew", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
   });
   /* the words: the full spellings are accepted wherever the word is typed or said */
   Object.keys(C.words).forEach(function (lid) { C.words[lid].forEach(function (it) { it.alt = hePlene(it.w); }); });
