@@ -14,4 +14,4 @@ The app has these steps with the values filled in: Calendar › Week & settings 
 
 In the Worker's Settings, under Build, set the root directory to `whoop`, leave the build command empty and keep the deploy command `npx wrangler deploy`. Add the three values under Variables and Secrets, each with the type Secret (plain text ones are removed by the next deploy). Then run the build again.
 
-On another device, enter the same address and key. Never put the secret or the key in this repository.
+Your other devices connect by themselves once they have your sync token and passphrase (Sync page): the address and key travel locked in the sync file, and your scores do not. Without a passphrase, enter both by hand on each device. Never put the secret or the key in this repository.

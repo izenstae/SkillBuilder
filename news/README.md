@@ -14,7 +14,7 @@ The app shows these steps under News, Sources.
 2. [Deploy the connector](https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/news) to your free Cloudflare account. Paste the key the app shows as `APP_KEY`, then the two above.
 3. Paste the connector's address, which ends in `.workers.dev`, into the app.
 
-On another device, enter the same address and `APP_KEY`. Never put a key in this repository.
+Your other devices connect by themselves once they have your sync token and passphrase (Sync page): the address and `APP_KEY` travel locked in the sync file. Without a passphrase, enter both by hand on each device. Never put a key in this repository.
 
 ## Reminders on your phone
 
