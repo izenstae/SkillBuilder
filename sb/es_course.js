@@ -161,7 +161,7 @@
     ] });
 
   /* ---------------- stage 5: conversation ---------------- */
-  add({ id: "es_conv", mode: "none", apply: "conv", title: "Conversation practice", sub: "Six scripted scenarios", gist: "Dialogues where you must answer, graded on function. Speaking is a production skill; nothing else trains it.",
+  add({ id: "es_conv", mode: "none", apply: "conv", title: "Conversation practice", sub: "Ten scripted scenarios", gist: "Dialogues where you must answer, graded on function. Speaking is a production skill; nothing else trains it.",
     blocks: [{ t: "p", x: "Read (and hear) the partner's line, type or speak your reply, get graded on whether it does the job, compare with the model and say it aloud. Repeat until you can run the scenario from memory." }, { t: "tbl", head: ["Scenario", "Level", "You practise"], rows: ES_DIALOGUES.map(function (d) { return [d.title, d.level, d.setting]; }) }, { t: "key", x: "A dialogue a day; every model answer aloud three times; shadow the partner's lines." }] });
   add({ id: "es_shadow", mode: "none", title: "Shadowing and native input", sub: "Where to find Spanish to copy", gist: "Spanish is the easiest major language to find native input for. Twenty minutes of shadowing a day builds the rhythm.",
     blocks: [
@@ -173,9 +173,9 @@
 
   /* ---------------- stage 6: reading and listening ---------------- */
   ES_READINGS.forEach(function (R) {
-    add({ id: R.id, mode: "quiz", pass: Math.max(2, R.qs.length - 1), of: R.qs.length, title: R.title, sub: "Reader · " + R.level, gist: R.text[0].slice(0, 90) + "…", reading: R,
-      quiz: R.qs.map(function (q) { return { q: q.q, options: q.options, answer: q.answer }; }),
-      blocks: [{ t: "p", x: "Read once for the gist, once with the glossary, then listen with your eyes closed (the speaker button reads it aloud), then answer." }].concat(R.text.map(function (p) { return { t: "p", x: p, lang: "es" }; })).concat([{ t: "tbl", head: ["Word", "Meaning"], rows: R.gloss }, { t: "key", x: "Extensive reading is how the vocabulary grows after the first thousand words. Finish the readers here, then graded readers (Lecturas ELE), then El País." }]) });
+    add(lgReader(R, "es",
+      "Read once for the gist, once with the glossary, then listen with your eyes closed (the speaker button reads it aloud), then answer.",
+      "Extensive reading is how the vocabulary grows after the first thousand words. Finish the readers here, then graded readers (Lecturas ELE), then El País."));
   });
   add({ id: "es_dict", mode: "esdict", pass: 6, of: 8, title: "Dictation", sub: "Hear it, write it", gist: "Sentences at natural speed; you type them. Accents, spelling and grammar, tested by the ear.",
     blocks: [{ t: "p", x: "Type the whole sentence, accents included: the grader is strict about letters and lenient about punctuation. Without a Spanish voice the sentence shows briefly and hides." }, { t: "key", x: "Listen twice, write once, compare letter by letter." }, { t: "how", drill: "Dictation", ask: "Type what you heard.", steps: ["Play it.", "Type it.", "Compare."], tip: "Say it back before typing." }] });
@@ -200,11 +200,12 @@
     { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, ser and estar, the core verbs, numbers, time and the first nouns.", ids: ["es_v1", "es_v2", "es_num", "es_v3", "es_v4"] },
     { title: "Grammar core", sub: "Gender, the present, ser/estar, pronouns", blurb: "El/la, plurals and agreement, the three conjugations, ser versus estar, reflexives, gustar, object pronouns, and six verb phrases that give you a future and a past before you learn the tenses, with the little words and the everyday verbs and adjectives that fill them.", ids: ["es_gender", "es_v15", "es_plural", "es_v18", "es_pres", "es_v17", "es_serestar", "es_refl", "es_gustar", "es_v16", "es_pron", "es_peri"] },
     { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["es_conv", "es_r1", "es_dict", "es_write", "es_shadow"] },
-    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison and the two words for 'for'.", ids: ["es_v20", "es_v5", "es_v21", "es_v6", "es_comp", "es_v22", "es_v7", "es_v8", "es_porpara", "es_v9", "es_v24"] },
-    { title: "Telling what happened", sub: "The pasts", blurb: "The preterite, the imperfect and choosing between them, the perfect tenses, and two readers that use them.", ids: ["es_pret", "es_imp", "es_r2", "es_v10", "es_v19", "es_perf", "es_v11", "es_v23", "es_r3"] },
-    { title: "Plans, requests and the news", sub: "Future, commands, se", blurb: "The future and conditional, commands, se without a person, and the words for society and argument.", ids: ["es_fut", "es_v25", "es_cmd", "es_v12", "es_se", "es_v26", "es_v13", "es_r4", "es_v27", "es_r5"] },
-    { title: "Wishes, doubts and conditions", sub: "The subjunctive, B1 to B2", blurb: "The subjunctive's forms and when to choose it, 'if I had, I would', relative clauses, idioms, and a B2 reader.", ids: ["es_subj", "es_mood", "es_si", "es_rel", "es_v14", "es_r6"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison and the two words for 'for'.", ids: ["es_v20", "es_v5", "es_v21", "es_v6", "es_comp", "es_v22", "es_v7", "es_v8", "es_porpara", "es_v9", "es_r7", "es_v24"] },
+    { title: "Telling what happened", sub: "The pasts", blurb: "The preterite, the imperfect and choosing between them, the perfect tenses, and three readers that use them.", ids: ["es_pret", "es_imp", "es_r2", "es_v10", "es_v19", "es_perf", "es_v11", "es_v23", "es_r3", "es_r8"] },
+    { title: "Plans, requests and the news", sub: "Future, commands, se", blurb: "The future and conditional, commands, se without a person, and the words for society and argument.", ids: ["es_fut", "es_v25", "es_cmd", "es_v12", "es_se", "es_v26", "es_v13", "es_r4", "es_v27", "es_r5", "es_r9"] },
+    { title: "Wishes, doubts and conditions", sub: "The subjunctive, B1 to B2", blurb: "The subjunctive's forms and when to choose it, 'if I had, I would', relative clauses, idioms, and two B2 readers.", ids: ["es_subj", "es_mood", "es_si", "es_rel", "es_v14", "es_r6", "es_r10"] },
     { title: "Toward a thousand words", sub: "From 800 to over 1,000", blurb: "Seven more sets: physical verbs, health, study and work, the news, nature, character, and the words of an argument.", ids: ["es_v28", "es_v29", "es_v30", "es_v31", "es_v32", "es_v33", "es_v34"] },
+    { title: "Past B2", sub: "Whole texts, C1 and up", blurb: "Two essays, one to read and one to hear, and the first page of Don Quijote. With these, the debate in Apply.", ids: ["es_r11", "es_r12", "es_r13"] },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, and the log.", ids: ["es_pro"] }
   ];
 
@@ -236,10 +237,10 @@
     esgender: { name: "El or la", target: 5, gen: function (ctx) { return lgFormQ(ES_GENDER, "es", ctx.rnd, ctx.caps); } },
     esplural: { name: "Plurals and adjectives", target: 7, gen: function (ctx) { return ctx.rnd() < 0.5 ? lgFormQ(ES_PLURAL, "es", ctx.rnd, ctx.caps) : lgFormQ(ES_ADJ, "es", ctx.rnd, ctx.caps); } },
     espres: { name: "Present tense", target: 9, gen: function (ctx) { return lgFormQ(ES_PRESENT, "es", ctx.rnd, ctx.caps); } },
-    esserestar: { name: "Ser or estar", target: 6, gen: function (ctx) { return lgFormQ(ES_SERESTAR, "es", ctx.rnd, ctx.caps); } },
+    esserestar: { name: "Ser or estar", target: 6, gen: function (ctx) { return esSerEstar(ctx); } },
     espron: { name: "Pronouns", target: 6, gen: function (ctx) { return lgFormQ(ES_PRON, "es", ctx.rnd, ctx.caps); } },
     esgustar: { name: "Gustar", target: 12, gen: function (ctx) {
-      var r = pick(ES_GUSTAR, ctx.rnd);
+      var r = ctx.rnd() < 0.3 ? pick(ES_GUSTAR, ctx.rnd) : esGustar(ctx.rnd);
       return { kind: "text", question: "Translate: <b>" + r[0] + "</b>", answer: r[1], accept: [r[1]].concat(r[3] || []), target: 12, explain: ["<b>" + r[1] + "</b>" + (r[2] ? " — " + r[2] : "")], speakAfter: tts(r[1], ctx.caps) };
     } },
     espret: { name: "Preterite", target: 10, gen: function (ctx) { return lgFormQ(ES_PRETERITE, "es", ctx.rnd, ctx.caps); } },
@@ -256,6 +257,40 @@
     } }
   };
   Object.assign(DRILLS, ES_MORE.drills);
+  /* ser or estar: a written sentence, or a subject and a predicate put together. The choices are both verbs, in the right person and in one wrong one */
+  function esSerEstar(ctx) {
+    var rnd = ctx.rnd, F = ES_SE_FORMS, s, form, verb, en, why;
+    if (rnd() < 0.5) {
+      var r = pick(ES_SERESTAR.rows, rnd), m = /^(ser|estar) \((.+)\)$/.exec(r[1]);
+      s = r[0]; verb = m[1]; form = m[2]; en = r[2]; why = r[3] || ES_SERESTAR.rule[1];
+    } else {
+      var w = pick(ES_SE_WHO, rnd), p = pick(ES_SE_WHAT, rnd), job = p[2].charAt(0) === "!", x = p[2].replace("!", "");
+      s = w[0] + " ___ " + p[1].split("|")[w[2]] + "."; verb = p[0]; form = F[verb][w[1]]; why = p[3];
+      en = w[3] + " " + (!job ? x : w[2] > 1 ? x + "s" : "a " + x) + ".";
+    }
+    var at = F[verb].indexOf(form), other = verb === "ser" ? "estar" : "ser", show = function (v, i) { return F[v][i]; };
+    var far = [0, 1, 2, 3, 4].filter(function (i) { return i !== at && !(/\byou\b/i.test(en) && (i === 1 || i === 2 || i === 4)); }), wrongP = pick(far, rnd);   /* "you" is also usted: its forms are never offered as wrong */
+    var full = s.replace("___", form); full = full.replace(/^([¿¡]?)(.)/, function (_, a, b) { return a + b.toUpperCase(); });
+    return { kind: "choice", question: "<b class='tw'>" + s + "</b> (" + en + "): ser or estar?", options: lgShuffle([show(verb, at), show(other, at), show(verb, wrongP), show(other, wrongP)], rnd), answer: show(verb, at), target: 7, lang: "es",
+      explain: ["<b>" + full + "</b>", why], speakAfter: tts(full, ctx.caps) };
+  }
+  /* a gustar sentence built from who, the verb and the thing: a row like the ones in ES_GUSTAR */
+  function esGustar(rnd) {
+    var w = pick(ES_GU_WHO, rnd), k = rnd(), v, t, en, neg = false, ask = false, third = /^(she|he|my brother)$/.test(w[2]), S = lgCap(w[2]);
+    if (k < 0.2 && w[4]) { v = "duele"; t = pick(ES_GU_BODY, rnd); en = S === "You" ? "" : lgCap(w[4]) + " " + t[1] + (t[2] ? " hurt." : " hurts."); if (!en) { ask = true; en = (t[2] ? "Do" : "Does") + " your " + t[1] + " hurt?"; } }
+    else if (k < 0.4) { v = "encanta"; t = pick(ES_GU_WHAT, rnd); en = S + (third ? " loves " : " love ") + t[1] + "."; }
+    else {
+      v = "gusta"; t = pick(ES_GU_WHAT, rnd); var how = rnd();
+      if (w[2] === "you") { ask = true; en = "Do you like " + t[1] + "?"; }
+      else if (how < 0.35) { neg = true; en = S + (third ? " doesn't like " : " don't like ") + t[1] + "."; }
+      else en = S + (third ? " likes " : " like ") + t[1] + ".";
+    }
+    if (t[2]) v += "n"; if (v === "duelen" || v === "duele") v = t[2] ? "duelen" : "duele";
+    var say = function (pron, a) { var x = (a ? a + " " : "") + (neg ? "no " : "") + pron + " " + v + " " + t[0]; return ask ? "¿" + lgCap(x) + "?" : lgCap(x) + "."; };
+    var named = /^a mi/.test(w[1][0]) && w[0] !== "me", all = (named ? [] : [say(w[0])]).concat(w[1].map(function (a) { return say(w[0], a); }));
+    if (w[2] === "you") all.push(say("le"), say("le", "a usted"), say("les"), say("os"));
+    return [en, all[0], (t[2] ? "The thing is plural, so " : "One thing, or an infinitive, so ") + v + ". The person is " + w[0] + ".", all.slice(1)];
+  }
   function esNumber(n) {
     var ones = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
     var tens = ["", "", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
@@ -309,6 +344,6 @@
     blurb: "Five vowels and a stress rule, a thousand core words, the verb system from the present to the imperfect subjunctive, scripted conversation, dictation and translation, and a logged immersion programme with the richest native material of any language.",
     path: PATH, lessons: LESSONS, drills: DRILLS, vocab: V, formulas: FORMULAS, glossary: GLOSSARY, reading: READING, ranks: RANKS,
     dialogues: ES_DIALOGUES, readings: ES_READINGS, need: 700,
-    apply: [{ id: "conv", label: "Conversation", blurb: "Six scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Spanish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
+    apply: [{ id: "conv", label: "Conversation", blurb: "Ten scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Spanish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
   });
 })();
