@@ -554,6 +554,16 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await go("#/home"); ok((await text()).indexOf("Next seven days:") >= 0, "Today says how the week looks");
     /* planned against done: kept at the first opening of a day, the same after study, compared from the next day */
     await page.evaluate(() => { HUB.gstate.planLog = {}; }); await go("#/calendar/week"); ok((await text()).indexOf("From today the app keeps") >= 0, "planned and done says when it starts");
+    /* an assignment's ticked share is remembered, comes off the days after it, and follows a deadline that moves */
+    ok(await page.evaluate(() => {
+      const S = HUB.plan, was = S.cals, k = todayKey(), day = n => plKeyAdd(k, n).replace(/-/g, ""), c = icsParse("BEGIN:VCALENDAR\nX-WR-CALNAME:Due\nBEGIN:VEVENT\nUID:zz\nSUMMARY:Homework 9 due\nDTSTART;VALUE=DATE:" + day(3) + "\nEND:VEVENT\nEND:VCALENDAR", "x", k);
+      c[0].k = "due"; c[0].on = true; c[0].at = Date.now(); S.cals = (was || []).concat(c); planLog(weekPlan(), Date.now());
+      const id = "zz@" + plKeyAdd(k, 3), hw = () => planBuild(Date.now(), buildDemand(), 0, null, true).blocks.find(b => b.skill === "due:" + id), b = hw(); if (!b) { S.cals = was; return false; }
+      planMark(b); projectWorked(); const m = b.min, d = plDueAll(S, plKeyAdd(k, 1)).find(x => x.id === id), left = d.days.reduce((a, x) => a + x.min, 0), stays = hw(), quiet = !Object.keys(dayDid()(k)).some(x => x.indexOf("due:") === 0);
+      feedCarry([[id, "zz@later"]]); projectWorked(); const moved = plDueWorked["zz@later"] && plDueWorked["zz@later"][k] === m && !plDueWorked[id];
+      delete HUB.gstate.planLog[k].t["due:zz@later:assignment"]; delete HUB.gstate.planDone[k]["due:zz@later:assignment"]; S.cals = was; projectWorked();
+      return d.done === m && left === 90 - m && stays.done && stays.min === m && quiet && moved;
+    }), "homework ticked today is not asked for again tomorrow");
     const pr = await page.evaluate(() => { const k = todayKey(), L = HUB.gstate.planLog, a = JSON.stringify(L[k]); planLog(weekPlan(), Date.now()); return { p: L[k].p, e: !!L[k].e, n: Object.keys(L).length, est: Object.keys(L).filter(x => L[x].e).length, same: JSON.stringify(L[k]) === a }; });
     ok(pr.p > 0 && !pr.e && pr.n === 7 && pr.est === 6 && pr.same, "a day's plan is kept once, with estimates for the six after: " + JSON.stringify(pr));
     const tk = await page.evaluate(() => { const k = todayKey(), b = planToday().blocks.filter(b => !b.done && !b.deferred)[0], was = dayDid()(k)[b.skill] || 0; planMark(b); const on = dayDid()(k)[b.skill] || 0; planMark(b); return [Math.round(on - was), b.min, Math.round((dayDid()(k)[b.skill] || 0) - was)]; }); ok(tk[0] === tk[1] && tk[2] === 0, "a ticked block counts as done, unticked it does not: " + tk);

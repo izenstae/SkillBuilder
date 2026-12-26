@@ -190,7 +190,10 @@ function plKeyAdd(k, n) { var d = plKeyDate(k); d.setDate(d.getDate() + n); retu
 /* every open deadline within reach and the days its work is spread over, from today:
    from its lead (a week for an exam or a paper, four days for homework) up to the day before it is due,
    or the day itself when it is due in the afternoon or evening (or all day). Each day takes a share
-   in proportion to its free time, so a packed day carries less of it. */
+   in proportion to its free time, so a packed day carries less of it.
+   plDueWorked: { deadlineId: { day: minutes ticked } }, set by the hub. What earlier days did comes off the estimate, so the work
+   is asked for once; today's own ticks do not, so today's share stays put. est: all of it, done: before today */
+var plDueWorked = {};
 function plDueAll(S, today) {
   var out = [], est = S.dueEst || {}, done = S.dueDone || {};
   plDeadlines(S, today, 22).forEach(function (d) {
@@ -198,15 +201,17 @@ function plDueAll(S, today) {
     var mins = est[d.id] != null ? +est[d.id] : d.est;
     var last = d.ad || d.min >= 720 ? d.key : plKeyAdd(d.key, -1);
     var first = plKeyAdd(d.key, -d.lead); if (first < today) first = today;
-    if (last < first || mins <= 0) return;
+    var did = plDueWorked[d.id] || {}, before = 0; Object.keys(did).forEach(function (k) { if (k < today) before += did[k]; });
+    var need = Math.max(0, mins - before);
+    if (last < first || mins <= 0) return;   /* with its hours done it stays on the list, asking for nothing, until it is marked finished */
     var days = [], tot = 0;
     for (var k = first; k <= last; k = plKeyAdd(k, 1)) { var f = plFreeMinutes(S, plKeyDate(k).getDay(), k); days.push({ key: k, free: f }); tot += f; }
-    var left = mins;
+    var left = need;
     days.forEach(function (x, i) {
-      var m = i === days.length - 1 ? left : Math.min(left, Math.round(mins * (tot ? x.free / tot : 1 / days.length) / 5) * 5);
+      var m = i === days.length - 1 ? left : Math.min(left, Math.round(need * (tot ? x.free / tot : 1 / days.length) / 5) * 5);
       x.min = Math.max(0, Math.min(m, x.free)); left -= x.min;
     });
-    out.push({ id: d.id, n: d.n, cal: d.cal, key: d.key, min: d.min, ad: d.ad, type: d.type, est: mins, days: days });
+    out.push({ id: d.id, n: d.n, cal: d.cal, key: d.key, min: d.min, ad: d.ad, type: d.type, est: mins, done: before, days: days });
   });
   return out;
 }
@@ -217,7 +222,7 @@ function plDueWork(S, dk, today) {
   if (dk < today) return [];
   var out = [];
   plDueAll(S, today).forEach(function (d) {
-    d.days.forEach(function (x, i) { if (x.key === dk && x.min > 0) out.push({ id: d.id, n: d.n, cal: d.cal, key: d.key, due: d.min, ad: d.ad, type: d.type, est: d.est, min: x.min, left: d.days.length - i }); });
+    d.days.forEach(function (x, i) { if (x.key === dk && x.min > 0) out.push({ id: d.id, n: d.n, cal: d.cal, key: d.key, due: d.min, ad: d.ad, type: d.type, est: d.est, done: d.done, min: x.min, left: d.days.length - i }); });
   });
   return out;
 }
@@ -232,7 +237,7 @@ var plExtra = [];   /* projects worked out from something else (the Series 63 ho
 /* the day of the week that takes the most: S.big = 0 to 6, or null for none. It gets the longest project session, school lessons
    that could go on any day, one more new lesson and half a goal more reading. Its night is as protected as any other */
 function plBig(S, wd) { return S.big != null && S.big !== "" && +S.big === wd; }
-var PL_PROJ_MIN = 45, PL_PROJ_SIT = 90, PL_PROJ_MAX = 180, PL_PROJ_SHARE = 0.6;
+var PL_PROJ_MIN = 45, PL_PROJ_LEAST = 20, PL_PROJ_SIT = 90, PL_PROJ_MAX = 180, PL_PROJ_SHARE = 0.6;
 function plProjectWeek(S, dk, today) {
   var P = (S.projects || []).concat(plExtra);
   if (!dk || !P.length) return [];
@@ -351,7 +356,11 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   var B = plBudget(S, wd, dayKey, opts.today, sum(fixed.filter(function (b) { return (b.kind === "homework" || b.kind === "step") && !b.done; }))), budget = B.minutes, small = S.minBlock || 8;
   /* extra practice in a course below its grade (soft): half of what school and today's study leave of the limit at most, none on a game or travel day */
   var firm = (opts.spent || 0) + sum(fixed.filter(function (b) { return !plOutside(b) && (b.marked || live(b) && !b.soft); })) + Object.keys(done).reduce(function (a, id) { return a + (demand[id] && plPriority(S, id) > 0 ? done[id] || 0 : 0); }, 0);
-  fixed = fixed.filter(function (b) { return !b.soft; }).concat(fixed.filter(function (b) { return b.soft; }));
+  /* the windows go to what has a date first, then school, then project hours, which can move to another day of the week, then the extras */
+  var turn = function (b) { return b.soft ? 4 : b.kind === "step" ? 3 : b.kind === "project" ? 2 : b.kind === "assignment" ? 0 : 1; };
+  fixed = fixed.map(function (b, i) { return [b, i]; }).sort(function (x, y) { return turn(x[0]) - turn(y[0]) || x[1] - y[1]; }).map(function (x) { return x[0]; });
+  /* a project session takes what the longest window left holds; the rest of its hours go to the days after */
+  fixed.forEach(function (b) { if (b.kind === "project") b.shrink = function (most) { if (most < PL_PROJ_LEAST) return false; b.min = Math.floor(most / 5) * 5; return true; }; });
   fixed.forEach(function (b) {
     if (!b.soft || !live(b)) return;
     var m = Math.min(b.min, Math.floor((budget - firm) / 2));
@@ -559,7 +568,7 @@ function plWeekLines(S) {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { plCals: plCals, plProjectWeek: plProjectWeek, plProjectWork: plProjectWork, plWorked: plWorked, plExtra: plExtra, plBig: plBig,
+if (typeof module !== "undefined") module.exports = { plDueWorked: plDueWorked, plCals: plCals, plProjectWeek: plProjectWeek, plProjectWork: plProjectWork, plWorked: plWorked, plExtra: plExtra, plBig: plBig,
   PL_EARLY: PL_EARLY, plEarlyOff: plEarlyOff, plWake: plWake, plNight: plNight, plIsGame: plIsGame, plGameDay: plGameDay, plReady: plReady,
   PL_DAYS: PL_DAYS, PL_DAYS_SHORT: PL_DAYS_SHORT, PL_KINDS: PL_KINDS, PL_TRACKS: PL_TRACKS, plDefault: plDefault, plPriority: plPriority, plMins: plMins, plFmt: plFmt, plFmt24: plFmt24,
   plBusy: plBusy, plBusyRaw: plBusyRaw, plSleepMins: plSleepMins, plHas: plHas, plFree: plFree, plFreeMinutes: plFreeMinutes, plBudget: plBudget, plPlan: plPlan, plPlace: plPlace, plNote: plNote, plForecast: plForecast, plWeekLines: plWeekLines,

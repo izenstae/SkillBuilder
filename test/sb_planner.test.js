@@ -306,6 +306,12 @@ var K = proj({ h: 40 }); [0, 1, 2, 3, 4, 5, 6].forEach(function (d) { K.week[d] 
 var bp = P.plBudget(proj({ h: 6 }), 0, "2026-10-04", "2026-10-04"); eq(bp.minutes + bp.project, bp.free, "its time comes off the day before anything else");
 var N1 = withSleep(), DM = {}; ["a", "b", "c", "d"].forEach(function (id) { DM[id] = { name: id, due: 0, dueMin: 0, level: 0, lesson: { id: "1", title: "t", full: 10, href: "" }, drill: null, apply: null }; }); N1.season = true;
 var less = function () { return P.plPlan(N1, 0, DM, {}, "2026-10-04").newN; }; eq(less(), 2, "two new lessons on a usual day"); N1.big = 0; eq(less(), 3, "three on the big day");
+/* a packed day: the deadline first, then school, and the project hours take what is left of the window */
+var Q = P.plDefault(); Q.rest = 0; Q.buffer = 0; Q.wake = "08:00"; Q.sleep = "11:00";
+var qf = function () { return [{ skill: "goal:g", kind: "step", id: "s", min: 10 }, { skill: "project:p", kind: "project", id: "session", min: 150 }, { skill: "school:m", kind: "lesson", id: "L", min: 30, school: true }, { skill: "due:h", kind: "assignment", min: 60 }]; };
+var qp = P.plPlan(Q, 1, {}, {}, null, { fixed: qf() }), qs = qp.blocks.filter(function (b) { return b.at; }).map(function (b) { return b.kind + b.min; });
+eq(qs.join(), "assignment60,lesson30,project80", "school keeps its place and the project session is shorter"); eq(qp.blocks.filter(function (b) { return b.nofit; }).map(function (b) { return b.kind; }).join(), "step", "what is left over is said");
+Q.sleep = "09:40"; ok(P.plPlan(Q, 1, {}, {}, null, { fixed: qf() }).blocks.filter(function (b) { return b.kind === "project"; })[0].nofit, "no session too short to be worth starting");
 
 console.log("planner: " + (n - fails) + "/" + n + " passed");
 if (fails) process.exit(1);
