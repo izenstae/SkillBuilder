@@ -88,7 +88,7 @@ function saveNow() {
 }
 function saveSoon() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(function () { saveTimer = 0; saveNow(); if (typeof syncSoon === "function") syncSoon(); }, 400);
+  saveTimer = setTimeout(function () { saveTimer = 0; saveNow(); if (typeof syncSoon === "function") syncSoon(); if (typeof remindSoon === "function") remindSoon(); }, 400);
 }
 window.addEventListener("pagehide", function () { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; saveNow(); } if (typeof syncFlush === "function") syncFlush(); });
 function drawSaveTag() {
