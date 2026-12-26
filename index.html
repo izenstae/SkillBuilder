@@ -671,7 +671,15 @@ a.wn{color:inherit; text-decoration:none; border-radius:14px; margin:-8px; paddi
 @media(max-width:760px){ .vhead{padding:20px; border-radius:24px} .vhead p{font-size:14.5px} .gweeks{gap:5px; height:190px} .gweeks small{font-size:10.5px; white-space:normal; line-height:1.2} }
 @media(max-width:900px){ .hlife,.wcols{grid-template-columns:minmax(0,1fr)} }
 @media(max-width:760px){ .qband{padding:20px; border-radius:24px} .mband{padding:18px 16px} .wnums{grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px} .wn b{font-size:23px} .story{grid-template-columns:minmax(0,1fr); gap:6px} .sk{justify-self:start; padding:3px 9px} .tadd{grid-template-columns:minmax(0,1fr) auto} .tadd input{grid-column:1/-1} .tadd select{width:100%} .gtop{padding:20px} .gtop h2{font-size:27px} .gbody{padding:10px 18px 18px} .cdots{gap:3px} }
-
+/* reminders */
+.rmhero{position:relative; isolation:isolate; overflow:hidden; background:var(--tc); color:var(--on); border-radius:28px; padding:34px 36px 30px; margin-bottom:18px} .rmhero h1{font-size:clamp(32px, 5vw, 58px); font-weight:850; font-stretch:120%; letter-spacing:-.03em; line-height:1; max-width:13ch} .rmhero p{font-size:17px; line-height:1.5; margin:14px 0 20px; max-width:54ch} .rmhero .rmnote{margin:12px 0 0; font-size:15px} .rmhero .rmnote:empty{display:none}
+.rmbell{position:absolute; z-index:-1; right:2%; top:50%; width:min(300px, 42vw); opacity:.2; transform:translateY(-50%)} .rmbell svg{display:block; width:100%; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; transform-origin:50% 8%; animation:ring 1.5s var(--out) .25s both} @keyframes ring{0%{transform:rotate(0)} 15%{transform:rotate(17deg)} 35%{transform:rotate(-13deg)} 55%{transform:rotate(8deg)} 75%{transform:rotate(-4deg)} 100%{transform:rotate(0)}}
+.rmhero .row{gap:10px} .rmhero .act{min-height:50px; padding:12px 22px; font-size:16px; border-radius:16px; background:transparent; color:var(--on); border:2px solid var(--on)} .rmhero .act:hover,.rmhero .act.go{background:var(--on); color:var(--tc)} .rmhero .steps li{color:inherit; font-size:16px; max-width:56ch} .rmhero .steps li:before{color:var(--on); border-color:var(--on)}
+.rmsw,.rmsg{display:flex; gap:14px; align-items:center; width:100%; text-align:left; color:inherit; text-decoration:none; font-family:inherit} .rmsw{background:none; border:0; padding:12px 0; cursor:pointer; min-height:64px} .rmsw > span:nth-child(2),.rmsg > span:last-child{flex:1; min-width:0} .rmsw b,.rmsg b{display:block; font-size:16.5px; font-weight:700; line-height:1.3; overflow-wrap:anywhere} .rmsw small{display:block; font-size:13.5px; line-height:1.45}
+.rmsw .pg,.rmsg .pg{flex:0 0 46px; height:46px; border-radius:13px; display:grid; place-items:center; background:var(--tc); color:var(--on); font-size:22px; font-weight:800} .rmsw .sw{flex:0 0 52px; height:31px; border-radius:99px; background:var(--rule2); position:relative; transition:background .2s} .rmsw .sw:after{content:""; position:absolute; left:3px; top:3px; width:25px; height:25px; border-radius:50%; background:#fff; transition:transform .25s var(--pop)} .rmsw[aria-checked=true] .sw{background:var(--green)} .rmsw[aria-checked=true] .sw:after{transform:translateX(21px)} .rmsw[aria-checked=false] .pg{opacity:.4}
+.rmmax{margin:14px 0 8px; font-size:14px; color:var(--ink2)} .rmmax + .chips .chip{min-width:46px; min-height:40px; font-size:15px; font-weight:650}
+.rmsg{background:var(--paper2); border-radius:20px; padding:12px 14px; margin-top:10px; align-items:flex-start; animation:rise .45s var(--out) both; animation-delay:calc(var(--i) * 50ms); transition:transform .2s var(--out)} .rmsg:hover{transform:translateX(5px)} .rmsg small{font-size:13px} .rmsg em{display:block; font-style:normal; font-size:14px; line-height:1.4; color:var(--ink2); overflow-wrap:anywhere}
+@media(max-width:760px){ .rmhero{padding:26px 20px 22px; border-radius:24px} .rmhero .row .act{flex:1 1 auto; text-align:center} }
 @media (pointer:coarse){
   .chip,.pblock .chip{min-height:40px; padding:9px 14px; display:inline-flex; align-items:center; justify-content:center; gap:.35em} .spill{min-height:40px; padding:9px 12px} .tbtn{width:40px; height:40px} .gpill{min-height:40px; padding:5px 12px 5px 7px}
   .ph a{display:inline-block; padding:12px 6px; margin:-12px -6px -12px auto}
@@ -4559,6 +4567,98 @@ function wdPick(W, kept, key) {
   var open = WORLD_CARDS.filter(function (c) { return !kept[c.id]; }), live = W ? open.filter(function (c) { return c.when && c.when(W); }) : [], rest = open.filter(function (c) { return !c.when; });
   var pool = live.length ? live : rest; if (!pool.length) return null;
   var p = key.split("-"); return pool[Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5) % pool.length];
+}
+
+/* ============================================================
+   REMINDERS: what your phone is told, and when
+   The model, with no screen and no network in it. From the calendar,
+   the tasks and the economic calendar it makes the reminders of the
+   next days:
+     { id, kind, day, at, exp, title, body, go }
+   kind: "today" and "eve" (deadlines), "bed" (wind-down), "econ".
+   At most `max` a day, the most useful first, in that order. Never
+   while you sleep, and never during a class, practice or a game: one
+   that would land there comes just before it instead.
+   Messages are locked here for each device (rmLock), so nothing the
+   connector or a push service sees can be read.
+   ============================================================ */
+var RM_DAYS = 14, RM_KINDS = ["today", "eve", "bed", "econ"], RM_EVE = 18 * 60, RM_PAD = 768;
+function rmFn(name, file) { return typeof globalThis[name] === "function" ? globalThis[name] : require(file)[name]; }
+/* the settings, with every gap filled: { due, bed, econ, max } */
+function rmSet(x) { x = x && typeof x === "object" ? x : {}; return { due: x.due !== false, bed: x.bed !== false, econ: x.econ !== false, max: Math.max(1, Math.min(6, Math.round(+x.max) || 3)) }; }
+/* a minute of a day as a moment. The clock counts, so a day with a clock change stays right */
+function rmAt(k, m) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 0, Math.round(m)).getTime(); }
+/* the moment nearest before `want` that is free: before whatever is on then, else after it. null when neither is between lo and hi */
+function rmSlot(busy, want, lo, hi) {
+  var t = Math.min(want, hi), n, b; if (t < lo) t = lo;
+  function on(m) { return busy.filter(function (x) { return m > x.f - 5 && m < x.t; })[0]; }
+  for (n = 0; n < 20 && (b = on(t)); n++) t = b.f - 10;
+  if (t >= lo) return t;
+  for (t = Math.max(lo, Math.min(want, hi)), n = 0; n < 20 && (b = on(t)); n++) t = b.t + 5;
+  return t <= hi ? t : null;
+}
+function rmCut(s, n) { s = String(s).replace(/\s+/g, " ").trim(); var c = Array.from(s); return c.length > n ? c.slice(0, n - 1).join("").trim() + "…" : s; }
+function rmName(d) { return rmCut(String(d.n).replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "") || d.n, 60); }
+/* "Tomorrow: Essay", or "Tomorrow: 3 deadlines" with their names below */
+function rmDueText(word, L, fmt) {
+  var when = function (d) { return d.ad ? "" : (d.type === "exam" || d.type === "quiz" ? "at " : "due ") + fmt(d.min); };
+  if (L.length === 1) return [word + ": " + rmName(L[0]), L[0].ad ? "Due by the end of the day." : when(L[0]).replace(/^./, function (c) { return c.toUpperCase(); }) + "."];
+  return [word + ": " + L.length + " deadlines", rmCut(L.map(function (d) { return rmName(d) + (d.ad ? "" : ", " + when(d)); }).join("\n").replace(/\n/g, "; "), 170)];
+}
+/* o: { S: the planner's settings, todos: open to-dos that are deadlines [{ text, due }], econ: [{ id, at, out, v }], names: { id: { n, big } }, set, now, today }.
+   Returns every reminder from `now` on, soonest first. The limit is taken over whole days, so what already went today counts */
+function rmPlan(o) {
+  var night = rmFn("plNight", "./planner.js"), busyOn = rmFn("plBusy", "./planner.js"), dues = rmFn("plDeadlines", "./planner.js"), add = rmFn("plKeyAdd", "./planner.js"), date = rmFn("plKeyDate", "./planner.js"), fmt = rmFn("plFmt", "./planner.js");
+  var S = o.S, set = rmSet(o.set), out = [], by = {}, done = S.dueDone || {};
+  if (set.due) {
+    dues(S, o.today, RM_DAYS + 2).filter(function (d) { return !done[d.id]; }).concat(o.todos.map(function (t) { return { n: t.text, key: t.due, min: 1439, ad: true, type: "task" }; })).forEach(function (d) { (by[d.key] = by[d.key] || []).push(d); });
+    Object.keys(by).forEach(function (k) { by[k].sort(function (a, b) { return a.min - b.min || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0); }); });
+  }
+  for (var i = 0, k = o.today; i < RM_DAYS; i++, k = add(k, 1)) {
+    var wd = date(k).getDay(), nt = night(S, wd, k), busy = busyOn(S, wd, k), next = add(k, 1), day = [], lo = nt.start + 15;
+    var put = function (kind, id, t, exp, text, go) { if (t != null) day.push({ id: id, kind: kind, day: k, at: rmAt(k, t), exp: exp, title: text[0], body: text[1], go: go }); };
+    var T = by[k] || [], E = by[next] || [];
+    if (T.length) {
+      /* something with an hour: three hours before, and with time left before the evening ends. All day: in the morning */
+      var want = Math.min.apply(null, T.map(function (d) { return d.ad ? lo + 15 : Math.min(d.min - 180, nt.end - 120); })), last = Math.max.apply(null, T.map(function (d) { return d.min; }));
+      put("today", "today:" + k, rmSlot(busy, want, lo, Math.max(lo, Math.min(last - 30, nt.end))), rmAt(k, Math.max(lo + 60, last)), rmDueText("Today", T, fmt), "#/tasks");
+    }
+    if (E.length) put("eve", "eve:" + k, rmSlot(busy, RM_EVE, lo, nt.end - 30), rmAt(k, nt.bed), rmDueText("Tomorrow", E, fmt), "#/tasks");
+    if (set.bed && nt.bed > nt.end) {
+      var t = nt.end; busy.forEach(function (b) { if (t > b.f - 5 && t < b.t) t = b.t + 5; });
+      var first = busyOn(S, date(next).getDay(), next).filter(function (b) { return b.f >= 180; })[0];
+      if (t < nt.bed) put("bed", "bed:" + k, t, rmAt(k, nt.bed + 30), ["Time to wind down", "Bed by " + fmt(nt.bed) + "." + (first ? " First tomorrow: " + rmCut(first.n, 50) + " at " + fmt(first.f) + "." : "")], "#/home");
+    }
+    if (set.econ) {
+      var at = {}; o.econ.forEach(function (e) { var N = o.names[e.id]; if (N && N.big && !e.out && e.at >= rmAt(k, 0) && e.at < rmAt(next, 0)) (at[e.at] = at[e.at] || []).push(e); });
+      Object.keys(at).forEach(function (a) {
+        var L = at[a], d = new Date(+a), m = d.getHours() * 60 + d.getMinutes(), v = L.length === 1 && L[0].v && L[0].v[0]; if (m - 1 < lo) return;   /* out before you are up: the News page has it */
+        var s = rmSlot(busy, m - 10, lo, m - 1); if (s == null) return;
+        put("econ", "econ:" + a, s, +a, [L.map(function (e) { return o.names[e.id].n; }).join(" and ") + " at " + fmt(m), v ? v[0] + ": " + v[1] + " last time." : "The figures show in Ascend once they are out."], L.length === 1 ? "#/world/e/" + L[0].id : "#/world/calendar");
+      });
+    }
+    day.sort(function (a, b) { return RM_KINDS.indexOf(a.kind) - RM_KINDS.indexOf(b.kind) || a.at - b.at; });
+    out = out.concat(day.slice(0, set.max));
+  }
+  return out.filter(function (r) { return r.at > o.now; }).sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1); });
+}
+
+/* what a phone is sent: Apple's declarative form, which iOS shows by itself; other browsers read the same text in site/sw.tpl.js */
+function rmNote(r, base) { return JSON.stringify({ web_push: 8030, notification: { title: r.title, body: r.body, lang: "en-US", tag: r.id, navigate: base + (r.go || "#/home") } }); }
+function rmB64(b) { var s = ""; new Uint8Array(b).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function rmBytes(s) { return Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }); }
+function rmJoin() { var n = 0, i, o; for (i = 0; i < arguments.length; i++) n += arguments[i].length; o = new Uint8Array(n); for (n = i = 0; i < arguments.length; i++) { o.set(arguments[i], n); n += arguments[i].length; } return o; }
+/* lock one message for one device (RFC 8291). Every message is filled up to the same length, so its size says nothing either.
+   fixed: { salt, pair, pad }, for the standard's own example in the tests */
+async function rmLock(dev, text, fixed) {
+  var E = new TextEncoder(), C = crypto.subtle, ua = rmBytes(dev.p256dh), curve = { name: "ECDH", namedCurve: "P-256" };
+  var pair = fixed ? fixed.pair : await C.generateKey(curve, true, ["deriveBits"]), salt = fixed ? fixed.salt : crypto.getRandomValues(new Uint8Array(16)), pub = new Uint8Array(await C.exportKey("raw", pair.publicKey));
+  var shared = await C.deriveBits({ name: "ECDH", public: await C.importKey("raw", ua, curve, false, []) }, pair.privateKey, 256);
+  async function hkdf(ikm, s, info, n) { return new Uint8Array(await C.deriveBits({ name: "HKDF", hash: "SHA-256", salt: s, info: info }, await C.importKey("raw", ikm, "HKDF", false, ["deriveBits"]), n * 8)); }
+  var ikm = await hkdf(shared, rmBytes(dev.auth), rmJoin(E.encode("WebPush: info\0"), ua, pub), 32), cek = await hkdf(ikm, salt, E.encode("Content-Encoding: aes128gcm\0"), 16), nonce = await hkdf(ikm, salt, E.encode("Content-Encoding: nonce\0"), 12);
+  var msg = E.encode(text), full = new Uint8Array(fixed ? msg.length + 1 : Math.ceil((msg.length + 1) / RM_PAD) * RM_PAD); full.set(msg); full[msg.length] = 2;
+  var box = new Uint8Array(await C.encrypt({ name: "AES-GCM", iv: nonce }, await C.importKey("raw", cek, "AES-GCM", false, ["encrypt"]), full));
+  return rmB64(rmJoin(salt, new Uint8Array([0, 0, 16, 0, pub.length]), pub, box));
 }
 
 /* ============================================================
@@ -28380,7 +28480,7 @@ function saveNow() {
 }
 function saveSoon() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(function () { saveTimer = 0; saveNow(); if (typeof syncSoon === "function") syncSoon(); }, 400);
+  saveTimer = setTimeout(function () { saveTimer = 0; saveNow(); if (typeof syncSoon === "function") syncSoon(); if (typeof remindSoon === "function") remindSoon(); }, 400);
 }
 window.addEventListener("pagehide", function () { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; saveNow(); } if (typeof syncFlush === "function") syncFlush(); });
 function drawSaveTag() {
@@ -29410,7 +29510,7 @@ function startRush() {
    and the course hub (path, reader, practice, level, library)
    ============================================================ */
 var view = "home", curHash = "", openLayer = {};
-var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "polymath", "library", "sync", "drill", "method", "goals", "world", "tasks", "progress", "recovery"];
+var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "polymath", "library", "sync", "drill", "method", "goals", "world", "tasks", "progress", "recovery", "reminders"];
 var ICON = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
   calendar: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -29429,7 +29529,7 @@ function drawNav() {
     n.dataset.built = "1";
     n.innerHTML = NAV.map(function (x) { return '<a class="navi" id="nav_' + x[0] + '" href="#/' + x[0] + '" aria-label="' + x[1] + '">' + ICON[x[2]] + '<span>' + x[1] + '</span><i class="nbadge" hidden></i></a>'; }).join("");
   }
-  var active = ["home", "calendar", "world", "goals"].indexOf(view) >= 0 ? view : ["tasks", "progress", "recovery", "sync", "method"].indexOf(view) >= 0 ? "home" : "skills", due = learnDue(), all = due.skills + due.school;
+  var active = ["home", "calendar", "world", "goals"].indexOf(view) >= 0 ? view : ["tasks", "progress", "recovery", "sync", "method", "reminders"].indexOf(view) >= 0 ? "home" : "skills", due = learnDue(), all = due.skills + due.school;
   NAV.forEach(function (x) { var a = $("nav_" + x[0]); if (active === x[0]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   var put = function (id, k, title) { var b = $("nav_" + id).querySelector(".nbadge"); b.hidden = !k; b.textContent = k; b.title = title; };
   put("skills", all, due.skills + " reviews and " + due.school + " school items due");
@@ -29471,6 +29571,7 @@ function route() {
     else if (view === "tasks") drawTaskPage(main);
     else if (view === "progress") drawProgress(main);
     else if (view === "recovery") drawRecovery(main);
+    else if (view === "reminders") drawReminders(main);
     else if (view === "drill") drawDrill(main);
   } catch (e) { main.innerHTML = '<div class="empty">Something went wrong drawing this page: ' + esc(e.message) + '. <a href="#/home">Back to Today</a></div>'; if (window.console) console.error(e); }
   main.querySelectorAll(".subnav [aria-current]").forEach(function (t) { var n = t.parentNode; if (n.scrollWidth > n.clientWidth) n.scrollLeft = t.offsetLeft - n.offsetLeft - (n.clientWidth - t.offsetWidth) / 2; });   /* a phone: the open tab in sight */
@@ -30184,6 +30285,7 @@ function lifeSave() {
   try { var raw = STORE.get(LIFE_KEY); if (raw) LIFE = lfMerge(JSON.parse(raw), LIFE); } catch (e) {}
   try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; drawSaveTag(); return; }
   if (lifeLock.key) { lifeReady(); if (typeof syncSoon === "function") syncSoon(); }
+  if (typeof remindSoon === "function") remindSoon();
 }
 function lifeLockSave() { try { STORE.set(LIFE_LOCK, JSON.stringify(lifeLock)); } catch (e) { saveState = "error"; drawSaveTag(); } }
 function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
@@ -30293,7 +30395,7 @@ function lifeTodoRow(t) {
 function drawTaskPage(box) {
   var today = todayKey(), all = lfList(LIFE, "todos"), ideas = all.filter(function (t) { return t.idea; }), open = all.filter(function (t) { return !t.done && !t.idea; }), steps = lfSteps(LIFE).filter(function (s) { return !LIFE.goals[s.g].done; });
   var due = plDueAll(HUB.plan, today).filter(function (d) { return d.key <= lfAdd(today, 14); });
-  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Tasks</div><div class="vhead"><div><h1>Tasks</h1><p>' + (open.length ? plural(open.length, "task") + " open." : "Nothing open.") + " Goal steps and what your calendar says is due are here too.</p></div></div>";
+  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Tasks</div><div class="vhead"><div><h1>Tasks</h1><p>' + (open.length ? plural(open.length, "task") + " open." : "Nothing open.") + " Goal steps and what your calendar says is due are here too. <a href=\"#/reminders\">Get deadlines on your phone</a>.</p></div></div>";
   var add = el("section", "panel"); add.appendChild(lifeAddTask()); add.firstChild.style.marginBottom = 0; box.appendChild(add);
   var g = el("div", "tcols");
   function sec(name, pick) {
@@ -31102,6 +31204,149 @@ function pmDrawReview(box, qid) {
 }
 
 /* ============================================================
+   UI 4g: reminders on your phone, at #/reminders.
+   What to say and when is sb/remind.js; this file signs a device up,
+   locks each reminder for every device that wants them, and hands
+   the lot to your news connector (news/src/push.js), which sends each
+   at its time. The connector sees times and scrambled text.
+   The choices (HUB.plan.remind) sync with the week; which devices are
+   signed up is known to the connector alone.
+   ============================================================ */
+var RM_KEY = "sb-remind-v1", RM = { got: null, err: "", busy: false, again: false, timer: 0, since: Date.now(), asked: 0 };   /* got: the connector's last answer */
+function remindCfg() { var c = null; try { c = JSON.parse(STORE.get(RM_KEY) || "null"); } catch (e) {} return c && typeof c === "object" ? c : {}; }
+function remindSave(o) { try { STORE.set(RM_KEY, JSON.stringify(Object.assign(remindCfg(), o))); } catch (e) {} }
+function remindSet(o) { HUB.plan.remind = Object.assign(rmSet(HUB.plan.remind), o); HUB.plan.at = Date.now(); saveSoon(); }
+function remindList() {
+  var W = worldNow(), today = todayKey();
+  return rmPlan({ S: HUB.plan, todos: lfList(LIFE, "todos").filter(function (t) { return t.by && t.due >= today && !t.done && !t.idea; }), econ: W ? W.cal : [], names: WORLD_EVENTS, set: HUB.plan.remind, now: Date.now(), today: today });
+}
+async function remindCall(path, body) {
+  var c = newsCfg(), o = { headers: { authorization: "Bearer " + c.key }, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" };
+  if (body) { o.method = "POST"; o.headers["content-type"] = "application/json"; o.body = JSON.stringify(body); }
+  try { var q = await fetch(c.url + path, o), j = await q.json(); return q.ok ? { j: j } : { err: String(j && j.error || "bad"), status: j && j.status }; } catch (e) { return { err: navigator.onLine === false ? "offline" : "reach" }; }
+}
+function remindSay(e) { return { path: "Your connector is from before reminders existed. Deploy it again with the same key, then save its new address.", key: "The connector did not accept the key.", setup: "The connector is missing its APP_KEY.", offline: "You are offline. Reminders already set still come.", reach: "The connector could not be reached. If it is older than reminders, deploy it again with the same key.", gone: "This device is no longer signed up. Turn reminders on again.", devices: "Ten devices are signed up already. Remove one first.", push: "The phone's notification service did not take the message. Try again in a minute." }[e] || "The connector gave an answer the app could not read."; }
+async function remindAsk() {
+  var c = newsCfg(); if (!c.url || !c.key) { RM.got = null; RM.err = ""; return null; }
+  var g = await remindCall("/push"); RM.asked = Date.now(); if (newsCfg().url !== c.url) return null;
+  if (g.j && typeof g.j.key === "string" && Array.isArray(g.j.devices)) { RM.got = g.j; RM.err = ""; } else { RM.err = g.err || "bad"; if (RM.err !== "offline" && RM.err !== "reach") RM.got = null; }
+  return RM.err ? null : RM.got;
+}
+
+/* ---- handing over the plan ---- */
+function remindSoon() { if (!newsCfg().url) return; clearTimeout(RM.timer); RM.timer = setTimeout(remindSend, 1500); }
+/* may this device speak for the rest? One that syncs waits for its first sync, so an old copy never replaces a newer plan.
+   One that is not signed up itself, or cannot open the synced tasks, leaves it to those that can */
+function remindMay(G) {
+  var mine = G.devices.some(function (d) { return d.id === remindCfg().id; }), synced = !!sync.token && sync.auto, open = synced && lifeState() === "open";
+  if (synced && !(sync.at >= RM.since)) return false;
+  return open || mine && !(synced && G.full && Date.now() - G.at < 3 * SRS_DAY);
+}
+async function remindSend(force) {
+  force = force === true; clearTimeout(RM.timer); if (!newsCfg().url || saveHold || lifeHold || !window.crypto || !crypto.subtle) return false;
+  if (RM.busy) { RM.again = true; return false; }
+  var c = remindCfg(), L = remindList(), max = rmSet(HUB.plan.remind).max, sig = hsCanon([newsCfg().url, max, L]);
+  /* nothing new since the last time: left alone, but for a check four times a day */
+  if (!force && c.sig === sig && Date.now() - (c.at || 0) < 6 * 36e5) return true;
+  RM.busy = true; var ok = false;
+  try {
+    var G = await remindAsk();
+    if (G && G.devices.length && remindMay(G)) {
+      var base = location.origin + location.pathname, items = [];
+      for (var i = 0; i < L.length; i++) { var to = {}; for (var j = 0; j < G.devices.length; j++) to[G.devices[j].id] = await rmLock(G.devices[j], rmNote(L[i], base)); items.push({ id: L[i].id, day: L[i].day, at: L[i].at, exp: L[i].exp, to: to }); }
+      var r = await remindCall("/push/plan", { max: max, full: !!sync.token && lifeState() === "open", items: items }); ok = !!r.j; if (r.err) RM.err = r.err; else remindSave({ sig: sig, at: Date.now() });
+    } else if (G && !G.devices.length) remindSave({ sig: sig, at: Date.now() });
+  } catch (e) { RM.err = "bad"; }
+  RM.busy = false; if (RM.again) { RM.again = false; remindSoon(); }
+  return ok;
+}
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") remindSoon(); });
+setInterval(remindSoon, 10 * 60000); setTimeout(remindSoon, 4000);
+
+/* ---- this device ---- */
+function remindApple() { return /iPhone|iPad/.test(guessDevice()); }
+function remindInstalled() { return navigator.standalone === true || !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches); }
+/* what stands in the way here: "" when a tap on the button is enough */
+function remindBlock() {
+  if (remindApple() && !remindInstalled()) return "install";
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "none";
+  return Notification.permission === "denied" ? "denied" : "";
+}
+/* the phone asks for permission straight from the tap, so nothing slow may come before subscribe() */
+async function remindOn(note) {
+  var G = RM.got, reg = await navigator.serviceWorker.getRegistration(); if (!G) return;
+  if (!reg) { note.textContent = "The app is still being set up on this device. Close it, open it again and retry."; return; }
+  note.textContent = "One moment.";
+  try {
+    var old = await reg.pushManager.getSubscription(), k = old && old.options && old.options.applicationServerKey;
+    if (old && (!k || rmB64(k) !== G.key)) { await old.unsubscribe(); old = null; }   /* signed up with an earlier connector */
+    var s = old || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: rmBytes(G.key) });
+    var r = await remindCall("/push/on", { sub: s.toJSON(), name: sync.device.name || guessDevice() }); if (r.err) { note.textContent = remindSay(r.err); return; }
+    remindSave({ id: r.j.id, sig: "" }); await remindSend(true); await remindAsk(); toast("<b>Reminders are on.</b> Send yourself a test to see one.", "goal"); if (view === "reminders") route();
+  } catch (e) { if (Notification.permission === "denied" && view === "reminders") { route(); return; } note.textContent = Notification.permission === "default" ? "No answer to the permission question yet. Tap the button again." : "This device could not sign up: " + e.message; }
+}
+async function remindOff(id, note) {
+  var r = await remindCall("/push/off", { id: id }); if (r.err) { note.textContent = remindSay(r.err) + " Nothing was changed."; return; }
+  if (id === remindCfg().id) { remindSave({ id: "" }); try { var reg = await navigator.serviceWorker.getRegistration(), s = reg && await reg.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) {} }
+  await remindAsk(); if (view === "reminders") route();
+}
+async function remindTest(note) {
+  var d = RM.got && RM.got.devices.filter(function (x) { return x.id === remindCfg().id; })[0]; if (!d) return; note.textContent = "Sending.";
+  var r = await remindCall("/push/test", { id: d.id, body: await rmLock(d, rmNote({ id: "test", title: "This is a reminder from Ascend", body: "Deadlines, wind-down and big releases will look like this.", go: "#/reminders" }, location.origin + location.pathname)) });
+  note.textContent = r.err ? remindSay(r.err) : "Sent. It should arrive within a few seconds. If it does not, check Settings, Notifications, Ascend, and any Focus that is on.";
+}
+
+/* ---- the page ---- */
+var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>';
+var RM_TRACK = { today: "es", eve: "he", bed: "math250", econ: "poker" }, RM_GLYPH = { today: "!", eve: "→", bed: "☾", econ: "$" };
+function remindWhen(t) { var k = dayKey(t), d = lifeDay(k); return d.charAt(0).toUpperCase() + d.slice(1) + ", " + worldTime(t); }
+function drawReminders(box) {
+  var c = newsCfg(), G = RM.got, mine = !!G && G.devices.some(function (d) { return d.id === remindCfg().id; }), L = remindList(), set = rmSet(HUB.plan.remind), why = remindBlock(), note = el("p", "rmnote"); note.setAttribute("role", "status");
+  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Reminders</div>';
+  var h = el("section", "rmhero" + (mine ? " on" : "")); if (mine) paint(h, "chess"); else { h.style.setProperty("--tc", "var(--k-life)"); h.style.setProperty("--on", "var(--o-life)"); } box.appendChild(h);
+  h.innerHTML = '<div class="rmbell" aria-hidden="true">' + BELL + '</div><h1>' + (mine ? "Reminders are on" : "Reminders on your phone") + "</h1><p></p>"; var p = h.querySelector("p"), row = el("div", "row");
+  function steps(list) { var o = el("ol", "steps"); list.forEach(function (x) { o.appendChild(el("li", "", x)); }); h.appendChild(o); }
+  var say = "Deadlines, your wind-down time and the big economic releases, at most " + set.max + " a day and never while you sleep, train or sit in class.";
+  if (STORE.kind !== "local") p.textContent = "This browser is not saving anything, so it cannot sign up. Open Ascend in a normal window.";
+  else if (!c.url) { p.textContent = say + " They come through your news connector, which is free and set up once."; var a = el("a", "act go", "Set up the connector"); a.href = "#/world/setup"; row.appendChild(a); }
+  else if (mine) {
+    p.textContent = L.length ? "Next: " + remindWhen(L[0].at) + ". " + L[0].title + "." : "Nothing to remind you of in the next two weeks.";
+    row.appendChild(btn("Send a test", "go", function () { remindTest(note); })); row.appendChild(btn("Turn off here", "", function () { remindOff(remindCfg().id, note); }));
+  }
+  else if (RM.err) { p.textContent = remindSay(RM.err); if (RM.err === "path" || RM.err === "reach") { var x = el("a", "act go", "Deploy it again"); x.href = NEWS_DEPLOY; x.target = "_blank"; x.rel = "noopener"; row.appendChild(x); } var y = el("a", "act", "Connector settings"); y.href = "#/world/setup"; row.appendChild(y); row.appendChild(btn("Try again", "", remindFresh)); }
+  else if (why === "install") { p.textContent = say + " On an " + guessDevice() + ", notifications only work in the app on your Home Screen:"; steps(["In Safari, tap Share, then Add to Home Screen.", "Open Ascend from its new icon. It keeps its own storage, so connect sync there first if you have not.", "Come back to this page there and turn reminders on."]); }
+  else if (why === "denied") { p.textContent = "Notifications are blocked for Ascend on this device."; steps([remindApple() ? "Open Settings, Notifications, Ascend and allow them." : "Allow notifications for this site in the browser's settings.", "Come back here and turn reminders on."]); }
+  else if (why) p.textContent = "This browser cannot receive reminders. On a Mac, use Safari or Chrome. On an iPhone, use the app on your Home Screen, with iOS 16.4 or later.";
+  else if (!G) p.textContent = "Asking your connector.";
+  else { p.textContent = say; row.appendChild(btn("Turn on for this " + (/^(iPhone|iPad|Mac)$/.test(guessDevice()) ? guessDevice() : "device"), "go", function () { remindOn(note); })); }
+  if (row.children.length) h.appendChild(row); h.appendChild(note);
+
+  var g = el("div", "wcols"), s = el("section", "panel"), n = el("section", "panel");
+  s.innerHTML = '<div class="sech2"><h3>What to send</h3></div>';
+  [["due", "Deadlines", "The evening before, and again on the day. From your calendar, and tasks you marked as a deadline.", "today"], ["bed", "Wind-down", "When to stop, from your bedtime and what is on in the morning.", "bed"], ["econ", "Big economic releases", "Ten minutes before CPI, jobs, GDP, the Fed and the like.", "econ"]].forEach(function (t) {
+    var b = el("button", "rmsw", '<span class="pg" aria-hidden="true">' + RM_GLYPH[t[3]] + "</span><span><b>" + t[1] + "</b><small>" + t[2] + '</small></span><i class="sw" aria-hidden="true"></i>'); b.type = "button"; b.id = "rm_" + t[0]; paint(b, RM_TRACK[t[3]]); b.setAttribute("role", "switch"); b.setAttribute("aria-checked", set[t[0]]); b.setAttribute("aria-label", t[1]);
+    b.onclick = function () { var o = {}; o[t[0]] = !set[t[0]]; remindSet(o); lifeRedraw("rm_" + t[0]); }; s.appendChild(b);
+  });
+  s.appendChild(el("p", "f rmmax", "At most, in one day")); var ch = el("div", "chips"); ch.setAttribute("role", "group"); ch.setAttribute("aria-label", "At most, in one day");
+  [1, 2, 3, 4, 5].forEach(function (m) { var b = el("button", "chip", String(m)); b.type = "button"; b.id = "rm_max" + m; b.setAttribute("aria-pressed", set.max === m); b.onclick = function () { remindSet({ max: m }); lifeRedraw("rm_max" + m); }; ch.appendChild(b); }); s.appendChild(ch);
+  s.appendChild(el("p", "pnote", "On a full day, deadlines go first, then wind-down, then releases."));
+  n.innerHTML = '<div class="sech2"><h3>Coming up</h3><span>' + (L.length ? "the next few" : "") + "</span></div>";
+  L.slice(0, 6).forEach(function (r, i) { var a = el("a", "rmsg", '<span class="pg" aria-hidden="true">' + RM_GLYPH[r.kind] + "</span><span><small>" + remindWhen(r.at) + "</small><b>" + esc(r.title) + "</b><em>" + esc(r.body) + "</em></span>"); a.href = r.go; a.style.setProperty("--i", i); paint(a, RM_TRACK[r.kind]); n.appendChild(a); });
+  if (!L.length) n.appendChild(el("p", "pnote", set.due || set.bed || set.econ ? "Nothing in the next two weeks." : "Everything is switched off."));
+  g.appendChild(n); g.appendChild(s); box.appendChild(g);
+
+  if (G && G.devices.length) {
+    var d = el("section", "panel"); d.style.marginTop = "18px"; d.innerHTML = '<div class="sech2"><h3>Devices that get them</h3></div>';
+    G.devices.forEach(function (v) { var r = el("div", "trow", '<span class="tt"><b>' + esc(v.name) + (v.id === remindCfg().id ? " (this one)" : "") + "</b><small>" + (v.err ? "The last one was refused (" + (+v.err || 0) + "). Turn it off and on again there" : v.last ? "Last one " + fmtAgo(v.last) : "None sent yet") + "</small></span>"); r.appendChild(btn("Turn off", "ghost sm", function () { remindOff(v.id, note); })); d.appendChild(r); });
+    if (G.until && L.length) d.appendChild(el("p", "pnote", "Set until " + remindWhen(G.until) + ". Opening Ascend on any synced device sets the days after that.")); box.appendChild(d);
+  }
+  box.appendChild(el("p", "pnote", "Each reminder is locked on this device before it leaves. Your connector sees when to send one and what kind it is, but not what it says, and Apple's notification service cannot read it either." + (sync.token ? sync.auto && lifeState() !== "open" ? ' Tasks added on another device are only included once you <a href="#/goals">enter your passphrase</a> on both.' : "" : ' <a href="#/sync">Turn on sync</a> so a deadline added on another device counts too.')));
+  if (c.url && Date.now() - RM.asked > 60000) { RM.asked = Date.now(); remindFresh(); }
+}
+async function remindFresh() { await remindAsk(); if (view === "reminders" && !(document.activeElement && document.activeElement.id.indexOf("rm_") === 0)) route(); }
+function drawRemindLink() { var p = el("section", "panel"); p.style.marginTop = "16px"; p.innerHTML = '<div class="ph"><h3>Reminders</h3></div><p class="pnote">Deadlines, wind-down and big economic releases on your phone, with a daily limit.</p>'; var a = el("a", "act sm", "Open reminders"); a.href = "#/reminders"; a.style.marginTop = "12px"; p.appendChild(a); return p; }
+
+/* ============================================================
    UI 4e: news and markets, on the front page and at #/world: headlines, markets,
    and a page for each number.
    The model is sb/world.js. Both sources are optional: the page
@@ -31128,7 +31373,7 @@ async function worldFetch(force) {
   if (c.url && c.key) {
     var g = await newsGet("/latest"), b = g.j ? wdNorm(g.j) : null; if (newsCfg().url === c.url) { newsSave({ state: g.j ? b ? "ok" : "bad" : g.err }); if (b) WORLD.priv = b; }
   }
-  worldBusy = false;
+  worldBusy = false; if (typeof remindSoon === "function") remindSoon();
   if (JSON.stringify(WORLD) !== was) worldSaveNow();
   if ((view === "home" || view === "world") && !lifeEditing() && (force || JSON.stringify(WORLD) !== was)) lifeRedraw();
   worldLive();
@@ -31917,6 +32162,7 @@ function drawCalSettings(box) {
   box.appendChild(drawImported(S));
   box.appendChild(drawProjects(S));
   box.appendChild(drawWhoop());
+  box.appendChild(drawRemindLink());
   var st = el("div", "panel"); st.style.marginTop = "16px"; st.innerHTML = '<div class="ph"><h3>Daily budget</h3><span>how much the planner may ask of a day</span></div>';
   var g = el("div", "grid3");
   function num(label, key, min, max, step, help) { var w = el("div", "field"); w.innerHTML = '<label class="f">' + label + '</label>'; var i = el("input"); i.type = "number"; i.min = min; i.max = max; i.step = step || 1; i.value = S[key]; i.onchange = function () { S[key] = +i.value; S.at = Date.now(); saveSoon(); }; w.appendChild(i); if (help) w.appendChild(el("div", "hint", help)); return w; }
@@ -32248,7 +32494,7 @@ function syncNow(why) {
       syncLogAdd(changedHere ? "pull" : changedThere ? "push" : "same", sync.last + " (" + why + ")");
     } catch (e) { sync.state = "error"; sync.msg = (e && e.message) || "sync failed"; syncLogAdd("error", sync.msg + " (" + why + ")"); }
     syncSaveCfg(); sync.busy = null; drawSyncPill(); drawSaveTag(); if (view === "sync") route();
-    if (sync.again) { sync.again = false; syncSoon(); }
+    if (sync.again) { sync.again = false; syncSoon(); } else remindSoon();
   })();
   return sync.busy;
 }
