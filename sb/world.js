@@ -15,7 +15,7 @@
 var WORLD_KEY = "sb-world-v1", WORLD_URL = "world/latest.json";
 /* how each number is named and written. pt: a change in points, not percent */
 var WORLD_SERIES = {
-  spx: { n: "S&P 500", dp: 0 }, vix: { n: "VIX", dp: 1, pt: 1, about: "expected stock swings" }, oil: { n: "WTI crude", dp: 2, pre: "$" }, usd: { n: "Dollar index", dp: 1, about: "against six currencies" }, btc: { n: "Bitcoin", dp: 0, pre: "$" }, y10: { n: "10-year yield", dp: 2, suf: "%", pt: 1 },
+  spx: { n: "S&P 500", dp: 0 }, ndq: { n: "Nasdaq", dp: 0, about: "Composite" }, dji: { n: "Dow", dp: 0, about: "30 companies" }, rut: { n: "Russell 2000", dp: 0, about: "smaller companies" }, vix: { n: "VIX", dp: 1, pt: 1, about: "expected stock swings" }, oil: { n: "WTI crude", dp: 2, pre: "$" }, usd: { n: "Dollar index", dp: 1, about: "against six currencies" }, btc: { n: "Bitcoin", dp: 0, pre: "$" }, y10: { n: "10-year yield", dp: 2, suf: "%", pt: 1 },
   spy: { n: "S&P 500 fund", dp: 2, pre: "$", about: "SPY" }, qqq: { n: "Nasdaq 100 fund", dp: 2, pre: "$", about: "QQQ" }, dia: { n: "Dow fund", dp: 2, pre: "$", about: "DIA" }, iwm: { n: "Small-company fund", dp: 2, pre: "$", about: "IWM" }, tlt: { n: "Long Treasury fund", dp: 2, pre: "$", about: "TLT" }, gld: { n: "Gold fund", dp: 2, pre: "$", about: "GLD" }, uso: { n: "Oil fund", dp: 2, pre: "$", about: "USO" }, uup: { n: "Dollar fund", dp: 2, pre: "$", about: "UUP" },
   cpi: { n: "Inflation", dp: 1, suf: "%", pt: 1, about: "CPI, over a year" }, unrate: { n: "Unemployment", dp: 1, suf: "%", pt: 1, about: "of the labor force" }, jobs: { n: "Jobs added", dp: 0, suf: "k", pt: 1, about: "in the month" }, ffr: { n: "Fed funds rate", dp: 2, suf: "%", pt: 1, about: "effective rate" }
 };
@@ -47,6 +47,9 @@ var WORLD_EVENTS = {
 /* what each number is, for its own page */
 var WORLD_ABOUT = {
   spx: "About 500 of the largest US companies, weighted by their market value, so the biggest few move it most. It is the usual yardstick for how US stocks are doing.",
+  ndq: "Every company listed on the Nasdaq, about 3,000, weighted by market value. The largest technology companies make up much of it, so it often moves more than the S&P 500.",
+  dji: "Thirty large US companies, weighted by the price of one share and not by size, so a company with a high share price counts for more. It is the oldest of the big indexes and the narrowest.",
+  rut: "About 2,000 smaller US companies. They borrow more and sell more at home, so the index reacts to US rates and growth.",
   vix: "The size of the swings in the S&P 500 that option prices imply for the next 30 days, as a yearly rate. It rises when investors pay up for protection. It says nothing about direction.",
   oil: "The price of a barrel of West Texas Intermediate, the main US crude, for delivery next month. It feeds into gasoline, freight and air fares, and so into headline inflation.",
   usd: "The dollar against six currencies: the euro, yen, pound, Canadian dollar, Swedish krona and Swiss franc. The euro is more than half of it.",
