@@ -118,30 +118,16 @@ function lfCardAnswer(c, got, today, now) {
   return Object.assign({}, c, { step: step, due: lfAdd(today, got ? LIFE_GAPS[step] : 1), at: now });
 }
 
-/* ---- a line for the front page: yours and these take turns, one a day. Each is checked against the work it names ---- */
-var LIFE_QUOTES = [
-  ["If there is no struggle there is no progress.", "Frederick Douglass, West India Emancipation speech, 1857"],
-  ["To strive, to seek, to find, and not to yield.", "Alfred, Lord Tennyson, Ulysses"],
-  ["Great works are performed, not by strength, but perseverance.", "Samuel Johnson, Rasselas"],
-  ["Ah, but a man's reach should exceed his grasp, or what's a heaven for?", "Robert Browning, Andrea del Sarto"],
-  ["Our doubts are traitors, and make us lose the good we oft might win, by fearing to attempt.", "William Shakespeare, Measure for Measure"],
-  ["If you can fill the unforgiving minute with sixty seconds' worth of distance run, yours is the Earth and everything that's in it.", "Rudyard Kipling, If"],
-  ["We never know how high we are till we are called to rise.", "Emily Dickinson"],
-  ["Lost time is never found again.", "Benjamin Franklin, Poor Richard's Almanack"],
-  ["The art of being wise is the art of knowing what to overlook.", "William James, The Principles of Psychology"],
-  ["If one advances confidently in the direction of his dreams, and endeavors to live the life which he has imagined, he will meet with a success unexpected in common hours.", "Henry David Thoreau, Walden"],
-  ["Nothing great was ever achieved without enthusiasm.", "Ralph Waldo Emerson, Circles"],
-  ["It is not that we have a short space of time, but that we waste much of it.", "Seneca, On the Shortness of Life"],
-  ["First say to yourself what you would be; and then do what you have to do.", "Epictetus, Discourses"],
-  ["Do not act as if thou wert going to live ten thousand years.", "Marcus Aurelius, Meditations"],
-  ["Let us, then, be up and doing, with a heart for any fate.", "Henry Wadsworth Longfellow, A Psalm of Life"],
-  ["I am the master of my fate, I am the captain of my soul.", "William Ernest Henley, Invictus"]
-];
+/* ---- a line for the front page: the collection (sb/quotes.js) by the day of the year, February 29 included, so every
+   device shows the same one and none comes back within the year; with lines of your own, every other day is one of yours.
+   Both steps share no factor with 366, so each walks the whole collection: DEAL keeps one author's lines about two weeks apart, and
+   SKIP takes "Another" to a far-off day's line, not tomorrow's. SKIP is odd, so it takes turns with yours as days do ---- */
+var LIFE_DEAL = 85, LIFE_SKIP = 175;
 function lfQuote(L, today, skip) {
   var own = lfList(L, "quotes").sort(function (a, b) { return a.id < b.id ? -1 : 1; }).map(function (q) { return [q.text, q.by || "", q.id]; }), p = today.split("-"), n = Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5) + (skip || 0);
-  /* with lines of your own, every other day is one of yours */
   if (own.length && n % 2) return own[Math.floor(n / 2) % own.length];
-  return LIFE_QUOTES[(own.length ? n / 2 : n) % LIFE_QUOTES.length];
+  var day = Math.round((Date.UTC(2028, +p[1] - 1, +p[2]) - Date.UTC(2028, 0, 1)) / 864e5);   /* 2028 is a leap year */
+  return LIFE_QUOTES[(day + (skip || 0) * LIFE_SKIP) * LIFE_DEAL % LIFE_QUOTES.length];
 }
 
-if (typeof module !== "undefined") module.exports = { LIFE_GAPS: LIFE_GAPS, lfNew: lfNew, lfNorm: lfNorm, lfMerge: lfMerge, lfCanon: lfCanon, lfGoals: lfGoals, lfSteps: lfSteps, lfAdd: lfAdd, lfWeek: lfWeek, lfWeekDays: lfWeekDays, lfStepsOn: lfStepsOn, lfWeekOf: lfWeekOf, lfNext: lfNext, lfTodos: lfTodos, lfLeft: lfLeft, lfWords: lfWords, lfStreak: lfStreak, lfReview: lfReview, lfCardsDue: lfCardsDue, lfQuote: lfQuote, LIFE_QUOTES: LIFE_QUOTES, lfCardAnswer: lfCardAnswer };
+if (typeof module !== "undefined") { var LIFE_QUOTES = require("./quotes.js").LIFE_QUOTES; module.exports = { LIFE_GAPS: LIFE_GAPS, lfNew: lfNew, lfNorm: lfNorm, lfMerge: lfMerge, lfCanon: lfCanon, lfGoals: lfGoals, lfSteps: lfSteps, lfAdd: lfAdd, lfWeek: lfWeek, lfWeekDays: lfWeekDays, lfStepsOn: lfStepsOn, lfWeekOf: lfWeekOf, lfNext: lfNext, lfTodos: lfTodos, lfLeft: lfLeft, lfWords: lfWords, lfStreak: lfStreak, lfReview: lfReview, lfCardsDue: lfCardsDue, lfQuote: lfQuote, LIFE_QUOTES: LIFE_QUOTES, lfCardAnswer: lfCardAnswer }; }
