@@ -244,6 +244,15 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.evaluate(() => { HUB.plan.week[new Date().getDay()] = [{ n: "Hockey", k: "hockey", f: "19:00", t: "21:00" }]; saveNow(); });
   await go("#/calendar/week"); ok((await text()).indexOf("Hockey") >= 0 && (await text()).indexOf("hockey day") >= 0, "calendar shows hockey and the lower cap");
   await go("#/calendar/settings"); ok(await page.evaluate(() => { const i = document.getElementById("early_to"); if (document.getElementById("early_from").value !== "2027-01-04" || i.value !== "2027-02-13") return false; i.value = "2027-02-20"; i.onchange(); const ok = HUB.plan.early.to === "2027-02-20" && HUB.plan.early.from === "2027-01-04"; i.value = "2027-02-13"; i.onchange(); return ok; }), "early mornings have a start and an end date in settings");
+  /* the voice mode prompt: each language has its own, the copied text is the text shown, and a browser that refuses to copy selects it */
+  for (const [id, name] of [["sv", "Swedish"], ["he", "Hebrew"], ["es", "Spanish"]]) {
+    await go("#/c/" + id + "/apply/conv");
+    await page.evaluate(() => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: t => { window.__clip = t; return Promise.resolve(); } } }); });
+    await page.click(".vtchip >> nth=1"); await page.click(".vtalk .act.go"); await page.waitForTimeout(40);
+    ok(await page.evaluate(n => window.__clip === document.querySelector(".vtpre").textContent && window.__clip.indexOf("Be my " + n + " conversation partner") === 0 && window.__clip.indexOf(vtTopics(courseLevel(vtNow.course).index)[1][2]) > 0 && /Copied/.test(document.querySelector(".vtalk .go").textContent), name), name + ": the voice mode prompt copies");
+  }
+  await page.evaluate(() => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.reject() } }); }); await page.click(".vtalk .act.go"); await page.waitForTimeout(40);
+  ok(await page.evaluate(() => String(getSelection()).indexOf("Be my Spanish") >= 0), "and is selected when the browser will not copy");
   /* conversation: one turn */
   await go("#/c/sv/apply"); await page.click("text=Hello, who are you?"); await page.waitForTimeout(150);
   await page.fill("input[type=text]", "Jag heter Erik"); await page.keyboard.press("Enter"); await page.waitForTimeout(150);
