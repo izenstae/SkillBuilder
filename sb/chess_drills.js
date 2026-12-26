@@ -273,15 +273,16 @@ CH_DRILLS.chfork = { name: "Forks", target: 12, gen: function (ctx) {
 } };
 
 CH_DRILLS.chmate1 = { name: "Mate in one", target: 15, gen: function (ctx) {
-  var rnd = chdRnd(ctx), found = null;
-  for (var t = 0; t < 120 && !found; t++) {
+  var rnd = chdRnd(ctx), found = null, t0 = Date.now();
+  /* a random game rarely ends one move from mate: stop looking before a slow phone would seem stuck */
+  for (var t = 0; t < 60 && !found && Date.now() - t0 < 400; t++) {
     var s = chRandomPosition(20 + ((rnd() * 50) | 0), rnd);
     var st = chStatus(s); if (st === "checkmate" || st === "stalemate") continue;
     var mm = chMatingMoves(s);
     if (mm.length && chCount(s) >= 6) found = { s: s, mm: mm };
   }
   var curated = false;
-  if (!found) { var c = chdPick(CH_MATE1, rnd), sc = chFromFen(c[0]); found = { s: sc, mm: chMatingMoves(sc), note: c[2] }; curated = true; }
+  if (!found) { var c = typeof chBankItem === "function" && rnd() < 0.6 ? [chBankItem(["mate1"], rnd).f, "", ""] : chdPick(CH_MATE1, rnd), sc = chFromFen(c[0]); found = { s: sc, mm: chMatingMoves(sc), note: c[2] }; curated = true; }
   var S = found.s, sans = found.mm.map(function (m) { return chSan(S, m); });
   return { kind: "move", question: chdSide(S) + " to move. <b>Mate in one.</b>", answer: sans[0], accept: sans, target: 15, board: chdPos(S), elo: curated ? 1000 : 1100,
     explain: ["<b>" + sans[0] + "</b>" + (sans.length > 1 ? " (also " + sans.slice(1).join(", ") + ")" : "") + "." + (found.note ? " " + found.note : ""), "Mate in one: look at every check first. A checking move that leaves the king no square, no block and no capture is the answer."] };
