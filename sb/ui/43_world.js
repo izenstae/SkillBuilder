@@ -26,7 +26,7 @@ async function worldFetch(force) {
   if (c.url && c.key) {
     var g = await newsGet("/latest"), b = g.j ? wdNorm(g.j) : null; var c2 = newsCfg(); if (c2.url === c.url && c2.key === c.key) { newsSave({ state: g.j ? b ? "ok" : "bad" : g.err }); if (b) WORLD.priv = b; if (b && c.state !== "ok") linkSoon(); }
   }
-  worldBusy = false;
+  worldBusy = false; if (typeof remindSoon === "function") remindSoon();
   if (JSON.stringify(WORLD) !== was) worldSaveNow();
   if ((view === "home" || view === "world") && !lifeEditing() && (force || JSON.stringify(WORLD) !== was)) lifeRedraw();
   worldLive();
