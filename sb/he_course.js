@@ -145,6 +145,8 @@
   add(vocabLesson("he_v12", "Society and news", "Politics, money, the world", "The front page of Haaretz or Ynet, which is where B1 reading begins.", "Note לַעֲלוֹת: it means to go up, to cost, and to immigrate to Israel (make aliyah). כַּמָּה זֶה עוֹלֶה? is 'how much does it cost?'."));
   add(vocabLesson("he_v13", "Connectors", "Ki, lachen, lamrot, adayin", "The words that join sentences into arguments and narratives.", "Prepositions and conjunctions pair up: בִּגְלַל + noun (because of the rain) but כִּי / בִּגְלַל שֶׁ + clause (because it rained); לִפְנֵי + noun but לִפְנֵי שֶׁ + clause; לַמְרוֹת + noun but לַמְרוֹת שֶׁ + clause. The שֶׁ turns a preposition into a conjunction."));
   add(vocabLesson("he_v14", "Slang and the words that make you sound Israeli", "Sababa, yalla, chaval al hazman", "Thirty expressions from the street, with the idioms every Israeli uses daily.", "Israeli speech borrows freely from Arabic (סַבָּבָּה, יַאלְלָה, אַחְלָה) and inverts meanings for emphasis: חֲבָל עַל הַזְּמַן literally 'a pity about the time' means 'amazing'. Use these and the register changes instantly."));
+  /* the words from 425 to 1,000: he_v15 to he_v34, written in he_words.js */
+  HE_WORDS.forEach(function (s) { add(vocabLesson(s.id, s.title, s.sub, s.gist, s.intro)); });
 
   /* ---------------- stage 4: the verb system ---------------- */
   add({ id: "he_binyan", mode: "hebinyan", pass: 7, of: 10, title: "Roots and binyanim", sub: "Seven patterns, one root", gist: "A three-letter root carries a meaning; seven patterns (binyanim) pour it into moulds: simple, intensive, causative, reflexive, passive. See the pattern and you can conjugate a verb you have never met.",
@@ -252,11 +254,12 @@
   var PATH = [
     { title: "The alef-bet", sub: "Letters and points", blurb: "Twenty-two letters, five final forms, the vowel points, and reading pointed words until it is automatic.", ids: ["he_alef1", "he_alef2", "he_vowels", "he_read"] },
     { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, the core verbs and their present forms, numbers, time and the first nouns.", ids: ["he_v1", "he_v2", "he_num", "he_v3", "he_v4"] },
-    { title: "Grammar core", sub: "Gender, the article, present tense, suffixes", blurb: "Gender and plurals, counting things, ha- and adjectives, the four-form present, the infinitive after want, can and have to, yesh/ein and the pronoun suffixes, et, and the construct.", ids: ["he_gender", "he_count", "he_def", "he_adj", "he_pres", "he_inf", "he_yesh", "he_et", "he_smichut"] },
+    { title: "Grammar core", sub: "Gender, the article, present tense, suffixes", blurb: "Gender and plurals, counting things, ha- and adjectives, the four-form present, the infinitive after want, can and have to, yesh/ein and the pronoun suffixes, et, and the construct, with the little words and the everyday verbs and adjectives that fill them.", ids: ["he_gender", "he_v15", "he_count", "he_def", "he_adj", "he_v18", "he_pres", "he_v17", "he_inf", "he_yesh", "he_v16", "he_et", "he_smichut"] },
     { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["he_conv", "he_r1", "he_dict", "he_write", "he_shadow"] },
-    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "A hundred and fifty words by theme, with comparison.", ids: ["he_v5", "he_v6", "he_comp", "he_v7", "he_v8", "he_v9"] },
-    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim, commands, and two readers.", ids: ["he_binyan", "he_past", "he_r2", "he_v10", "he_fut", "he_cmd", "he_v11", "he_r3"] },
-    { title: "Joining ideas", sub: "She-, conditions, the news", blurb: "Clauses with she-, 'if I had, I would', connectors, society and slang, and a B2 reader.", ids: ["he_v12", "he_she", "he_v13", "he_cond", "he_v14", "he_r4"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison.", ids: ["he_v20", "he_v5", "he_v21", "he_v6", "he_comp", "he_v22", "he_v7", "he_v8", "he_v9", "he_v24"] },
+    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim, commands, and two readers.", ids: ["he_binyan", "he_past", "he_r2", "he_v10", "he_v19", "he_fut", "he_v23", "he_cmd", "he_v11", "he_v25", "he_r3"] },
+    { title: "Joining ideas", sub: "She-, conditions, the news", blurb: "Clauses with she-, 'if I had, I would', connectors, society and slang, and a B2 reader.", ids: ["he_v12", "he_she", "he_v26", "he_v13", "he_cond", "he_v27", "he_v14", "he_r4"] },
+    { title: "Toward a thousand words", sub: "From 800 to over 1,000", blurb: "Seven more sets: physical verbs, health, study and work, the news, nature, character, and the words of an argument.", ids: ["he_v28", "he_v29", "he_v30", "he_v31", "he_v32", "he_v33", "he_v34"] },
     { title: "Biblical Hebrew", sub: "The text itself", blurb: "What changes, the most frequent words of the Tanakh, the Qal paradigm, parsing, and Genesis 1, Psalm 23 and the Shema word by word.", ids: ["bh_intro", "bh_v1", "bh_v2", "bh_v3", "bh_qal", "bh_parse"].concat(BH_TEXTS.map(function (t) { return "bh_" + t.id; })) },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, both Hebrews, and the log.", ids: ["he_pro"] }
   ];
@@ -267,7 +270,7 @@
   var ALLV = [];
   Object.keys(V).forEach(function (k) { V[k].forEach(function (r) { ALLV.push(r); }); });
   /* the example sentence of every modern word, with the level of its set, for dictation */
-  var EXAMPLES = lgExamples(V, "he", { he_v1: "A1", he_v2: "A1", he_v3: "A1", he_v4: "A1", he_v12: "B1", he_v13: "B1", he_v14: "B1" });
+  var EXAMPLES = lgExamples(V, "he", { he_v1: "A1", he_v2: "A1", he_v3: "A1", he_v4: "A1", he_v12: "B1", he_v13: "B1", he_v14: "B1", he_v27: "B1", he_v31: "B1", he_v33: "B1", he_v34: "B1" });
   var DRILLS = {
     heletter: { name: "Letters", target: 6, gen: function (ctx) {
       var row = pick(LET, ctx.rnd), kind = ctx.rnd();
