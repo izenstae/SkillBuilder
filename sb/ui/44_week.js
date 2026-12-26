@@ -352,7 +352,7 @@ function drawWhoop() {
     p.appendChild(el("p", "pnote", "WHOOP only signs in through a private service, so this uses a small one in your own free Cloudflare account. Until then, type the score in on Today."));
     var ol = el("ol", "steps");
     ol.appendChild(el("li", "", "In the " + out(["https://developer-dashboard.whoop.com", "WHOOP developer dashboard"]) + ", create an app with read:recovery and read:sleep. For the redirect URL use this page for now:"));
-    ol.lastChild.appendChild(copy("https://izenstae.github.io/SkillBuilder/", "Copy address"));
+    ol.lastChild.appendChild(copy(/^https?:$/.test(location.protocol) ? location.origin + location.pathname : "https://izenstae.github.io/SkillBuilder/", "Copy address"));
     ol.appendChild(el("li", "", out([WHOOP_DEPLOY, "Deploy the connector"]) + " to Cloudflare. It asks for the client ID and secret from step 1, and for this key as APP_KEY:"));
     ol.lastChild.appendChild(copy(whoopKey(), "Copy key"));
     ol.appendChild(el("li", "", "Enter the connector's address, which ends in .workers.dev. On a second device, enter the key from the first one too."));

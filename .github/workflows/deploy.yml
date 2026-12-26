@@ -56,7 +56,7 @@ jobs:
           rm -rf _site/school/math340/tools _site/school/math340/docs
           touch _site/.nojekyll
       - name: Fetch the public rates, prices and Fed news (a source that fails keeps its last value)
-        run: node tools/world.js _site/world/latest.json https://izenstae.github.io/SkillBuilder/world/latest.json
+        run: node tools/world.js _site/world/latest.json "https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/world/latest.json"
       - uses: actions/configure-pages@v5
         with:
           enablement: true
