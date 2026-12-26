@@ -7,15 +7,15 @@
    (folioShow, shared with Portfolio), and go again on leaving.
    Percentages always show. Files are read here and sent nowhere.
    ============================================================ */
-var finP = { k: "m", n: 0 }, finFile = null, finOpenRow = "", finFind = "", finMore = 60, finEdit = "";
+var finP = { k: "m", n: 0 }, finFile = null, finOpenRow = "", finFind = "", finMore = 60, finEdit = "", finUndo = null, finSkip = 0;
 var FIN_PAGES = [["", "Overview"], ["income", "Income statement"], ["cash", "Cash and cards"], ["balance", "Balance sheet"], ["budget", "Budget"], ["entries", "Entries"], ["portfolio", "Portfolio"]];
 var FIN_COL = { rev: "f-cash", need: "f-stock", want: "f-fund", below: "f-other", flow: "f-btc" };
-window.addEventListener("hashchange", function () { if (location.hash.indexOf("#/finances") !== 0) { finFile = null; finOpenRow = finFind = finEdit = ""; finMore = 60; finP = { k: "m", n: 0 }; } });
+window.addEventListener("hashchange", function () { if (location.hash.indexOf("#/finances") !== 0) { finFile = null; finOpenRow = finFind = finEdit = ""; finUndo = null; finSkip = 0; finMore = 60; finP = { k: "m", n: 0 }; } });
 
 /* ---- everything the pages draw from, worked out once a draw ---- */
 function finCtx() {
   var t = todayKey(), L = fnLines(LIFE.lines), T = fnList(LIFE.txns), V = foList(LIFE.holds).length ? folioView() : null, B = fnSheet(LIFE.accts, T, V ? V.total : null), U = fnUsual(T, L, t), reps = fnRepeats(T, L, t), pay = fnPayday(T, L, t);
-  return { t: t, L: L, T: T, V: V, B: B, U: U, reps: reps, pay: pay, free: fnFree(B, reps, pay, t), G: fnBudget(LIFE.budget, T, L, t) };
+  return { start: fnStart(LIFE.budget, t), t: t, L: L, T: T, V: V, B: B, U: U, reps: reps, pay: pay, free: fnFree(B, reps, pay, t), G: fnBudget(LIFE.budget, T, L, t) };
 }
 function finAny() { return fnList(LIFE.txns).length > 0 || fnAccts(LIFE.accts).length > 0; }
 function finPct(x) { return x > 0 && x < .5 ? "under 1%" : Math.round(x) + "%"; }
@@ -33,12 +33,12 @@ function finBook(X) {
   if (lifeHold || !X.B.any || X.V && X.V.bare) return; var k = X.t.slice(0, 7), was = LIFE.books[k]; if (was && was.day === X.t) return;
   LIFE.books[k] = { day: X.t, cash: fnRound(X.B.cash), inv: fnRound(X.B.inv), own: fnRound(X.B.own), owed: X.B.owed, at: Date.now() }; lifeSave();
 }
-/* card payments that were saved without a line, or looked like something else, are money between your own accounts. A line you chose is left alone */
+/* entries saved without a line get one when the app has learned their store since, and a card payment is money between your own accounts. A line you chose is left alone */
 function finPair() {
-  if (!LIFE || lifeHold) return; var T = fnList(LIFE.txns), L = fnLines(LIFE.lines), chose = function (t) { var p = LIFE.payees[fnPayee(t.n)]; return p && !p.del && L[p.c]; }, ids = {}, k = {}; fnAccts(LIFE.accts).forEach(function (a) { k[a.id] = a.k; });
-  T.forEach(function (t) { if (!t.c && t.src === "file" && k[t.a] && fnGuess(t.n, "", t.v, k[t.a], LIFE.payees, L) === "move") { ids[t.id] = 1; } });
-  fnPairs(T.map(function (t) { return ids[t.id] ? Object.assign({}, t, { c: "move" }) : t; }), LIFE.accts).fix.forEach(function (id) { if (!chose(LIFE.txns[id])) ids[id] = 1; });
-  ids = Object.keys(ids); if (ids.length) finSaveAll("txns", ids.map(function (id) { return { id: id, c: "move" }; }));
+  if (!LIFE || lifeHold) return; var T = fnList(LIFE.txns), L = fnLines(LIFE.lines), chose = function (t) { var p = LIFE.payees[fnPayee(t.n)]; return p && !p.del && L[p.c]; }, ids = {}, k = {}, g; fnAccts(LIFE.accts).forEach(function (a) { k[a.id] = a.k; });
+  T.forEach(function (t) { if (!L[t.c] && t.src === "file" && k[t.a] && (g = fnGuess(t.n, "", t.v, k[t.a], LIFE.payees, L))) ids[t.id] = g; });
+  fnPairs(T.map(function (t) { return ids[t.id] ? Object.assign({}, t, { c: ids[t.id] }) : t; }), LIFE.accts).fix.forEach(function (id) { if (!chose(LIFE.txns[id])) ids[id] = "move"; });
+  var list = Object.keys(ids); if (list.length) finSaveAll("txns", list.map(function (id) { return { id: id, c: ids[id], g: chose(LIFE.txns[id]) ? 0 : 1 }; }));
 }
 /* a card's or a loan's next payment is a real deadline on the Tasks page, so it reaches the front page and the phone's reminders.
    Its id comes from the account and the day, and its time is the oldest there is, so one ticked on another device stays ticked */
@@ -65,8 +65,9 @@ function drawFinances(box, sub, id, who) {
   finBills(); var X = finCtx(), any = finAny(); finBook(X);
   /* a new month has nothing in it yet: look at the one before until it does */
   var S0 = fnSpan("m", 0, X.t), back = !fnIn(X.T, S0.from, X.t).length && X.T.length ? -1 : 0, sp = fnSpan("m", back, X.t), M = fnState(fnIn(X.T, sp.from, sp.to), X.L), when = finMonth(sp.from) + (back ? "" : " so far");
-  var tone = !sub && M.n ? M.net < 0 ? "low" : "high" : "", head = {
-    "": [!any ? "Finances" : !M.n ? "Your books are open" : M.net > 0 ? "In the black" : M.net < 0 ? "In the red" : "Breaking even", !any ? "Your money, kept the way a company keeps its books: where it comes from, where it goes, and what is left." : !M.n ? "Bring in a bank file to see where the money goes." : when + ": " + (M.rev > 0 ? M.net >= 0 ? "you kept " + finPct(100 * M.net / M.rev) + " of what came in." : "you spent " + finPct(100 * M.cost / M.rev) + " of what came in." : "money out, and none in yet.")],
+  var early = M.n > 0 && fnEarly(X.start, M, X.U), left = fnIn(X.T, sp.from, sp.to).filter(function (t) { return fnLineOf(t, X.L) === FN_NONE; }), open = left.length && left.reduce(function (a, t) { return a + Math.abs(t.v); }, 0) > .15 * (M.rev + M.cost), prov = left.length ? " " + plural(left.length, "entry", "entries") + (left.length === 1 ? " has" : " have") + " no line yet, so this can still change." : "";
+  var tone = !sub && M.n && !early && !open ? M.net < 0 ? "low" : "high" : "", before = early ? fnState(fnIn(X.T, sp.pfrom, sp.pto), X.L).cost : 0, vs = finUp(M.cost, before), head = {
+    "": [!any ? "Finances" : !M.n ? "Your books are open" : early ? "Your spending" : open ? "Still sorting" : M.net > 0 ? "In the black" : M.net < 0 ? "In the red" : "Breaking even", !any ? "Your money, kept the way a company keeps its books: where it comes from, where it goes, and what is left." : !M.n ? "Bring in a bank file to see where the money goes." : early ? when + ": " + folioAmt(M.cost) + " spent" + (!before ? "." : vs === "same" ? ", the same as in " + finMonth(sp.pfrom) + "." : ", " + vs.replace("▲ ", "up ").replace("▼ ", "down ") + " on " + (back ? "" : "the same days of ") + finMonth(sp.pfrom) + ".") + (fnFamily(M) > 0 ? " Family sent " + folioAmt(fnFamily(M)) + "." : "") + (X.start ? " There is no paycheck to set it against until " + finLast(X.start) + "." : "") + prov : when + ": " + (M.rev > 0 ? M.net >= 0 ? "you kept " + finPct(100 * M.net / M.rev) + " of what came in." : "you spent " + finPct(100 * M.cost / M.rev) + " of what came in." : "money out, and none in yet.") + prov],
     income: ["Income statement", "What came in, what each part of life cost, and what was left. Open any line to see who it was."],
     cash: ["Cash and cards", "What you can spend, what the cards are owed, and when each one is due."],
     balance: ["Balance sheet", "Everything you own, less everything you owe."],
@@ -79,7 +80,7 @@ function drawFinances(box, sub, id, who) {
   var nav = el("nav", "subnav"); nav.setAttribute("aria-label", "Finances"); nav.innerHTML = FIN_PAGES.map(function (x) { return '<a href="#/finances' + (x[0] ? "/" + x[0] : "") + '"' + (x[0] === sub ? ' aria-current="page"' : "") + ">" + x[1] + "</a>"; }).join(""); box.appendChild(nav);
   if (lifeHold) box.appendChild(el("p", "empty", "The saved finances on this device could not be read. Nothing is written over them. <a href='#/sync'>Sync or restore a backup</a>."));
   if (sub === "portfolio") { drawFolio(box); worldFetch(); return; }
-  if (sub === "income") drawFinIncome(box, X); else if (sub === "cash") drawFinCash(box, X); else if (sub === "balance") drawFinBalance(box, X); else if (sub === "budget") drawFinBudget(box, X); else if (sub === "entries") drawFinEntries(box, X); else drawFinHome(box, X, M, sp, back, any);
+  if (sub === "income") drawFinIncome(box, X); else if (sub === "cash") drawFinCash(box, X); else if (sub === "balance") drawFinBalance(box, X); else if (sub === "budget") drawFinBudget(box, X); else if (sub === "entries") drawFinEntries(box, X); else drawFinHome(box, X, M, sp, back, any, early);
   finPrices();
 }
 /* the portfolio's prices move the balance sheet: draw again once they change */
@@ -111,15 +112,15 @@ function finSpanBar(box, X) {
 function finVs(S) { return S.now && S.pto < fnAdd(S.from, -1) ? "the same days of the " + { m: "month", q: "quarter", y: "year" }[finP.k] + " before" : "the " + { m: "month", q: "quarter", y: "year" }[finP.k] + " before"; }
 
 /* ============================================================ OVERVIEW ============================================================ */
-function drawFinHome(box, X, M, sp, back, any) {
+function drawFinHome(box, X, M, sp, back, any, early) {
   if (!any) { drawFinStart(box); return; }
   var R = fnRatios(M, X.B, X.U), k = el("div", "fkpis"), tile = function (cls, href, name, big, sub) { var a = el("a", "fkpi " + cls, "<span>" + name + "</span><b>" + big + "</b><small>" + sub + "</small>"); a.href = href; k.appendChild(a); };
   tile("k1", "#/finances/cash", "Cash you can use", X.free ? finWhole(X.free.free) : "–", X.free ? "after cards and bills, until " + finLast(X.free.till) : "Add your bank balance to see it");
-  tile("k2", "#/finances/income", "Net income", finWhole(M.net, true), finMonth(sp.from) + (back ? "" : " so far") + (R.margin == null ? "" : ", " + (R.margin < 0 ? "−" : "") + finPct(Math.abs(R.margin)) + " of revenue"));
+  if (early) tile("k2", "#/finances/income", "Spent", finWhole(M.cost), finMonth(sp.from) + (back ? "" : " so far") + ", in " + plural(M.n, "entry", "entries")); else tile("k2", "#/finances/income", "Net income", finWhole(M.net, true), finMonth(sp.from) + (back ? "" : " so far") + (R.margin == null ? "" : ", " + (R.margin < 0 ? "−" : "") + finPct(Math.abs(R.margin)) + " of revenue"));
   tile("k3", "#/finances/balance", "Net worth", X.B.any ? finWhole(X.B.equity) : "–", X.B.any ? R.debt ? finPct(R.debt) + " of what you own is owed" : "what you own, with nothing owed" : "Add what you own and owe");
-  tile("k4", "#/finances/balance", "Runway", R.runway == null ? "–" : R.runway > 60 ? "5 years +" : R.runway.toFixed(1) + (R.runway.toFixed(1) === "1.0" ? " month" : " months"), R.runway == null ? "Needs a balance and a full month" : "how long your cash covers a usual month");
+  if (X.start) tile("k4", "#/finances/budget", "On your own", finLast(X.start), plural(fnDiff(X.t, X.start), "day") + " until the bills and the pay are yours"); else if (early && !(LIFE.budget._own && !LIFE.budget._own.del)) tile("k4", "#/finances/budget", "On your own", "When?", "Set the day you begin to pay your own bills"); else tile("k4", "#/finances/balance", "Runway", R.runway == null ? "–" : R.runway > 60 ? "5 years +" : R.runway.toFixed(1) + (R.runway.toFixed(1) === "1.0" ? " month" : " months"), R.runway == null ? "Needs a balance and a full month" : "how long your cash covers a usual month");
   box.appendChild(k);
-  var A = fnAdvice({ S: M, B: X.B, G: X.G, R: R, U: X.U, none: X.T.filter(function (t) { return fnLineOf(t, X.L) === FN_NONE; }).length, blind: finBlind(X) });
+  var A = fnAdvice({ later: early, S: M, B: X.B, G: X.G, R: R, U: X.U, none: X.T.filter(function (t) { return fnLineOf(t, X.L) === FN_NONE; }).length, blind: finBlind(X) }).filter(function (a) { return !(early && a.id === "surplus"); });
   if (A.length) { var L = el("div", "hadv"); A.forEach(function (a) { var w = finSay(a, X), s = el("section", a.tone, "<h3>" + w[0] + "</h3><p>" + w[1] + "</p>"); if (w[2]) s.appendChild(finLink(w[2], w[3])); L.appendChild(s); }); box.appendChild(L); }
   if (M.n) {
     var was = fnState(fnIn(X.T, sp.pfrom, sp.pto), X.L), g = el("div", "fcols"), up = function (s, r) { var o = was.secs[s].filter(function (x) { return x.id === r.id; })[0], w = was.n ? finUp(r.v, o ? o.v : 0) : ""; return w && w !== "same" && w !== "new" ? w + " on " + finMonth(sp.pfrom) : w === "new" ? "none in " + finMonth(sp.pfrom) : ""; };
@@ -128,7 +129,7 @@ function drawFinHome(box, X, M, sp, back, any) {
     inn.appendChild(i.length ? finShares(i, M.rev, "f-cash") : el("p", "pnote", "Nothing came in yet.")); out.appendChild(o.length ? finShares(o, M.cost, "f-fund") : el("p", "pnote", "Nothing spent yet."));
     if (o.length) out.appendChild(el("p", "pnote", '<span class="hkey"><span><i class="f-stock"></i>Essentials</span><span><i class="f-fund"></i>Running costs</span>' + (M.secs.below.length ? '<span><i class="f-other"></i>Interest, fees and taxes</span>' : "") + "</span>")); var right = el("div", "wside"); right.appendChild(inn); g.appendChild(out); g.appendChild(right); box.appendChild(g);
     var ms = fnMonths(X.T, X.L, X.t, 12), first = ms.findIndex(function (m) { return m.S.n; }); ms = ms.slice(Math.max(0, Math.min(first, 9)));
-    var p = finPanel("Month by month", '<span class="hkey"><span><i class="f-cash"></i>in</span><span><i class="f-fund"></i>out</span></span>'); p.appendChild(finBars(ms, "Money in and out", function (S) { return [S.rev, S.cost]; }, function (S) { return "<b>" + folioAmt(S.rev) + "</b> in, <b>" + folioAmt(S.cost) + "</b> out" + (S.rev > 0 ? ", " + (S.net >= 0 ? "kept " + finPct(100 * S.net / S.rev) : "spent " + finPct(100 * S.cost / S.rev)) : "") + ","; }, ["f-cash", "f-fund"])); right.appendChild(p);
+    var p = finPanel("Month by month", '<span class="hkey"><span><i class="f-cash"></i>in</span><span><i class="f-fund"></i>out</span></span>'); p.appendChild(finBars(ms, "Money in and out", function (S) { return [S.rev, S.cost]; }, function (S) { return "<b>" + folioAmt(S.rev) + "</b> in, <b>" + folioAmt(S.cost) + "</b> out" + (S.rev > S.cost / 4 ? ", " + (S.net >= 0 ? "kept " + finPct(100 * S.net / S.rev) : "spent " + finPct(100 * S.cost / S.rev)) : "") + ","; }, ["f-cash", "f-fund"])); right.appendChild(p);
   }
   var r = el("div", "row"); r.appendChild(finLink("#/finances/entries", "Add or import entries", "go")); r.appendChild(finLink("#/finances/budget", X.G.plan ? "Budget" : "Set a budget", "ghost")); box.appendChild(r);
 }
@@ -141,7 +142,7 @@ function finSay(a, X) {
     over: r && [esc(r.n) + " is over budget", "It has used " + finPct(100 * r.v / r.plan) + " of its month with " + plural(X.G.days - X.G.day, "day") + " to go. Take it from another line, or raise the budget if this is what it really costs.", line, "See what it was"],
     loss: ["More went out than came in", "A company can run at a loss for a while if it planned to. If this month was not planned, the largest running cost is the place to look.", "#/finances/income", "Find where"],
     blind: ["A card's spending is missing", "Your bank shows a card being paid, but that card's own entries are not here. The payment is not counted as a cost, so bring the card's entries in to see what it bought.", "#/finances/entries", "Add the card"],
-    sort: [a.n === 1 ? "One entry has no line" : a.n + " entries have no line", "Pick a line for each store once. It is remembered the next time.", "#/finances/entries", "Sort them"],
+    sort: [a.n === 1 ? "One entry has no line" : a.n + " entries have no line", "They are grouped by store, the largest first. One tap settles every visit, and the small ones can go in one go.", "#/finances/entries", "Sort them"],
     runway: ["Build the reserve first", "Your cash covers " + (a.v || 0).toFixed(1) + " months of your usual spending. Three to six is the common advice before putting more into investments.", "#/finances/cash", "See your cash"],
     pace: r && [esc(r.n) + " is running ahead", "At this pace it ends the month at " + finPct(100 * r.proj / r.plan) + " of its budget.", line, "See what it was"],
     budget: ["Give every line a budget", "There is a full month to go by now, so it can be filled in from what you usually spend.", "#/finances/budget", "Set the budget"],
@@ -160,7 +161,7 @@ function drawFinIncome(box, X) {
   var S = finSpanBar(box, X), A = fnState(fnIn(X.T, S.from, S.to), X.L), P = fnState(fnIn(X.T, S.pfrom, S.pto), X.L);
   if (!A.n) { box.appendChild(el("div", "empty", X.T.length ? "Nothing in this " + { m: "month", q: "quarter", y: "year" }[finP.k] + "." : 'No entries yet. <a href="#/finances/entries">Bring in a bank file</a> or type one.')); return; }
   var lo = Math.min(0, A.gross, A.op, A.net), hi = Math.max(A.rev, A.gross, A.op, A.net, .01), at = function (a, b) { a = Math.max(lo, Math.min(hi, a)); b = Math.max(lo, Math.min(hi, b)); return "left:" + (100 * (Math.min(a, b) - lo) / (hi - lo)).toFixed(2) + "%;width:" + Math.max(.6, 100 * Math.abs(b - a) / (hi - lo)).toFixed(2) + "%"; };
-  var p = el("section", "panel fstate"), pct = function (v) { return A.rev > 0 ? (v < 0 ? "−" : "") + finPct(100 * Math.abs(v) / A.rev) : ""; };
+  var p = el("section", "panel fstate"), pct = function (v) { return A.rev > A.cost / 4 ? (v < 0 ? "−" : "") + finPct(100 * Math.abs(v) / A.rev) : ""; };
   p.innerHTML = '<div class="frow0" aria-hidden="true"><span></span><span></span><span>Amount</span><span>Of revenue</span><span>Change</span></div>';
   var row = function (cls, n, v, was, bar, href, note) { var r = el(href ? "a" : "div", "frow1 " + cls, "<span class=\"fn\"><b>" + n + "</b>" + (note ? "<small>" + note + "</small>" : "") + '</span><span class="fw">' + (bar || "") + '</span><span class="fa">' + folioAmt(v) + '</span><span class="fp">' + pct(v) + '</span><span class="fd">' + (P.n ? finUp(v, was) : "") + "</span>"); if (href) r.href = href; p.appendChild(r); };
   var sec = function (s, name, a, b, note) { if (!A.secs[s].length) return; row("sec", name, A[s], P[s], '<i class="' + FIN_COL[s] + '" style="' + at(a, b) + '"></i>', "", note); A.secs[s].forEach(function (r) { var o = P.secs[s].filter(function (x) { return x.id === r.id; })[0]; row("item", esc(r.n), r.v, o ? o.v : 0, '<i class="soft ' + FIN_COL[s] + '" style="' + at(0, Math.max(0, r.v)) + '"></i>', "#/finances/line/" + r.id); }); };
@@ -168,7 +169,7 @@ function drawFinIncome(box, X) {
   sec("rev", "Revenue", 0, A.rev); if (!A.secs.rev.length) row("sec", "Revenue", 0, P.rev);
   sec("need", "Essentials", A.gross, A.rev, "what it takes to run your life"); res("Gross profit", A.gross, P.gross, "left after essentials");
   sec("want", "Running costs", A.op, A.gross, "what you choose to spend"); res("Operating profit", A.op, P.op, "left from day to day");
-  sec("below", "Interest, fees and taxes", A.net, A.op); res("Net income", A.net, P.net, A.net < 0 ? "you spent more than came in" : "yours to keep, save or invest", true);
+  sec("below", "Interest, fees and taxes", A.net, A.op); res("Net income", A.net, P.net, A.net < 0 ? fnEarly(X.start, A, X.U) ? "what your cash or your family covered" : "you spent more than came in" : "yours to keep, save or invest", true);
   box.appendChild(p); box.appendChild(el("p", "pnote", (P.n ? "Change is against " + finVs(S) + ". " : "") + "Charges on a card count once, on the day you made them. Paying the card from your bank, moving money between your accounts and moving it into investments are not costs: they are in the <a href=\"#/finances/cash\">cash flow</a>."));
   if (A.secs.flow.length) { var f = finPanel("Moved, not spent"); f.style.marginTop = "18px"; f.appendChild(finShares(A.secs.flow.map(function (r) { return { href: "#/finances/line/" + r.id, n: r.n, v: Math.abs(r.v), sub: r.id === "move" && Math.abs(r.v) > 1 ? "one side of these is in an account that is not here" : plural(r.k, "time") }; }).sort(function (a, b) { return b.v - a.v; }), 0, "f-btc")); box.appendChild(f); }
   box.appendChild(finLines(X));
@@ -252,7 +253,7 @@ function drawFinBalance(box, X) {
   }
   left.appendChild(finAccts(X)); g.appendChild(left);
   var S = X.U ? fnState(fnIn(X.T, fnFull(X.T, X.t).slice(-1)[0][0], fnFull(X.T, X.t)[0][1]), X.L) : fnState(fnIn(X.T, fnSpan("m", 0, X.t).from, X.t), X.L), R = fnRatios(S, B, X.U), r = finPanel("The ratios a lender asks for", X.U ? "usual month" : "this month"), one = function (n, v, say) { return "<div><b>" + (v == null ? "–" : v) + "</b><span><strong>" + n + "</strong>" + say + "</span></div>"; }, sg = function (x) { return x == null ? null : (x < 0 ? "−" : "") + finPct(Math.abs(x)); };
-  r.appendChild(el("div", "fratios", one("Profit margin", sg(R.margin), "The part of your income you keep. A person calls it a savings rate; 20% is a common aim.") + one("Fixed costs", sg(R.fixed), "The part of income that goes to essentials. Under half leaves room to move.") + one("Runway", R.runway == null ? null : R.runway > 60 ? "60+" : R.runway.toFixed(1), "Months your cash would cover if nothing came in. Three to six is the common advice.") + one("Current ratio", R.quick == null ? null : R.quick.toFixed(1), "Cash for each dollar the cards are owed. Under 1 means you cannot clear them today.") + one("Debt to assets", sg(R.debt), "How much of what you own is owed to someone else."))); side.appendChild(r); g.appendChild(side); box.appendChild(g);
+  var early = fnEarly(X.start, S, X.U); r.appendChild(el("div", "fratios", (early ? "" : one("Profit margin", sg(R.margin), "The part of your income you keep. A person calls it a savings rate; 20% is a common aim.") + one("Fixed costs", sg(R.fixed), "The part of income that goes to essentials. Under half leaves room to move.")) + (early ? "" : one("Runway", R.runway == null ? null : R.runway > 60 ? "60+" : R.runway.toFixed(1), "Months your cash would cover if nothing came in. Three to six is the common advice.")) + one("Current ratio", R.quick == null ? null : R.quick.toFixed(1), "Cash for each dollar the cards are owed. Under 1 means you cannot clear them today.") + one("Debt to assets", sg(R.debt), "How much of what you own is owed to someone else."))); if (early) r.appendChild(el("p", "pnote", "Margin, fixed costs and runway begin once you have a paycheck and pay your own bills" + (X.start ? ", on " + finLast(X.start) : "") + ".")); side.appendChild(r); g.appendChild(side); box.appendChild(g);
 }
 /* why net worth moved since last month: earned, or everything else */
 function finBridge(p, X, K, h) {
@@ -282,7 +283,7 @@ function finAcctForm(a, v) {
 function drawFinBudget(box, X) {
   var G = X.G, on = finEdit === "budget" || !G.plan && !G.revPlan && finEdit !== "nobudget" && !X.T.length;
   if (on) { finBudgetForm(box, X); return; }
-  var costs = G.rows.filter(function (r) { return r.s !== "rev"; }), revs = G.rows.filter(function (r) { return r.s === "rev"; }), day = 100 * G.day / G.days;
+  finOwn(box, X); var costs = G.rows.filter(function (r) { return r.s !== "rev"; }), revs = G.rows.filter(function (r) { return r.s === "rev"; }), day = 100 * G.day / G.days;
   if (G.plan) {
     var h = el("section", "fpace" + (G.proj > G.plan * 1.02 ? " low" : ""), "<div><span>Used</span><b>" + finPct(100 * G.v / G.plan) + "</b><small>" + folioAmt(G.v) + " of " + folioAmt(G.plan) + "</small></div><div><span>Of the month gone</span><b>" + finPct(day) + "</b><small>day " + G.day + " of " + G.days + "</small></div><div><span>Heading for</span><b>" + finPct(100 * G.proj / G.plan) + "</b><small>" + (G.proj > G.plan ? "over by " + folioAmt(G.proj - G.plan) : folioAmt(G.plan - G.proj) + " to spare") + "</small></div>"); box.appendChild(h);
   }
@@ -300,19 +301,29 @@ function drawFinBudget(box, X) {
     var low = bank && H.rows.filter(function (x) { return x.end < 0; })[0]; if (low) p.appendChild(el("p", "pnote", "<b>Cash runs out in " + finMonth(low.k, true) + "</b> on this plan.")); p.appendChild(el("p", "pnote", "A new job or a new rent? In the budget, give that line the month it changes.")); box.appendChild(p);
   }
 }
+/* who pays the bills, and from when. Until that day nothing is measured against a paycheck, and the bills in the plan wait for it */
+function finOwn(box, X) {
+  var o = LIFE.budget._own, set = o && !o.del, on = finEdit === "own"; if (set && !X.start && !on) return; var p = finPanel(X.start && !on ? "On your own from " + finLast(X.start) : "Do you pay your own bills?", "", X.start && !on ? "Give your rent, bills and new pay a line in the budget with the month they begin. Until then they are not expected." : "If someone else does for now, say when that changes. Nothing is measured against a paycheck before that day.");
+  if (X.start && !on) { var r0 = el("div", "row"); r0.appendChild(btn("Plan that month", "go", function () { finEdit = "budget"; folioShow = true; lifeRedraw(); window.scrollTo(0, 0); })); r0.appendChild(btn("Change the day", "ghost", function () { finEdit = "own"; lifeRedraw("fown"); })); r0.style.marginTop = "14px"; p.appendChild(r0); }
+  else {
+    var f = el("form", "fform"), d = el("input"), b = btn("Save the day", "go", null), y = btn("I pay them now", "ghost", function () { finEdit = "nobudget"; lifePut("budget", "_own", { from: X.t, del: false }); lifeRedraw(); }), r = el("div", "row fwide"); d.type = "date"; d.min = fnAdd(X.t, 1); d.value = X.start || ""; b.type = "submit"; f.appendChild(lifeField("fown", "I begin on", d)); r.appendChild(b); r.appendChild(y); f.appendChild(r);
+    f.onsubmit = function (e) { e.preventDefault(); if (!/^\d{4}-\d\d-\d\d$/.test(d.value) || d.value <= X.t) { d.focus(); toast("Pick a day after today.", ""); return; } finEdit = "nobudget"; lifePut("budget", "_own", { from: d.value, del: false }); toast("<b>Saved.</b> Your own bills begin " + finLast(d.value) + ".", "goal"); document.activeElement.blur(); lifeRedraw(); }; p.appendChild(f);
+  } p.style.marginBottom = "18px"; box.appendChild(p);
+}
 function finBudgetForm(box, X) {
-  var f = el("form", "panel fbform"), inp = {}, U = X.U, t = X.t, months = []; for (var i = 1; i <= 14; i++) { var k = fnKey(+t.slice(0, 4), +t.slice(5, 7) - 1 + i, 1); months.push([k, finMonth(k, true)]); }
-  f.innerHTML = '<div class="sech2"><h3>What each line gets in a month</h3></div><p class="pnote">Leave a line empty to only watch it. For a yearly cost, such as a card\'s fee, put in a twelfth.</p>';
+  var f = el("form", "panel fbform"), inp = {}, U = X.U, t = X.t, months = []; for (var i = 1; i <= 14; i++) { var k = fnKey(+t.slice(0, 4), +t.slice(5, 7) - 1 + i, 1); months.push([k, finMonth(k, true)]); } var from = X.start && months.some(function (m) { return m[0] === X.start.slice(0, 7) + "-01"; }) ? X.start.slice(0, 7) + "-01" : "";
+  f.innerHTML = '<div class="sech2"><h3>What each line gets in a month</h3></div><p class="pnote">Leave a line empty to only watch it. For a yearly cost, such as a card\'s fee, put in a twelfth.</p>' + (from ? '<p class="pnote"><b>From ' + finMonth(from, true) + ' you pay your own way.</b> Put the new pay, rent and bills in the second box of their line.</p>' : "");
   if (U) { var fill = btn("Fill the empty ones from " + (U.n === 1 ? "last month" : "my last " + U.n + " months"), "sm", function () { Object.keys(inp).forEach(function (id) { if (!inp[id].v.value.trim() && U.by[id] > 0) inp[id].v.value = Math.max(5, Math.round(U.by[id] / 5) * 5); }); add(); }); f.appendChild(fill); }
   FN_SECS.slice(0, 4).forEach(function (s) {
     f.appendChild(el("h4", "", s[1]));
     fnBySec(X.L, s[0]).forEach(function (l) {
-      var b = LIFE.budget[l.id], cur = fnPlan(b, t), nx = b && !b.del && b.next && b.next.from > t ? b.next : null, v = lifeInput(U && U.by[l.id] > 0 ? "usually " + Math.round(U.by[l.id]) : "", cur == null ? "" : String(cur), 12), nv = lifeInput("New amount", nx ? String(nx.v) : "", 12), nf = lifeSelect(months, nx ? nx.from : months[0][0]), r = el("div", "fbrow"), m = el("div", "fbnext"), tg = el("button", "fblink", "Changes later"); v.id = "fb_" + l.id; v.inputMode = nv.inputMode = "decimal"; nv.setAttribute("aria-label", "New amount for " + l.n); nf.setAttribute("aria-label", "From which month for " + l.n); v.oninput = nv.oninput = add; tg.type = "button"; m.hidden = !nx; tg.hidden = !!nx; tg.setAttribute("aria-label", "Changes later: " + l.n); tg.onclick = function () { m.hidden = false; tg.hidden = true; nv.focus(); };
-      var lb = el("label", "", esc(l.n)); lb.htmlFor = v.id; r.appendChild(lb); r.appendChild(v); r.appendChild(tg); m.appendChild(nv); m.appendChild(el("span", "", "from")); m.appendChild(nf); r.appendChild(m); f.appendChild(r); inp[l.id] = { v: v, nv: nv, nf: nf, l: l };
+      var b = LIFE.budget[l.id], cur = fnPlan(b, t), nx = b && !b.del && b.next && b.next.from > t ? b.next : null, v = lifeInput(U && U.by[l.id] > 0 ? "usually " + Math.round(U.by[l.id]) : "", cur == null ? "" : String(cur), 12), nv = lifeInput("New amount", nx ? String(nx.v) : "", 12), nf = lifeSelect(months, nx ? nx.from : from || months[0][0]), r = el("div", "fbrow"), m = el("div", "fbnext"), tg = el("button", "fblink", "Changes later"); v.id = "fb_" + l.id; v.inputMode = nv.inputMode = "decimal"; nv.setAttribute("aria-label", "New amount for " + l.n); nf.setAttribute("aria-label", "From which month for " + l.n); v.oninput = nv.oninput = add; tg.type = "button"; var opened = !!nx || !!from && (l.id === "job" || l.s === "need"); m.hidden = !opened; tg.hidden = opened; tg.setAttribute("aria-label", "Changes later: " + l.n); tg.onclick = function () { m.hidden = false; tg.hidden = true; nv.focus(); };
+      var lb = el("label", "", esc(l.n)); lb.htmlFor = v.id; r.appendChild(lb); r.appendChild(v); r.appendChild(tg); m.appendChild(nv); m.appendChild(el("span", "", "from")); m.appendChild(nf); r.appendChild(m); f.appendChild(r); nf.onchange = add; inp[l.id] = { v: v, nv: nv, nf: nf, l: l };
     });
   });
   var tot = el("p", "fbtot"), note = el("p", "pnote"), row = el("div", "row"), ok = btn("Save the budget", "go", null); tot.setAttribute("role", "status"); note.setAttribute("role", "status"); ok.type = "submit"; row.appendChild(ok); row.appendChild(btn("Cancel", "ghost", function () { finEdit = "nobudget"; lifeRedraw(); }));
-  function add() { var r = 0, c = 0; Object.keys(inp).forEach(function (id) { var v = foNum(inp[id].v.value) || 0; if (inp[id].l.s === "rev") r += v; else c += v; }); tot.innerHTML = "In <b>" + foMoney(r) + "</b>, out <b>" + foMoney(c) + "</b>, " + (r - c < 0 ? "short by" : "left") + " <b>" + foMoney(Math.abs(r - c)) + "</b> a month"; }
+  function add() { var r = 0, c = 0; Object.keys(inp).forEach(function (id) { var v = foNum(inp[id].v.value) || 0; if (inp[id].l.s === "rev") r += v; else c += v; }); tot.innerHTML = "In <b>" + foMoney(r) + "</b>, out <b>" + foMoney(c) + "</b>, " + (r - c < 0 ? "short by" : "left") + " <b>" + foMoney(Math.abs(r - c)) + "</b> a month" + (from ? later() : ""); }
+  function later() { var r = 0, c = 0; Object.keys(inp).forEach(function (id) { var I = inp[id], v = foNum(I.v.value) || 0; if (I.nv.value.trim() && !I.nv.parentNode.hidden && I.nf.value <= from) v = foNum(I.nv.value) || 0; if (I.l.s === "rev") r += v; else c += v; }); return "<br>From " + finMon(from) + ": in <b>" + foMoney(r) + "</b>, out <b>" + foMoney(c) + "</b>"; }
   add(); f.appendChild(tot); f.appendChild(row); f.appendChild(note);
   f.onsubmit = function (e) {
     e.preventDefault(); var out = [], bad = null; Object.keys(inp).forEach(function (id) {
@@ -327,14 +338,15 @@ function finBudgetForm(box, X) {
 function finPick(X, val, none) { var s = el("select"); if (none) s.appendChild(new Option(none, "")); FN_SECS.forEach(function (c) { var g = document.createElement("optgroup"); g.label = c[1]; fnBySec(X.L, c[0]).forEach(function (l) { g.appendChild(new Option(l.n, l.id)); }); s.appendChild(g); }); s.value = val || ""; return s; }
 /* a line for an entry: remembered for its payee, and given to that payee's other entries on the same line, unless only this one is meant */
 function finSort(t, c, only) {
-  var key = fnPayee(t.n), was = t.c || "", L = fnLines(LIFE.lines), list = only ? [t] : fnList(LIFE.txns).filter(function (x) { return fnPayee(x.n) === key && (L[x.c] ? x.c : "") === (L[was] ? was : ""); });
-  if (!only) LIFE.payees[key] = { id: key, c: c, at: Date.now() }; finSaveAll("txns", list.map(function (x) { return { id: x.id, c: c }; })); toast("<b>" + esc(fnTitle(key)) + "</b> is now " + esc(L[c].n) + (list.length > 1 ? ", " + list.length + " entries" : "") + ".", "goal");
+  var key = fnPayee(t.n), payWas = LIFE.payees[key], was = t.c || "", L = fnLines(LIFE.lines), list = only ? [t] : fnList(LIFE.txns).filter(function (x) { return fnPayee(x.n) === key && (L[x.c] ? x.c : "") === (L[was] ? was : ""); });
+  if (!only) LIFE.payees[key] = { id: key, c: c, at: Date.now() }; finUndo = { say: fnTitle(key), key: only ? "" : key, had: only ? null : payWas, list: list.map(function (x) { return { id: x.id, c: x.c || "", g: x.g == null ? null : x.g, rest: x.rest || 0 }; }) };
+  finSaveAll("txns", list.map(function (x) { return { id: x.id, c: c, g: 0, rest: 0 }; })); Array.prototype.forEach.call(document.querySelectorAll("#toasts .t-goal"), function (n) { n.remove(); }); toast("<b>" + esc(fnTitle(key)) + "</b> is now " + esc(L[c].n) + (list.length > 1 ? ", " + list.length + " entries" : "") + ".", "goal");
 }
 function finRows(p, T, X) {
   var month = "", names = {}; fnAccts(LIFE.accts).forEach(function (a) { names[a.id] = a.n; });
   T.slice(0, finMore).forEach(function (t) {
     var m = t.d.slice(0, 7); if (m !== month) { month = m; p.appendChild(el("h4", "fmon", finMonth(m + "-01", true))); }
-    var on = finOpenRow === t.id, l = X.L[t.c], d = el("div", "fent" + (on ? " on" : "")), h = el("button", "", '<span class="fday">' + plKeyDate(t.d).toLocaleDateString(undefined, { day: "numeric" }) + "<small>" + plKeyDate(t.d).toLocaleDateString(undefined, { weekday: "short" }) + "</small></span><span><b>" + esc(t.n) + '</b><small><i class="' + (l ? FIN_COL[l.s] : "none") + '"></i>' + (l ? esc(l.n) : "Not sorted yet") + "</small></span><em" + (t.v > 0 ? ' class="in"' : "") + ">" + folioAmt(t.v, true) + "</em>"); h.type = "button"; h.id = "fe" + t.id; h.setAttribute("aria-expanded", on); h.onclick = function () { finOpenRow = on ? "" : t.id; lifeRedraw(h.id); }; d.appendChild(h);
+    var on = finOpenRow === t.id, l = X.L[t.c], d = el("div", "fent" + (on ? " on" : "")), h = el("button", "", '<span class="fday">' + plKeyDate(t.d).toLocaleDateString(undefined, { day: "numeric" }) + "<small>" + plKeyDate(t.d).toLocaleDateString(undefined, { weekday: "short" }) + "</small></span><span><b>" + esc(t.n) + '</b><small><i class="' + (l ? FIN_COL[l.s] : "none") + '"></i>' + (l ? esc(l.n) + (l.id !== "move" && fnGuessed(t, LIFE.payees) ? ", guessed" : "") : "Not sorted yet") + "</small></span><em" + (t.v > 0 ? ' class="in"' : "") + ">" + folioAmt(t.v, true) + "</em>"); h.type = "button"; h.id = "fe" + t.id; h.setAttribute("aria-expanded", on); h.onclick = function () { finOpenRow = on ? "" : t.id; lifeRedraw(h.id); }; d.appendChild(h);
     if (on) {
       var e = el("div", "fedit"), s = finPick(X, l ? t.c : "", l ? "" : "Pick a line"), o = el("label", "fcheck", '<input type="checkbox" id="fonly"> Only this one'), r = el("div", "row"); s.onchange = function () { if (!s.value) return; finSort(t, s.value, $("fonly").checked); s.blur(); lifeRedraw(h.id); };
       e.appendChild(lifeField("fline", "Line", s)); e.appendChild(o); e.appendChild(el("p", "pnote", (names[t.a] ? "In " + esc(names[t.a]) + ". " : "") + (t.src === "file" ? "From a file." : t.src === "live" ? "From Gemini." : "Typed in.") + (t.btc ? " Paid as " + foQty(t.btc) + " Bitcoin." : "")));
@@ -343,14 +355,44 @@ function finRows(p, T, X) {
   });
   if (T.length > finMore) { var b = btn("Show more", "ghost", function () { finMore += 100; lifeRedraw(); }); b.style.marginTop = "14px"; p.appendChild(b); }
 }
+/* stores without a line, the largest first: one tap on a line settles every visit, and what is small can go in one go */
+var FIN_QUICK = { out: ["eat", "groc", "shop", "fun", "trans"], in: ["family", "job", "other", "move"] }, FIN_FRIEND = [["family", ""], ["misc", "Paid me back"], ["job", ""], ["other", ""]];
+function finNeeds(box, X, none) {
+  var sent = function (t) { return t.v > 0 && FN_P2P.test(t.n.toLowerCase()); }, S = fnWho(none.filter(sent)), all = none; none = none.filter(function (t) { return !sent(t); });
+  var loose = fnLoose(X.T, LIFE.accts, LIFE.payees), W = fnWho(none), Z = fnWho(loose), rest = X.T.filter(function (t) { return t.rest; }); if (!W.length && !Z.length && !S.length && !rest.length && !finUndo) return;
+  var whole = W.reduce(function (a, w) { return a + Math.abs(w.v); }, 0) || 1, n = 8, at = finSkip < W.length ? finSkip : 0, show = W.slice(at, at + n), p = finPanel(S.length ? "Who sent you money?" : W.length ? "Needs a line" : Z.length ? "Whose money was this?" : "All sorted", S.length ? plural(S.length, "sender") : W.length ? plural(W.length, "place") : "", S.length ? "One choice for each sender. Money from family is income. A friend who paid you back lowers what you spent." : W.length ? "Largest first. One tap settles every visit to a place, now and in later files." + (W.length > n ? " These " + show.length + " hold " + finPct(100 * show.reduce(function (a, w) { return a + Math.abs(w.v); }, 0) / whole) + " of the money that is not sorted." : "") : ""); p.classList.add("fsortp"); p.style.marginBottom = "18px"; p.id = "fneeds";
+  if (finUndo) { var u = btn("Undo: " + finUndo.say, "ghost sm", finBack); u.id = "fundo"; u.style.marginTop = "10px"; p.appendChild(u); }
+  var row = function (w, t, i, quick) {
+    var r = el("div", "fsrt", "<span><b>" + esc(w.n) + "</b><small>" + (fnTitle(fnPlain(t.n)) === w.n ? "" : esc(t.n) + "<br>") + plural(w.k, "time") + ", " + folioAmt(w.v, true) + "</small></span>"), c = el("div", "chips"), s = finPick(X, "", "Another line"), pick = function (id) { finSort(t, id); lifeRedraw(document.querySelector("#fsort" + i) ? "fsort" + i : "fundo"); }; s.id = "fsort" + i; s.setAttribute("aria-label", "Line for " + w.n);
+    (quick || FIN_QUICK[w.v > 0 ? "in" : "out"].map(function (id) { return [id, ""]; })).forEach(function (q) { var id = q[0], say = q[1] || X.L[id].n, b = el("button", "chip", esc(say)); b.type = "button"; b.setAttribute("aria-label", w.n + ": " + say); b.onclick = function () { pick(id); }; c.appendChild(b); }); s.onchange = function () { if (s.value) { s.blur(); pick(s.value); } }; c.appendChild(s); r.appendChild(c); p.appendChild(r);
+  };
+  S.slice(0, 12).forEach(function (w, i) { row(w, all.filter(function (x) { return sent(x) && fnPayee(x.n) === w.key; })[0], "s" + i, FIN_FRIEND); });
+  if (S.length && W.length) { p.appendChild(el("h4", "fmon", "Needs a line")); p.appendChild(el("p", "pnote", plural(W.length, "place") + ", largest first. One tap settles every visit, now and in later files.")); }
+  show.forEach(function (w, i) { row(w, none.filter(function (x) { return fnPayee(x.n) === w.key; })[0], i); });
+  if (W.length) {
+    var b = el("div", "row"), T = none; b.style.marginTop = "14px"; if (W.length > n) b.appendChild(btn(at + n < W.length ? "Skip these" : "Back to the largest", "ghost", function () { finSkip = at + n < W.length ? at + n : 0; lifeRedraw("fneeds"); }));
+    b.appendChild(finSure("Put all " + (W.length === 1 ? "of it" : W.length) + " in " + esc(X.L.misc.n), "act", plural(T.length, "entry", "entries") + " at once? Press again", function () { finSaveAll("txns", T.map(function (t) { return { id: t.id, c: t.v < 0 ? "misc" : "other", rest: 1 }; })); finUndo = null; finSkip = 0; toast("<b>" + plural(T.length, "entry", "entries") + " sorted.</b> You can take that back here.", "goal"); lifeRedraw("frest"); })); p.appendChild(b);
+    p.appendChild(el("p", "pnote", "Once the large ones are done, the last button puts the small ones away: money out in " + esc(X.L.misc.n) + ", money in in " + esc(X.L.other.n) + "."));
+    var P = W.filter(function (w) { return !FN_P2P.test(w.key); }).map(function (w) { return w.n; }); if (P.length > 8) { var d = el("details", "help"), ta = el("textarea"), cp = btn("Copy the names", "sm", function () { ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function () { cp.textContent = "Copied"; }, function () { cp.textContent = "Press copy on your keyboard"; }); }); d.appendChild(el("summary", "", "See only the names")); d.appendChild(el("p", "pnote", "No amounts, dates or people you paid. Read it over before you give it to anyone.")); ta.readOnly = true; ta.rows = 6; ta.value = P.join("\n"); ta.setAttribute("aria-label", "Names without a line"); ta.style.margin = "10px 0"; d.appendChild(ta); d.appendChild(cp); p.appendChild(d); }
+  }
+  if (Z.length) { if (W.length) p.appendChild(el("h4", "fmon", "Whose money was this?")); p.appendChild(el("p", "pnote", "These transfers came from an account that is not here. They count as your own money moving, not as income. If they are from family, say so.")); Z.slice(0, 6).forEach(function (w, i) { row(w, loose.filter(function (x) { return fnPayee(x.n) === w.key; })[0], "z" + i); }); }
+  if (rest.length) { var q = btn("Take back the " + plural(rest.length, "entry", "entries") + " sorted in one go", "ghost sm", function () { finSaveAll("txns", rest.map(function (t) { return { id: t.id, c: "", rest: 0 }; })); lifeRedraw("fneeds"); }); q.id = "frest"; q.style.marginTop = "14px"; p.appendChild(q); }
+  box.appendChild(p);
+}
+/* the last choice, taken back */
+function finBack() { var u = finUndo; if (!u) return; finUndo = null; finSaveAll("txns", u.list); if (u.key) { LIFE.payees[u.key] = u.had ? Object.assign({}, u.had, { at: Date.now() }) : { id: u.key, del: true, at: Date.now() }; lifeSave(); } lifeRedraw("fsort0"); }
+/* what the app sorted by itself, by store, to look over. Changing one is remembered like any other choice */
+function finGuesses(box, X) {
+  var G = X.T.filter(function (t) { return X.L[t.c] && t.c !== "move" && fnGuessed(t, LIFE.payees); }); if (!G.length) return; var W = fnWho(G), d = el("details", "panel help fguess"), top = W.slice(0, finMore > 60 ? 400 : 25); d.style.marginTop = "18px"; d.open = finEdit === "guess"; d.ontoggle = function () { if (d.open) finEdit = "guess"; else if (finEdit === "guess") finEdit = ""; };
+  d.appendChild(el("summary", "", "Check what was sorted for you: " + plural(G.length, "entry", "entries") + ", " + plural(W.length, "place"))); d.appendChild(el("p", "pnote", "Largest first. Change a line here and every visit follows. A line you picked yourself is never in this list."));
+  top.forEach(function (w, i) { var t = G.filter(function (x) { return fnPayee(x.n) === w.key; })[0], r = el("div", "fsrt", "<span><b>" + esc(w.n) + "</b><small>" + plural(w.k, "time") + ", " + folioAmt(w.v, true) + "</small></span>"), s = finPick(X, t.c); s.id = "fgs" + i; s.setAttribute("aria-label", "Line for " + w.n); s.onchange = function () { finSort(t, s.value); s.blur(); lifeRedraw("fgs" + i); }; r.appendChild(s); d.appendChild(r); });
+  var b = el("div", "row"); b.style.marginTop = "14px"; b.appendChild(btn("These are right", "", function () { var k = {}; top.forEach(function (w) { k[w.key] = 1; }); finSaveAll("txns", G.filter(function (t) { return k[fnPayee(t.n)]; }).map(function (t) { return { id: t.id, g: 0 }; })); toast("<b>Checked.</b>", "goal"); lifeRedraw(); })); if (W.length > top.length) b.appendChild(btn("Show all " + W.length, "ghost", function () { finMore = 160; lifeRedraw(); })); d.appendChild(b); box.appendChild(d);
+}
 function drawFinEntries(box, X) {
   var g = el("div", "wcols"), left = el("div", "wside"), side = el("div", "wside"), none = X.T.filter(function (t) { return fnLineOf(t, X.L) === FN_NONE; });
   if (finFile) { finImport(left); g.appendChild(left); g.classList.add("fone"); box.appendChild(g); return; }
-  finTyped(left, X); finImport(side); g.appendChild(left); g.appendChild(side); box.appendChild(g);
-  if (none.length) {
-    var W = fnWho(none), p = finPanel("Needs a line", plural(W.length, "place"), "Pick one for each. It is remembered for the next file."); p.classList.add("fsortp"); p.style.marginTop = "18px";
-    W.slice(0, 20).forEach(function (w, i) { var t = none.filter(function (x) { return fnPayee(x.n) === w.key; })[0], r = el("div", "fsrt", "<span><b>" + esc(w.n) + "</b><small>" + esc(t.n) + "<br>" + plural(w.k, "time") + ", " + folioAmt(w.v, true) + "</small></span>"), s = finPick(X, "", "Pick a line"); s.id = "fsort" + i; s.setAttribute("aria-label", "Line for " + w.n); s.onchange = function () { if (s.value) { finSort(t, s.value); s.blur(); lifeRedraw("fsort" + i); } }; r.appendChild(s); p.appendChild(r); }); if (W.length > 20) p.appendChild(el("p", "pnote", plural(W.length - 20, "more place") + " after these.")); box.appendChild(p);
-  }
+  finNeeds(box, X, none); finTyped(left, X); finImport(side); g.appendChild(left); g.appendChild(side); box.appendChild(g);
+  finGuesses(box, X);
   if (X.T.length) {
     var e = finPanel("All entries"), q = lifeInput("Find a store, a line or an amount", finFind, 40), hold = el("div"); q.id = "ffind"; q.setAttribute("aria-label", "Find entries"); e.style.marginTop = "18px";
     var list = function () { var w = finFind.toLowerCase().trim(); hold.innerHTML = ""; var T = !w ? X.T : X.T.filter(function (t) { return t.n.toLowerCase().indexOf(w) >= 0 || (X.L[t.c] ? X.L[t.c].n : "not sorted yet").toLowerCase().indexOf(w) >= 0 || Math.abs(t.v).toFixed(2).indexOf(w.replace(/[$,]/g, "")) === 0; }); if (T.length) finRows(hold, T, X); else hold.appendChild(el("p", "pnote", "Nothing matches that.")); };
@@ -411,7 +453,7 @@ function finPrivacy(box, any) {
 /* on the front page, once there is something to show: never an amount */
 function drawFinCard(box) {
   finPair(); finBills(); var any = finAny(), line = folioLine(); if (!any && !line) return; var p = el("section", "hcard fcardh"), X = any ? finCtx() : null, say = [];
-  if (X && X.T.length) { var sp = fnSpan("m", 0, X.t), M = fnState(fnIn(X.T, sp.from, X.t), X.L); if (M.rev > 0) say.push(M.net >= 0 ? "You kept <b>" + finPct(100 * M.net / M.rev) + "</b> of what came in this month." : "You spent <b>" + finPct(100 * M.cost / M.rev) + "</b> of what came in this month."); if (X.G.plan) say.push("<b>" + finPct(100 * X.G.v / X.G.plan) + "</b> of the budget is used, on day " + X.G.day + " of " + X.G.days + "."); if (!say.length) say.push("Bring in this month's files to see where it stands."); }
+  if (X && X.T.length) { var sp = fnSpan("m", 0, X.t), M = fnState(fnIn(X.T, sp.from, X.t), X.L); if (fnEarly(X.start, M, X.U) && M.n) { var o = fnState(fnIn(X.T, sp.pfrom, sp.pto), X.L).cost, w = finUp(M.cost, o); say.push(!o ? "This month's spending is in." : w === "same" ? "Spending is the same as this time last month." : "Spending is <b>" + w.replace("▲ ", "").replace("▼ ", "") + "</b> " + (M.cost > o ? "above" : "below") + " the same days of last month."); } else if (M.rev > 0) say.push(M.net >= 0 ? "You kept <b>" + finPct(100 * M.net / M.rev) + "</b> of what came in this month." : "You spent <b>" + finPct(100 * M.cost / M.rev) + "</b> of what came in this month."); if (X.G.plan) say.push("<b>" + finPct(100 * X.G.v / X.G.plan) + "</b> of the budget is used, on day " + X.G.day + " of " + X.G.days + "."); if (!say.length) say.push("Bring in this month's files to see where it stands."); }
   p.innerHTML = '<h3><a href="#/finances">Finances</a></h3>' + (say.length ? "<p>" + say.join(" ") + "</p>" : "") + line; box.appendChild(p);
 }
 /* on the calendar's forecast: what is due to a card or a loan */
