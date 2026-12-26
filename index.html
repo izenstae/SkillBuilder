@@ -162,7 +162,7 @@ body{padding-left:92px}
 .tag{display:inline-block; font:600 12px var(--sans); border-radius:7px; padding:2px 6px; background:var(--paper2); color:var(--ink2); vertical-align:2px}
 .tag.gold{background:var(--gold); color:var(--on-badge)} .tag.red{background:var(--red); color:var(--on-badge)} .tag.green{background:var(--green); color:var(--on-badge)} .tag.blue{background:var(--blue); color:var(--on-badge)} .tag.school{background:var(--tint-purple); color:var(--purple)}
 .toasts{position:fixed; right:18px; bottom:18px; z-index:60; display:flex; flex-direction:column; gap:8px; align-items:flex-end; pointer-events:none}
-@media(max-width:820px){ .toasts{bottom:84px; left:16px; right:16px; align-items:stretch} }
+@media(max-width:760px){ .toasts{bottom:84px; left:16px; right:16px; align-items:stretch} }
 .toast{background:var(--inv); color:var(--on-inv2); border-left:3px solid var(--accent); border-radius:11px; padding:11px 15px; font-size:13.5px; box-shadow:0 10px 30px rgba(0,0,0,.25); max-width:380px; animation:tin .25s ease-out; transition:opacity .4s, transform .4s}
 .toast b{color:var(--on-inv)} .toast.goal{border-left-color:var(--green)} .toast.xp{padding:6px 12px; font-size:12px} .toast.out{opacity:0; transform:translateY(6px)} .toast .ttro{margin-right:6px}
 @keyframes tin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
@@ -4058,6 +4058,7 @@ function hsMergeHub(a, b) {
   Object.keys(a.placed).concat(Object.keys(b.placed)).forEach(function (k) { m.placed[k] = hsMaxNum(a.placed[k], b.placed[k]); });
   Object.keys(a.resets).concat(Object.keys(b.resets)).forEach(function (k) { m.resets[k] = hsMaxNum(a.resets[k], b.resets[k]); });
   hsApplyResets(m);
+  var rs = hsFirstRestart(a.restart, b.restart); if (rs) { m.restart = rs; hsApplyRestart(m.skills, rs); }
   m.pace = hsPaceMerge(a.pace, b.pace);
   var qa = a.quant, qb = b.quant;
   if (qa || qb) {
@@ -4079,6 +4080,22 @@ function hsApplyResets(h) {
   });
   return h;
 }
+
+/* a restarted schedule: { at, day, days }. `day` is the local midnight the schedule starts again from, `days` how many days
+   the backlog is spread over. Whatever was due before `day` comes back on one of those days, picked from the skill's id, so every
+   device lands on the same date whatever order they sync in, and an old copy arriving later is moved again, not brought back.
+   Only `due` moves: boxes, history and scores stay. Nothing scheduled after the restart is ever due before `day`, so this
+   never touches it. A skill never put on the schedule (due 0) is left alone. */
+function hsRestart(x) { return hsIsObj(x) && hsNum(x.day) > 0 ? { at: hsNum(x.at), day: hsNum(x.day), days: Math.max(1, Math.round(hsNum(x.days))) } : null; }
+function hsRestartDue(id, r) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return r.day + (h % r.days) * 864e5; }
+/* move the backlog in a map of skills; returns how many moved. Records are replaced, not changed in place: a merge shares them with its inputs */
+function hsApplyRestart(skills, r) {
+  var n = 0; if (!r) return n;
+  Object.keys(skills).forEach(function (id) { var s = skills[id]; if (!hsIsObj(s) || !(hsNum(s.due) > 0) || s.due >= r.day) return; skills[id] = Object.assign({}, s, { due: hsRestartDue(id, r) }); n++; });
+  return n;
+}
+/* two devices that each restarted: the first one stands, so opening the second does not push the reviews back again */
+function hsFirstRestart(a, b) { a = hsRestart(a); b = hsRestart(b); if (!a || !b) return a || b; return a.at !== b.at ? (a.at < b.at ? a : b) : hsCanon(a) <= hsCanon(b) ? a : b; }
 
 /* the Math 340 store: cards by the later review, practice by the more attempts, misses and exams as sets, activity per day max */
 function hsNormM340(s) {
@@ -4132,6 +4149,8 @@ function hsMergeAll(a, b) {
   Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (HS_KEYS.indexOf(k) < 0) out[k] = b[k] !== undefined ? b[k] : a[k]; });
   out.hub = hsMergeHub(a.hub, b.hub);
   out.poker = a.poker && b.poker ? syncMerge(syncNorm(a.poker), syncNorm(b.poker)) : (a.poker || b.poker || null);
+  /* PokerPro keeps its own skills, on the hub's restart */
+  if (out.poker && hsRestart(out.hub.restart)) { out.poker = Object.assign({}, out.poker, { skills: hsObjOf(out.poker.skills) }); hsApplyRestart(out.poker.skills, hsRestart(out.hub.restart)); }
   out.pokerGame = hsMergePokerGame(a.pokerGame, b.pokerGame);
   out.pokerSim = hsMergePokerSim(a.pokerSim, b.pokerSim);
   out.math340 = hsMergeM340(a.math340, b.math340);
@@ -23312,8 +23331,31 @@ function hubCardTime(secs, cleared) {
   cardAcc.s += Math.min(180, secs); if (cleared) cardAcc.n++;
   if (cardAcc.n >= 5) { paceLearn(HUB.pace, "math340:card", cardAcc.n * PACE_CARD_MIN, cardAcc.s / 60, Date.now()); cardAcc = { s: 0, n: 0 }; saveSoon(); }
 }
-function overdueDays(ids) { var now = Date.now(); return ids.reduce(function (a, id) { return Math.max(a, skills[id] ? (now - skills[id].due) / SRS_DAY : 0); }, 0); }
+function overdueDays(ids) { var now = Date.now(); return ids.reduce(function (a, id) { return Math.max(a, skills[id] && skills[id].due ? (now - skills[id].due) / SRS_DAY : 0); }, 0); }
 function nextLesson(c) { return c.lessonList.filter(function (L) { return passable(L) && !passed(c.id, L.id); })[0] || null; }
+/* The schedule starts again from the day this version first opens, instead of from the backlog that had built up by December 26, 2026.
+   It runs once: with a restart on record it only moves stray old dates (PokerPro saving from another tab) onto that restart.
+   Levels, boxes, XP and streaks are not touched. A backlog that builds up later is shown as it is. */
+var RESTART_BEFORE = Date.UTC(2026, 11, 27), RESTART_LATE = 7, RESTART_SIT = 25;
+function restartSchedule() {
+  if (saveHold) return 0;
+  var r = hsRestart(HUB.restart), pk = null, now = Date.now();
+  try { pk = JSON.parse(STORE.get(POKER_KEYS.course) || "null"); } catch (e) {}
+  var psk = pk && pk.skills && typeof pk.skills === "object" ? pk.skills : {};
+  if (!r) {
+    var d = new Date(now), day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var old = function (s) { return s && s.due > 0 && s.due < RESTART_BEFORE && day - s.due >= RESTART_LATE * SRS_DAY; };
+    if (!allSkillIds().some(function (id) { return old(skills[id]); }) && !Object.keys(psk).some(function (id) { return old(psk[id]); })) return 0;
+    /* one sitting of the backlog a day, over two weeks at most */
+    r = { at: now, day: day, days: Math.max(1, Math.min(14, Math.ceil((dueMinutes(dueIds()) + pokerRead().dueMin) / RESTART_SIT))) };
+    HUB.restart = r;
+    toast("<b>Your schedule starts today.</b> " + (r.days > 1 ? "Old reviews are spread over the next " + r.days + " days." : "Old reviews are due today.") + " Levels, XP and streak are unchanged.", "goal");
+  }
+  var n = hsApplyRestart(skills, r), p = hsApplyRestart(psk, r);
+  if (p) { try { STORE.set(POKER_KEYS.course, JSON.stringify(pk)); } catch (e) {} }
+  if (n || p) saveSoon();
+  return n + p;
+}
 /* un-pass a stage's lessons and drop their skills; the stamps in HUB.resets make the reset hold through sync */
 function resetStage(c, S) {
   var now = Date.now(), n = 0;
@@ -23450,7 +23492,7 @@ function pokerRead() {
     out.due = due.length;
     out.rawMin = due.reduce(function (a, id) { var s = sk[id]; return a + paceSkill(s, 15, id.indexOf("rule:") === 0 ? "rule" : "drill"); }, 0);
     out.dueMin = out.rawMin * paceFactor(HUB.pace, "poker:review");
-    out.overdue = due.reduce(function (a, id) { return Math.max(a, (now - sk[id].due) / SRS_DAY); }, 0);
+    out.overdue = due.reduce(function (a, id) { return Math.max(a, sk[id].due ? (now - sk[id].due) / SRS_DAY : 0); }, 0);
     out.auto = ids.filter(function (id) { return sk[id].box >= 6; }).length;
     out.plog = st.plog || {};
     out.xp = gmTotal(out.plog);
@@ -26306,6 +26348,7 @@ function syncApply(merged) {
   var before = hsCanon(syncLocal());
   hubHydrate(merged.hub); saveRelease(); saveNow(); pmApplySync(merged.polymath);
   try { if (merged.poker) STORE.set(POKER_KEYS.course, JSON.stringify(merged.poker)); if (merged.pokerGame) STORE.set(POKER_KEYS.game, JSON.stringify(merged.pokerGame)); if (merged.pokerSim) STORE.set(POKER_KEYS.sim, JSON.stringify(merged.pokerSim)); if (merged.math340) STORE.set("math340-progress-v1", JSON.stringify(merged.math340)); } catch (e) {}
+  restartSchedule();   /* a device with nothing saved can receive the old dates here */
   var changed = hsCanon(syncLocal()) !== before;
   /* the apps that run inside the hub hold their state in memory: hand them the merged store, or their next save would undo it */
   if (changed) { schoolReload(); if (pokerFrame && pokerFrame.isConnected) { try { pokerFrame.contentWindow.location.reload(); } catch (e) {} } if (view === "school" && schoolPage) route(); }
@@ -26405,7 +26448,7 @@ if (window.matchMedia) { try { window.matchMedia("(prefers-color-scheme: dark)")
 /* ============================================================ BOOT ============================================================ */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
 (function boot() {
-  hubLoad(); rebind(); speechInit(); syncLoadCfg();
+  hubLoad(); rebind(); speechInit(); syncLoadCfg(); restartSchedule();
   gmCheckTrophies(); drawSyncPill(); drawThemeBtn();
   route();
   if (sync.token && sync.auto) syncNow("on open");

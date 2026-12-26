@@ -370,6 +370,21 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await ph.close(); }
   ok(cspHits.length === 0, "no Content-Security-Policy violations: " + cspHits.slice(0, 3).join(" | "));
   console.log("smoke: " + (n - fails) + "/" + n + " passed" + (errors.length ? "\n" + errors.join("\n") : ""));
+  /* months of overdue reviews, saved before the restart: the schedule starts today, once, and nothing earned is lost */
+  { const ctx2 = await browser.newContext({ viewport: { width: 1100, height: 900 } }), p2 = await ctx2.newPage(); p2.on("pageerror", e => errors.push("restart: " + e.message));
+    await p2.clock.setFixedTime(new Date(2026, 11, 26, 9)); await p2.goto(base + "#/home"); 
+    const read = () => p2.evaluate(() => ({ r: HUB.restart, late: Math.max(overdueDays(allSkillIds()), pokerRead().overdue), box: skills["chess:chvalue"] && skills["chess:chvalue"].box, xp: hubTotalXP(), lessons: Object.keys(progress).length, poker: pokerRead().skills, text: document.body.innerText }));
+    await p2.evaluate(() => { const old = Date.now() - 91 * 864e5, sk = { box: 3, due: old, run: 0, n: 9, ok: 8, lapses: 0, last: old - 7 * 864e5, secs: 90, hist: [] };
+      COURSES.he.lessonList.concat(COURSES.chess.lessonList).slice(0, 12).forEach(L => { progress[L.course + ":" + L.id] = old; lessonSkillIds(COURSES[L.course], L).forEach(id => { skills[id] = Object.assign({}, sk); }); });
+      skills["chess:chvalue"] = Object.assign({}, sk); plog[dayKey(old)] = { s: 600, n: 9, ok: 8, x: 120, by: {} };
+      STORE.set(POKER_KEYS.course, JSON.stringify({ progress: { price: 1 }, skills: { potodds: Object.assign({}, sk) }, plog: {} })); saveNow(); });
+    const before = await p2.evaluate(() => Object.keys(progress).length);
+    await p2.reload(); await p2.waitForTimeout(700); const a = await read();
+    ok(a.r && a.late < 1 && !/Overdue by/.test(a.text) && /schedule starts today/.test(a.text), "a 91-day backlog restarts today: " + JSON.stringify(a.r) + " late " + a.late);
+    ok(a.box === 3 && a.xp === 120 && a.lessons === before && a.poker === 1, "boxes, XP and lessons are kept");
+    await p2.clock.setFixedTime(new Date(2027, 0, 20, 9)); await p2.reload(); await p2.waitForTimeout(700); const b = await read();
+    ok(b.r.at === a.r.at && b.late > 5 && !/schedule starts today/.test(b.text), "it runs once: a later backlog is shown as it is");
+    await ctx2.close(); }
   await browser.close(); server.close();
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); server.close(); process.exit(1); });
