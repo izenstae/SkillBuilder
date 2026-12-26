@@ -5,7 +5,8 @@
    shows the last copy it has, with its date, and nothing on the
    study plan ever waits for it.
    { pub: the site's public file, priv: the connector's answer } is
-   kept in this browser, out of the sync and the backup.
+   kept in this browser, out of the sync and the backup. The
+   connector's address and key can sync, locked (linksOut).
    ============================================================ */
 var WORLD = { pub: null, priv: null }, NEWS_KEY = "sb-news-v1", NEWS_DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/news", worldBusy = false, worldTried = 0, worldKind = "";
 (function () { try { var x = JSON.parse(STORE.get(WORLD_KEY) || "null"); if (x) WORLD = { pub: wdNorm(x.pub), priv: wdNorm(x.priv) }; } catch (e) {} })();
@@ -23,7 +24,7 @@ async function worldFetch(force) {
   worldBusy = true; worldTried = now; var was = JSON.stringify(WORLD), c = newsCfg();
   if (force || now - worldPub > 30 * 60000) { worldPub = now; try { var r = await fetch(WORLD_URL, { cache: "no-store" }); if (r.ok) { var a = wdNorm(await r.json()); if (a && (!WORLD.pub || a.at >= WORLD.pub.at)) WORLD.pub = a; } } catch (e) {} }
   if (c.url && c.key) {
-    var g = await newsGet("/latest"), b = g.j ? wdNorm(g.j) : null; if (newsCfg().url === c.url) { newsSave({ state: g.j ? b ? "ok" : "bad" : g.err }); if (b) WORLD.priv = b; }
+    var g = await newsGet("/latest"), b = g.j ? wdNorm(g.j) : null; var c2 = newsCfg(); if (c2.url === c.url && c2.key === c.key) { newsSave({ state: g.j ? b ? "ok" : "bad" : g.err }); if (b) WORLD.priv = b; if (b && c.state !== "ok") linkSoon(); }
   }
   worldBusy = false;
   if (JSON.stringify(WORLD) !== was) worldSaveNow();
@@ -218,15 +219,15 @@ function drawNewsSetup(box) {
   if (c.url) box.querySelector(".vhead p").textContent = newsSay(c.state);
   if (STORE.kind !== "local") { p.appendChild(el("p", "pnote", "This browser is not saving anything, so a connector cannot stay connected here.")); box.appendChild(p); return; }
   if (!c.url) {
-    var ol = el("ol", "steps"), li = el("li", "", '<a href="' + NEWS_DEPLOY + '" target="_blank" rel="noopener">Deploy the connector</a> to Cloudflare. When it asks for APP_KEY, use this key:'), r0 = el("div", "row"), code = el("code", "", esc(newsKey())); code.style.overflowWrap = "anywhere"; r0.style.margin = "8px 0"; r0.appendChild(code); r0.appendChild(btn("Copy key", "ghost sm", function () { copy(newsKey(), "Copied."); })); li.appendChild(r0); ol.appendChild(li);
+    p.appendChild(linkAsk()); var ol = el("ol", "steps"), li = el("li", "", '<a href="' + NEWS_DEPLOY + '" target="_blank" rel="noopener">Deploy the connector</a> to Cloudflare. When it asks for APP_KEY, use this key:'), r0 = el("div", "row"), code = el("code", "", esc(newsKey())); code.style.overflowWrap = "anywhere"; r0.style.margin = "8px 0"; r0.appendChild(code); r0.appendChild(btn("Copy key", "ghost sm", function () { copy(newsKey(), "Copied."); })); li.appendChild(r0); ol.appendChild(li);
     ol.appendChild(el("li", "", 'It also asks for two free keys of your own. <b>FINNHUB_KEY</b> makes fund prices real time: <a href="https://finnhub.io/register" target="_blank" rel="noopener">register at Finnhub</a> and copy the key it shows. <b>FRED_KEY</b> brings the figures of the economic calendar: <a href="https://fredaccount.stlouisfed.org/apikeys" target="_blank" rel="noopener">request one at FRED</a>. Both can be added later in Cloudflare, under the connector\'s Settings, Variables and Secrets.'));
-    ol.appendChild(el("li", "", "Paste the address it gives you, which ends in .workers.dev. On a second device, use the first one's address and key.")); p.appendChild(ol);
+    ol.appendChild(el("li", "", "Paste the address it gives you, which ends in .workers.dev.")); p.appendChild(ol);
   }
   var a = lifeInput("skill-builder-news.you.workers.dev", c.url || ""), k = lifeInput("", newsKey()); a.autocapitalize = k.autocapitalize = "off"; a.spellcheck = k.spellcheck = false; var g = el("div", "grid2"); g.appendChild(lifeField("newsurl", "Connector address", a)); g.appendChild(lifeField("newskey", "Key", k)); p.appendChild(g);
   var r = el("div", "row"); r.appendChild(btn("Save and check", "go", async function () {
     var u = whoopUrl(a.value), key = k.value.trim(); if (!u) { note.textContent = "That address should end in .workers.dev."; return; } if (key.length < 20) { note.textContent = "The key is too short. Copy the whole key."; return; }
-    newsSave({ url: u, key: key, state: "" }); note.textContent = "Checking."; await worldFetch(true); if (newsCfg().state === "ok") go("#/world"); else { var n = document.querySelector(".lform [role=status]"); if (n) n.textContent = newsSay(newsCfg().state); }
+    newsSave({ url: u, key: key, state: "", set: linkStamp("news") }); note.textContent = "Checking."; await worldFetch(true); if (newsCfg().state === "ok") go("#/world"); else { var n = document.querySelector(".lform [role=status]"); if (n) n.textContent = newsSay(newsCfg().state); }
   }));
-  if (c.url) { r.appendChild(btn("Copy key for another device", "ghost", function () { copy(c.key, "Copied. Enter it there with " + c.url); })); r.appendChild(btn("Disconnect", "danger", function () { newsSave({ url: "", state: "" }); WORLD.priv = null; try { STORE.set(WORLD_KEY, JSON.stringify(WORLD)); } catch (e) {} route(); })); }
-  p.appendChild(r); p.appendChild(note); p.appendChild(el("p", "pnote", "The address, the key and the headlines stay in this browser, out of the sync and the backup file.")); box.appendChild(p);
+  if (c.url) { r.appendChild(btn("Copy key for another device", "ghost", function () { copy(c.key, "Copied. Enter it there with " + c.url); })); var end = btn("Disconnect", "danger", function () { if (newsCfg().shared && !end.dataset.armed) { end.dataset.armed = "1"; end.textContent = "Every device? Click again"; return; } linkEnd("news"); route(); }); r.appendChild(end); }
+  p.appendChild(r); p.appendChild(note); p.appendChild(el("p", "pnote", linkSay("The headlines stay in this browser, and none of it is in the backup file."))); box.appendChild(p);
 }
