@@ -3,13 +3,15 @@
    The model, with no screen in it. Everything lives in the store in
    sb/life.js, so it leaves the device only locked with the passphrase
    or in a backup file:
-     txns:   { id: { id, d, n, v, a, c, src, t, at, del } }   an entry: its day, who, dollars (+ in, - out), account, line,
-                                                              "file" or "hand", and for one typed in, when
+     txns:   { id: { id, d, n, v, a, c, g, rest, src, t, at, del } }   an entry: its day, who, dollars (+ in, - out), account, line,
+                                                              "file" or "hand", and for one typed in, when. g: the app picked its
+                                                              line; rest: it was put with everything else in one go
      accts:  { id: { id, n, k, bal, day, t, dd, at, del } }   an account: its kind, what was in it (or owed on it) at the end of a day,
                                                               and for a card or a loan, the day of the month it is due
      lines:  { id: { id, n, s, at, del } }                    a line renamed or added; the built-in ones are FN_LINES
      payees: { key: { id, c, at } }                           the line you chose for a store or a person
-     budget: { line: { id, v, next: { v, from }, at } }       what a line gets in a month, and what it changes to from a later one
+     budget: { line: { id, v, next: { v, from }, at } }       what a line gets in a month, and what it changes to from a later one;
+                                                              _own: { from } is the day you begin to pay your own bills
      books:  { "YYYY-MM": { cash, inv, own, owed, at } }      the balance sheet as last seen in that month
    The statements: revenue, less essentials, is gross profit; less
    running costs, operating profit; less interest, fees and taxes, net
@@ -61,19 +63,54 @@ function fnGuess(n, hint, v, kind, payees, L) {
   var p = payees && payees[fnPayee(n)], s = (String(hint || "") + " | " + n).toLowerCase(), h = String(hint || "").toLowerCase(); if (p && !p.del && L[p.c]) return p.c;
   var hit = function (id, t) { var l = FN_LINES.filter(function (x) { return x[0] === id; })[0]; return l[3].test(t); }, inSec = function (secs, t) { var l = FN_LINES.filter(function (x) { return x[3] && secs.indexOf(x[2]) >= 0 && x[3].test(t); })[0]; return l ? l[0] : ""; };
   if (kind === "invest") return hit("div", s) ? "div" : /interest/.test(s) && v > 0 ? "int" : /\bfee\b|adr mgmt|margin int/.test(s) && v < 0 ? "fees" : /tax/.test(s) && v < 0 ? "tax" : "move";
-  if (FN_P2P.test(s) && !/transfer to bank|cash ?out/.test(s)) return "";
+  if (FN_P2P.test(s) && !/transfer to bank|cash ?out|paypal \*/.test(s)) return v > 0 && /from (mom|dad|mama|papa|grandma|grandpa)\b/.test(s) ? "family" : "";
   if (kind === "card" && v > 0) { if (hit("rewards", s)) return "rewards"; if (/payment|auto ?pay|thank you/.test(s)) return "move"; }
   if (kind !== "card" && (v < 0 ? fnPaysCard(s) : FN_CARD.test(s))) return "move";
   if (hit("repay", s) && v < 0) return "repay"; if (hit("borrow", s) && v > 0) return "borrow";
   if (v > 0 && kind !== "card") { var r = inSec(["rev"], s); if (r) return r; }
   if (hit("invest", s)) return "invest";
-  if (hit("move", s)) return !/transfer/.test(s) && inSec(["need", "want"], n.toLowerCase()) || "move";   /* "Verizon autopay" is the phone */
+  if (hit("move", s)) return !/transfer/.test(s) && (fnStore(n) || inSec(["need", "want"], n.toLowerCase())) || "move";   /* "Verizon autopay" is the phone */
   if (v < 0 && /\buber ?eats\b/.test(s)) return "eat";
   if (v < 0 && hit("fees", s)) return "fees"; if (v < 0 && hit("tax", s)) return "tax";
-  /* the name says more than the bank's own category does */
-  var g = inSec(["need", "want"], n.toLowerCase()) || (h ? inSec(["need", "want"], h) : ""); if (v < 0 || kind === "card") return g;
-  return "";
+  /* the name says more than the bank's own category does. Money back from a store goes on the store's line */
+  var low = n.toLowerCase(), known = fnStore(n) || (FN_FOOD.test(fnPlain(n)) ? "eat" : ""); if (v > 0 && kind !== "card") return fnStore(n);
+  return known || inSec(["need", "want"], low) || (h ? inSec(["need", "want"], h) : "") || fnClue(n);
 }
+
+/* ---- stores ----
+   Names of large chains and services, by line, and words that give a small place away. Matched on this device, against a name without
+   its punctuation. All general knowledge: nothing here comes from anyone's entries */
+var FN_STORES = [
+  ["eat", "mcdonalds|burger king|wendys|taco bell|taco johns|chipotle|culvers|subway|jimmy johns|jersey mikes|panera|starbucks|dunkin|chick fil a|popeyes|kfc|arbys|sonic drive|dairy queen|dq grill|five guys|shake shack|noodles co|noodles and co|qdoba|moes southwest|panda express|papa johns|papa murphys|dominos|pizza hut|little caesars|toppers|raising canes|canes chicken|wingstop|buffalo wild wings|bww|applebees|chilis|olive garden|texas roadhouse|outback steak|red lobster|red robin|ihop|dennys|perkins|waffle house|cracker barrel|cheesecake factory|pf changs|portillos|potbelly|firehouse subs|which wich|sweetgreen|cava|freddys|in n out|whataburger|steak n shake|white castle|cousins subs|milios|caribou coffee|colectivo|dutch bros|tim hortons|peets|scooters coffee|krispy kreme|einstein bros|insomnia cookies|crumbl|jamba|smoothie king|tropical smoothie|cold stone|baskin robbins|ben & jerrys|auntie annes|cinnabon|jack in the box|carls jr|hardees|zaxbys|bojangles|del taco|el pollo loco|bonefish|carrabbas|benihana|nandos|pret a manger|blue bottle|philz|doordash|dd doordash|uber eats|ubereats|uber eats help|grubhub|postmates|seamless|toasttab|ezcater|aramark|sodexo|bon appetit|compass group|canteen|vending|chartwells"],
+  ["trans", "costco gas|sams fuel|shell|shell oil|shell service|exxon|exxonmobil|mobil|bp|chevron|texaco|kwik trip|kwik star|speedway|caseys|marathon petro|marathon|citgo|sunoco|phillips 66|conoco|valero|arco|sinclair|holiday station|holiday stations|circle k|wawa|sheetz|quiktrip|quik trip|racetrac|loves travel|pilot travel|pilot flying|flying j|cenex|murphy usa|murphy express|maverik|7 eleven|uber trip|uber|lyft|amtrak|greyhound|megabus|flixbus|metra|ventra|cta|mta|nyct|bart|wmata|septa|mbta|ez ?pass|e z ?pass|i pass|tollway|parkmobile|parkwhiz|spothero|paybyphone|passport parking|jiffy lube|valvoline|autozone|oreilly auto|advance auto|napa auto|discount tire|firestone|midas|pep boys|dmv|geico|progressive ins|state farm|allstate|zipcar|lime ride|bird ride|chargepoint|electrify america|supercharger"],
+  ["groc", "aldi|trader joes?|whole foods|wholefds|kroger|pick n save|metro market|festival foods|woodmans|safeway|publix|meijer|wegmans|costco|costco whse|sams ?club|instacart|piggly wiggly|hy vee|hyvee|jewel osco|jewel|albertsons|food lion|giant eagle|giant food|stop & shop|shoprite|sprouts|winco|heb|h e b|ralphs|vons|fred meyer|king soopers|frys food|harris teeter|marianos|food 4 less|save a lot|save mart|cub foods|lunds|schnucks|dierbergs|winn dixie|market basket|price chopper|hannaford|smiths food|ingles|lidl|fresh thyme|natural grocers|gopuff|h mart|99 ranch|patel brothers|weee|hellofresh|blue apron|factor75"],
+  ["util", "verizon|vzw|vzwrlss|t ?mobile|at&t|at & t|att|comcast|xfinity|spectrum|cox comm|centurylink|frontier comm|mint mobile|google fi|cricket wireless|us cellular|uscellular|boost mobile|visible|we energies|con ed|con edison|pg&e|duke energy|xcel energy|alliant energy|national grid|starlink"],
+  ["health", "cvs|cvs pharmacy|walgreens|rite aid|quest diagnostics|labcorp|goodrx|warby parker|lenscrafters|zocdoc|talkspace|betterhelp|athletico|aspen dental|gnc|vitamin shoppe|kaiser|one medical|1 800 contacts"],
+  ["school", "chegg|bkstr|follett|pearson|mcgraw hill|cengage|wiley|coursera|udemy|quizlet|lsac|ets gre|gre registration|parchment|finra|kaplan|princeton review|cashnet|collegeboard|college board|common app|papercut"],
+  ["gym", "planet fit|planet fitness|anytime fit|anytime fitness|la fitness|life time|lifetime fitness|crunch fit|crunch fitness|orangetheory|crossfit|equinox|ymca|golds gym|blink fitness|pure hockey|hockeymonkey|hockey monkey|total hockey|play it again|dicks sporting|scheels|academy sports|bauer hockey|usa hockey|rogue fitness|myprotein|optimum nutrition|classpass"],
+  ["subs", "netflix|spotify|hulu|disney ?plus|hbo max|hbomax|help max|peacock|paramount|paramnt|youtube|youtubepremium|apple com bill|icloud|openai|chatgpt|anthropic|claude ai|patreon|prime video|amazon prime|amzn prime|kindle|audible|espn|sling tv|fubo|adobe|microsoft 365|microsoft|msbill|google one|google storage|google workspace|google play|google|dropbox|notion labs|notion|canva|grammarly|github|nytimes|new york times|ny times|wsj|wall street journal|d j wsj|dow jones|dj barrons|economist|bloomberg|substack|linkedin|duolingo|whoop|strava|headspace|calm com|expressvpn|nordvpn|squarespace|godaddy|namecheap|crunchyroll|siriusxm|sirius|tinder|hinge|bumble|chess com|walmart plus|discord|zoom us"],
+  ["fun", "amc|regal|marcus theat\\w*|cinemark|fandango|alamo drafthouse|ticketmaster|stubhub|seatgeek|live nation|axs|eventbrite|vivid seats|gametime|dice fm|topgolf|dave & busters|bowlero|steam|steamgames|steam purchase|playstation|psn|xbox|nintendo|epic games|riot|blizzard|roblox|twitch|twitchinter|draftkings|fanduel|prizepicks|betmgm|caesars|pokerstars|clubwpt|global poker|kalshi|polymarket|total wine|binnys|six flags|disneyland|universal studios|partiful|posh"],
+  ["travel", "delta|delta air|united|american air|aa com|southwest|southwes|jetblue|spirit air|spirit airl|frontier air|frontier airlines|alaska air|sun country|allegiant|lufthansa|british airways|air canada|ryanair|norwegian air|icelandair|marriott|hilton|hampton inn|hyatt|holiday inn|best western|comfort inn|fairfield inn|courtyard|sheraton|westin|la quinta|super 8|motel 6|red roof|airbnb|vrbo|booking com|expedia|priceline|kayak|hopper|hotels com|hertz|avis|budget rent|enterprise rent|national car|alamo rent|turo|tsa precheck|global entry|hudson news|hudsonnews|hostelworld|tripadvisor|viator"],
+  ["shop", "amazon|amzn|amazon mktpl\\w*|amzn mktp|target|walmart|wal mart|wm supercenter|best buy|bestbuycom|ebay|etsy|temu|shein|aliexpress|kohls|macys|nordstrom|tj ?maxx|t j maxx|marshalls|ross|ross stores|burlington|old navy|gap|banana republic|j ?crew|h&m|h & m|zara|uniqlo|nike|adidas|under armour|lululemon|foot locker|finish line|stockx|goat|american eagle|aeo|abercrombie|hollister|urban outfitters|pacsun|vans|patagonia|north face|rei|ikea|home depot|lowes|menards|ace hardware|harbor freight|homegoods|wayfair|crate & barrel|williams sonoma|apple store|apple com us|gamestop|micro center|newegg|b&h photo|dollar tree|dollar general|dollar gen|family dollar|five below|big lots|michaels|hobby lobby|joann|barnes & noble|barnes noble|half price books|goodwill|savers|platos closet|sephora|ulta|bath & body|fleet farm|farm & fleet|tractor supply|staples|office depot|officemax|ups store|usps|fedex|great clips|sport clips|supercuts|mens wearhouse|jos a bank|brooks brothers|bonobos|petsmart|petco|chewy|poshmark|depop|grailed|vistaprint|tiktok shop"],
+  ["gifts", "gofundme|red cross|unicef|st jude|salvation army|1 800 flowers|hallmark|ftd|proflowers"],
+  ["misc", "bkofamerica atm|atm withdrwl|atm withdrawal|cash withdrawal|coinstar"]
+].map(function (s) { return [s[0], new RegExp("(^| )(" + s[1] + ")( |$)")]; });
+/* food first: "College Ave Pizza" is a pizza */
+var FN_FOOD = /\b(grill|grille|kitchen|cafe|caffe|coffee|espresso|roasters|bakery|bakehouse|bagels?|donuts?|doughnuts?|deli|delicatessen|diner|bistro|restaurant|ristorante|trattoria|osteria|pizz\w*|taqueria|tacos?|burritos?|cantina|sushi|ramen|noodles?|pho|thai|teriyaki|hibachi|bbq|barbe[cq]ue|smokehouse|steakhouse|chophouse|burgers?|sandwich\w*|subs|gelato|yogurt|ice cream|custard|creamery|smoothies?|juice|boba|bubble tea|eatery|gyros?|curry|buffet|catering|snacks?|concessions?|dining|brunch|pancake|falafel|shawarma|poke|dumplings?)\b/;
+var FN_CLUES = [
+  ["trans", /\b(fuel|petro\w*|gas|c store|convenience|parking|garage|auto (repair|parts|body)|tires?|car ?wash|taxi|cab|scooter)\b/], ["groc", /\b(grocer\w*|supermarket|foods|food mart|mart|market|butcher|produce|co op|farmers)\b/],
+  ["health", /\b(pharmacy|dental|dentist|dds|orthodon\w*|medical|clinic|hospital|chiro\w*|physical therapy|optic\w*|eye ?care|vision|dermat\w*|urgent care|counseling)\b/], ["gym", /\b(fitness|athletics?|yoga|pilates|skat(e|ing)|hockey|sports)\b/],
+  ["travel", /\b(inn|hotel|hotels|resort|lodge|airport|airlines?|airways|car rental|hostel|suites)\b/], ["fun", /\b(tavern|pub|saloon|brew\w*|taproom|tap house|lounge|winery|vineyards?|wine|spirits|liquors?|beer|golf|ski|bowling|lanes|arcade|museum|zoo|aquarium|stadium|theat\w*|music|festival|tickets?|games?|casino|poker|nightclub|club)\b/],
+  ["shop", /\b(boutique|clothing|clothiers|apparel|outfitters|shoes?|jewel\w*|hardware|thrift|books?|bookstore|salon|barber\w*|hair|nails|spa|tailor|cleaners|laundr\w*|outlet|gift shop|electronics|furniture|store|shop)\b/], ["gifts", /\b(florist|flowers|foundation|church|charit\w*)\b/], ["subs", /\b(subscr\w*|software|hosting|premium)\b/]
+];
+function fnPlain(n) { return String(n).toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}&]+/gu, " ").trim(); }
+/* the line of a store that is known by name, or "" */
+function fnStore(n) {
+  var s = fnPlain(n), at = 1e9, hit = ""; if (/^(tst|toast)\b/.test(s)) return "eat"; s = s.replace(/^((pos|debit|card|purchase|checkcard|visa|recurring|sq|sp|py|paypal|in) )+/, "");
+  /* the name that comes first in what the bank wrote, and the longest of those: "Costco Gas" before "Costco" */
+  var len = 0; FN_STORES.forEach(function (x) { var m = x[1].exec(s); if (!m) return; var i = m.index + m[1].length; if (i < at || i === at && m[2].length > len) { at = i; len = m[2].length; hit = x[0]; } }); return hit;
+}
+function fnClue(n) { var s = fnPlain(n), c = FN_CLUES.filter(function (x) { return x[1].test(s); })[0]; return c ? c[0] : ""; }
 
 /* ---- days and spans ---- */
 function fnKey(y, m, d) { var x = new Date(y, m, d, 12); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); }
@@ -164,6 +201,9 @@ function fnBudget(budget, T, L, today) {
   return B;
 }
 
+/* the day you begin to pay your own way, if it is still to come: budget._own = { from }. "" once it has, or when nothing was said */
+function fnStart(budget, today) { var b = (budget || {})._own; return b && !b.del && b.from > today ? b.from : ""; }
+
 /* ---- what comes back every month ---- */
 function fnNextMonth(k) { var p = k.split("-"), last = +fnKey(+p[0], +p[1] + 1, 0).slice(8); return fnKey(+p[0], +p[1], Math.min(+p[2], last)); }
 function fnRepeats(T, L, today) {
@@ -203,6 +243,13 @@ function fnPairs(T, accts) {
   });
   O.alone = out.filter(function (o) { return o.pay && !used[o.t.id]; }).map(function (o) { return o.t; }); return O;
 }
+/* transfers into the bank that came from no account here: they count as your own money, but may be from family */
+function fnLoose(T, accts, payees) {
+  var k = {}; fnAccts(accts).forEach(function (a) { k[a.id] = a.k; }); var bank = function (t) { return k[t.a] === "cash" || k[t.a] === "save"; };
+  return T.filter(function (t) { return bank(t) && t.v > 0 && t.c === "move" && !FN_CARD.test(t.n.toLowerCase()) && fnGuessed(t, payees) && !T.some(function (o) { return o.a !== t.a && k[o.a] && Math.abs(o.v + t.v) < .005 && Math.abs(fnDiff(o.d, t.d)) <= 6; }); });
+}
+/* is there an income to measure costs against? Not before you start, nor while next to nothing comes in */
+function fnEarly(start, S, U) { return !!start || (U ? U.rev < U.cost / 4 && S.rev < S.cost / 4 : S.rev < S.cost / 4); }
 /* cash you can use: what is in the bank, less what the cards are owed, less what comes back before money next comes in
    (or in the next 30 days). { cash, card, bills, list, free, till, pay, day: the oldest balance in it }, or null without a bank balance */
 function fnFree(B, reps, pay, today) {
@@ -220,13 +267,13 @@ function fnAdvice(c) {
   var out = [], S = c.S, B = c.B, G = c.G, R = c.R, over = G.rows.filter(function (r) { return r.over; }).sort(function (a, b) { return (b.v - b.plan) - (a.v - a.plan); })[0], soon = G.rows.filter(function (r) { return r.plan && !r.over && r.proj > r.plan * 1.1; }).sort(function (a, b) { return (b.proj - b.plan) - (a.proj - a.plan); })[0];
   if (B.card > 0 && B.card > B.cash && B.rows.some(function (r) { return r.v != null && r.a.k !== "card" && r.a.k !== "loan"; })) out.push({ id: "card", tone: "low" });
   if (over) out.push({ id: "over", tone: "low", r: over });
-  if (S.n && S.net < 0) out.push({ id: "loss", tone: "low" });
+  if (S.n && S.net < 0 && !c.later) out.push({ id: "loss", tone: "low" });
   if (c.blind) out.push({ id: "blind", tone: "mid" });
   if (c.none > 0) out.push({ id: "sort", tone: "mid", n: c.none });
-  if (R.runway != null && R.runway < 3 && S.net >= 0) out.push({ id: "runway", tone: "mid", v: R.runway });
+  if (R.runway != null && R.runway < 3 && S.net >= 0 && !c.later) out.push({ id: "runway", tone: "mid", v: R.runway });
   if (soon) out.push({ id: "pace", tone: "mid", r: soon });
   if (!G.plan && c.U) out.push({ id: "budget", tone: "mid" });
-  if (S.net > 0 && (R.runway == null || R.runway >= 3) && S.invest === 0) out.push({ id: "surplus", tone: "high" });
+  if (S.net > 0 && (R.runway == null || R.runway >= 3 || c.later) && S.invest === 0) out.push({ id: "surplus", tone: "high" });
   if (!out.length && S.n) out.push({ id: "steady", tone: "high" });
   return out.slice(0, 3);
 }
@@ -289,17 +336,19 @@ function fnHash(s) { var a = 0xdeadbeef, b = 0x41c6ce57; for (var i = 0; i < s.l
 function fnTake(txns, O, acct, kind, payees, L, now) {
   var seen = {}, out = { add: {}, n: 0, had: 0, met: 0 }, hand = fnList(txns).filter(function (t) { return t.src === "hand" && (!t.a || t.a === acct); }), used = {};
   O.list.forEach(function (t) {
-    var s = [acct, t.d, t.v.toFixed(2), t.n.toLowerCase()].join("|"), i = seen[s] = (seen[s] || 0) + 1, id = "f" + fnHash(s + "|" + i); if (txns[id] && !(txns[id].del && txns[id].all)) { out.had++; return; }   /* all: it went with its account, so the file can bring it back */
-    var m = hand.filter(function (h) { return !used[h.id] && Math.abs(h.v - t.v) < .005 && Math.abs(fnDiff(h.d, t.d)) <= 4; })[0], c = m && L[m.c] ? m.c : fnGuess(t.n, t.hint, t.v, kind, payees, L);
+    var s = [acct, t.d, t.v.toFixed(2), t.n.toLowerCase()].join("|"), i = seen[s] = (seen[s] || 0) + 1, id = "f" + fnHash(s + "|" + i); if (txns[id] && !(txns[id].del && txns[id].all)) { out.had++; var y = txns[id], z = !y.del && !L[y.c] && fnGuess(t.n, t.hint, t.v, kind, payees, L); if (z) out.add[id] = Object.assign({}, y, { c: z, g: 1, at: now }); return; }   /* all: it went with its account, so the file can bring it back */
+    var m = hand.filter(function (h) { return !used[h.id] && Math.abs(h.v - t.v) < .005 && Math.abs(fnDiff(h.d, t.d)) <= 4; })[0], kept = m && L[m.c], p = payees && payees[fnPayee(t.n)], c = kept ? m.c : fnGuess(t.n, t.hint, t.v, kind, payees, L);
     if (m) { used[m.id] = 1; out.met++; out.add[m.id] = { id: m.id, at: now, del: true }; }
-    out.add[id] = { id: id, d: t.d, n: t.n, v: t.v, a: acct, c: c, src: "file", at: now }; out.n++;
+    out.add[id] = { id: id, d: t.d, n: t.n, v: t.v, a: acct, c: c, g: c && !kept && !(p && !p.del && p.c === c) ? 1 : 0, src: "file", at: now }; out.n++;
   });
   return out;
 }
+/* was this entry's line picked by the app? One saved before that was noted counts if its store was never given a line by you */
+function fnGuessed(t, payees) { var p; return t.src === "file" && !!t.c && !t.rest && (t.g != null ? !!t.g : !((p = payees[fnPayee(t.n)]) && !p.del && p.c === t.c)); }
 /* "12.50 lunch", "$40 gas", "+200 from grandma": { v, n }, or null */
 function fnQuick(s) { var m = /^\s*([+-]?)\s*\$?\s*(\d[\d,]*(?:\.\d{1,2})?|\.\d{1,2})\s+(\S.*)$/.exec(s), v = m && foNum(m[2]); return v > 0 ? { v: m[1] === "+" ? v : -v, n: m[3].trim().slice(0, 70) } : null; }
 
 if (typeof module !== "undefined") {
   if (typeof foRows === "undefined") { var foRows = require("./folio.js").foRows, foNum = require("./folio.js").foNum; }
-  module.exports = { FN_LINES: FN_LINES, fnLines: fnLines, fnClean: fnClean, fnPayee: fnPayee, fnGuess: fnGuess, fnSpan: fnSpan, fnAdd: fnAdd, fnList: fnList, fnIn: fnIn, fnState: fnState, fnMonths: fnMonths, fnWho: fnWho, fnFull: fnFull, fnUsual: fnUsual, fnBal: fnBal, fnSheet: fnSheet, fnAcctId: fnAcctId, fnBudget: fnBudget, fnRepeats: fnRepeats, fnPlan: fnPlan, fnAhead: fnAhead, fnPayday: fnPayday, fnDue: fnDue, fnPaid: fnPaid, fnFree: fnFree, fnPaste: fnPaste, FN_CARD: FN_CARD, fnNextMonth: fnNextMonth, fnRatios: fnRatios, fnAdvice: fnAdvice, fnDate: fnDate, fnOpen: fnOpen, fnRead: fnRead, fnTake: fnTake, fnPairs: fnPairs, fnPaysCard: fnPaysCard, fnQuick: fnQuick, fnRound: fnRound, fnAccts: fnAccts, FN_NONE: FN_NONE };
+  module.exports = { FN_LINES: FN_LINES, fnLines: fnLines, fnClean: fnClean, fnPayee: fnPayee, fnGuess: fnGuess, fnSpan: fnSpan, fnAdd: fnAdd, fnList: fnList, fnIn: fnIn, fnState: fnState, fnMonths: fnMonths, fnWho: fnWho, fnFull: fnFull, fnUsual: fnUsual, fnBal: fnBal, fnSheet: fnSheet, fnAcctId: fnAcctId, fnBudget: fnBudget, fnRepeats: fnRepeats, fnPlan: fnPlan, fnAhead: fnAhead, fnPayday: fnPayday, fnDue: fnDue, fnPaid: fnPaid, fnFree: fnFree, fnPaste: fnPaste, FN_CARD: FN_CARD, fnNextMonth: fnNextMonth, fnRatios: fnRatios, fnAdvice: fnAdvice, fnDate: fnDate, fnOpen: fnOpen, fnRead: fnRead, fnTake: fnTake, fnPairs: fnPairs, fnStore: fnStore, fnGuessed: fnGuessed, fnStart: fnStart, fnLoose: fnLoose, fnEarly: fnEarly, fnPaysCard: fnPaysCard, fnQuick: fnQuick, fnRound: fnRound, fnAccts: fnAccts, FN_NONE: FN_NONE };
 }
