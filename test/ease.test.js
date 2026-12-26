@@ -49,7 +49,7 @@ for (const m of MODES) for (let tier = 1; tier <= 4; tier++) {
       if (tier === 1 && !/\d/.test(q.answer) && q.bar && q.bar.tick != null && PK_PLAIN[m] === pkClear) { thr++; if (Math.abs(q.bar.fill - q.bar.tick) < 12) close++; }
     } else if (tier === 1) bad.typed = q.question;
     else if (!(q.tol > 0) || !isFinite(q.answer)) bad.num = q.answer + " ± " + q.tol;
-    if (tier < 4 && !(q.hints.length && q.open === (tier < 3 ? 1 : 0))) bad.hint = q.open;
+    if (tier < 4 && !(q.hints.length && q.open === 0)) bad.hint = q.open;      /* there, and never shown before it is asked for */
     if (tier === 4 && q.hints.length) bad.hint = "at full";
     if (!(q.target > 0)) bad.target = q.target;
   }
