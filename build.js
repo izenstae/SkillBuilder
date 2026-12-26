@@ -99,7 +99,7 @@ function walk(dir, out) {
   }
   return out;
 }
-const core = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./poker/", "./poker/index.html", "./poker/manifest.webmanifest", "./poker/icon.svg", "./poker/icon-180.png", "./school/math340/", "./school/math340/index.html", "./fonts/archivo.woff2"]
+const core = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./poker/", "./poker/index.html", "./poker/manifest.webmanifest", "./poker/icon.svg", "./poker/icon-180.png", "./school/math340/", "./school/math340/index.html", "./fonts/archivo.woff2", "./fonts/symbols.woff2"]
   .concat(walk("school/math340", []).filter(f => f !== "school/math340/index.html").map(f => "./" + f));
 const swTpl = read("site", "sw.tpl.js");
 /* the stamp covers the two built pages and every precached file's contents, so editing Math 340's own app.js or

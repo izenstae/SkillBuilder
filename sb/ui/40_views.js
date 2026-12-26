@@ -29,7 +29,7 @@ function route() {
   var parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (!parts.length) parts = ["home"];
   if (VIEWS.indexOf(parts[0]) < 0) parts = ["home"];
-  view = parts[0]; curHash = "#/" + parts.join("/");
+  var from = view; view = parts[0]; curHash = "#/" + parts.join("/");
   if (view !== "drill") { if (sess) clockSession(sess); if (sess || cp) { sess = null; cp = null; } q = null; cancelAnimationFrame(raf); }
   if (view !== "c" || parts[2] !== "apply") game = game && game.over ? null : game;
   schoolLeave();
@@ -54,7 +54,7 @@ function route() {
   main.querySelectorAll(".subnav [aria-current]").forEach(function (t) { var n = t.parentNode; if (n.scrollWidth > n.clientWidth) n.scrollLeft = t.offsetLeft - n.offsetLeft - (n.clientWidth - t.offsetWidth) / 2; });   /* a phone: the open tab in sight */
   typeset(main); clockTouch(); clockPoker();
   drawNav(); drawGamePill();
-  if (view !== "drill") window.scrollTo(0, 0);
+  if (view !== "drill" || from !== "drill") window.scrollTo(0, 0);
   /* keyboard and screen-reader users land on the new view (main has tabindex=-1), unless the view already focused a control */
   if (!main.contains(document.activeElement)) { try { main.focus({ preventScroll: true }); } catch (e) { main.focus(); } }
 }

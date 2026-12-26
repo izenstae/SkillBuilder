@@ -29,6 +29,8 @@
    play: the deck on Today, a course's banner, a drill's top bar.
    ============================================================ */
 @font-face{font-family:"Archivo"; src:url("fonts/archivo.woff2") format("woff2"); font-weight:100 900; font-stretch:62% 125%; font-display:swap}
+/* the chess pieces, card suits, play, gear and two-way arrow: iOS and macOS would otherwise pick their own glyph or an emoji for these */
+@font-face{font-family:"SB Symbols"; src:url("fonts/symbols.woff2") format("woff2"); unicode-range:U+2194,U+25B6,U+265A-2660,U+2663,U+2665,U+2666,U+2699; font-display:block}
 :root{
   --paper:#E9EFF7; --paper2:#DDE6F1; --card:#FFFFFF; --ink:#0F1B3D; --ink2:#435077; --ink3:#5A668B; --rule:#D0DAE8; --rule2:#A9B7CF;
   --accent:#2340E0; --on-accent:#fff; --on-badge:#fff; --green:#0B7A45; --gold:#875800; --blue:#0A62B5; --purple:#5E33E0; --red:#C81F36;
@@ -41,7 +43,7 @@
   --k-quant:#B9D62F; --o-quant:#0F1B3D; --k-polymath:#12ABA4; --o-polymath:#0F1B3D; --k-math250:#6236E8; --o-math250:#fff; --k-stat455:#BE2389; --o-stat455:#fff; --k-math340:#6A4FB6; --o-math340:#fff; --k-school:#3D4B7D; --o-school:#fff;
   /* the names the screens were written against */
   --bone:var(--ink); --dim:var(--ink2); --faint:var(--ink3); --line:var(--rule); --felt:var(--card); --raise:var(--paper2);
-  --sans:"Archivo",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --sans:"Archivo","SB Symbols",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   --mono:var(--sans); --serif:var(--sans);
   --code:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
   --pop:cubic-bezier(.2,1.3,.4,1); --out:cubic-bezier(.2,.8,.2,1);
@@ -81,8 +83,9 @@ kbd{font:12.5px var(--sans); color:var(--ink3); border:1px solid var(--rule2); b
 .tw{font-size:1.15em} .tw.big{font-size:2.2em; line-height:1.2} .tr{color:var(--ink2); font-style:italic; margin-left:6px}
 
 /* ---- the rail (a bottom bar on a phone) ---- */
-body{padding-left:92px}
-.top{position:fixed; left:0; top:0; bottom:0; z-index:30; width:92px; background:var(--rail); color:var(--on-rail)}
+/* the insets are the notch and rounded corners of an iPhone on its side */
+body{padding-left:calc(92px + env(safe-area-inset-left))}
+.top{position:fixed; left:0; top:0; bottom:0; z-index:30; width:calc(92px + env(safe-area-inset-left)); padding:env(safe-area-inset-top) 0 0 env(safe-area-inset-left); background:var(--rail); color:var(--on-rail)}
 .topin{height:100%; display:flex; flex-direction:column; align-items:center; gap:10px; padding:18px 0 16px; overflow-y:auto; scrollbar-width:none} .topin::-webkit-scrollbar{display:none}
 .brand{display:grid; place-items:center; text-decoration:none; color:var(--on-rail); flex:0 0 auto; margin-bottom:8px} .brand span{display:none}
 .brand .mark{width:44px; height:44px; display:block} .brand .mark rect{transform-box:fill-box; transform-origin:bottom; transition:transform .35s var(--pop)} .brand:hover .mark rect:nth-of-type(1){transform:scaleY(1.5)} .brand:hover .mark rect:nth-of-type(2){transform:scaleY(.7)} .brand:hover .mark rect:nth-of-type(3){transform:scaleY(.85)}
@@ -106,13 +109,13 @@ body{padding-left:92px}
 @keyframes pulse{50%{opacity:.3}}
 @media(max-width:760px){
   body{padding-left:0}
-  .top{position:sticky; width:auto; bottom:auto; right:0} .topin{flex-direction:row; height:52px; padding:0 14px; overflow:visible} .brand{margin:0; grid-template-columns:auto auto; gap:9px; font-size:17px; font-weight:750; font-stretch:112%} .brand span{display:block} .brand .mark{width:28px; height:28px}
+  .top{position:sticky; width:auto; bottom:auto; right:0; padding-left:0} .topin{flex-direction:row; height:52px; padding:0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); overflow:visible} .brand{margin:0; grid-template-columns:auto auto; gap:9px; font-size:17px; font-weight:750; font-stretch:112%} .brand span{display:block} .brand .mark{width:28px; height:28px}
   .topr{flex-direction:row; margin-left:auto; gap:8px} .gpill{flex-direction:row; gap:6px} .gpill .gring{width:24px; height:24px} .spill span{display:none} .spill{padding:9px}
-  .nav{position:fixed; left:0; right:0; bottom:0; z-index:30; flex-direction:row; gap:2px; width:auto; background:var(--rail); padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .nav{position:fixed; left:0; right:0; bottom:0; z-index:30; flex-direction:row; gap:2px; width:auto; background:var(--rail); padding:6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left))}
   .navi{flex:1; min-height:48px; gap:3px; font-size:11.5px; border-radius:12px} .navi .nbadge{top:1px; height:17px; min-width:17px; font-size:11px}
 }
-.wrap{position:relative; max-width:1240px; margin:0 auto; padding:30px 32px 90px} #main:focus{outline:none}
-@media(max-width:760px){ .wrap{padding:16px 14px calc(96px + env(safe-area-inset-bottom))} }
+.wrap{position:relative; max-width:1240px; margin:0 auto; padding:30px max(32px, env(safe-area-inset-right)) 90px 32px} #main:focus{outline:none}
+@media(max-width:760px){ .wrap{padding:16px max(14px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left))} }
 /* a persistent line under the masthead when saving is off or has failed; drawSaveTag fills it */
 .savebar{position:relative; z-index:1; max-width:1240px; margin:0 auto; padding:10px 32px; font-size:13.5px; font-weight:600; color:var(--red)} .savebar a{color:var(--red)}
 @media(max-width:760px){ .savebar{padding:8px 14px} }
@@ -125,11 +128,11 @@ body{padding-left:92px}
 .ph h3{flex:1 1 auto; display:flex; align-items:center; gap:12px; font:600 12.5px/1.2 var(--sans); color:var(--ink2); min-width:0; white-space:nowrap}
 .ph h3:after{content:""; flex:1; height:1px; background:var(--rule); min-width:12px}
 .ph a,.ph span{font-size:12.5px; color:var(--ink3); margin-left:auto; text-align:right; line-height:1.4} .ph span.tag{white-space:nowrap} .ph a{color:var(--accent); text-decoration:none} .ph a:hover{text-decoration:underline}
-.pnote{font-size:13.5px; color:var(--ink2); line-height:1.6; margin-top:10px} .pnote a{color:var(--accent)} .pnote b{color:var(--ink); font-weight:600}
+.pnote{font-size:13.5px; color:var(--ink2); line-height:1.6; margin-top:10px} .pnote a{color:var(--accent)} .pnote b{color:var(--ink); font-weight:600} .pnote + .row,.pnote + .act,.pnote + .chips,.pnote + .daytabs{margin-top:14px}
 .pbar{height:4px; background:var(--rule); overflow:hidden} .pbar span{display:block; height:100%; background:var(--ink)}
 .pbar.gold span{background:var(--gold)}
 .clist > div{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--rule); font-size:14px; align-items:center}
-.clist > div:last-child{border-bottom:0} .clist span{color:var(--ink)} .clist > div > span{min-width:0; overflow-wrap:anywhere} .clist > div > b{font:13px var(--sans); color:var(--ink2); text-align:right; flex:0 1 auto; min-width:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums} .clist b.due{color:var(--accent)}
+.clist > div:last-child{border-bottom:0} .clist span{color:var(--ink)} .clist > div > span{min-width:0; overflow-wrap:anywhere} .clist > div > b{font:13px var(--sans); color:var(--ink2); text-align:right; flex:0 1 auto; min-width:min-content; overflow-wrap:break-word; font-variant-numeric:tabular-nums} .clist b.due{color:var(--accent)}
 .clist small{display:block; color:var(--ink3); font-size:12.5px; line-height:1.45}
 .row{display:flex; gap:8px; align-items:stretch; flex-wrap:wrap}
 .act{font-family:var(--sans); font-size:13.5px; font-weight:600; letter-spacing:.01em; background:var(--ink); color:var(--paper); border:1px solid var(--ink); border-radius:11px; padding:10px 16px; min-height:40px; cursor:pointer; transition:background .12s, border-color .12s, color .12s, transform .06s; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:8px}
@@ -162,9 +165,9 @@ body{padding-left:92px}
 .tag{display:inline-block; font:600 12px var(--sans); border-radius:7px; padding:2px 6px; background:var(--paper2); color:var(--ink2); vertical-align:2px}
 .tag.gold{background:var(--gold); color:var(--on-badge)} .tag.red{background:var(--red); color:var(--on-badge)} .tag.green{background:var(--green); color:var(--on-badge)} .tag.blue{background:var(--blue); color:var(--on-badge)} .tag.school{background:var(--tint-purple); color:var(--purple)}
 .toasts{position:fixed; right:18px; bottom:18px; z-index:60; display:flex; flex-direction:column; gap:8px; align-items:flex-end; pointer-events:none}
-@media(max-width:760px){ .toasts{bottom:84px; left:16px; right:16px; align-items:stretch} }
+@media(max-width:760px){ .toasts{bottom:calc(84px + env(safe-area-inset-bottom)); left:16px; right:16px; align-items:stretch} }
 .toast{background:var(--inv); color:var(--on-inv2); border-left:3px solid var(--accent); border-radius:11px; padding:11px 15px; font-size:13.5px; box-shadow:0 10px 30px rgba(0,0,0,.25); max-width:380px; animation:tin .25s ease-out; transition:opacity .4s, transform .4s}
-.toast b{color:var(--on-inv)} .toast.goal{border-left-color:var(--green)} .toast.xp{padding:6px 12px; font-size:12px} .toast.out{opacity:0; transform:translateY(6px)} .toast .ttro{margin-right:6px}
+.toast b{color:var(--on-inv)} .toast.t-goal{border-left-color:var(--green)} .toast.t-xp{padding:6px 12px; font-size:12px} .toast.out{opacity:0; transform:translateY(6px)} .toast .ttro{margin-right:6px}
 @keyframes tin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
 details.help{margin-top:18px; border-top:1px solid var(--rule); padding-top:12px}
 details.help summary{font:600 12.5px var(--sans); color:var(--ink2); cursor:pointer; list-style:none} details.help summary::-webkit-details-marker{display:none} details.help summary:before{content:"+ "; color:var(--accent)} details.help[open] summary:before{content:"− "}
@@ -417,7 +420,7 @@ a.ccard{display:flex; flex-direction:column; min-height:236px; background:var(--
 .sq.l{background:var(--sq-l)} .sq.d{background:var(--sq-d)}
 /* both sides use the solid glyphs, so a piece's shape never depends on its colour: white is ivory with a black outline,
    black is near-black with a pale rim that keeps it readable on the dark squares */
-.sq .p, .promo .p{position:relative; z-index:1; display:block; line-height:1; pointer-events:none; font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",sans-serif; font-variant-emoji:text;
+.sq .p, .promo .p{position:relative; z-index:1; display:block; line-height:1; pointer-events:none; font-family:"SB Symbols","Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",sans-serif; font-variant-emoji:text;
   color:#16130F; text-shadow:1px 0 0 rgba(255,250,235,.7), -1px 0 0 rgba(255,250,235,.7), 0 1px 0 rgba(255,250,235,.7), 0 -1px 0 rgba(255,250,235,.7), 0 2px 3px rgba(0,0,0,.35)}
 .sq .p.w, .promo .p.w{color:#FFFDF6; text-shadow:1.5px 0 0 #16130F, -1.5px 0 0 #16130F, 0 1.5px 0 #16130F, 0 -1.5px 0 #16130F, 1px 1px 0 #16130F, -1px -1px 0 #16130F, 1px -1px 0 #16130F, -1px 1px 0 #16130F, 0 2px 3px rgba(0,0,0,.4)}
 .sq.sel{box-shadow:inset 0 0 0 3px var(--accent)} .sq.mark{box-shadow:inset 0 0 0 3px var(--accent)} .sq.last{box-shadow:inset 0 0 0 3px rgba(47,92,158,.85)}
@@ -435,7 +438,7 @@ a.ccard{display:flex; flex-direction:column; min-height:236px; background:var(--
 .lvname{font-size:30px; font-weight:750; font-stretch:112%; letter-spacing:-.015em} .lvname .up{color:var(--green); font:14px var(--sans); margin-left:8px} .lvname .down{color:var(--red); font:14px var(--sans); margin-left:8px} .lvabout{color:var(--ink2); font-size:14.5px; margin:6px 0 12px; line-height:1.55}
 .lvbar{height:5px; background:var(--rule); overflow:hidden} .lvbar span{display:block; height:100%; background:var(--accent)} .lvcap{font:13px var(--sans); color:var(--ink2); margin-top:8px}
 @media(max-width:620px){ .lvhero{grid-template-columns:1fr} .lvrate{font-size:54px} }
-.ladder{display:flex; flex-direction:column} .ladder > div{display:grid; grid-template-columns:110px 1fr; gap:10px; padding:9px 10px; font-size:13.5px; color:var(--ink2); border-bottom:1px solid var(--rule)} .ladder > div:last-child{border-bottom:0} .ladder > div b{color:var(--ink); font-size:15px; font-weight:750; font-stretch:112%} .ladder > div.cur{background:var(--tint-accent); border-left:3px solid var(--accent); padding-left:10px} .ladder > div.done b{color:var(--green)}
+.ladder{display:flex; flex-direction:column} .ladder > div{display:grid; grid-template-columns:118px 1fr; gap:10px; padding:9px 10px; font-size:13.5px; color:var(--ink2); border-bottom:1px solid var(--rule)} .ladder > div:last-child{border-bottom:0} .ladder > div b{color:var(--ink); font-size:15px; font-weight:750; font-stretch:112%} .ladder > div.cur{background:var(--tint-accent); border-left:3px solid var(--accent); padding-left:10px} .ladder > div.done b{color:var(--green)}
 .chart{position:relative} .chart svg{display:block; width:100%; height:auto; overflow:visible} .chart .grid line{stroke:var(--rule)} .chart .grid text{fill:var(--ink3); font:12px var(--sans)} .chart .ln{fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round} .chart .ln.b{stroke:var(--blue)} .chart .dot{fill:var(--accent); stroke:var(--card); stroke-width:2} .chart .ar{fill:var(--tint-accent)}
 
 /* ---- conversation ---- */
@@ -608,7 +611,7 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 .clock *{color:inherit !important} .tinted .kick{color:var(--ink2)}
 .fc > div.today{box-shadow:inset 0 0 0 3px var(--ink)} .fc > div.heavy{box-shadow:inset 0 0 0 3px var(--red)}
 .evt.study.on{padding:0 7px; font-size:11.5px; line-height:15px; box-shadow:inset 0 0 0 1px var(--card)} .dot.k-hockey{background:var(--ink)}
-.toast{border:0; border-radius:14px; padding:13px 18px; font-size:14px} .toast:is(.goal,.trophy,.rank){display:block; background:var(--inv)} .toast.trophy:not(.out){opacity:1}
+.toast{border:0; border-radius:14px; padding:13px 18px; font-size:14px}
 .hero .kick{font-size:14px}
 @media(max-width:760px){
   .vhead h1{font-size:33px} .subnav{gap:2px; max-width:100%} .subnav a{padding:8px 12px} .chead.flood{padding:20px 20px 18px; min-height:0; border-radius:24px} .chead.flood p{font-size:14.5px} .chead.flood .cg{font-size:200px; right:-4%} .chead.flood .cmeta{font-size:13.5px} .chead.slim .cg{font-size:140px}
@@ -619,9 +622,18 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 @media(max-width:760px) and (max-height:740px){ main.v-polymath .subnav{padding:2px} main.v-polymath .subnav a{min-height:32px; padding:4px 10px} main.v-polymath .pbar{height:4px} }
 
 @media (pointer:coarse){
-  .chip,.pblock .chip{min-height:40px; padding:9px 14px; display:inline-flex; align-items:center} .spill{min-height:40px; padding:9px 12px} .tbtn{width:40px; height:40px} .gpill{min-height:40px; padding:5px 12px 5px 7px}
+  .chip,.pblock .chip{min-height:40px; padding:9px 14px; display:inline-flex; align-items:center; justify-content:center; gap:.35em} .spill{min-height:40px; padding:9px 12px} .tbtn{width:40px; height:40px} .gpill{min-height:40px; padding:5px 12px 5px 7px}
   .ph a{display:inline-block; padding:12px 6px; margin:-12px -6px -12px auto}
+  /* iOS zooms the whole page in when a field smaller than 16px takes focus, and does not zoom back out */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px !important}
 }
+@media (hover:none){ .deck .act:not(.go):hover{background:transparent; color:var(--on)} }   /* a tap leaves :hover behind on a touch screen */
+/* a phone on its side: the whole board fits, with the game beside it */
+@media (max-height:500px) and (orientation:landscape){
+  .board{width:min(100%, 420px, calc(100vh - 24px)); width:min(100%, 420px, calc(100dvh - 24px))} .board.sm{width:min(100%, 300px, calc(100dvh - 24px))} .board.xs{width:220px}
+  .playgrid{grid-template-columns:minmax(0, min(420px, calc(100dvh - 24px))) minmax(0, 1fr)}
+}
+@media (max-height:500px) and (orientation:landscape) and (max-width:760px){ .top{position:static} .rjump{top:0} .board{width:min(100%, 420px, calc(100dvh - 84px - env(safe-area-inset-bottom)))} .playgrid{grid-template-columns:minmax(0, min(420px, calc(100dvh - 84px - env(safe-area-inset-bottom)))) minmax(0, 1fr)} }
 @media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important} }
 </style>
 </head>
@@ -24474,11 +24486,12 @@ function gmGoalCheck() {
   gmCheckTrophies();
 }
 function hubTotalXP() { return gmTotal(plog); }
+/* the style is prefixed: a bare "goal" or "trophy" also names a page element, whose colours the message would take */
 function toast(html, cls) {
-  var box = $("toasts"), t = el("div", "toast " + (cls || ""), html);
+  var box = $("toasts"), t = el("div", "toast" + (cls ? " t-" + cls : ""), html);
   box.appendChild(t);
   /* a run of trophies must not cover the page, and must not push out a notice such as the schedule restart */
-  var extra = box.querySelectorAll(".toast.trophy,.toast.xp,.toast.rank"); for (var i = 0; i < extra.length - 3; i++) extra[i].remove();
+  var extra = box.querySelectorAll(".toast.t-trophy,.toast.t-xp,.toast.t-rank"); for (var i = 0; i < extra.length - 3; i++) extra[i].remove();
   setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 450); }, cls === "xp" ? 1600 : 4200);
 }
 function gmRing(frac, size) {
@@ -25212,7 +25225,7 @@ function drawPlay(host) {
     var col = el("div", "chips"); ["White", "Black"].forEach(function (nm, i) { var b = el("button", "chip" + (i === 0 ? " on" : ""), nm); b.type = "button"; b.onclick = function () { chosen.color = i === 0 ? 1 : -1; col.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); }; col.appendChild(b); });
     p.appendChild(col);
     var row = el("div", "row"); row.style.marginTop = "14px";
-    row.appendChild(btn("Start the game", "go", function () { HUB.gstate.chessLevel = chosen.level; clockTouch(); CLOCK.s.game = 0; game = chPlayNew(chosen.level, chosen.color); saveSoon(); drawPlay(host); }));
+    row.appendChild(btn("Start the game", "go", function () { HUB.gstate.chessLevel = chosen.level; clockTouch(); CLOCK.s.game = 0; game = chPlayNew(chosen.level, chosen.color); saveSoon(); drawPlay(host); showBoard(); }));
     p.appendChild(row);
     host.appendChild(p);
     var S = HUB.chess ? chlSummary(HUB.chess) : null;
@@ -25232,6 +25245,11 @@ function drawPlay(host) {
   grid.appendChild(left); grid.appendChild(right); host.appendChild(grid);
   drawPlaySide(); drawPlayFeed(null);
   if (!game.over && game.s.side !== game.color) engineTurn();
+}
+/* on a phone the board starts below the fold: bring it up under the top bar */
+function showBoard() {
+  var r = gameBoard.getBoundingClientRect(), nav = $("nav").getBoundingClientRect(), end = nav.top > innerHeight / 2 ? nav.top : innerHeight, top = document.querySelector(".top"), bar = getComputedStyle(top).position === "sticky" ? top.offsetHeight : 0;
+  if (r.top < bar || r.bottom > end) window.scrollTo(0, window.scrollY + r.top - bar - 10);
 }
 function heroPlays(m) {
   if (!game || game.over || gameThinking || game.s.side !== game.color) return;
@@ -25329,7 +25347,7 @@ function route() {
   var parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (!parts.length) parts = ["home"];
   if (VIEWS.indexOf(parts[0]) < 0) parts = ["home"];
-  view = parts[0]; curHash = "#/" + parts.join("/");
+  var from = view; view = parts[0]; curHash = "#/" + parts.join("/");
   if (view !== "drill") { if (sess) clockSession(sess); if (sess || cp) { sess = null; cp = null; } q = null; cancelAnimationFrame(raf); }
   if (view !== "c" || parts[2] !== "apply") game = game && game.over ? null : game;
   schoolLeave();
@@ -25354,7 +25372,7 @@ function route() {
   main.querySelectorAll(".subnav [aria-current]").forEach(function (t) { var n = t.parentNode; if (n.scrollWidth > n.clientWidth) n.scrollLeft = t.offsetLeft - n.offsetLeft - (n.clientWidth - t.offsetWidth) / 2; });   /* a phone: the open tab in sight */
   typeset(main); clockTouch(); clockPoker();
   drawNav(); drawGamePill();
-  if (view !== "drill") window.scrollTo(0, 0);
+  if (view !== "drill" || from !== "drill") window.scrollTo(0, 0);
   /* keyboard and screen-reader users land on the new view (main has tabindex=-1), unless the view already focused a control */
   if (!main.contains(document.activeElement)) { try { main.focus({ preventScroll: true }); } catch (e) { main.focus(); } }
 }

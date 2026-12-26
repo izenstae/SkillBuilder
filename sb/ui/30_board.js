@@ -81,7 +81,7 @@ function drawPlay(host) {
     var col = el("div", "chips"); ["White", "Black"].forEach(function (nm, i) { var b = el("button", "chip" + (i === 0 ? " on" : ""), nm); b.type = "button"; b.onclick = function () { chosen.color = i === 0 ? 1 : -1; col.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); }; col.appendChild(b); });
     p.appendChild(col);
     var row = el("div", "row"); row.style.marginTop = "14px";
-    row.appendChild(btn("Start the game", "go", function () { HUB.gstate.chessLevel = chosen.level; clockTouch(); CLOCK.s.game = 0; game = chPlayNew(chosen.level, chosen.color); saveSoon(); drawPlay(host); }));
+    row.appendChild(btn("Start the game", "go", function () { HUB.gstate.chessLevel = chosen.level; clockTouch(); CLOCK.s.game = 0; game = chPlayNew(chosen.level, chosen.color); saveSoon(); drawPlay(host); showBoard(); }));
     p.appendChild(row);
     host.appendChild(p);
     var S = HUB.chess ? chlSummary(HUB.chess) : null;
@@ -101,6 +101,11 @@ function drawPlay(host) {
   grid.appendChild(left); grid.appendChild(right); host.appendChild(grid);
   drawPlaySide(); drawPlayFeed(null);
   if (!game.over && game.s.side !== game.color) engineTurn();
+}
+/* on a phone the board starts below the fold: bring it up under the top bar */
+function showBoard() {
+  var r = gameBoard.getBoundingClientRect(), nav = $("nav").getBoundingClientRect(), end = nav.top > innerHeight / 2 ? nav.top : innerHeight, top = document.querySelector(".top"), bar = getComputedStyle(top).position === "sticky" ? top.offsetHeight : 0;
+  if (r.top < bar || r.bottom > end) window.scrollTo(0, window.scrollY + r.top - bar - 10);
 }
 function heroPlays(m) {
   if (!game || game.over || gameThinking || game.s.side !== game.color) return;
