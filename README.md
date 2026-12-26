@@ -1,8 +1,55 @@
-# Skill Builder
+# Ascend
 
-One hub for everything you are learning, built the way PokerPro was built: a path from zero to pro for each skill, drills on a spaced-repetition schedule with a speed gate, a simulated setting where the knowledge has to be used, and a level measured from what you actually do. Around all of it, a learning calendar that knows your classes and hockey and tells you what to study today without overloading you, with schoolwork first.
+The place to run your day. One front page for tasks, goals, a line to get you going, the markets, the economic calendar and the news. Behind it is **Skill Builder**: poker, chess, languages, quant games and coursework, planned around classes, hockey and sleep. It is one web page with no server, it works offline on a Mac, iPad and iPhone, and it syncs between them.
 
-Every track, one page, no server:
+**Open it:** <https://izenstae.github.io/SkillBuilder/>
+
+![The front page: quote, tasks, goals, markets and the economic calendar](docs/img/home.webp)
+
+*Every screenshot uses made-up tasks, goals, headlines and prices.*
+
+## What is on the front page
+
+Each section's title opens its own page.
+
+- **Quote**: one a day from a collection of public-domain lines, or your own.
+- **Tasks**: to-dos, the goal steps set for today, and what your calendar says is due. The + button on most screens adds a task, a deadline or an idea; "Essay draft by friday" sets the date itself.
+- **Goals**: each counts its own week, from steps you tick off, lessons passed, reading days or study minutes. A step gets a time in the day's plan, in the free hours around classes and hockey.
+- **Tonight's check-in** and, from Sunday, the **Sunday reset**: look back, update the goals, set the week ahead.
+- **Recovery and sleep** from WHOOP, kept in that browser only.
+- **Markets**: live prices while the page is open. The Markets page has a graph and one plain sentence for every number.
+- **Economic calendar**: today's releases with their times, then their figures once they are out, each against the one before and with a graph of its past.
+- **News**: headlines from The Wall Street Journal and ESPN. Stories open on their own sites.
+- **Study**: what to do next, the day to scale, and Skill Builder's tracks.
+
+| Markets | One release |
+|---|---|
+| ![Markets page with a graph for each number](docs/img/markets.webp) | ![PCE page with its figures and graphs](docs/img/release.webp) |
+| **Goals** | **Skill Builder** |
+| ![Goals page](docs/img/goals.webp) | ![Skill Builder page](docs/img/skills.webp) |
+
+![The front page, the Tasks page and a price on an iPhone](docs/img/phone.webp)
+
+## Where the news and numbers come from
+
+| | Source | Needs |
+|---|---|---|
+| Treasury yields, fed funds rate, inflation, unemployment, jobs, Fed announcements, release dates | Treasury, New York Fed, BLS, BEA, Federal Reserve: public records, written to `world/latest.json` by the deploy workflow three times a day (`tools/world.js`) | nothing |
+| US fund prices, live | Finnhub | the connector and a free key |
+| Bitcoin, live | Coinbase | the connector |
+| Index levels, oil, the dollar, a year of history | Yahoo Finance, which has no official free service and can lag or stop | the connector |
+| Figures in the economic calendar, with their past | FRED | the connector and a free key |
+| Headlines | WSJ and ESPN feeds | the connector |
+
+The connector is a small private service in your own free Cloudflare account ([`news/`](news/README.md)). Newspaper headlines and keys never go in this public page or repository. A source that fails keeps its last value with its own date, and the study plan never waits for any of them.
+
+## Private things
+
+Goals, tasks and check-ins stay on the device until you choose a passphrase. Then they are locked in the browser (AES-256-GCM, with a key made from the passphrase) before they go into the sync file, a secret GitHub gist. Nobody can recover a lost passphrase. A backup file, from Sync, backup and install, is readable, so keep it somewhere private.
+
+## Skill Builder
+
+A path from zero to pro for each skill, drills on a spaced-repetition schedule with a speed gate, a simulated setting where the knowledge has to be used, and a level measured from what you actually do. A learning calendar knows your classes and hockey and says what to study today without overloading you, with schoolwork first.
 
 | Track | Learn | Drill | Apply | Level |
 |---|---|---|---|---|
@@ -19,9 +66,9 @@ Every track, one page, no server:
 
 Everything is one page: the Math 340 studio draws inside the hub at `#/school/math340/…` and PokerPro runs inside the hub at `#/poker/…` with the hub's header, tabs and theme, so nothing hands you off to another app. It installs on a Mac, iPad and iPhone, works offline after the first visit, and syncs between devices through one private GitHub gist with a merge that never overwrites.
 
-## Using it
+### Using it
 
-- **Today** is the home page: the next block fills the top in its track's colour (flip through the rest with the arrows or a swipe), the day is drawn to scale with classes and hockey above the study blocks, and below is the day's plan in order, built by the planner from what every track needs, placed into the free windows of your calendar. Schoolwork comes first (due flashcards, the redo queue, a timed set the night before a quiz, a full rehearsal in the two weeks before an exam, time reserved before a homework deadline; for MATH 250, enough lessons a day that each is done before its class), then reviews by how overdue they are, then at most two new lessons, each only if the next five weeks can hold the reviews it brings (while any skill has more reviews due than one sitting can finish, new lessons wait, a second sitting takes their place, and the page shows the day you will be caught up; school lessons go on), then Polymath's reading and field practice, then one applied session. The plan is what is left of the day from now: work already done comes off it, breaks between blocks are counted, a block no free window can hold any more moves to later, and the top line says how long is left and when you would finish. Reading is given in pages, as many as fit at your own speed, and never less than the pages that keep the streak. Study in a skill that belongs to a deep field counts as that day's field practice, so it is asked for once. Lengths come from your own timed sessions: reviews, lessons, conversations, dictations, chess games, timed sets, recall, and reading (start the reading clock on Polymath, and logging pages stops it).
+- **The study plan** on Today: the next block fills a banner in its track's colour (flip through the rest with the arrows or a swipe), the day is drawn to scale with classes and hockey above the study blocks, and below is the day's plan in order, built by the planner from what every track needs, placed into the free windows of your calendar. Schoolwork comes first (due flashcards, the redo queue, a timed set the night before a quiz, a full rehearsal in the two weeks before an exam, time reserved before a homework deadline; for MATH 250, enough lessons a day that each is done before its class), then reviews by how overdue they are, then at most two new lessons, each only if the next five weeks can hold the reviews it brings (while any skill has more reviews due than one sitting can finish, new lessons wait, a second sitting takes their place, and the page shows the day you will be caught up; school lessons go on), then Polymath's reading and field practice, then one applied session. The plan is what is left of the day from now: work already done comes off it, breaks between blocks are counted, a block no free window can hold any more moves to later, and the top line says how long is left and when you would finish. Reading is given in pages, as many as fit at your own speed, and never less than the pages that keep the streak. Study in a skill that belongs to a deep field counts as that day's field practice, so it is asked for once. Lengths come from your own timed sessions: reviews, lessons, conversations, dictations, chess games, timed sets, recall, and reading (start the reading clock on Polymath, and logging pages stops it).
 - **In season**: a switch in Settings drops the daily limit, so the plan may use all the free time around classes and training, coursework first; sleep, wind-down and recovery stay free
 - **Sleep and recovery**: every night keeps its hours of sleep (8.5 to start) and a wind-down before them. An early morning brings bedtime forward, a late game moves the next day's start, and a short night, a game or travel day or a low recovery score makes a small day with nothing new but schoolwork. The recovery score is typed in on Today, or comes from WHOOP through the small connector in `whoop/`, and stays in that browser: never synced, never in the backup file
 - **Early mornings**: a start and an end date in Settings. Outside them the day starts at the normal time, and practice, lift or film before it is left out; games and trips stay
@@ -34,7 +81,7 @@ Everything is one page: the Math 340 studio draws inside the hub at `#/school/ma
 - **Library**: every reference card and glossary term across skills, searchable; the reading lists; and *The method*, the science each rule rests on, with sources.
 - **Sync, backup and install**: the token, the devices that have synced, the log, a JSON backup that merges on restore, and the install steps for each device.
 
-## How it makes things stick
+### How it makes things stick
 
 The schedule is PokerPro's: every skill sits in one of eight Leitner boxes and climbs only on a day it is due, after clean answers inside a time goal that tightens as the box rises (gaps of 1, 3, 7, 16, 35, 80, 180 days). A miss drops a box and comes back two questions later. Sessions interleave. Recall cards make you say a lesson's rule before revealing it. A confidence prompt after each answer builds a calibration score. XP, a daily goal, a streak with freezes, ranks and trophies reward what builds skill; the levels measure outcomes and can go down.
 
@@ -60,6 +107,8 @@ sb/
   planner.js            the learning calendar: free windows, the daily budget, the plan, the forecast
   week.js               the next seven days: a rehearsal of each with the same planner, and what moves to lighter days
   ics.js                imported calendars: the .ics parser and recurrence, busy time and deadlines by date
+  life.js               goals, steps, tasks, ideas, check-ins, the Sunday reset, quotes, and their merge
+  world.js              news, prices, the economic calendar: their shape, wording and graph rules
   school.js             the School track: course registry, the SCHOOL_APPS registry the inlined course apps join, reading a course's saved progress, what it needs today
   hubsync.js            the cross-device merge for hub + PokerPro + Math 340 + Polymath state
   quant.js              the quant games, scoring, the plan
@@ -76,6 +125,10 @@ sb/
   app.tpl.html          the hub's shell and CSS
   ui/                   the hub's screens, concatenated in order by the build
 test/                   PokerPro's tests, and sb_*.test.js for the hub's modules
+news/                   the private news and prices connector (a Cloudflare Worker)
+whoop/                  the private WHOOP connector (a Cloudflare Worker)
+tools/world.js          writes the public numbers and release dates when the site is published
+tools/sample.js         made-up data for the smoke test and the screenshots
 tools/smoke.js          a headless browser pass over every screen of the built hub (Playwright)
 docs/ADDING_A_COURSE.md how new coursework and new skills get in
 ```
@@ -91,7 +144,7 @@ node tools/smoke.js  # the headless pass (needs Playwright with Chromium)
 
 `test/run.js` runs the suites side by side and finds every `test/*.test.js` by itself; `node test/run.js sb_chess_drills` runs one. Under it `test/steady.js` fixes the luck and the date, and `tools/smoke.js` does the same in the browser, so a run gives the same result every time. `TEST_SEED`, `TEST_NOW` and `TEST_TICK` change them. A failure prints the values that repeat it. Every night `.github/workflows/explore.yml` runs everything with fresh luck and the real date, and opens an issue if a question turns out wrong.
 
-The hub's suites: `sb_chess.test.js` (perft against the published counts, SAN, mates, grading), `sb_planner.test.js` (windows, budgets, the plan's ordering and caps, the forecast), `sb_week.test.js` (lessons and pages move to days with room and never past a class, reviews stay on theirs, backlogs roll on), `sb_ics.test.js` (.ics parsing, recurrence, moved and cancelled occurrences, deadlines, imported busy time, assignment work and the dynamic budget in the planner), `sb_lang.test.js` (every lesson of every language resolves, every drill and every word at every box produces a gradable question, the level model), `sb_chess_drills.test.js` (every lesson has a board drill, curated puzzles verified by the engine, generated mates really mate, forks really fork, pins are pins and line tactics win material, the structure definitions on known positions, the square rule agrees with a search, a full graded game), `sb_sync.test.js` (the merge is commutative and idempotent, a wipe wins), `sb_quant.test.js` (every game, Zetamac's exact ranges, the 80 in 8's options).
+The hub's suites: `sb_life.test.js` (goals, tasks and their merge), `sb_world.test.js` (the numbers and the public file), `sb_news.test.js` (the connector), `sb_chess.test.js` (perft against the published counts, SAN, mates, grading), `sb_planner.test.js` (windows, budgets, the plan's ordering and caps, the forecast), `sb_week.test.js` (lessons and pages move to days with room and never past a class, reviews stay on theirs, backlogs roll on), `sb_ics.test.js` (.ics parsing, recurrence, moved and cancelled occurrences, deadlines, imported busy time, assignment work and the dynamic budget in the planner), `sb_lang.test.js` (every lesson of every language resolves, every drill and every word at every box produces a gradable question, the level model), `sb_chess_drills.test.js` (every lesson has a board drill, curated puzzles verified by the engine, generated mates really mate, forks really fork, pins are pins and line tactics win material, the structure definitions on known positions, the square rule agrees with a search, a full graded game), `sb_sync.test.js` (the merge is commutative and idempotent, a wipe wins), `sb_quant.test.js` (every game, Zetamac's exact ranges, the 80 in 8's options).
 
 ## Adding content
 
@@ -99,7 +152,7 @@ Math 340 content is added week by week into `school/math340/data/` with no chang
 
 ## Deploy
 
-Push to `main`. The workflow builds, runs every test suite, assembles the site (the hub, `poker/`, `school/math340/`) and publishes it to GitHub Pages. If a publish fails, an issue assigned to the repository's owner says so, and it closes after the next one that works. The first time, set **Settings → Pages → Source** to **GitHub Actions**.
+Push to `main`. The workflow builds, runs every test suite, assembles the site (the hub, `poker/`, `school/math340/`) fetches the public numbers, and publishes it to GitHub Pages. It also runs three times a day to refresh those numbers; GitHub pauses that after 60 days without a commit. If a publish fails, an issue assigned to the repository's owner says so, and it closes after the next one that works. The first time, set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## License
 

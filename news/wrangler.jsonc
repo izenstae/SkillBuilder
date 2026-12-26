@@ -1,0 +1,10 @@
+{
+  "name": "skill-builder-news",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // the only page allowed to read answers
+  "vars": { "APP_URL": "https://izenstae.github.io/SkillBuilder/" },
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }]
+}

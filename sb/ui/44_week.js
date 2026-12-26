@@ -107,7 +107,7 @@ function weekPlan(now, far, lessonsToo) {   /* lessonsToo: far, but with new les
         var b = schoolBlocks(k, x.sc.code, schDemand(x.sc, R, t).items, 0, false, !!x.c); if (!x.c) b = b.filter(function (y) { return y.kind !== "practice"; });
         weekTook(courses, b, t); out = out.concat(b);
       });
-      return out;
+      return out.concat(stepBlocks(dk, key));
     } });
   W.key = key; W.fits = todayFits && { ok: function (id) { return P0.full.indexOf(id) < 0; }, take: function () {} }; var P0 = W.rows[0].plan; W.held = W.rows[0].plan.held.length > 0; W.late = SCHOOL_COURSES.filter(function (sc) { return schWeek[sc.id] && schWeek[sc.id].late; }).map(function (sc) { return { name: sc.code, n: schWeek[sc.id].late }; });
   /* assignment work with no free time before it is due */
@@ -151,7 +151,7 @@ function weekLine(W) {
 }
 /* what a day holds, in a few words */
 function weekGist(x) {
-  var B = x.plan.blocks.filter(function (b) { return plLive(b) && !b.nofit; }), out = [], by = {}, name = { review: "reviews", lesson: "lesson", field: "field practice", apply: "applied session", practice: "free practice", homework: "homework", assignment: "assignments", project: "project session" };
+  var B = x.plan.blocks.filter(function (b) { return plLive(b) && !b.nofit; }), out = [], by = {}, name = { review: "reviews", lesson: "lesson", field: "field practice", apply: "applied session", practice: "free practice", homework: "homework", assignment: "assignments", project: "project session", step: "goal steps" };
   B.forEach(function (b) { by[b.kind] = (by[b.kind] || 0) + 1; });
   if (by.assignment || by.homework) out.push(by.assignment ? "assignments" : "homework");
   if (by.project) out.push(name.project);
@@ -270,9 +270,22 @@ function readyLoad() { var r = {}; try { r = JSON.parse(STORE.get(READY_KEY) || 
 function readySet(key, v) { if (v == null) delete plReady[key]; else plReady[key] = v; Object.keys(plReady).sort().slice(0, -30).forEach(function (k) { delete plReady[k]; }); STORE.set(READY_KEY, JSON.stringify(plReady)); }
 function readySay(v) { return v < 34 ? "a light day: short reviews and school only" : v < 67 ? "the usual plan" : "the full plan"; }
 /* under the plan's headline: enter it, or see what it did */
+/* the Recovery page: up to thirty days kept in this browser, never synced and never in the backup */
+function drawRecovery(box) {
+  var today = todayKey(), v = plReady[today], c = whoopCfg(), H = c.hist && typeof c.hist === "object" ? c.hist : {}, days = [], nt = c.day === today && c.slept != null, sum = 0, n = 0, sl = 0, sn = 0, got = false;
+  for (var i = 29; i >= 0; i--) { var k = lfAdd(today, -i), h = H[k] || []; days.push({ k: k, r: plReady[k], s: h[0], need: h[1] }); if (plReady[k] != null) { sum += plReady[k]; n++; got = true; } if (h[0] != null) { sl += h[0]; sn++; got = true; } }
+  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Recovery and sleep</div><div class="vhead"><div><h1>' + (v == null ? "Recovery and sleep" : "Recovery " + v + "%") + "</h1><p>" + (v == null ? "No score yet today." : readySay(v).replace(/^./, function (x) { return x.toUpperCase(); }) + ".") + (nt ? " Slept " + c.slept + " of the " + c.need + " hours you needed." : "") + "</p></div></div>";
+  if (v == null) { var q = el("div", "panel"); q.style.marginBottom = "18px"; drawReady(q); box.appendChild(q); }
+  var bars = function (name, val, max, cls, tip) { return '<section class="panel" style="margin-bottom:18px"><div class="sech2"><h3>' + name + '</h3><span>last 30 days</span></div><div class="rbars">' + days.map(function (d, i) { var x = val(d); return '<div title="' + plKeyDate(d.k).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + ": " + (x == null ? "nothing recorded" : tip(d)) + '">' + (x == null ? "" : '<i class="' + cls(d) + '" style="height:' + Math.round(100 * Math.min(1, x / max)) + '%"></i>') + (d.need && name === "Sleep" ? '<u style="bottom:' + Math.round(100 * Math.min(1, d.need / max)) + '%"></u>' : "") + "</div>"; }).join("") + '</div><div class="wx"><span>' + plKeyDate(days[0].k).toLocaleDateString(undefined, { month: "short", day: "numeric" }) + "</span><span>today</span></div></section>"; };
+  if (n) box.insertAdjacentHTML("beforeend", bars("Recovery", function (d) { return d.r; }, 100, function (d) { return d.r < 34 ? "low" : d.r < 67 ? "mid" : "high"; }, function (d) { return d.r + "%"; }) );
+  if (sn) box.insertAdjacentHTML("beforeend", bars("Sleep", function (d) { return d.s; }, 11, function (d) { return d.need && d.s < d.need - 1 ? "low" : "high"; }, function (d) { return d.s + " h" + (d.need ? " of " + d.need + " needed" : ""); }) + '<p class="pnote">The line over each night is the sleep WHOOP said you needed.</p>');
+  if (!got) box.appendChild(el("div", "empty", "Nothing recorded yet. It fills in a day at a time from here."));
+  else box.appendChild(el("p", "pnote", (n ? "Average recovery: " + Math.round(sum / n) + "% over " + plural(n, "day") + ". " : "") + (sn ? "Average sleep: " + (Math.round(10 * sl / sn) / 10) + " h over " + plural(sn, "night") + "." : "")));
+  box.appendChild(el("p", "pnote", 'A low score makes a small day with nothing new but schoolwork. These numbers stay in this browser: they are not synced and not in the backup. <a href="#/calendar/settings">WHOOP settings</a>'));
+}
 function drawReady(box) {
   var key = todayKey(), v = plReady[key], d = el("div", "ready");
-  if (v != null) { var W = whoopCfg(), night = W.day === key && W.slept != null ? " Slept " + W.slept + " h of " + W.need + " needed." : ""; d.innerHTML = "<span>Recovery <b>" + v + "%</b>: " + readySay(v) + "." + night + "</span>"; d.appendChild(btn("Change", "ghost sm", function () { readySet(key, null); route(); })); box.appendChild(d); return; }
+  if (v != null) { var W = whoopCfg(), night = W.day === key && W.slept != null ? " Slept " + W.slept + " h of " + W.need + " needed." : ""; d.innerHTML = '<span><a href="#/recovery">Recovery <b>' + v + "%</b></a>: " + readySay(v) + "." + night + "</span>"; d.appendChild(btn("Change", "ghost sm", function () { readySet(key, null); route(); })); box.appendChild(d); return; }
   var f = el("form", "ready"); f.style.marginTop = "0"; f.innerHTML = '<label for="readyin">WHOOP recovery today, %</label><input id="readyin" type="number" inputmode="numeric" min="0" max="100" step="1" required>';
   var b = btn("Save", "ghost sm", function () {}); b.type = "submit"; b.onclick = null; f.appendChild(b);
   f.onsubmit = function (e) { e.preventDefault(); var n = Math.round(+f.querySelector("input").value); if (!(n >= 0 && n <= 100)) return; readySet(key, n); route(); };
@@ -313,10 +326,12 @@ async function whoopFetch(force) {
   var j = await whoopCall("GET", "/day"); whoopBusy = false;
   if (whoopCfg().url !== c.url) return;   /* disconnected meanwhile */
   var got = j.day === todayKey() && typeof j.recovery === "number" && j.recovery >= 0 && j.recovery <= 100, h = function (x) { return typeof x === "number" && isFinite(x) ? x : null; };
-  if (got) whoopSave({ state: "ok", at: now, day: j.day, slept: h(j.slept), need: h(j.need) });
+  /* the nights go into this browser's own record, for the Recovery page */
+  if (got) { var hist = c.hist && typeof c.hist === "object" ? c.hist : {}; hist[j.day] = [h(j.slept), h(j.need)]; Object.keys(hist).sort().slice(0, -30).forEach(function (k) { delete hist[k]; }); whoopSave({ state: "ok", at: now, day: j.day, slept: h(j.slept), need: h(j.need), hist: hist }); }
   else whoopSave({ state: j.error === "wait" ? "whoop" : j.error || "wait", at: now });
   if (got && plReady[j.day] == null) readySet(j.day, Math.round(j.recovery));
   if (document.activeElement && /^(readyin|whoopurl|whoopkey)$/.test(document.activeElement.id) && document.activeElement.value) return;   /* mid-typing */
+  if (view === "home" && lifeEditing()) return;
   if (view === "home" || force) route();
 }
 async function whoopSignIn(note) {

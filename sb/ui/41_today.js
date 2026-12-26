@@ -3,6 +3,8 @@
    track's colour), the day drawn to scale, the plan in order with
    the day's commitments between its blocks, the goal, the tracks,
    and what was studied and what is coming.
+   Above it all, the front page: the day's quote, tasks, goals, the
+   markets and the news (43_goals.js, 43_world.js).
    ============================================================ */
 var deckAt = null, homeStill = false;   /* the block the deck shows (a planMarkKey), null for the next one; true while Today redraws in place */
 var PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.8v12.4c0 .8.9 1.2 1.5.8l9.3-6.2c.6-.4.6-1.2 0-1.6L4.5 1C3.9.6 3 1 3 1.8z"/></svg>', TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>';
@@ -28,7 +30,7 @@ function drawDeck(box, plan, todo, live, down) {
   if (down || !todo.length) {
     paint(d, down ? "school" : "chess"); d.classList.add("in");
     d.innerHTML = '<div class="dglyph" aria-hidden="true"><i>' + (down ? "☾" : "✓") + "</i></div>" +
-      (down ? "<h2>Time to wind down</h2><p class=\"dwhy\">" + (!todo.length ? "" : todo.some(function (b) { return b.school; }) ? "Finish only what is due tomorrow. The rest can wait. " : "What is left can wait for tomorrow. ") + "Sleep is when today's study settles in. Bed by " + plFmt(plan.night.bed) + ".</p>"
+      (down ? "<h2>Time to wind down</h2><p class=\"dwhy\">" + (!todo.length ? "" : todo.some(function (b) { return b.school && b.kind !== "step"; }) ? "Finish only what is due tomorrow. The rest can wait. " : "What is left can wait for tomorrow. ") + "Sleep is when today's study settles in. Bed by " + plFmt(plan.night.bed) + ".</p>"
         : live.length ? "<h2>Plan done for today</h2><p class=\"dwhy\">Everything the day asked for is finished. Anything more is a bonus; the gap before tomorrow is part of the method.</p>" : "<h2>Nothing scheduled yet</h2><p class=\"dwhy\">Set your week in the Calendar and start a skill from the Skills tab; the plan fills itself from what is due.</p>");
     var r0 = el("div", "row"); if (!down && !live.length) { r0.appendChild(btn("Choose a skill", "go", function () { go("#/skills"); })); r0.appendChild(btn("Set your week", "", function () { go("#/calendar/settings"); })); } d.appendChild(r0);
     return function () {};
@@ -88,6 +90,8 @@ function planRow(b) {
   }
   return a;
 }
+/* the first five rows; the rest on request, and then until the page is left */
+var planAll = false;
 function drawPlan(box, plan, now, fixed, todo) {
   var h = el("div", "sech2", "<h3>The day, in order</h3><span>" + plural(todo.length, "block") + " left" + (todo.length ? ", " + fmtMin(plan.todo) + (todo.length > 1 && HUB.plan.gap ? " plus " + HUB.plan.gap + " min breaks" : "") : "") + "</span>"); box.appendChild(h);
   if (!plan.blocks.length) { box.appendChild(el("div", "empty", "No blocks today. Either nothing is due and every path is finished, or the calendar has no free time today.")); return; }
@@ -100,6 +104,7 @@ function drawPlan(box, plan, now, fixed, todo) {
     list.appendChild(planRow(b));
   });
   ahead.forEach(fix); box.appendChild(list);
+  if (list.children.length > 6 && !planAll) { list.classList.add("cut"); var more = btn("Show the whole day", "ghost planall", function () { planAll = true; list.classList.remove("cut"); more.remove(); }); box.appendChild(more); }
   if (wait.length) {
     var d = el("details", "later"), sum = {}; wait.forEach(function (b) { sum[b.skill] = 1; });
     d.innerHTML = "<summary>" + plural(wait.length, "block") + " waiting for another day<i aria-hidden=\"true\">" + Object.keys(sum).map(function (k) { return '<u style="--tc:' + trackColor(k) + ";--on:" + trackOn(k) + '">' + trackGlyph(k) + "</u>"; }).join("") + "</i></summary>";
@@ -112,7 +117,7 @@ var homeOpen = false;
 function drawGoal(box, now) {
   var goal = HUB.gstate.goal, x = gmToday().x || 0, st = gmStreak(plog, now), wk = "";
   for (var i = 6; i >= 0; i--) { var t = now - i * SRS_DAY, v = (plog[dayKey(t)] || {}).x || 0; wk += '<i class="' + (v >= goal ? "met" : "") + (i ? "" : " now") + '" style="--h:' + Math.round(100 * Math.min(1, v / goal)) + '%" title="' + new Date(t).toLocaleDateString(undefined, { weekday: "long" }) + ": " + v + ' XP">' + new Date(t).toLocaleDateString(undefined, { weekday: "narrow" }) + "</i>"; }
-  box.appendChild(el("div", "goal", '<div class="goalr">' + gmRing(x / goal, 44) + "<div><b>" + x + "</b>of " + goal + ' XP</div></div><div><h3>' + (st.days ? st.days + "-day streak" : x >= goal ? "Goal met" : (goal - x) + " XP to go") + "</h3><p>" + (x >= goal ? "Today's goal is done. " : st.days ? (goal - x) + " XP keeps it going. " : "Reach the goal to start a streak. ") + (st.freezes ? plural(st.freezes, "freeze") + " banked." : "") + '</p><div class="wk">' + wk + "</div></div>"));
+  box.appendChild(el("div", "goal", '<div class="goalr">' + gmRing(x / goal, 44) + "<div><b>" + x + "</b>of " + goal + ' XP</div></div><div><h3><a href="#/progress">' + (st.days ? st.days + "-day streak" : x >= goal ? "Goal met" : (goal - x) + " XP to go") + "</a></h3><p>" + (x >= goal ? "Today's goal is done. " : st.days ? (goal - x) + " XP keeps it going. " : "Reach the goal to start a streak. ") + (st.freezes ? plural(st.freezes, "freeze") + " banked." : "") + '</p><div class="wk">' + wk + "</div></div>"));
 }
 
 /* ---- every track ---- */
@@ -126,7 +131,7 @@ function homeTracks(now) {
   return out;
 }
 function drawTiles(box, now) {
-  var s = el("section"); s.innerHTML = '<div class="sech2"><h3>The tracks</h3><a href="#/skills">All skills</a></div>';
+  var s = el("section"); s.innerHTML = '<div class="sech2"><h3><a href="#/skills">Skill Builder</a></h3></div>';
   var g = el("div", "tiles");
   homeTracks(now).forEach(function (t) {
     var a = el("a", "tile"); a.href = t.k === "quant" ? "#/quant" : trackHref(t.k); paint(a, t.k); a.title = t.name + ": " + t.lv + ", " + t.meta + (t.due ? ", " + t.due + " due" : "");
@@ -154,12 +159,12 @@ function drawBehind(box, now) {
     cols.push({ by: by, now: !i, label: i % 5 ? "" : i ? dt.getMonth() + 1 + "/" + dt.getDate() : "today", tip: dt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) + ": " + Math.round(tot) + " min" });
   }
   var all = Object.keys(plog).reduce(function (a, k) { return a + plog[k].s; }, 0), xp = hubTotalXP();
-  box.appendChild(el("div", "panel", '<div class="sech2"><h3>Last 3 weeks</h3><span>' + (best ? "best day " + Math.round(best) + " min" : "minutes studied") + "</span></div>" + stackChart(cols) +
+  box.appendChild(el("div", "panel", '<div class="sech2"><h3>Last three weeks, day by day</h3><span>' + (best ? "best day " + Math.round(best) + " min" : "minutes studied") + "</span></div>" + stackChart(cols) +
     '<div class="stats"><div class="stat"><b>' + fmtDur(all) + '</b><span>all time</span></div><div class="stat"><b>' + xp.toLocaleString() + '</b><span>XP</span></div><div class="stat"><b>' + esc(rankIn(SB_RANKS, xp).name) + '</b><span>rank</span></div></div>'));
 }
 function drawAhead(box, now) {
   var fc = plForecast(allSkillIds().map(function (id) { return { skill: skInfo(id).course, due: skills[id].due }; }), now, 7, dayKey);
-  box.appendChild(el("div", "panel", '<div class="sech2"><h3>Reviews coming up</h3><a href="#/calendar/forecast">Full forecast</a></div>' + stackChart(fc.map(function (r, i) {
+  box.appendChild(el("div", "panel", '<div class="sech2"><h3><a href="#/calendar/forecast">Reviews coming up</a></h3></div>' + stackChart(fc.map(function (r, i) {
     var day = new Date(now + i * SRS_DAY); return { by: r.by, now: !i, label: i ? day.toLocaleDateString(undefined, { weekday: "short" }) : "today", tip: (i ? day.toLocaleDateString(undefined, { weekday: "long" }) : "Today") + ": " + (Object.keys(r.by).map(function (k) { return r.by[k] + " " + chartName(k); }).join(", ") || "none") };
   }), true) + '<p class="pnote">Every skill on the schedule has a due date, so this is exact. New lessons add to it.</p>'));
 }
@@ -169,21 +174,43 @@ function drawHome(box) {
   planRemember(plan); planLog(W, now);
   if (homeStill) box.classList.add("still");
   var live = plan.blocks.filter(function (b) { return !b.deferred; }), todo = live.filter(function (b) { return !b.done; }), down = windingDown(plan, now), fixed = dayFixed(now);
-  box.appendChild(el("div", "hgreet", "<h1>" + (hr < 5 ? "Late night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + "</h1><p>" + new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + (plan.why ? ", " + esc(plan.why) : "") + ". <b>" + planLine(plan).replace(/ · /g, ", ") + "</b></p>"));
+  drawQuote(box, hr < 5 ? "Late night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening", new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + (plan.why ? ", " + esc(plan.why) : "") + ". Study: <b>" + planLine(plan).replace(/ · /g, ", ") + "</b>");
+  var life = el("div", "hlife"); drawTasks(life, plan); var lr = el("div", "hlr"); drawGoalCard(lr); drawTonight(lr); if (!down) drawReady(lr); life.appendChild(lr); box.appendChild(life);
+  drawHomeMarkets(box); drawHomeEcon(box);
   var pick = drawDeck(box, plan, todo, live, down);
   var q = el("div", "quick"), due = dueIds(null);
   if (due.length) { var mins = dueMinutes(due); if (mins > 12) q.appendChild(btn("10 min of reviews", "ghost", function () { startSession("due", null, null, 10); })); q.appendChild(btn("All reviews (" + due.length + ", " + fmtMin(mins) + ")", "ghost", function () { startSession("due", null); })); }
-  if (!down) drawReady(q);
   box.appendChild(q);
   drawDayStrip(box, plan, now, fixed, pick);
   var sel = todo.filter(function (b) { return planMarkKey(b) === deckAt; })[0] || todo[0]; if (sel && !down) box.querySelectorAll(".day .st").forEach(function (x) { x.classList.toggle("sel", x.dataset.k === planMarkKey(sel)); });
 
+  drawHomeNews(box);
   var cols = el("div", "hcols"), main = el("section"), side = el("div", "hside"); cols.appendChild(main); cols.appendChild(side); box.appendChild(cols);
   drawPlan(main, plan, now, fixed, todo);
   drawBacklog(main, W, now);
   main.appendChild(el("p", "pnote wkline", nightLine(plan) + paceLine(plan) + weekLine(W) + reviewLine() + ' <a href="#/calendar/week">See the week</a>'));
   main.appendChild(el("details", "help", "<summary>How today was planned</summary><p class=\"pnote\">" + (plan.over ? "<b>This day asks for about " + fmtMin(plan.over) + " more than your limit</b>, because schoolwork always stays on. " : "") + (plan.waiting >= 5 && !main.querySelector(".backlog") ? "About <b>" + fmtMin(plan.waiting) + "</b> of due reviews wait for another day. " : "") + "Study limit today: <b>" + plan.budget + " min</b> (" + (plan.why || "your normal cap") + ")" + (plan.due ? ", after " + Math.round(plan.due) + " min of assignment work" : "") + (plan.outside ? ". Homework and assignments come on top: " + fmtMin(plan.outside) + " today" : "") + ". Times are learned from how long your own sessions take. Schoolwork goes first, then reviews by how overdue they are, new lessons, reading, and one applied session. The streak counts days you reach your XP goal, and every 7 of them earn a freeze for a missed day. Edit the week, the cap and the priorities in <a href='#/calendar/settings'>Calendar, Settings</a>.</p>"));
   drawGoal(side, now); drawTiles(side, now);
-  var low = el("div", "hlow"); drawBehind(low, now); drawAhead(low, now); box.appendChild(low);
   var foot = el("p", "hfoot"); foot.innerHTML = '<span id="savetag"></span> · <a href="#/sync">Sync, backup and install</a> · <a href="#/method">How this works</a>'; box.appendChild(foot); drawSaveTag();
+}
+
+/* the Progress page: today's goal, twelve weeks of study by track, and where the time went */
+function drawProgress(box) {
+  var now = Date.now(), sun = lfWeek(todayKey()), P = pokerRead().plog, cols = [], sum = {}, xp = hubTotalXP();
+  for (var i = 11; i >= 0; i--) {
+    var wk = lfAdd(sun, -7 * i), by = {};
+    lfWeekDays(wk).forEach(function (k) {
+      var d = plog[k], t = 0; if (d) { Object.keys(d.by || {}).forEach(function (c) { var m = (d.by[c].s || 0) / 60; t += m; if (m > 0) by[c] = (by[c] || 0) + m; }); if (d.s / 60 - t > 1) by.other = (by.other || 0) + d.s / 60 - t; }
+      if (P[k]) by.poker = (by.poker || 0) + P[k].s / 60;
+    });
+    var tot = 0; Object.keys(by).forEach(function (c) { tot += by[c]; sum[c] = (sum[c] || 0) + by[c]; });
+    cols.push({ by: by, now: !i, label: i ? i % 3 ? "" : worldDate(wk) : "now", tip: "Week of " + worldDate(wk) + ": " + (tot ? fmtMin(Math.round(tot)) : "nothing yet") });
+  }
+  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Progress</div><div class="vhead"><div><h1>Progress</h1><p>' + xp.toLocaleString() + " XP in all. Rank: " + esc(rankIn(SB_RANKS, xp).name) + ".</p></div></div>";
+  var g = el("div", "wcols"), a = el("section", "panel"), side = el("div", "wside");
+  a.innerHTML = '<div class="sech2"><h3>Twelve weeks</h3><span>minutes studied</span></div>' + stackChart(cols); drawGoal(side, now);
+  var keys = Object.keys(sum).filter(function (c) { return sum[c] >= 1; }).sort(function (x, y) { return sum[y] - sum[x]; }), w = el("section", "panel"); w.innerHTML = '<div class="sech2"><h3>Where it went</h3><span>twelve weeks</span></div>' + (keys.length ? "" : '<p class="pnote">Nothing timed yet. It counts as you study.</p>');
+  keys.forEach(function (c) { var r = el(c === "other" ? "div" : "a", "gline", '<span class="gt"><b>' + esc(chartName(c)) + "</b><small>" + fmtMin(Math.round(sum[c])) + '</small><span class="gb"><i style="width:' + Math.round(100 * sum[c] / sum[keys[0]]) + '%"></i></span></span>'); if (c !== "other") r.href = trackHref(c); paint(r, c); w.appendChild(r); });
+  side.appendChild(w); var left = el("div", "wside"); left.appendChild(a); drawAhead(left, now); drawBehind(left, now); g.appendChild(left); g.appendChild(side); box.appendChild(g);
+  var r2 = el("div", "row"); r2.style.marginTop = "18px"; [["#/calendar/month", "Day by day"], ["#/skills", "Levels and trophies"], ["#/calendar/settings", "Change the daily goal"]].forEach(function (x) { var l = el("a", "act ghost", x[1]); l.href = x[0]; r2.appendChild(l); }); box.appendChild(r2);
 }

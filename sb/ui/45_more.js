@@ -311,6 +311,7 @@ function drawSchool(box, id, page) {
   if (sc && sc.native) { location.replace(schLink(sc, page || "learn")); return; }
   if (sc) { drawSchoolCourse(box, sc, page); return; }
   box.innerHTML = '<div class="vhead"><div><h1>School</h1><p>Your courses come first on every day. Each has its lessons or flashcards, generated problems and timed rehearsals here; the hub reads what is due and the key dates and puts them at the front of the plan. Add a course as the term adds one.</p></div></div>';
+  learnTabs(box, "school");
   var now = Date.now(); projectWorked();
   schOrder(now).forEach(function (sc) {
     var R = schQuota(sc, schoolRead(sc), now), dm = schDemand(sc, R, now), nc = R.native && COURSES[sc.native];
@@ -454,7 +455,7 @@ function endQuant(host) {
 /* ============================================================ LIBRARY and METHOD ============================================================ */
 function drawLibrary(box, sub) {
   box.innerHTML = '<div class="vhead"><div><h1>Library</h1><p>Every reference card and glossary term across the skills, searchable, each linked to its lesson; the science the hub runs on; and the reading lists.</p></div></div>';
-  var nav = el("nav", "subnav"); nav.innerHTML = [["all", "Reference cards"], ["glossary", "Glossary"], ["reading", "Reading"], ["method", "The method"]].map(function (t) { return '<a href="#/library/' + t[0] + '"' + (sub === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join(""); box.appendChild(nav);
+  var nav = el("nav", "subnav"); nav.innerHTML = [["all", "Reference cards"], ["glossary", "Glossary"], ["reading", "Reading"], ["method", "The method"]].map(function (t) { return '<a href="#/library/' + t[0] + '"' + (sub === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join(""); box.appendChild(nav); learnTabs(box, "library");
   if (sub === "method") { drawMethod(box, true); return; }
   var search = el("input"); search.type = "search"; search.placeholder = "Search…"; search.style.marginBottom = "14px"; box.appendChild(search);
   var list = el("div"); box.appendChild(list);
@@ -481,10 +482,13 @@ function syncLoadCfg() { try { var c = JSON.parse(STORE.get(SYNC_CFG_KEY) || "nu
 function syncSaveCfg() { try { STORE.set(SYNC_CFG_KEY, JSON.stringify({ token: sync.token, gist: sync.gist, login: sync.login, auto: sync.auto, device: sync.device, log: sync.log.slice(-40), at: sync.at, last: sync.last })); } catch (e) {} }
 function guessDevice() { var u = navigator.userAgent || ""; return /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Android/.test(u) ? "Android" : /Macintosh/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows PC" : "Device"; }
 function syncLogAdd(kind, msg) { sync.log.push({ t: Date.now(), k: kind, m: msg }); if (sync.log.length > 40) sync.log.shift(); }
-function syncLocal() { var pr = pokerRaw(); var m3 = null; try { m3 = JSON.parse(STORE.get("math340-progress-v1") || "null"); } catch (e) {} return { v: 1, hub: hubSnapshot(), poker: pr.course, pokerGame: pr.game, pokerSim: pr.sim ? Object.assign({ at: 0 }, pr.sim) : null, math340: m3, polymath: pmSnapshot(), devices: {} }; }
+function syncLocal() { var pr = pokerRaw(); var m3 = null; try { m3 = JSON.parse(STORE.get("math340-progress-v1") || "null"); } catch (e) {} return { v: 1, hub: hubSnapshot(), poker: pr.course, pokerGame: pr.game, pokerSim: pr.sim ? Object.assign({ at: 0 }, pr.sim) : null, math340: m3, polymath: pmSnapshot(), life: lifeSnapshot(), devices: {} }; }
+/* for the sync file. Goals and tasks are left out here unless the caller locks them before they go (lifeTo) */
+function syncOut(life) { var x = syncLocal(); if (!life) x.life = null; return x; }
+function saveBackup() { var blob = new Blob([JSON.stringify(syncLocal(), null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ascend-backup-" + todayKey() + ".json"; a.click(); try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
 function syncApply(merged) {
   var before = hsCanon(syncLocal());
-  hubHydrate(merged.hub); saveRelease(); saveNow(); pmApplySync(merged.polymath);
+  hubHydrate(merged.hub); saveRelease(); saveNow(); pmApplySync(merged.polymath); lifeApplySync(merged.life);
   try { if (merged.poker) STORE.set(POKER_KEYS.course, JSON.stringify(merged.poker)); if (merged.pokerGame) STORE.set(POKER_KEYS.game, JSON.stringify(merged.pokerGame)); if (merged.pokerSim) STORE.set(POKER_KEYS.sim, JSON.stringify(merged.pokerSim)); if (merged.math340) STORE.set("math340-progress-v1", JSON.stringify(merged.math340)); } catch (e) {}
   restartSchedule();   /* a device with nothing saved can receive the old dates here */
   var changed = hsCanon(syncLocal()) !== before;
@@ -496,7 +500,7 @@ var SYNC_FILE_HUB = HS_FILE;
 async function hubFindGist(token, seed) {
   for (var page = 1; page <= 10; page++) { var list = await syncReq(token, "GET", "/gists?per_page=100&page=" + page); for (var i = 0; i < list.length; i++) if (list[i].files && list[i].files[SYNC_FILE_HUB]) return list[i].id; if (list.length < 100) break; }
   var files = {}; files[SYNC_FILE_HUB] = { content: JSON.stringify(seed) };
-  var g = await syncReq(token, "POST", "/gists", { description: "Skill Builder progress (synced between devices by the app)", public: false, files: files });
+  var g = await syncReq(token, "POST", "/gists", { description: "Ascend progress (synced between devices by the app)", public: false, files: files });
   return g.id;
 }
 async function hubReadGist(token, id) { var g = await syncReq(token, "GET", "/gists/" + id); var f = g.files && g.files[SYNC_FILE_HUB]; if (!f) return hsEmpty(); var text = f.content; if (f.truncated && f.raw_url) text = await (await fetch(f.raw_url, { cache: "no-store" })).text(); try { return hsNorm(JSON.parse(text)); } catch (e) { return hsEmpty(); } }
@@ -509,13 +513,14 @@ function syncNow(why) {
   sync.busy = (async function () {
     try {
       if (!sync.login) { try { var w = await syncWho(sync.token); sync.login = w.login; } catch (e) { if (e.code === "auth" || e.code === "offline") throw e; } }
-      if (!sync.gist) { sync.gist = await hubFindGist(sync.token, syncLocal()); syncLogAdd("link", "Linked to private gist " + sync.gist.slice(0, 7)); }
-      var remote = await hubReadGist(sync.token, sync.gist), mine = syncLocal(), merged = hsMergeAll(mine, remote), now = Date.now();
+      if (!sync.gist) { sync.gist = await hubFindGist(sync.token, syncOut(false)); syncLogAdd("link", "Linked to private gist " + sync.gist.slice(0, 7)); }
+      var remote = await hubReadGist(sync.token, sync.gist), boxed = remote.life, op = await lifeFrom(boxed), mine = syncOut(lifeLock.key && !op.held), now = Date.now();
+      remote.life = op.life || null; var merged = hsMergeAll(mine, remote);   /* goals and tasks: open here, locked in the file */
       merged.devices[sync.device.id] = { name: sync.device.name, seen: now, kind: guessDevice() };
       var changedHere = hsCanon(merged) !== hsCanon(mine), changedThere = hsCanon(merged) !== hsCanon(remote);
-      if (changedHere) { syncApply(merged); if (view !== "drill" && !pmEditing()) route(); }
-      if (changedThere || JSON.stringify(merged.devices) !== JSON.stringify(remote.devices)) await hubWriteGist(sync.token, sync.gist, merged);
-      sync.remote = merged; sync.state = "on"; sync.msg = ""; sync.at = now; sync.dirty = false;
+      if (changedHere) { syncApply(merged); if (view !== "drill" && !pmEditing() && !lifeEditing()) route(); }
+      if (changedThere || JSON.stringify(merged.devices) !== JSON.stringify(remote.devices)) await hubWriteGist(sync.token, sync.gist, Object.assign({}, merged, { life: await lifeTo(boxed, op, merged.life) }));
+      sync.remote = Object.assign({}, merged, { life: null }); sync.held = op.held || !lifeLock.key ? boxed || null : null; sync.state = "on"; sync.msg = ""; sync.at = now; sync.dirty = false;
       sync.last = changedHere && changedThere ? "Merged both ways" : changedHere ? "Received changes" : changedThere ? "Sent changes" : "Already up to date";
       syncLogAdd(changedHere ? "pull" : changedThere ? "push" : "same", sync.last + " (" + why + ")");
     } catch (e) { sync.state = "error"; sync.msg = (e && e.message) || "sync failed"; syncLogAdd("error", sync.msg + " (" + why + ")"); }
@@ -524,10 +529,10 @@ function syncNow(why) {
   })();
   return sync.busy;
 }
-function syncFlush() { if (!sync.token || !sync.auto || !sync.gist || !sync.remote || !sync.dirty) return; try { var merged = hsMergeAll(syncLocal(), sync.remote); hubWriteGist(sync.token, sync.gist, merged, true); } catch (e) {} }
+function syncFlush() { if (!sync.token || !sync.auto || !sync.gist || !sync.remote || !sync.dirty) return; try { var merged = hsMergeAll(syncOut(false), sync.remote); merged.life = sync.held || lifeBox && lifeBox.out || null; if (!merged.life && lifeLock.key) return; hubWriteGist(sync.token, sync.gist, merged, true); } catch (e) {} }
 function drawSyncPill() { var p = $("syncPill"); if (!p) return; p.className = "spill " + (sync.token ? sync.state : "off"); p.innerHTML = "<i></i><span>" + (!sync.token ? "Sync off" : sync.state === "busy" ? "Syncing" : sync.state === "error" ? "Sync error" : "Synced " + (sync.at ? fmtAgo(sync.at) : "")) + "</span>"; p.title = !sync.token ? "Sync is off" : sync.state === "error" ? sync.msg : "Synced " + (sync.at ? fmtAgo(sync.at) : ""); }
 function drawSync(box) {
-  box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>One private GitHub gist carries the hub, PokerPro, Math 340 and Polymath progress between your Mac, iPad and iPhone. Each device merges, never overwrites, so you can work offline on any of them and they converge when they reconnect.</p></div></div>';
+  box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>One private GitHub gist carries the hub, PokerPro, Math 340, Polymath, goals and tasks between your Mac, iPad and iPhone. Each device merges, never overwrites, so you can work offline on any of them and they converge when they reconnect.</p></div></div>';
   var st = el("div", "sstat " + (sync.token ? sync.state : "off"));
   st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
   box.appendChild(st);
@@ -545,24 +550,26 @@ function drawSync(box) {
     if (sync.remote && sync.remote.devices) { var dv = el("div", "devs"); Object.keys(sync.remote.devices).forEach(function (k) { var d = sync.remote.devices[k]; dv.innerHTML += '<div><span>' + esc(d.name) + (k === sync.device.id ? " (this one)" : "") + '</span><small>' + fmtAgo(d.seen) + '</small></div>'; }); tk.appendChild(el("div", "ph", "<h3>Devices</h3>")); tk.appendChild(dv); }
   }
   g.appendChild(tk);
-  var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">A JSON file with everything: the hub, PokerPro\'s three saved keys, the Math 340 store and Polymath. Restoring merges rather than overwrites.</p>';
-  var br = el("div", "row"); br.appendChild(btn("Download backup", "ghost sm", function () { var blob = new Blob([JSON.stringify(syncLocal(), null, 1)], { type: "application/json" }); var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "skillbuilder-backup-" + todayKey() + ".json"; a.click(); }));
+  var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">A JSON file with everything: the hub, PokerPro\'s three saved keys, the Math 340 store, Polymath, and your goals, tasks and check-ins in readable form, so keep the file somewhere private. Restoring merges rather than overwrites.</p>';
+  var br = el("div", "row"); br.appendChild(btn("Download backup", "ghost sm", saveBackup));
   var fi = el("input"); fi.type = "file"; fi.accept = ".json,application/json"; fi.style.display = "none"; fi.onchange = function () { var f = fi.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { try { var st = JSON.parse(rd.result); syncApply(hsMergeAll(syncLocal(), hsNorm(st))); toast("<b>Restored.</b> Merged with what was here.", "goal"); route(); } catch (e) { toast("That file could not be read.", ""); } }; rd.readAsText(f); };
   br.appendChild(btn("Restore from file", "ghost sm", function () { fi.click(); })); br.appendChild(fi); bk.appendChild(br);
   bk.innerHTML += '<div class="ph" style="margin-top:16px"><h3>Settings</h3></div>';
   var cf = el("div", "row"); cf.appendChild(btn("Confidence prompt: " + (HUB.gstate.conf !== false ? "on" : "off"), "ghost sm", function () { HUB.gstate.conf = HUB.gstate.conf === false; HUB.gstate.confAt = Date.now(); saveSoon(); route(); })); bk.appendChild(cf);
   bk.appendChild(el("p", "pnote", "The prompt after each answer (guessing / fairly sure / sure) builds a calibration score. Turn it off for speed."));
-  var wipe = btn("Clear all hub progress", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear all hub progress"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Hub progress cleared. PokerPro, Math 340 and Polymath keep theirs; clear those on their own pages.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);
+  var wipe = btn("Clear all hub progress", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear all hub progress"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Hub progress cleared. PokerPro, Math 340, Polymath, goals and tasks keep theirs.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);
   if (saveHold) {
     bk.appendChild(el("p", "pnote", "<b>The saved copy on this device could not be read.</b> It is kept in this browser as <code>" + esc(HUB_KEY) + ".corrupt</code> and nothing is written over it until you choose: sync (merges what the gist has), restore a backup file, or start fresh."));
     var fresh = btn("Start fresh on this device", "danger sm", function () { saveRelease(); hubHydrate({ epoch: Date.now(), gstate: { primed: true, goalAt: Date.now() } }); saveNow(); syncSoon(); toast("Started fresh. The unreadable copy is still in this browser's storage.", ""); route(); });
     fresh.style.marginTop = "12px"; bk.appendChild(fresh);
   }
   g.appendChild(bk); box.appendChild(g);
+  drawLock(box);
   var inst = el("div", "panel"); inst.style.marginTop = "16px";
-  inst.innerHTML = '<div class="ph"><h3>Install on your Mac, iPad and iPhone</h3><span>works offline after the first visit</span></div><div class="install"><b>iPhone and iPad (Safari):</b> open this page, tap Share, then <b>Add to Home Screen</b>. It opens full-screen with its own icon, and everything, including PokerPro and the Math 340 tool, works offline.<br><b>Mac (Safari 17+):</b> File › <b>Add to Dock</b>. <b>Mac (Chrome/Edge):</b> the install icon in the address bar, or the menu › Install Skill Builder.<br><b>Offline:</b> a service worker caches all three apps on the first visit. Progress made offline is saved on the device and merged with the gist the next time you are online, on every device.</div>' +
+  inst.innerHTML = '<div class="ph"><h3>Install on your Mac, iPad and iPhone</h3><span>works offline after the first visit</span></div><div class="install"><b>iPhone and iPad (Safari):</b> open this page, tap Share, then <b>Add to Home Screen</b>. It opens full-screen with its own icon, and everything, including PokerPro and the Math 340 tool, works offline.<br><b>Mac (Safari 17+):</b> File › <b>Add to Dock</b>. <b>Mac (Chrome/Edge):</b> the install icon in the address bar, or the menu › Install Ascend.<br><b>Offline:</b> a service worker caches all three apps on the first visit. Progress made offline is saved on the device and merged with the gist the next time you are online, on every device.</div>' +
     '<p class="pnote">Status: ' + ("serviceWorker" in navigator ? (navigator.serviceWorker.controller ? "offline copy installed on this device." : "service worker registering; reload once to complete the offline copy.") : "this browser does not support offline installation.") + (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches ? " Running as an installed app." : "") + '</p>';
   box.appendChild(inst);
+  var ic = el("div", "panel"); ic.style.marginTop = "16px"; ic.innerHTML = '<div class="ph"><h3>Get the new name and icon</h3></div><p class="pnote">An app installed as Skill Builder keeps its old name and icon until you add it again. On Apple devices the installed app holds its own saved progress, so removing it first can lose what has not synced.</p><ol class="steps"><li>Open the installed app and check that sync is on, on this page. Press Sync now and wait for it to finish.</li><li>Also press Download backup and keep the file.</li><li>Leave the old app where it is. Open this page in Safari and add it again: Share, then Add to Home Screen on iPhone and iPad; File, then Add to Dock on Mac.</li><li>Open the new app, turn on sync with the same token, enter your passphrase if you chose one, and check your streak and goals are there.</li><li>Only then remove the old one. In Chrome or Edge on a Mac the icon usually changes by itself within a few days.</li></ol>'; box.appendChild(ic);
   if (sync.log.length) { var lg = el("div", "panel"); lg.style.marginTop = "16px"; lg.innerHTML = '<div class="ph"><h3>Sync log</h3></div><div class="slog">' + sync.log.slice().reverse().map(function (l) { return '<div><span class="t">' + new Date(l.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + '</span><span>' + esc(l.m) + '</span></div>'; }).join("") + '</div>'; box.appendChild(lg); }
 }
 $("syncPill").onclick = function () { go("#/sync"); };
@@ -590,10 +597,11 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.
   gmCheckTrophies(); drawSyncPill(); drawThemeBtn();
   route();
   if (sync.token && sync.auto) syncNow("on open");
-  whoopFetch();
+  whoopFetch(); worldFetch(); if (lifeLock.key) lifeReady();
+  setInterval(function () { worldFetch(); }, 60 * 1000);
   setInterval(function () { if (sync.token && sync.auto && !sync.busy) syncNow("every 5 minutes"); }, 5 * 60 * 1000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") whoopFetch(); });
-  window.addEventListener("online", function () { whoopFetch(); if (sync.token && sync.auto) syncNow("back online"); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); worldFetch(); } });
+  window.addEventListener("online", function () { whoopFetch(); worldFetch(true); if (sync.token && sync.auto) syncNow("back online"); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sync.token && sync.auto) syncNow("back to the tab"); });
   /* another tab, or PokerPro in its frame, saved: the numbers on Today and School change; a course page mid-session is left alone (its store rereads first) */
   window.addEventListener("storage", function (e) {

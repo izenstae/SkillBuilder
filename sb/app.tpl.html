@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Skill Builder</title>
-<meta name="description" content="One hub for everything you are learning: a learning calendar around your classes and hockey, spaced-repetition drills, graded practice and levels for poker, chess, Swedish, Hebrew, Spanish, quant games and your coursework.">
+<title>Ascend</title>
+<meta name="description" content="The place to run your day: tasks, goals, news and markets on one front page, and Skill Builder for learning, with a calendar around your classes and hockey, spaced-repetition drills, graded practice and levels for poker, chess, Swedish, Hebrew, Spanish, quant games and your coursework.">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.workers.dev; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#0F1B3D" media="(prefers-color-scheme: light)">
@@ -12,17 +12,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Skill Builder">
+<meta name="apple-mobile-web-app-title" content="Ascend">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=2">
 <link rel="stylesheet" href="school/math340/lib/katex/katex.min.css">
 <script defer src="school/math340/lib/katex/katex.min.js"></script>
 <script defer src="school/math340/lib/katex/contrib/auto-render.min.js"></script>
 <script>(function(){try{var t=localStorage.getItem("sb-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <style>
 /* ============================================================
-   Skill Builder: ice and paint.
+   Ascend: ice and paint.
    A cool sheet of ice by day and the same rink with the lights
    down by night. One typeface, run wide for headlines. Every
    track owns a colour, and that colour floods whatever is in
@@ -40,7 +40,7 @@
   --sq-l:#DCE7F5; --sq-d:#6F8FC4;
   /* a colour for each track (--k-) and the text that sits on it (--o-) */
   --k-poker:#F5B21A; --o-poker:#0F1B3D; --k-chess:#0B8449; --o-chess:#fff; --k-sv:#0B6BC7; --o-sv:#fff; --k-he:#F47B2B; --o-he:#0F1B3D; --k-es:#D4283F; --o-es:#fff;
-  --k-quant:#B9D62F; --o-quant:#0F1B3D; --k-polymath:#12ABA4; --o-polymath:#0F1B3D; --k-math250:#6236E8; --o-math250:#fff; --k-stat455:#BE2389; --o-stat455:#fff; --k-math340:#6A4FB6; --o-math340:#fff; --k-school:#3D4B7D; --o-school:#fff;
+  --k-quant:#B9D62F; --o-quant:#0F1B3D; --k-polymath:#12ABA4; --o-polymath:#0F1B3D; --k-math250:#6236E8; --o-math250:#fff; --k-stat455:#BE2389; --o-stat455:#fff; --k-math340:#6A4FB6; --o-math340:#fff; --k-school:#3D4B7D; --o-school:#fff; --k-life:#2340E0; --o-life:#fff;
   /* the names the screens were written against */
   --bone:var(--ink); --dim:var(--ink2); --faint:var(--ink3); --line:var(--rule); --felt:var(--card); --raise:var(--paper2);
   --sans:"Archivo","SB Symbols",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
@@ -56,7 +56,7 @@
   --tint-accent:rgba(147,169,255,.15); --tint-green:rgba(62,203,136,.15); --tint-gold:rgba(245,185,58,.16); --tint-red:rgba(255,116,133,.15); --tint-blue:rgba(95,176,250,.15); --tint-purple:rgba(171,144,255,.16);
   --sq-l:#B9C9E8; --sq-d:#5A78B4;
   --k-poker:#FFC23D; --o-poker:#0A1130; --k-chess:#35C981; --o-chess:#0A1130; --k-sv:#52AAF8; --o-sv:#0A1130; --k-he:#FF8F47; --o-he:#0A1130; --k-es:#FF6C7E; --o-es:#0A1130;
-  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130;
+  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130;
   }
 }
 :root[data-theme="dark"]{
@@ -66,7 +66,7 @@
   --tint-accent:rgba(147,169,255,.15); --tint-green:rgba(62,203,136,.15); --tint-gold:rgba(245,185,58,.16); --tint-red:rgba(255,116,133,.15); --tint-blue:rgba(95,176,250,.15); --tint-purple:rgba(171,144,255,.16);
   --sq-l:#B9C9E8; --sq-d:#5A78B4;
   --k-poker:#FFC23D; --o-poker:#0A1130; --k-chess:#35C981; --o-chess:#0A1130; --k-sv:#52AAF8; --o-sv:#0A1130; --k-he:#FF8F47; --o-he:#0A1130; --k-es:#FF6C7E; --o-es:#0A1130;
-  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130;
+  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{height:100%; background:var(--paper)} body{min-height:100%}
@@ -621,6 +621,56 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 @media(max-width:760px){ main.v-polymath .subnav{padding:3px; width:auto} main.v-polymath .subnav a{min-height:36px; padding:6px 12px} }
 @media(max-width:760px) and (max-height:740px){ main.v-polymath .subnav{padding:2px} main.v-polymath .subnav a{min-height:32px; padding:4px 10px} main.v-polymath .pbar{height:4px} }
 
+/* ============================================================
+   The front page: quote, tasks, goals, markets, news; and the Goals and News pages
+   ============================================================ */
+.qband{position:relative; border-radius:28px; padding:26px 32px 24px; margin-bottom:18px; background:var(--k-poker); color:var(--o-poker)} .qband .hgreet{margin-bottom:16px} .qband .hgreet :is(p,b){color:inherit} .qband blockquote{font-size:clamp(23px, 3vw, 37px); font-weight:800; font-stretch:115%; letter-spacing:-.025em; line-height:1.12; max-width:30ch; text-wrap:balance} .qband figcaption{font-size:14.5px; font-weight:600; margin-top:10px}
+.qband .row{margin-top:16px} .qband .act{background:none; color:inherit; border:2px solid currentColor} .qband .act:hover{background:var(--o-poker); color:var(--k-poker); border-color:var(--o-poker)}
+@media(min-width:761px){ .qband .row{position:absolute; right:32px; bottom:24px} .qband figure{padding-right:220px} }
+.hlife{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; margin-bottom:18px; align-items:start} .hlr{display:grid; gap:18px}
+.tadd{display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; margin-bottom:8px} .tadd input,.tadd select{min-height:48px; font-size:16px} .tadd select{width:auto} .tadd .act{min-height:48px}
+.trow{display:flex; align-items:center; gap:6px; min-height:52px; color:inherit; text-decoration:none; border-radius:14px} .trow .tt{flex:1; min-width:0; padding:6px 0} .trow .tt b{display:block; font-size:16px; font-weight:650; line-height:1.3; overflow-wrap:anywhere} .trow .tt small{display:block; font-size:13.5px} .trow .pck{flex:none; margin-left:-8px} a.trow:hover b{text-decoration:underline}
+.trow.done .tt b{color:var(--ink2); text-decoration:line-through; font-weight:500} .trow.done .pck i{background:var(--green); border-color:var(--green)} .trow.done .pck svg{stroke-dashoffset:0} .trow.late small{color:var(--red); font-weight:650} .pck i.cal{border-radius:8px; border-color:var(--k-math250); background:var(--k-math250)}
+.tdel{flex:none; width:44px; height:44px; border:0; background:none; color:var(--ink3); font-size:22px; border-radius:50%; cursor:pointer} .tdel:hover{background:var(--paper2); color:var(--ink)}
+.gline{display:flex; gap:14px; align-items:center; padding:8px 0; color:inherit; text-decoration:none} .gline .pg{flex:0 0 46px; height:46px; border-radius:13px; display:grid; place-items:center; background:var(--tc); color:var(--on); font-size:22px; font-weight:800; transition:transform .3s var(--pop)} .gline:hover .pg{transform:rotate(-7deg) scale(1.05)} .gline .gt{flex:1; min-width:0; display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px} .gline b{font-size:15.5px; font-weight:700; line-height:1.3; overflow-wrap:anywhere} .gline small{font-size:13.5px; font-variant-numeric:tabular-nums}
+.gb{display:block; width:100%; height:10px; margin-top:6px; border-radius:5px; background:var(--paper2); overflow:hidden} .gb i{display:block; height:100%; border-radius:5px; background:var(--tc)}
+.tonight{background:var(--k-life); color:var(--o-life)} .tonight h3{font-size:20px; font-weight:750; font-stretch:112%} .tonight p{font-size:16px; line-height:1.45; margin:6px 0 14px; overflow-wrap:anywhere} .tonight .act{background:var(--o-life); color:var(--k-life); border-color:var(--o-life)}
+.mband{background:var(--inv); color:var(--on-inv); border-radius:24px; padding:22px 26px; margin-bottom:18px} .mband .sech2 :is(span,a){color:var(--on-inv2)} .wnums{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:18px 22px} .wn{min-width:0} .wn > span{display:block; font-size:14px; font-weight:600; color:var(--on-inv2)} .wn b{display:block; font-size:27px; font-weight:800; font-stretch:112%; letter-spacing:-.02em; line-height:1.2; font-variant-numeric:tabular-nums} .wn small{display:block; color:var(--on-inv2); font-size:13px; line-height:1.4} .wn i{font-style:normal; font-weight:700; color:var(--on-inv); margin-right:7px} .wn em{font-style:normal}
+.hnews{margin-bottom:30px} .hnews .chips{margin-bottom:8px} .story{display:grid; grid-template-columns:98px minmax(0,1fr); gap:16px; padding:13px 0; color:inherit; text-decoration:none; border-top:1px solid var(--rule)} .sech2 + .story,.chips + .story{border-top:0} .story b{display:block; font-size:17px; font-weight:700; line-height:1.28; text-wrap:pretty; overflow-wrap:anywhere} .story:hover b{text-decoration:underline; text-underline-offset:3px} .story p{font-size:14.5px; color:var(--ink2); line-height:1.45; margin-top:3px} .story small{font-size:13px}
+.sk{align-self:start; text-align:center; border-radius:9px; padding:5px 4px; font-size:13px; font-weight:700; background:var(--k-school); color:var(--o-school)} .sk.k-markets{background:var(--k-poker); color:var(--o-poker)} .sk.k-economy{background:var(--k-polymath); color:var(--o-polymath)} .sk.k-world{background:var(--k-sv); color:var(--o-sv)} .sk.k-tech{background:var(--k-math250); color:var(--o-math250)} .sk.k-hockey{background:var(--ink); color:var(--card)}
+@media(min-width:1000px){ .v-home .hnews{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 34px} .v-home .hnews > :is(.sech2,.pnote){grid-column:1/-1} .v-home .hnews .story:nth-of-type(-n+2){border-top:0} }
+.wcols{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:18px; align-items:start} .wside{display:grid; gap:18px} .wcurve{width:100%; height:auto; font-family:var(--sans)} .wcurve polyline{fill:none; stroke:var(--accent); stroke-width:4; stroke-linejoin:round} .wcurve circle{fill:var(--accent)} .wcurve text{font-size:17px; text-anchor:middle; fill:var(--ink2)} .wcurve .v{font-weight:700; fill:var(--ink)}
+.wq{font-size:20px; font-weight:700; line-height:1.3; margin:8px 0 14px} .wa{font-size:16px; line-height:1.5; margin-bottom:14px}
+.ggrid{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap:18px; align-items:start} .gbig{border-radius:26px; overflow:hidden; background:var(--card)} .gtop{position:relative; isolation:isolate; overflow:hidden; background:var(--tc); color:var(--on); padding:24px 26px} .gtop .cg{position:absolute; z-index:-1; right:2%; top:50%; transform:translateY(-54%); font-size:190px; line-height:1; font-weight:800; opacity:.18} .gtop > span{font-size:14.5px; font-weight:650} .gtop h2{font-size:32px; font-weight:850; font-stretch:118%; letter-spacing:-.03em; line-height:1.04; margin:6px 0 16px; overflow-wrap:anywhere; text-wrap:balance} .gtop.slim h2{font-size:24px; margin:0 0 6px} .gtop b{font-size:14.5px; font-weight:650} .gtop .gb{background:color-mix(in srgb, var(--on) 26%, transparent); margin:0 0 10px} .gtop .gb i{background:var(--on)}
+.gbody{padding:12px 26px 22px} .gbody > .row{margin-top:12px} .lstep{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px} .lstep input{flex:1 1 100%} .lstep select{flex:1 1 112px; width:auto; min-width:0} .lstep select + select{flex:2 1 190px} .lstep .act{flex:0 1 auto} .lstep :is(input,select){min-height:46px; font-size:16px} .lform{max-width:760px} .lform :is(input,select,textarea){font-size:16px; min-height:46px} .lform textarea{resize:vertical} .lform .steps{margin:0 0 14px 20px; line-height:1.55} .lockf{margin-top:10px} .lockf input{flex:1 1 220px; min-height:46px; font-size:16px; background:var(--card); color:var(--ink); border:1px solid var(--rule2); border-radius:11px; padding:9px 11px}
+.cdots{display:flex; gap:5px} .cdots i{flex:1; height:26px; max-width:34px; border-radius:7px; background:var(--paper2)} .cdots i.on{background:var(--k-life)}
+.capture{position:fixed; z-index:30; right:28px; bottom:28px; width:62px; height:62px; border:0; border-radius:21px; background:var(--k-poker); color:var(--o-poker); display:grid; place-items:center; cursor:pointer; box-shadow:0 8px 24px rgba(10,17,48,.28); transition:transform .25s var(--pop)} .capture[hidden]{display:none} .capture:hover{transform:translateY(-3px) rotate(6deg)} .capture svg{width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round}
+.capsheet{border:0; border-radius:26px; padding:24px; width:min(520px, calc(100vw - 28px)); background:var(--card); color:var(--ink); margin:auto} .capsheet::backdrop{background:rgba(6,11,34,.55)} .capsheet[open]{animation:tin .22s ease-out} .capsheet label.f{font-size:20px; font-weight:750; font-stretch:112%; color:var(--ink)} .capsheet input{font-size:17px; min-height:50px; width:100%; margin-top:10px; background:var(--paper2); color:var(--ink); border:1px solid var(--rule2); border-radius:12px; padding:9px 13px} .capsheet .chips{margin:14px 0} .capsheet .capday{display:flex; align-items:center; gap:12px; margin-bottom:14px} .capsheet .capday[hidden]{display:none} .capsheet .capday input{margin:0; width:auto; flex:1}
+@media(max-width:760px){ .capture{right:16px; bottom:calc(84px + env(safe-area-inset-bottom)); width:58px; height:58px} .capsheet{margin:auto auto calc(12px + env(safe-area-inset-bottom))} .wrap{padding-bottom:calc(160px + env(safe-area-inset-bottom))} }
+.rbars{display:flex; gap:4px; height:190px} .rbars div{position:relative; flex:1; display:flex; align-items:flex-end; background:var(--paper2); border-radius:6px} .rbars i{display:block; width:100%; border-radius:6px; background:var(--k-chess)} .rbars i.low{background:var(--k-es)} .rbars i.mid{background:var(--k-poker)} .rbars u{position:absolute; left:0; right:0; height:3px; background:var(--ink)} @media(max-width:760px){ .rbars{gap:2px} }
+.plan.cut > :nth-child(n+6){display:none} .planall{margin-top:12px}
+.wkday{display:grid; grid-template-columns:120px minmax(0,1fr) auto; gap:14px; padding:12px 0; border-top:1px solid var(--rule)} .wkday small{display:block; font-size:13.5px} .wkday em{font-style:normal; font-size:14px; color:var(--ink2); white-space:nowrap} @media(max-width:760px){ .wkday{grid-template-columns:92px minmax(0,1fr)} .wkday em{grid-column:2} }
+.hlr .ready{margin:0; background:var(--card); border-radius:24px; padding:18px 22px} .hlr .ready a{color:inherit}
+/* every page opens with a banner in the colour of its part of the app; what it leads from on the front page points here */
+.vhead{position:relative; overflow:hidden; isolation:isolate; border-radius:28px; padding:28px 34px; margin-bottom:18px; background:var(--vc); color:var(--vo)} .vhead h1{font-size:clamp(36px, 5vw, 60px); font-weight:850; font-stretch:122%; letter-spacing:-.035em; line-height:1; overflow-wrap:anywhere; text-wrap:balance} .vhead p{color:inherit; font-size:16px} .vhead :is(p a,p b){color:inherit}
+.vhead .cg{position:absolute; z-index:-1; right:3%; top:50%; transform:translateY(-54%); font-size:260px; line-height:1; font-weight:800; opacity:.18}
+main{--vc:var(--k-polymath); --vo:var(--o-polymath)} .v-tasks{--vc:var(--k-chess); --vo:var(--o-chess)} .v-goals{--vc:var(--k-life); --vo:var(--o-life)} .v-goals.tinted{--vc:var(--tc); --vo:var(--on)} .v-world{--vc:var(--inv); --vo:var(--on-inv)} .v-calendar{--vc:var(--k-sv); --vo:var(--o-sv)} .v-recovery{--vc:var(--k-chess); --vo:var(--o-chess)} .v-progress{--vc:var(--k-he); --vo:var(--o-he)} .v-quant{--vc:var(--k-quant); --vo:var(--o-quant)} .v-sync,.v-method{--vc:var(--k-school); --vo:var(--o-school)}
+.sech2 h3 a,.tonight h3 a,.goal h3 a{color:inherit; font:inherit; text-decoration:none} :is(.sech2,.tonight,.goal) h3 a:after{content:""; display:inline-block; width:.42em; height:.42em; margin:0 0 .12em .4em; border:solid currentColor; border-width:.14em .14em 0 0; transform:rotate(45deg); transition:transform .25s var(--pop)} :is(.sech2,.tonight,.goal) h3 a:hover:after{transform:translateX(4px) rotate(45deg)}
+.gtop h2 a{color:inherit; text-decoration:none} .gtop h2 a:hover{text-decoration:underline; text-decoration-thickness:3px}
+.tcols{columns:2 420px; column-gap:18px; margin-top:18px} .tcols > *{break-inside:avoid; margin-bottom:18px}
+.wn .tick{animation:tick 1.1s ease-out} @keyframes tick{0%{color:var(--k-poker); transform:translateY(-3px)} 100%{transform:none}} .ldot{display:inline-block; width:8px; height:8px; border-radius:50%; background:#3ECB88; margin:0 5px 1px 0 !important} @media(prefers-reduced-motion:reduce){ .wn .tick{animation:none} }
+.hecon{margin-bottom:18px} .ev{display:grid; grid-template-columns:92px minmax(0,1fr) minmax(0,1.5fr); gap:16px; align-items:center; padding:12px 0; border-top:1px solid var(--rule); color:inherit; text-decoration:none} .sech2 + .ev{border-top:0} .ev:hover .en b{text-decoration:underline} .ev .et b{display:block; text-align:center; border-radius:10px; padding:7px 4px; font-size:14.5px; font-variant-numeric:tabular-nums; background:var(--paper2)} .ev.out .et b{background:var(--k-chess); color:var(--o-chess)} .ev .en b{display:block; font-size:17px; font-weight:700; line-height:1.25} .ev small{font-size:13px; line-height:1.35} .ev .ef{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px} .ev .ef small{display:block} .ev .ef b{display:block; font-size:22px; font-weight:800; font-stretch:112%; line-height:1.2; font-variant-numeric:tabular-nums}
+.evfig{display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:18px} .evfig span{display:block; font-size:14.5px; font-weight:600; color:var(--ink2)} .evfig b{display:block; font-size:34px; font-weight:850; font-stretch:115%; letter-spacing:-.02em; line-height:1.15; font-variant-numeric:tabular-nums} .evfig small{font-size:13.5px}
+@media(max-width:760px){ .ev{grid-template-columns:78px minmax(0,1fr); gap:6px 12px} .ev .ef{grid-column:1/-1} .ev .ef b{font-size:19px} }
+a.wn{color:inherit; text-decoration:none; border-radius:14px; margin:-8px; padding:8px; transition:background .2s} a.wn:hover{background:color-mix(in srgb, var(--on-inv) 12%, transparent)}
+.wline svg{display:block; width:100%; height:auto; font-family:var(--sans); touch-action:pan-y; overflow:visible} .wline:not(.small) svg{cursor:crosshair} .wline text{font-size:12.5px; fill:var(--ink2); font-variant-numeric:tabular-nums} .wline .ln{fill:none; stroke:var(--accent); stroke-width:2.4; stroke-linejoin:round; stroke-linecap:round} .wline .fill{fill:var(--accent); opacity:.1} .wline rect{fill:var(--accent)} .wline rect.neg{fill:var(--k-es)} .wline circle{fill:var(--accent); stroke:var(--card); stroke-width:3} .wline .g{stroke:var(--rule)} .wline .g.z{stroke:var(--ink2)} .wline .ref{stroke:var(--k-he); stroke-width:1.8; stroke-dasharray:6 5} .wline text.rl{fill:var(--ink); font-weight:650} .wline .at{stroke:var(--ink2)} .wread{font-size:15px; color:var(--ink2); margin-bottom:6px} .wread b{font-size:24px; color:var(--ink); font-stretch:112%; font-variant-numeric:tabular-nums} .wx{display:flex; justify-content:space-between; font-size:13px; color:var(--ink2); margin-top:6px}
+.wgraphs{display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,340px),1fr)); gap:18px; margin-bottom:22px} .wgraphs .wide{grid-column:1/-1} .wg{color:inherit; text-decoration:none; display:block; transition:transform .25s var(--pop)} .wg:hover{transform:translateY(-3px)} .wg > div > span{font-size:14.5px; font-weight:650; color:var(--ink2)} .wg > div > b{display:block; font-size:30px; font-weight:850; font-stretch:114%; letter-spacing:-.02em; line-height:1.15; font-variant-numeric:tabular-nums} .wg small{font-size:13.5px} .wg small i{font-style:normal; font-weight:700; color:var(--ink); margin-right:7px} .wg small em{font-style:normal} .wg .wline{margin:12px 0 8px}
+.gweeks{display:flex; gap:10px; height:230px} .gweeks div{flex:1; max-width:90px; display:flex; flex-direction:column; text-align:center; min-width:0} .gweeks span{flex:1; display:flex; align-items:flex-end; background:var(--paper2); border-radius:10px; overflow:hidden; margin:4px 0} .gweeks i{display:block; width:100%; background:var(--tc); opacity:.62} .gweeks i.met{opacity:1} .gweeks b{font-variant-numeric:tabular-nums} .gweeks small{font-size:12.5px; white-space:nowrap}
+.qnow{background:var(--k-poker); color:var(--o-poker); border-radius:26px; padding:26px 30px; margin-bottom:18px} .qnow blockquote{font-size:clamp(22px, 2.8vw, 34px); font-weight:800; font-stretch:115%; letter-spacing:-.025em; line-height:1.15; text-wrap:balance} .qnow figcaption{font-weight:600; margin-top:10px; font-size:14.5px} .qlist{columns:2 340px; column-gap:34px} .qlist figure{break-inside:avoid; padding:12px 0} .qlist blockquote{font-size:17px; font-weight:650; line-height:1.35} .qlist figcaption{font-size:13.5px; color:var(--ink2); margin-top:3px}
+@media(max-width:760px){ .vhead{padding:20px; border-radius:24px} .vhead p{font-size:14.5px} .gweeks{gap:5px; height:190px} .gweeks small{font-size:10.5px; white-space:normal; line-height:1.2} }
+@media(max-width:900px){ .hlife,.wcols{grid-template-columns:minmax(0,1fr)} }
+@media(max-width:760px){ .qband{padding:20px; border-radius:24px} .mband{padding:18px 16px} .wnums{grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px} .wn b{font-size:23px} .story{grid-template-columns:minmax(0,1fr); gap:6px} .sk{justify-self:start; padding:3px 9px} .tadd{grid-template-columns:minmax(0,1fr) auto} .tadd input{grid-column:1/-1} .tadd select{width:100%} .gtop{padding:20px} .gtop h2{font-size:27px} .gbody{padding:10px 18px 18px} .cdots{gap:3px} }
+
 @media (pointer:coarse){
   .chip,.pblock .chip{min-height:40px; padding:9px 14px; display:inline-flex; align-items:center; justify-content:center; gap:.35em} .spill{min-height:40px; padding:9px 12px} .tbtn{width:40px; height:40px} .gpill{min-height:40px; padding:5px 12px 5px 7px}
   .ph a{display:inline-block; padding:12px 6px; margin:-12px -6px -12px auto}
@@ -640,13 +690,15 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 <body>
 <header class="top">
   <div class="topin">
-    <a class="brand" href="#/home" aria-label="Skill Builder home"><svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="25" width="9" height="14" rx="3" fill="#F5B21A"/><rect x="17.5" y="15" width="9" height="24" rx="3" fill="#4C9DF2"/><rect x="30" y="5" width="9" height="34" rx="3" fill="#FF5C70"/></svg><span>Skill Builder</span></a>
+    <a class="brand" href="#/home" aria-label="Ascend home"><svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><path d="M4 38 17.5 9.5a5 5 0 0 1 9 0L40 38h-9.5L22 19.5 13.5 38z" fill="#fff"/><path d="M15.5 38 22 24l6.5 14z" fill="#F5B21A"/></svg><span>Ascend</span></a>
     <nav class="nav" id="nav" aria-label="Main"></nav>
     <div class="topr"><a class="gpill" id="gPill" href="#/home" aria-label="Daily goal and streak"></a><button class="spill off" id="syncPill" type="button"><i></i><span>Sync off</span></button><button class="tbtn" id="themeBtn" type="button" aria-label="Switch between light and dark"></button></div>
   </div>
 </header>
 <div class="savebar" id="saveBar" role="status" hidden></div>
 <main class="wrap" id="main" tabindex="-1"></main>
+<button id="capture" class="capture" type="button" aria-label="Add a task, idea or deadline" title="Add a task, idea or deadline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<dialog id="capsheet" class="capsheet" aria-label="Add a task, idea or deadline"></dialog>
 <div class="gltip" id="gltip" role="tooltip" hidden></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script>

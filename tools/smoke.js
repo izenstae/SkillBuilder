@@ -6,7 +6,8 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), PORT = +(process.env.PORT || 8765);
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf" };
 /* the hub's manifest and icons live in site/ and are copied to the root by the deploy; serve them from there */
-const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.split("?")[0]); if (u.endsWith("/")) u += "index.html"; if (/^\/(manifest\.webmanifest|icon\.svg|icon-180\.png)$/.test(u)) u = "/site" + u; const fp = path.join(root, u); fs.readFile(fp, (e, b) => { if (e) { s.statusCode = 404; s.end("nf"); return; } s.setHeader("content-type", types[path.extname(fp)] || "application/octet-stream"); s.end(b); }); });
+const { sampleWorld, sampleLife } = require("./sample.js");   /* made-up news, prices, goals and tasks */
+const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.split("?")[0]); if (u === "/world/latest.json") { s.writeHead(200, { "content-type": "application/json" }); s.end(JSON.stringify(sampleWorld(Date.now()))); return; } if (u.endsWith("/")) u += "index.html"; if (/^\/(manifest\.webmanifest|icon\.svg|icon-(180|512)\.png)$/.test(u)) u = "/site" + u; const fp = path.join(root, u); fs.readFile(fp, (e, b) => { if (e) { s.statusCode = 404; s.end("nf"); return; } s.setHeader("content-type", types[path.extname(fp)] || "application/octet-stream"); s.end(b); }); });
 (async () => {
   await new Promise(r => server.listen(PORT, r));
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
@@ -40,6 +41,51 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     "#/c/math250", "#/c/math250/syllabus", "#/c/math250/practice", "#/c/math250/apply/board", "#/c/math250/apply/timed", "#/c/math250/level", "#/c/math250/library", "#/c/math250/library/glossary",
     "#/c/he", "#/c/he/apply", "#/c/he/level", "#/c/es", "#/c/es/apply", "#/c/es/level"];
   for (const r of routes) { await go(r); const t = await text(); ok(t.length > 50 && t.indexOf("Something went wrong") < 0, "route " + r + " draws (" + t.slice(0, 60).replace(/\s+/g, " ") + ")"); }
+  /* the front page and the pages behind it */
+  await page.evaluate(() => { location.hash = "#/home"; }); await page.waitForTimeout(200); await page.evaluate(() => worldFetch(true)); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => ["#/tasks", "#/goals", "#/goals/checkin", "#/goals/quotes", "#/world", "#/world/markets", "#/world/calendar", "#/progress", "#/skills"].every(h => document.querySelector('.v-home a[href="' + h + '"]'))), "every part of the front page leads to its own page");
+  await page.fill("#taskin", "Email the <b>registrar</b>"); await page.keyboard.press("Enter"); await page.waitForTimeout(80);
+  ok(await page.evaluate(() => document.querySelector(".tasks .trow b").textContent === "Email the <b>registrar</b>" && document.activeElement.id === "taskin" && Object.keys(JSON.parse(localStorage.getItem("sb-life-v1")).todos).length === 1), "a task is added, saved and shown as typed");
+  await page.click(".tasks .pck"); await page.waitForTimeout(550); ok(await page.evaluate(() => !!document.querySelector(".tasks .trow.done")), "and ticked off");
+  await go("#/goals/new"); await page.fill("#gtitle", "Land an internship"); await page.selectOption("#garea", "career"); await page.click(".lform [type=submit]"); await page.waitForTimeout(120);
+  await page.click(".gtop h2 a"); await page.waitForTimeout(120); ok(/Week by week/.test(await text()), "a goal has its page");
+  await page.fill(".lstep input", "Draft the cover letter"); await page.selectOption(".lstep select >> nth=1", { index: 0 }); await page.click(".lstep button"); await page.waitForTimeout(120); await go("#/home");
+  ok(await page.evaluate(() => /Draft the cover letter/.test(document.querySelector(".tasks").textContent) && weekPlan(Date.now()).rows[0].plan.blocks.some(b => b.kind === "step")), "its step for today is a task and a block in the plan");
+  await go("#/goals/checkin"); await page.fill("#ci_ok", "secret words"); await page.fill("#ci_next", "Email first"); await page.click(".lform [type=submit]"); await page.waitForTimeout(120);
+  ok(await page.evaluate(() => Object.values(LIFE.days)[0].ok === "secret words" && !syncOut(false).life), "a check-in is saved, and without a passphrase nothing of it goes to the sync");
+  /* two devices and a stand-in for the gist: locked in the file, opened by the passphrase only, merged both ways */
+  ok(await page.evaluate(async () => {
+    const files = { file: null }, real = [hubReadGist, hubWriteGist, sync.token, sync.gist, sync.login]; hubReadGist = async () => hsNorm(JSON.parse(files.file || "{}")); hubWriteGist = async (t, g, st) => { files.file = JSON.stringify(st); }; sync.token = "t"; sync.gist = "g"; sync.login = "me"; const why = [], ck = (c, m) => { if (!c) why.push(m); };
+    await syncNow("test"); ck(files.file.indexOf("secret words") < 0 && files.file.indexOf("internship") < 0 && !JSON.parse(files.file).life, "nothing before the passphrase");
+    await lifeLockNew("correct horse battery"); await syncNow("test"); const one = files.file; ck(JSON.parse(one).life.box && one.indexOf("secret words") < 0 && one.indexOf("internship") < 0 && one.indexOf(lifeLock.key.raw) < 0, "locked in the file");
+    await syncNow("test"); ck(JSON.stringify(JSON.parse(files.file).life) === JSON.stringify(JSON.parse(one).life), "not rewritten when nothing changed");
+    const mine = [LIFE, lifeLock]; LIFE = lfNew(); lifeLock = { key: null, seen: null, over: 0 }; STORE.set(LIFE_KEY, JSON.stringify(LIFE)); lifePut("todos", "ph", { text: "From the phone", due: "", done: "" });
+    await syncNow("test"); ck(lifeState() === "locked" && JSON.stringify(JSON.parse(files.file).life) === JSON.stringify(JSON.parse(one).life) && LIFE.todos.ph && !Object.keys(LIFE.goals).length, "a new device leaves it alone until it is unlocked");
+    ck(!(await lifeUnlock("wrong words here")), "a wrong passphrase"); ck(await lifeUnlock("correct horse battery"), "the right one"); await syncNow("test");
+    ck(Object.values(LIFE.goals)[0].title === "Land an internship" && Object.values(LIFE.days)[0].ok === "secret words" && LIFE.todos.ph, "both devices' items are here"); const back = await lifeFrom(JSON.parse(files.file).life); ck(back.life && back.life.todos.ph, "and in the file");
+    lifeLock = { key: null, seen: null, over: 0 }; localStorage.removeItem("sb-life-lock-v1"); hubReadGist = real[0]; hubWriteGist = real[1]; sync.token = real[2]; sync.gist = real[3]; sync.login = real[4]; sync.state = "off"; sync.remote = null; clearTimeout(sync.timer); syncSaveCfg(); window.__why = why; return !why.length;
+  }), "goals sync locked: " + await page.evaluate(() => (window.__why || []).join("; ")));
+  /* capture, from any screen */
+  await go("#/skills"); await page.click("#capture"); await page.fill("#capin", "Essay draft by tomorrow"); await page.keyboard.press("Enter"); await page.waitForTimeout(80);
+  await page.click("#capture"); await page.fill("#capin", "A podcast on goalies"); await page.click("#capsheet .chip >> text=Idea"); await page.click("#capsheet .go"); await page.waitForTimeout(80);
+  ok(await page.evaluate(() => { const T = Object.values(LIFE.todos), a = T.find(t => t.text === "Essay draft"), b = T.find(t => t.idea); return a && a.by && a.due === lfAdd(todayKey(), 1) && b && b.text === "A podcast on goalies" && !document.getElementById("capsheet").open && location.hash === "#/skills"; }), "a deadline and an idea are captured without leaving the page");
+  ok(await page.evaluate(() => { const m = hsMergeAll(syncLocal(), Object.assign(hsEmpty(), { life: { goals: { z: { id: "z", title: "From the phone", area: "life", kind: "steps", ref: "", n: 0, on: "", done: "", at: 1 } } } })); return Object.keys(m.life.goals).length === 2; }), "goals from two devices merge");
+  for (const r of ["#/tasks", "#/goals", "#/goals/checkin", "#/goals/review", "#/goals/quotes", "#/goals/new", "#/world", "#/world/markets", "#/world/calendar", "#/world/setup", "#/world/n/y10", "#/world/n/spy", "#/world/e/pce", "#/world/e/fomc", "#/progress", "#/recovery"]) { await go(r); const t = await text(); ok(t.length > 60 && !/Something went wrong|undefined|NaN/.test(t) && await page.evaluate(() => !!document.querySelector("#main .vhead h1")), "page " + r); }
+  /* a stand-in connector: the news, a release that turns from coming to out, a live price */
+  await page.evaluate(() => { const real = window.fetch; window.__fake = null; window.fetch = (u, o) => { const p = String(u); if (p.indexOf("https://t.workers.dev") !== 0) return real(u, o); if (!o || o.headers.authorization !== "Bearer " + "k".repeat(32)) return Promise.resolve(new Response('{"error":"key"}', { status: 401 })); return Promise.resolve(new Response(JSON.stringify(window.__fake(p)))); }; newsSave({ url: "https://t.workers.dev", key: "k".repeat(32) }); });
+  await page.evaluate(w => { window.__w = w; window.__fake = p => /live$/.test(p) ? { at: Date.now(), quotes: [{ id: "spy", v: 777.77, p: 770, d: todayKey(), t: Date.now(), live: true }] } : window.__w; }, sampleWorld(Date.now(), true, false));
+  await go("#/home"); await page.evaluate(() => worldFetch(true)); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => /777\.77/.test(document.querySelector('[data-q="spy"]').textContent) && /live/.test(document.querySelector('[data-q="spy"]').textContent) && document.querySelectorAll(".hnews .story").length === 4), "live prices and headlines on the front page");
+  ok(await page.evaluate(() => /PCE/.test(document.querySelector(".hecon").textContent) && !document.querySelector(".ev.out")), "the day's release is announced");
+  await page.evaluate(w => { window.__w = w; }, sampleWorld(Date.now(), true, true)); await page.evaluate(() => worldFetch(true)); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => /2\.8%/.test(document.querySelector(".ev.out").textContent)), "and shows its figures once it is out");
+  await go("#/world/markets"); ok(await page.evaluate(() => document.querySelectorAll(".wg").length >= 10 && [...document.querySelectorAll(".wg")].every(a => a.querySelector("svg .ln, svg rect") && a.querySelector(".pnote").textContent)), "every number on Markets has its graph and a sentence");
+  await go("#/world/e/pce"); ok(await page.evaluate(() => document.querySelectorAll(".wgraphs svg").length === 5 && !!document.querySelector(".wgraphs .ref")), "a release has a graph for each figure, against the Fed's aim"); ok(!(await page.evaluate(() => /NaN|undefined/.test(document.getElementById("main").innerHTML))), "and no broken points");
+  /* phone width: nothing wider than the screen */
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const r of ["#/home", "#/tasks", "#/goals", "#/goals/checkin", "#/world", "#/world/markets", "#/world/calendar", "#/world/setup", "#/world/n/y10", "#/world/e/pce", "#/progress", "#/recovery", "#/goals/review", "#/skills", "#/school", "#/library/all", "#/calendar/week", "#/sync"]) { await go(r); ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391), "fits a phone: " + r); }
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.evaluate(() => { newsSave({ url: "" }); LIFE = lfNew(); STORE.set(LIFE_KEY, JSON.stringify(LIFE)); });
   /* every lesson of every course renders */
   const lessons = await page.evaluate(() => COURSE_ORDER.flatMap(cid => COURSES[cid].lessonList.map(L => "#/c/" + cid + "/learn/" + L.id)));
   for (const r of lessons) { await go(r); const t = await text(); ok(t.indexOf("Something went wrong") < 0 && t.length > 200, "lesson " + r); }
@@ -159,7 +205,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   ok((await text()).indexOf("does the job") >= 0, "conversation grades a turn");
   /* MATH 250: KaTeX typesets the hub's own lessons, proofs open a line at a time, the whiteboard and the timed set record, the School tab leads to it */
   await go("#/school/math250"); await page.waitForTimeout(150);
-  ok(await page.evaluate(() => location.hash === "#/c/math250/learn" && document.getElementById("nav_school").getAttribute("aria-current") === "page"), "the School address of a native course opens it, under School");
+  ok(await page.evaluate(() => location.hash === "#/c/math250/learn" && document.getElementById("nav_skills").getAttribute("aria-current") === "page"), "the School address of a native course opens it, under Learn");
   /* a course without a syllabus or a whiteboard, a project, and a calendar file that brings settings */
   await go("#/c/stat455/learn/st_logistic"); ok(/Suggested by/.test(await text()) && await page.evaluate(() => !!document.querySelector(".rcode pre") && !!document.querySelector(".lafig svg") && !document.querySelector(".katex-error")), "a statistics lesson shows its code, its picture and a suggested pace");
   await go("#/c/stat455/apply/timed"); ok(/Generalized linear models/.test(await text()) && !/Midterm/.test(await text()), "its timed sets are its own");

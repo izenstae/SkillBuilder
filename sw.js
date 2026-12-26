@@ -1,13 +1,14 @@
-/* Skill Builder service worker: the hub, PokerPro and the Math 340 tool all work offline after one visit.
+/* Ascend service worker: the hub, PokerPro and the Math 340 tool all work offline after one visit.
    Pages: network first (the newest version when online), falling back to the cache. Everything else: cache first.
    The cache name carries a hash of the build, so a new build replaces the old cache on the next load. */
-var CACHE = "skillbuilder-9e4c847292";
+var CACHE = "skillbuilder-27f2c327f2";
 var CORE = [
  "./",
  "./index.html",
  "./manifest.webmanifest",
  "./icon.svg",
  "./icon-180.png",
+ "./icon-512.png",
  "./poker/",
  "./poker/index.html",
  "./poker/manifest.webmanifest",
@@ -110,6 +111,7 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;   /* sync (api.github.com) and fonts go straight to the network */
+  if (/\/world\/latest\.json$/.test(new URL(req.url).pathname)) return;   /* the day's numbers: always the network; the app keeps its own last copy */
   if (req.mode === "navigate" || /\.html$/.test(new URL(req.url).pathname) || /\/$/.test(new URL(req.url).pathname)) {
     e.respondWith(fetch(req).then(function (res) {
       if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }

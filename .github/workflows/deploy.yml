@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:   # fresh rates and Fed news for the News page. GitHub stops this after 60 days without a commit
+    - cron: "40 10 * * *"
+    - cron: "50 13 * * *"
+    - cron: "30 22 * * *"
 
 permissions:
   contents: read
@@ -46,11 +50,13 @@ jobs:
           mkdir -p _site/poker _site/school
           cp index.html sw.js _site/
           cp -r fonts _site/
-          cp site/manifest.webmanifest site/icon.svg site/icon-180.png _site/
+          cp site/manifest.webmanifest site/icon.svg site/icon-180.png site/icon-512.png _site/
           cp poker/index.html poker/manifest.webmanifest poker/icon.svg poker/icon-180.png poker/sw.js _site/poker/
           cp -r school/math340 _site/school/math340
           rm -rf _site/school/math340/tools _site/school/math340/docs
           touch _site/.nojekyll
+      - name: Fetch the public rates, prices and Fed news (a source that fails keeps its last value)
+        run: node tools/world.js _site/world/latest.json https://izenstae.github.io/SkillBuilder/world/latest.json
       - uses: actions/configure-pages@v5
         with:
           enablement: true

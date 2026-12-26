@@ -1,0 +1,29 @@
+/* news and market numbers: sb/world.js, and the script that writes the public file, tools/world.js */
+const W = require("../sb/world.js"), T = require("../tools/world.js"); let n = 0, fails = 0;
+const ok = (c, m) => { n++; if (!c) { fails++; console.log("  FAIL " + m); } }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ": " + JSON.stringify(a) + " is not " + JSON.stringify(b));
+(async () => {
+  eq([W.wdFmt("spx", 7491.2), W.wdFmt("oil", 96.6), W.wdFmt("jobs", -12), W.wdFmt("cpi", 2.84)], ["7,491", "$96.60", "−12k", "2.8%"], "numbers as people write them");
+  eq([W.wdChange({ id: "spx", v: 101, p: 100 }).text, W.wdChange({ id: "y10", v: 4.1, p: 4.15 }).text, W.wdChange({ id: "oil", v: 5, p: null })], ["+1.0%", "−0.05 pts", null], "changes, in percent or points");
+  const x = W.wdNorm({ at: 5, quotes: [{ id: "spx", v: 10, p: 9, d: "2027-01-04", t: 100, h: [["2027-01-01", 8], ["2027-01-02", 9], ["2027-01-04", 10]] }, { id: "nope", v: 1, d: "2027-01-04" }, { id: "vix", v: "9", d: "2027-01-04" }], news: [{ k: "markets", t: "Bad", u: "javascript:alert(1)" }, { k: "markets", t: "Good", u: "https://a.b/c" }], cal: [{ id: "pce", at: 9, out: true, v: [["a", "1%", "2%"], 7] }, { id: "zz", at: 1 }] });
+  eq([x.quotes.length, x.news.map(a => a.t), x.cal.length, x.cal[0].v], [1, ["Good"], 1, [["a", "1%", "2%"]]], "only known numbers, https links and known releases get in");
+  ok(W.wdNorm(null) === null && W.wdNorm({}) === null, "nothing reads as nothing");
+  W.wdLive(x, [{ id: "spx", v: 11, p: 9, d: "2027-01-04", t: 200, live: true }]); eq([x.quotes[0].v, x.quotes[0].live, x.quotes[0].h], [11, true, [["2027-01-01", 8], ["2027-01-02", 9], ["2027-01-04", 11]]], "a live price moves the last point");
+  W.wdLive(x, [{ id: "spx", v: 3, p: 9, d: "2027-01-04", t: 150 }]); ok(x.quotes[0].v === 11, "an older price does not");
+  const pub = W.wdNorm({ at: 1, macro: [{ id: "cpi", v: 3, d: "2026-11-01" }], cal: [{ id: "cpi", at: 5 }] }), j = W.wdJoin(pub, x); eq([j.macro.length, j.quotes.length, j.cal[0].id], [1, 1, "pce"], "both sources show, and the connector's calendar wins");
+  const due = { cal: [{ id: "pce", at: 1000, out: false, v: [["a", "1", "2"]] }] }; eq([W.wdWaiting(due, 500), W.wdWaiting(due, 2000), W.wdWaiting(due, 1000 + 4 * 36e5)], [false, true, false], "a release is waited for from its hour on, for three hours");
+  ok(W.WORLD_CARDS.every(c => c.q && c.a) && Object.keys(W.WORLD_SERIES).every(k => W.WORLD_ABOUT[k]) && Object.values(W.WORLD_CARD_OF).every(W.wdCard), "every number has its page's words");
+  const { EVENTS } = await import("../news/src/econ.js"); eq(EVENTS.map(e => e.id).sort(), Object.keys(W.WORLD_EVENTS).sort(), "the app names every release the connector knows"); ok(Object.values(W.WORLD_EVENTS).every(e => /^https:/.test(e.u) && e.what && e.n), "each with its source");
+  const m = await import("../news/src/econ.js"); [[-68123, "b1"], [231000, "t0"], [1312, "m2"], [0.28, "%1"], [-0.04, "%1"], [7671, "m1"], [1923000, "t0"], [4130000, "u2"], [64, "k0"]].forEach(a => eq(W.wdWrite(a[0], a[1]), m.write(a[0], a[1]), "the app and the connector write " + a + " alike"));
+  const days2 = v => v.map((x, i) => ["d" + i, x]), id = d => d; eq([W.wdSays(days2([5, 9, 3, 3, 3, 3, 3, 3, 8]), id), W.wdSays(days2([1, 2, 1, 2, 1, 3]), id), W.wdSays(days2([9, 1, 2, 3, 4, 5]), id), W.wdSays(days2([1, 2]), id)], ["The highest since d1.", "The highest since at least d0.", "Up 4 readings in a row.", ""], "what a graph says");
+  eq([W.wdTicks(0, 10), W.wdTicks(2.4, 3.1), W.wdTicks(-120, 210)], [[0, 5, 10], [2.4, 2.6, 2.8, 3], [-100, 0, 100, 200]], "round numbers on the axis");
+  /* the public file */
+  const head = 'Date,"1 Mo","3 Mo","1 Yr","2 Yr","5 Yr","10 Yr","20 Yr","30 Yr"\n', days = T.parseTreasury(head + "01/05/2027,1,2,3,4,5,6,7,8\n01/04/2027,1,2,3,4,5,5.9,7,8\n01/02/2027,1,,3,4,5,6,7,8\n");
+  eq(days.map(d => d.d), ["2027-01-04", "2027-01-05"], "Treasury days in order, holes left out"); eq(days[1].y[4], ["10y", 6], "with the right maturities");
+  const bls = (from, f) => JSON.stringify({ Results: { series: [{ data: Array.from({ length: 14 }, (_, i) => ({ year: String(2025 + Math.floor(i / 12)), period: "M" + String(i % 12 + 1).padStart(2, "0"), value: String(f(i)) })).concat([{ year: "2025", period: "M13", value: "1" }]).reverse() }] } });
+  eq(T.yearOver(T.parseBls(bls(0, i => 100 + i))).map(r => r.d), ["2026-01-01", "2026-02-01"], "a year apart, by date");
+  const now = Date.parse("2027-01-05T12:00:00Z"), say = () => {};
+  const feed = async u => { if (/treasury/.test(u)) return /2027/.test(u) ? head + "01/05/2027,1,2,3,4,5,6,7,8\n01/04/2027,1,2,3,4,5,5.9,7,8\n" : head; if (/bls.gov\/pub/.test(u) && /CUUR|CES|LNS/.test(u)) return bls(0, i => 100 + i); if (/newyorkfed/.test(u)) return JSON.stringify({ refRates: [{ effectiveDate: "2027-01-04", type: "EFFR", percentRate: 3.6 }, { effectiveDate: "2027-01-01", type: "EFFR", percentRate: 3.6 }] }); if (/press_monetary/.test(u)) return "<item><title>Minutes</title><link>https://www.federalreserve.gov/a</link><pubDate>Mon, 04 Jan 2027 19:00:00 GMT</pubDate></item>"; if (/bea.gov/.test(u)) return "BEGIN:VEVENT\r\nSUMMARY:Personal Income and Outlays\\, November\r\nDTSTART:20270108T133000Z\r\nEND:VEVENT"; throw new Error("down"); };
+  const one = await T.build(null, feed, now, say); ok(one.fresh === 7 && one.data.curve.y.length === 7 && one.data.cal.some(e => e.id === "pce"), "a file with every part: " + one.fresh);
+  const two = await T.build(one.data, async () => { throw new Error("down"); }, now + 864e5, say); eq([two.fresh, two.data.at, two.data.quotes, two.data.cal.length], [0, one.data.at, one.data.quotes, one.data.cal.length], "with every source down, the old values and their old date stay");
+  console.log("sb_world: " + n + " checks, " + fails + " failed"); process.exit(fails ? 1 : 0);
+})();
