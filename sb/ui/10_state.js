@@ -355,7 +355,7 @@ function listen(code, onResult, onErr) {
 }
 
 /* ---- PokerPro's saved progress, read from the same browser storage ---- */
-var POKER_TOTAL_LESSONS = 39;
+var POKER_TOTAL_LESSONS = 42;
 function pokerRead() {
   var out = { has: false, lessons: 0, due: 0, dueMin: 0, rawMin: 0, overdue: 0, skills: 0, auto: 0, xp: 0, minutesToday: 0, level: null, streak: 0, hands: 0, quality: null, nextTitle: "", plog: {} };
   try {

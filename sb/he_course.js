@@ -245,14 +245,18 @@
       { t: "key", x: "After B1: native input daily, written output daily, spoken output with a native twice a week, a Biblical chapter a week, all logged." }
     ] });
 
+  /* the grammar between the core and B2, from he_more.js */
+  HE_MORE.lessons.forEach(add);
+
+  /* reading, writing and conversation start as soon as the present tense is in place */
   var PATH = [
     { title: "The alef-bet", sub: "Letters and points", blurb: "Twenty-two letters, five final forms, the vowel points, and reading pointed words until it is automatic.", ids: ["he_alef1", "he_alef2", "he_vowels", "he_read"] },
-    { title: "First words", sub: "The hundred that cover half of speech", blurb: "Pronouns, the core verbs and their present forms, numbers, time and the first nouns.", ids: ["he_v1", "he_v2", "he_num", "he_v3", "he_v4"] },
-    { title: "Grammar core", sub: "Gender, the article, present tense, suffixes", blurb: "Gender and plurals, ha- and adjectives, the four-form present, yesh/ein and the pronoun suffixes, et, and the construct.", ids: ["he_gender", "he_def", "he_adj", "he_pres", "he_yesh", "he_et", "he_smichut"] },
-    { title: "Vocabulary by theme", sub: "Toward a thousand words", blurb: "Food, daily life, the city, work, the body, feelings, nature, society, connectors, slang.", ids: ["he_v5", "he_v6", "he_v7", "he_v8", "he_v9", "he_v10", "he_v11", "he_v12", "he_v13", "he_v14"] },
-    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim.", ids: ["he_binyan", "he_past", "he_fut"] },
-    { title: "Conversation", sub: "Output with feedback", blurb: "Scripted scenarios you must answer, and shadowing with Israeli audio.", ids: ["he_conv", "he_shadow"] },
-    { title: "Reading and listening", sub: "Readers, dictation, writing", blurb: "Four readers from A1 to B2, dictation at speed, and translation into Hebrew.", ids: HE_READINGS.map(function (r) { return r.id; }).concat(["he_dict", "he_write"]) },
+    { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, the core verbs and their present forms, numbers, time and the first nouns.", ids: ["he_v1", "he_v2", "he_num", "he_v3", "he_v4"] },
+    { title: "Grammar core", sub: "Gender, the article, present tense, suffixes", blurb: "Gender and plurals, counting things, ha- and adjectives, the four-form present, the infinitive after want, can and have to, yesh/ein and the pronoun suffixes, et, and the construct.", ids: ["he_gender", "he_count", "he_def", "he_adj", "he_pres", "he_inf", "he_yesh", "he_et", "he_smichut"] },
+    { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["he_conv", "he_r1", "he_dict", "he_write", "he_shadow"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "A hundred and fifty words by theme, with comparison.", ids: ["he_v5", "he_v6", "he_comp", "he_v7", "he_v8", "he_v9"] },
+    { title: "The verb system", sub: "Roots, binyanim, past and future", blurb: "The root-and-pattern system, then the past (suffixes) and the future (prefixes) across the binyanim, commands, and two readers.", ids: ["he_binyan", "he_past", "he_r2", "he_v10", "he_fut", "he_cmd", "he_v11", "he_r3"] },
+    { title: "Joining ideas", sub: "She-, conditions, the news", blurb: "Clauses with she-, 'if I had, I would', connectors, society and slang, and a B2 reader.", ids: ["he_v12", "he_she", "he_v13", "he_cond", "he_v14", "he_r4"] },
     { title: "Biblical Hebrew", sub: "The text itself", blurb: "What changes, the most frequent words of the Tanakh, the Qal paradigm, parsing, and Genesis 1, Psalm 23 and the Shema word by word.", ids: ["bh_intro", "bh_v1", "bh_v2", "bh_v3", "bh_qal", "bh_parse"].concat(BH_TEXTS.map(function (t) { return "bh_" + t.id; })) },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, both Hebrews, and the log.", ids: ["he_pro"] }
   ];
@@ -262,6 +266,8 @@
   function tts(text, caps) { return caps && caps.tts ? { text: text, lang: "he-IL" } : null; }
   var ALLV = [];
   Object.keys(V).forEach(function (k) { V[k].forEach(function (r) { ALLV.push(r); }); });
+  /* the example sentence of every modern word, with the level of its set, for dictation */
+  var EXAMPLES = lgExamples(V, "he", { he_v1: "A1", he_v2: "A1", he_v3: "A1", he_v4: "A1", he_v12: "B1", he_v13: "B1", he_v14: "B1" });
   var DRILLS = {
     heletter: { name: "Letters", target: 6, gen: function (ctx) {
       var row = pick(LET, ctx.rnd), kind = ctx.rnd();
@@ -305,7 +311,7 @@
       return { kind: "choice", question: "<span dir='ltr'>Which is right for <b>" + (def ? g[1] || g[0] : g[0]).replace(/\.$/, "") + "</b>?</span>", options: lgShuffle(options, ctx.rnd), answer: right, target: 7, explain: ["<b>" + right + "</b>", def ? "The object is definite, so אֶת goes before it." : "The object is indefinite: no אֶת."], speakAfter: tts(right, ctx.caps), rtl: true };
     } },
     hedict: { name: "Dictation", target: 22, gen: function (ctx) {
-      var r = pick(HE_DICTATION, ctx.rnd);
+      var r = pick(ctx.rnd() < 0.3 ? HE_DICTATION : EXAMPLES, ctx.rnd);
       return { kind: "text", question: "Type what you " + (ctx.caps && ctx.caps.tts ? "hear" : "read, after it hides") + ". <small>(" + r[1] + ")</small>", answer: r[0], accept: [r[0]], target: 22, explain: ["<b>" + r[0] + "</b>"], speak: tts(r[0], ctx.caps), flash: !(ctx.caps && ctx.caps.tts) ? r[0] : null, hideText: true, keyboard: "he", rtl: true };
     } },
     hewrite: { name: "Writing", target: 22, gen: function (ctx) {
@@ -367,6 +373,8 @@
       return q;
     };
   });
+
+  Object.assign(DRILLS, HE_MORE.drills);   /* written in full spelling already */
 
   var FORMULAS = [
     { id: "he_finals", name: "The five final letters", topic: "The alef-bet", lesson: "he_alef2", f: "כ→ך · מ→ם · נ→ן · פ→ף · צ→ץ", anchors: [["שָׁלוֹם", "final mem"], ["אֶרֶץ", "final tsadi"]], note: "Same sound, end-of-word shape." },

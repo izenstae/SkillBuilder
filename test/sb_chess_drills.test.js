@@ -2,7 +2,7 @@
 var vm = require("vm"), fs = require("fs"), path = require("path");
 var ctx = { console: console, Math: Math, Date: Date, String: String, Object: Object, Array: Array, RegExp: RegExp, JSON: JSON, Number: Number, parseFloat: parseFloat, parseInt: parseInt, isFinite: isFinite, Error: Error, Int8Array: Int8Array, Infinity: Infinity };
 vm.createContext(ctx);
-["chess.js", "lang.js", "core.js", "chess_drills.js", "chess_course.js"].forEach(function (f) {
+["chess.js", "lang.js", "core.js", "chess_drills.js", "chess_more.js", "chess_course.js"].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../sb", f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f });
 });
 var n = 0, fails = 0;
@@ -25,6 +25,17 @@ ctx.CH_MATE2.forEach(function (c) {
   ok(!ctx.chMateIn(s, 1) && !ctx.chMatingMoves(s).length, "mate in 2 " + c[0] + " is not mate in 1");
   /* every accepted first move really forces mate: after it the search sees the opponent mated in one */
   firsts.forEach(function (san) { var mv = ctx.chParseSan(s, san); ctx.chMake(s, mv); var r = ctx.chSearch(s, 2, 300000); ok(r.score <= -ctx.CH_MATE + 3 && ctx.chLegal(s).length > 0, "mate in 2 " + c[0] + " " + san + " forces mate (" + r.score + ")"); ctx.chUnmake(s); });
+});
+/* remove the guard: the engine agrees with every stored position, and the piece really has one guard */
+ctx.CH_GUARDS.forEach(function (e) {
+  var s = ctx.chFromFen(e[0] + " 0 1"), t = ctx.chIdx(e[2]), g = ctx.chIdx(e[3]), acc = e[1].split(" "), r = ctx.chdTacticAccept(s, function (m) { return m.to === g; });
+  ok(r && acc.every(function (x) { return r.accept.indexOf(x) >= 0; }) && r.accept.every(function (x) { return acc.indexOf(x) >= 0; }), "guard " + e[0] + " accepts " + e[1] + " (engine: " + (r && r.accept) + ")");
+  ok(s.b[t] < 0 && s.b[g] < 0 && ctx.chAttacked(s, t, 1) && ctx.chAttacksFrom(s, g).indexOf(t) >= 0, "guard " + e[0] + ": attacked and guarded");
+  s.b[g] = 0; ok(!ctx.chAttacked(s, t, -1), "guard " + e[0] + ": only one guard");
+});
+/* counting captures on one square */
+[["4k3/8/3p4/4p3/8/5N2/8/4K3 w - - 0 1", "Nxe5", -2], ["4k3/8/3p4/4n3/8/5N2/8/4RK2 w - - 0 1", "Nxe5", 1], ["4k3/8/8/4p3/8/5N2/8/4K3 w - - 0 1", "Nxe5", 1], ["4r1k1/8/8/4r3/8/8/8/4R1K1 w - - 0 1", "Rxe5", 0], ["4k3/4n3/8/3p4/8/8/8/3RR1K1 w - - 0 1", "Rxd5", 1]].forEach(function (c) {
+  var s = ctx.chFromFen(c[0]), m = ctx.chParseSan(s, c[1]); ok(ctx.chdTakeNet(s, m) === c[2], c[1] + " in " + c[0] + " nets " + ctx.chdTakeNet(s, m) + ", not " + c[2]);
 });
 /* every diagram in the course is a legal position */
 ctx.COURSES.chess.lessonList.forEach(function (L) {

@@ -76,8 +76,8 @@ function finishConv(c) {
 function drawApplyDrill(box, c, kind) {
   var mode = kind === "listen" ? (c.id + "dict") : (c.id + "write");
   var p = el("div", "panel");
-  p.innerHTML = '<div class="ph"><h3>' + (kind === "listen" ? "Dictation" : "Writing") + '</h3><span>eight sentences, A1 to B2</span></div><p class="pnote">' + (kind === "listen" ? "Sentences read aloud at natural speed; you type them. If the device has no " + c.name + " voice, each sentence shows briefly and then hides." : "Short English sentences to translate into " + c.name + ", each with several accepted answers. Word order, agreement and tense are tested together.") + ' The session score counts toward your level and the sentences are also drilled on your schedule.</p>';
-  var A = (HUB.apply || {})[c.id + ":" + kind]; if (A && A.n) p.innerHTML += '<p class="pnote">Average so far: <b>' + pct(A.sum / A.n) + '</b> over ' + plural(A.n, "session") + '; best ' + pct(A.best) + '.</p>';
+  p.innerHTML = '<div class="ph"><h3>' + (kind === "listen" ? "Dictation" : "Writing") + '</h3><span>eight sentences at your difficulty step</span></div><p class="pnote">' + (kind === "listen" ? "Sentences read aloud at natural speed; you type them. If the device has no " + c.name + " voice, each sentence shows briefly and then hides." : "Short English sentences to translate into " + c.name + ", each with several accepted answers. Word order, agreement and tense are tested together.") + ' The session score counts toward your level and the sentences are also drilled on your schedule.</p>';
+  var A = (HUB.apply || {})[c.id + ":" + kind]; if (A && A.n) p.innerHTML += '<p class="pnote">Average toward your level: <b>' + pct(A.sum / A.n) + '</b> over ' + plural(A.n, "session") + '; best ' + pct(A.best) + '. The easier steps count for less.</p>';
   var r = el("div", "row"); r.appendChild(btn("Start a session", "go", function () { startApplySession(c, kind, mode); })); p.appendChild(r); box.appendChild(p);
 }
 function startApplySession(c, kind, mode) {
@@ -87,7 +87,7 @@ function startApplySession(c, kind, mode) {
 }
 var _endSession = endSession;
 endSession = function () {
-  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, score); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
+  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, sess.applyKind === "timed" ? score : (sess.pts || 0) / sess.n); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
   if (sess && sess.kind === "rush" && sess.n >= 5) applyRecord("chess", "rush", sess.ok / sess.n);
   _endSession();
 };

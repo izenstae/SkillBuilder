@@ -118,10 +118,10 @@
   add(vocabLesson("es_v7", "Out and about", "Streets, transport, directions", "Asking the way, buying a ticket, saying where you are.", "'Where' takes estar: ¿dónde está la estación? Directions use the imperative, usted form in the street: siga, gire, tome. You will hear them long before you produce them."));
   add(vocabLesson("es_v8", "Work and study", "The university, the office, right and wrong", "A student's week in Spanish.", "Tener does a lot: tener razón (be right), tener hambre, tener sed, tener frío, tener miedo, tener ganas de, tener que + infinitive (have to). Learn tener que early; it is the everyday 'must'."));
   add(vocabLesson("es_v9", "Body and health", "Hurting, being ill, the doctor", "What hurts, where, since when.", "Doler works like gustar: me duele la cabeza, me duelen los pies. The body part takes the article, not the possessive: me lavo las manos, not mis manos."));
-  add(vocabLesson("es_v10", "Feelings and opinions", "Feliz, triste, creo que", "How you feel and what you think, with the hedges.", "Feelings take estar (estoy contento) or tener (tengo miedo). Opinions: creo que, pienso que, me parece que + indicative; no creo que + subjunctive, which is stage 4."));
+  add(vocabLesson("es_v10", "Feelings and opinions", "Feliz, triste, creo que", "How you feel and what you think, with the hedges.", "Feelings take estar (estoy contento) or tener (tengo miedo). Opinions: creo que, pienso que, me parece que + indicative; no creo que + subjunctive, which comes near the end of the path."));
   add(vocabLesson("es_v11", "Nature and weather", "Seasons, animals, the sky", "The weather is 'hace': hace frío, hace sol, hace viento.", "Weather uses hacer (hace calor), hay (hay nubes), and impersonal verbs (llueve, nieva). Tener frío is a person being cold; hace frío is the weather; está frío is a thing."));
   add(vocabLesson("es_v12", "Society and news", "Politics, money, the world", "The front page of El País, which is where B1 reading begins.", "Greek -ma nouns are masculine despite the -a: el problema, el sistema, el clima, el idioma, el programa. A list worth memorising as a chant."));
-  add(vocabLesson("es_v13", "Connectors", "Porque, aunque, sin embargo, todavía", "The words that join sentences into arguments.", "Some connectors decide the mood of the clause after them: porque, ya que + indicative; mientras + indicative for what is happening, + subjunctive for the future or hypothetical (mientras vivas); para que, antes de que, a menos que + subjunctive; aunque with either, by meaning (stage 4)."));
+  add(vocabLesson("es_v13", "Connectors", "Porque, aunque, sin embargo, todavía", "The words that join sentences into arguments.", "Some connectors decide the mood of the clause after them: porque, ya que + indicative; mientras + indicative for what is happening, + subjunctive for the future or hypothetical (mientras vivas); para que, antes de que, a menos que + subjunctive; aunque with either, by meaning (the subjunctive lessons)."));
   add(vocabLesson("es_v14", "Idioms and the words that make you sound Spanish", "Vale, venga, echar de menos, ojalá", "Thirty expressions a textbook never teaches.", "Vale and venga are Spain; Latin America says bueno, dale, órale (Mexico), listo. Ojalá (from Arabic 'God willing') takes the subjunctive and expresses every wish you have."));
 
   /* ---------------- stage 4: tenses and moods ---------------- */
@@ -184,24 +184,31 @@
   add({ id: "es_pro", mode: "none", title: "From B1 to native: the programme", sub: "Hours, sources, and the log", gist: "Spanish is FSI category I: about 600–750 hours to professional proficiency, the same as Swedish, with far more native material available. The drills take you to B1; the hours take you the rest of the way.",
     blocks: [
       { t: "p", x: "The Foreign Service Institute puts Spanish among the easiest languages for English speakers: 600–750 classroom hours to C1-level working proficiency. The structured part of that is here; the rest is input and output, and Spanish has more of both freely available than any language on earth: five hundred million speakers, a film and television industry on two continents, and a thriving learner-podcast scene." },
-      { t: "tbl", head: ["Level", "What it looks like", "Hours (rough)", "What to do"], rows: [["A1–A2", "Survive: order, ask, introduce", "0–150", "Stages 0–5 here, daily reviews"], ["B1", "Hold a conversation, read easy news", "150–350", "Readers here, Notes in Spanish, Dreaming Spanish daily, one dialogue a day"], ["B2", "Fluent conversation, native TV with subtitles", "350–600", "An hour of native input a day, 100 written words a day, a tutor or tandem partner twice a week (italki, Tandem)"], ["C1", "Professional use, argue, read anything", "600–900", "Native media without subtitles, novels (García Márquez, Zafón), long podcasts; speak daily"], ["C2", "Near-native", "1000+", "Live in the language; DELE C2 as a target"]] },
+      { t: "tbl", head: ["Level", "What it looks like", "Hours (rough)", "What to do"], rows: [["A1–A2", "Survive: order, ask, introduce", "0–150", "Stages 0–5 here, daily reviews, one conversation or dictation a day from stage 3"], ["B1", "Hold a conversation, read easy news", "150–350", "Readers here, Notes in Spanish, Dreaming Spanish daily, one dialogue a day"], ["B2", "Fluent conversation, native TV with subtitles", "350–600", "An hour of native input a day, 100 written words a day, a tutor or tandem partner twice a week (italki, Tandem)"], ["C1", "Professional use, argue, read anything", "600–900", "Native media without subtitles, novels (García Márquez, Zafón), long podcasts; speak daily"], ["C2", "Near-native", "1000+", "Live in the language; DELE C2 as a target"]] },
       { t: "rule", x: "the level model = words known + grammar passed + applied skill + logged hours\nhours count toward 700", note: "Log every minute of real Spanish on the Level page; the calendar schedules the immersion sessions like any other." },
       { t: "key", x: "After B1: native input daily, written output daily, spoken output twice a week with a native, all logged. DELE B2 then C1 as milestones." }
     ] });
 
+  /* the grammar between the core and B2, from es_more.js */
+  ES_MORE.lessons.forEach(add);
+
+  /* reading, writing and conversation start as soon as the present tense is in place, and each later stage has its own reader */
   var PATH = [
     { title: "Sounds", sub: "Vowels, consonants, stress", blurb: "Five pure vowels, the consonant rules, and where the stress falls.", ids: ["es_sounds", "es_stress", "es_pairs"] },
-    { title: "First words", sub: "The hundred that cover half of speech", blurb: "Pronouns, ser and estar, the core verbs, numbers, time and the first nouns.", ids: ["es_v1", "es_v2", "es_num", "es_v3", "es_v4"] },
-    { title: "Grammar core", sub: "Gender, the present, ser/estar, pronouns", blurb: "El/la, plurals and agreement, the three conjugations, ser versus estar, object pronouns, gustar.", ids: ["es_gender", "es_plural", "es_pres", "es_serestar", "es_pron", "es_gustar"] },
-    { title: "Vocabulary by theme", sub: "Toward a thousand words", blurb: "Food, daily life, the city, work, the body, feelings, nature, society, connectors, idioms.", ids: ["es_v5", "es_v6", "es_v7", "es_v8", "es_v9", "es_v10", "es_v11", "es_v12", "es_v13", "es_v14"] },
-    { title: "Tenses and moods", sub: "The pasts, the future, the subjunctive", blurb: "Preterite and imperfect and choosing between them, future and conditional, and the subjunctive.", ids: ["es_pret", "es_imp", "es_fut", "es_subj"] },
-    { title: "Conversation", sub: "Output with feedback", blurb: "Scripted scenarios you must answer, and shadowing with native audio.", ids: ["es_conv", "es_shadow"] },
-    { title: "Reading and listening", sub: "Readers, dictation, writing", blurb: "Six readers from A1 to B2, dictation, and translation into Spanish.", ids: ES_READINGS.map(function (r) { return r.id; }).concat(["es_dict", "es_write"]) },
+    { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, ser and estar, the core verbs, numbers, time and the first nouns.", ids: ["es_v1", "es_v2", "es_num", "es_v3", "es_v4"] },
+    { title: "Grammar core", sub: "Gender, the present, ser/estar, pronouns", blurb: "El/la, plurals and agreement, the three conjugations, ser versus estar, reflexives, gustar, object pronouns, and six verb phrases that give you a future and a past before you learn the tenses.", ids: ["es_gender", "es_plural", "es_pres", "es_serestar", "es_refl", "es_gustar", "es_pron", "es_peri"] },
+    { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["es_conv", "es_r1", "es_dict", "es_write", "es_shadow"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "A hundred and fifty words by theme, with comparison and the two words for 'for'.", ids: ["es_v5", "es_v6", "es_comp", "es_v7", "es_v8", "es_porpara", "es_v9"] },
+    { title: "Telling what happened", sub: "The pasts", blurb: "The preterite, the imperfect and choosing between them, the perfect tenses, and two readers that use them.", ids: ["es_pret", "es_imp", "es_r2", "es_v10", "es_perf", "es_v11", "es_r3"] },
+    { title: "Plans, requests and the news", sub: "Future, commands, se", blurb: "The future and conditional, commands, se without a person, and the words for society and argument.", ids: ["es_fut", "es_cmd", "es_v12", "es_se", "es_v13", "es_r4", "es_r5"] },
+    { title: "Wishes, doubts and conditions", sub: "The subjunctive, B1 to B2", blurb: "The subjunctive's forms and when to choose it, 'if I had, I would', relative clauses, idioms, and a B2 reader.", ids: ["es_subj", "es_mood", "es_si", "es_rel", "es_v14", "es_r6"] },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, and the log.", ids: ["es_pro"] }
   ];
 
   function pick(a, rnd) { return a[((rnd || Math.random)() * a.length) | 0]; }
   function tts(text, caps) { return caps && caps.tts ? { text: text, lang: LG_LANG.es.code } : null; }
+  /* the example sentence of every word, with the level of its set, for dictation */
+  var EXAMPLES = lgExamples(V, "es", { es_v1: "A1", es_v2: "A1", es_v3: "A1", es_v4: "A1", es_v12: "B1", es_v13: "B1", es_v14: "B1" });
   var DRILLS = {
     essound: { name: "Sound rules", target: 6, gen: function (ctx) {
       var row = pick(ES_SOUNDS, ctx.rnd), opts = lgOptions(row[1], ES_SOUND_RULES, 3, ctx.rnd, "es");
@@ -237,14 +244,15 @@
     esfut: { name: "Future and conditional", target: 9, gen: function (ctx) { return lgFormQ(ES_FUTURE, "es", ctx.rnd, ctx.caps); } },
     essubj: { name: "Subjunctive", target: 10, gen: function (ctx) { return lgFormQ(ES_SUBJ, "es", ctx.rnd, ctx.caps); } },
     esdict: { name: "Dictation", target: 20, gen: function (ctx) {
-      var r = pick(ES_DICTATION, ctx.rnd);
+      var r = pick(ctx.rnd() < 0.3 ? ES_DICTATION : EXAMPLES, ctx.rnd);
       return { kind: "text", question: "Type what you " + (ctx.caps && ctx.caps.tts ? "hear" : "read, after it hides") + ". <small>(" + r[1] + ")</small>", answer: r[0], accept: [r[0]], target: 20, explain: ["<b>" + r[0] + "</b>"], speak: tts(r[0], ctx.caps), flash: !(ctx.caps && ctx.caps.tts) ? r[0] : null, hideText: true };
     } },
     eswrite: { name: "Writing", target: 20, gen: function (ctx) {
-      var r = pick(ES_WRITING, ctx.rnd);
+      var r = pick(ES_WRITING.concat(ES_MORE.writing), ctx.rnd);
       return { kind: "text", question: "Translate into Spanish: <b>" + r[0] + "</b> <small>(" + r[2] + ")</small>", answer: r[1][0], accept: r[1], target: 20, explain: ["<b>" + r[1][0] + "</b>" + (r[1].length > 1 ? " (also: " + r[1].slice(1).join(" / ") + ")" : "")], speakAfter: tts(r[1][0], ctx.caps) };
     } }
   };
+  Object.assign(DRILLS, ES_MORE.drills);
   function esNumber(n) {
     var ones = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
     var tens = ["", "", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
@@ -295,7 +303,7 @@
   registerCourse({
     id: "es", name: "Spanish", short: "ES", glyph: "Ñ", kind: "lang", lang: "es", color: "#D14B41",
     tagline: "Reading, writing, listening and speaking, from the sounds to native.",
-    blurb: "Five vowels and a stress rule, the thousand words that matter, the verb system from the present to the subjunctive, scripted conversation, dictation and translation, and a logged immersion programme with the richest native material of any language.",
+    blurb: "Five vowels and a stress rule, 425 core words, the verb system from the present to the imperfect subjunctive, scripted conversation, dictation and translation, and a logged immersion programme with the richest native material of any language.",
     path: PATH, lessons: LESSONS, drills: DRILLS, vocab: V, formulas: FORMULAS, glossary: GLOSSARY, reading: READING, ranks: RANKS,
     dialogues: ES_DIALOGUES, readings: ES_READINGS, need: 700,
     apply: [{ id: "conv", label: "Conversation", blurb: "Six scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Spanish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]

@@ -34,6 +34,8 @@ function chBankPosition(tier, rnd) {
 
 var CH_CUES = {
   chfork: "Try each knight jump. From where it lands, does it hit two of these at once: king, queen, rook?",
+  chsafe: "For each piece ask: who could take back on that square? Then count the points, one capture at a time.",
+  chguard: "Which enemy piece do you already attack? Which single piece protects it? Take that protector.",
   chline: "Find the enemy king, then look along its files, ranks and diagonals. What else stands on that line?",
   chmate1: "Look only at checks. For each one: can the king step away, can anything block, can anything capture?",
   chmate2: "Start with checks, then moves that take the king's last squares. After each, picture every reply.",

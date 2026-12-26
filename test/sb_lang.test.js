@@ -2,7 +2,7 @@
 var vm = require("vm"), fs = require("fs"), path = require("path");
 var ctx = { console: console, Math: Math, Date: Date, String: String, Object: Object, Array: Array, RegExp: RegExp, JSON: JSON, Number: Number, parseFloat: parseFloat, parseInt: parseInt, isFinite: isFinite, Error: Error, Intl: Intl };
 vm.createContext(ctx);
-["lang.js", "core.js", "sv_data.js", "sv_course.js", "he_data.js", "he_data2.js", "he_course.js", "es_data.js", "es_course.js"].forEach(function (f) {
+["lang.js", "core.js", "lang_ease.js", "sv_data.js", "sv_more.js", "sv_course.js", "he_data.js", "he_data2.js", "he_more.js", "he_course.js", "es_data.js", "es_more.js", "es_course.js"].forEach(function (f) {
   var src = fs.readFileSync(path.join(__dirname, "../sb", f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, "");
   vm.runInContext(src, ctx, { filename: f });
 });

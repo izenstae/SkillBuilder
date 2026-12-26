@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL " + m); } };
 const close = (a, b, t) => Math.abs(a - b) <= (t || 1e-9);
 
-const MODES = ["rules", "position", "prob", "ev", "rfi", "threebet", "spr", "eqr", "cbet", "geo", "multi", "akq", "jam", "icm"];
+const MODES = ["rules", "position", "prob", "ev", "rfi", "threebet", "spr", "eqr", "cbet", "geo", "multi", "akq", "jam", "icm", "value", "defend", "narrow"];
 for (const m of MODES) {
   let bad = 0;
   for (let i = 0; i < 400; i++) {

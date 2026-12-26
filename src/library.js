@@ -47,6 +47,11 @@ var FORMULAS = [
     vars: [["pot", "your open + their 3-bet + dead blinds"], ["3bet − open", "what you must add"]],
     anchors: [["open 2.5, 3-bet to 9", "33%"], ["open 2.5, 3-bet to 11", "36%"]],
     note: "Out of position, defend tighter than the bare price: you realise less of your equity." },
+  { id: "bbprice", name: "Price in the big blind", topic: "Preflop", lesson: "defend",
+    f: "price = [r − 1 // 2r + 0.5]",
+    vars: [["r", "the raise in big blinds, small blind folded"]],
+    anchors: [["2 bb", "22%"], ["2.5 bb", "27%"], ["3 bb", "31%"]],
+    note: "Then cut your equity for being out of position before you compare." },
   { id: "spr", name: "Stack-to-pot ratio", topic: "Preflop", lesson: "spr",
     f: "SPR = [effective stack behind // pot on the flop]",
     vars: [["effective stack", "the smaller of the two stacks"]],
@@ -274,7 +279,7 @@ var GLOSSARY = [
   ["street", ["streets"], "One betting round: preflop, flop, turn or river.", "shape"],
   ["t-stat", ["t-statistic"], "Winrate divided by its standard error. Above about 2, the edge is probably real.", "tstat"],
   ["turn card", ["the turn"], "The fourth community card, and the third betting round.", "shape"],
-  ["value bet", ["value bets", "value betting"], "A bet that wants a call, made with a hand that is ahead when called.", "sizing"],
+  ["value bet", ["value bets", "value betting"], "A bet that wants a call, made with a hand that is ahead when called.", "value"],
   ["variance", [], "The spread of results around the average. Short-run results in poker are mostly variance.", "tstat"],
   ["winrate", ["win rate", "bb/100"], "Average profit, usually in big blinds per 100 hands.", "tstat"]
 ];

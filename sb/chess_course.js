@@ -125,7 +125,7 @@
   /* ---------------- stage 4: endgames ---------------- */
   add({ id: "ch_kq", mode: "chbasicmate", pass: 7, of: 10, title: "King and queen, king and rook", sub: "The basic mates", gist: "Drive the king to the edge with the big piece, bring your own king up, deliver mate without stalemating. Every player must be able to do both in under a minute.",
     blocks: [
-      { t: "p", x: "King and queen versus king: use the queen a knight's move away from the enemy king to shrink its box without checking (no stalemate possible while it has squares), bring your king up to the opposition, and mate on the edge. Ten moves at most. King and rook: cut the king off on a rank or file with the rook, bring your king to the opposition, and check along the edge; when the king steps aside, make a rook waiting move. Sixteen moves at most." },
+      { t: "p", x: "King and queen versus king: use the queen a knight's move away from the enemy king to shrink its box without checking (no stalemate possible while it has squares), bring your king up to the opposition, and mate on the edge. (The opposition is the two kings facing each other with one square between.) Ten moves at most. King and rook: cut the king off on a rank or file with the rook, bring your king to the opposition, and check along the edge; when the king steps aside, make a rook waiting move. Sixteen moves at most." },
       board("7k/8/4Q1K1/8/8/8/8/8 w - - 0 1", "Queen on e6, kings on h8 and g6: Qe8 or Qc8 is mate. The queen covered the box without ever checking, the king arrived, and the mate took one move."),
       { t: "rule", x: "queen: knight's move away, shrink the box, king up, mate on the edge\nrook: cut off, opposition, check on the edge, waiting move if needed", note: "Practise both against the engine in Play from a bare position until you can do each in under a minute without thought." },
       { t: "key", x: "Big piece shrinks the box, king comes up, mate on the edge. Leave a square until the end. Never stalemate." },
@@ -301,12 +301,14 @@
       { t: "key", x: "Deliberate practice, not hours. Goal, focus, feedback, stretch. Representations are the result." }
     ] });
 
+  Object.keys(CH_MORE).forEach(function (id) { add(CH_MORE[id]); });   /* chess_more.js */
+
   var PATH = [
     { title: "The board", sub: "Rules and notation", blurb: "The names of the squares, how each piece moves, and how games end.", ids: ["ch_board", "ch_pieces", "ch_check"] },
-    { title: "Material", sub: "The count", blurb: "What the pieces are worth and how to count a position in ten seconds.", ids: ["ch_value", "ch_count"] },
-    { title: "Tactics", sub: "Forks, pins, mates", blurb: "The patterns that decide most games: forks, line tactics, mate in one and two, and finding the best move by checks, captures, threats. With Bain's catalogue of tactics and Fischer's programmed back-rank mates.", ids: ["ch_fork", "ch_pin", "ch_bk_bain", "ch_mate1", "ch_mate2", "ch_bk_fischer", "ch_best"] },
-    { title: "Openings", sub: "Principles and families", blurb: "Centre, development, king safety, and the sixteen openings you will actually meet. With Chernev's thirty-three master games explained move by move.", ids: ["ch_openprin", "ch_bk_chernev", "ch_openings"] },
-    { title: "Endgames", sub: "Technique", blurb: "The basic mates, the square rule, the opposition, and the two rook endings every player must know. Then Silman's course by rating class.", ids: ["ch_kq", "ch_square", "ch_opp", "ch_rook", "ch_bk_silman_end"] },
+    { title: "Material", sub: "The count", blurb: "What the pieces are worth, how to count a position in ten seconds, and the habit that wins the most beginner games: seeing which pieces nobody guards.", ids: ["ch_value", "ch_count", "ch_safe"] },
+    { title: "Tactics", sub: "Forks, pins, mates", blurb: "The patterns that decide most games, easiest first: forks, line tactics, mate in one, the basic mates, Fischer's back-rank mates, mate in two, and removing the guard. Then Bain's mixed catalogue and finding the best move by checks, captures, threats.", ids: ["ch_fork", "ch_pin", "ch_mate1", "ch_kq", "ch_bk_fischer", "ch_mate2", "ch_guard", "ch_bk_bain", "ch_best"] },
+    { title: "Openings", sub: "Principles and families", blurb: "Centre, development, king safety, and the sixteen openings you will actually meet. With Chernev's thirty-three master games explained move by move, and how to learn from your own games.", ids: ["ch_openprin", "ch_games", "ch_bk_chernev", "ch_openings"] },
+    { title: "Endgames", sub: "Technique", blurb: "The square rule, the opposition, and the two rook endings every player must know. Then Silman's course by rating class.", ids: ["ch_square", "ch_opp", "ch_rook", "ch_bk_silman_end"] },
     { title: "Strategy", sub: "Pawns and pieces", blurb: "Pawn structure as the long-term truth, and how to judge each piece's quality. With Nimzowitsch's My System and Silman's imbalances.", ids: ["ch_pawns", "ch_bk_nimzo", "ch_pieces2", "ch_bk_silman_reassess"] },
     { title: "Calculation and the numbers", sub: "Thinking, Elo, engines", blurb: "The calculation method from Kotov, de Groot on how masters see, then the mathematics of rating and how to read an engine's evaluation and your own accuracy.", ids: ["ch_calc", "ch_bk_kotov", "ch_bk_degroot", "ch_elo", "ch_eval"] },
     { title: "The pro path", sub: "Club to master", blurb: "The study mix by rating, the books, and how the level page measures the road. Then the books for 1900 and up: Dvoretsky's endgame manual and Aagaard's calculation training, and Ericsson on the deliberate practice that gets you there.", ids: ["ch_pro", "ch_bk_dvoretsky", "ch_bk_aagaard", "ch_bk_peak"] }
@@ -331,7 +333,8 @@
     ["pin", ["pinned", "pins"], "A piece that cannot move without exposing a more valuable piece behind it.", "ch_pin"],
     ["skewer", ["skewers"], "A line attack on a valuable piece that wins the piece behind it when it moves.", "ch_pin"],
     ["discovered attack", ["discovery", "discovered check"], "Moving a piece off a line so the piece behind it attacks.", "ch_pin"],
-    ["loose piece", ["loose", "hanging"], "An undefended piece: the usual target of a fork.", "ch_fork"],
+    ["loose piece", ["loose", "hanging"], "An unguarded piece: it can be taken for nothing once attacked, and it is the usual target of a fork.", "ch_safe"],
+    ["remove the guard", ["removing the defender", "overloaded"], "Taking, chasing or overloading the only piece that protects another.", "ch_guard"],
     ["back rank", ["back-rank mate"], "The first or eighth rank; a king trapped there by its own pawns is mated by a rook or queen.", "ch_check"],
     ["stalemate", [], "No legal move and not in check: a draw.", "ch_check"],
     ["tempo", ["tempi"], "One move's worth of time. Gaining a tempo means making a useful move that forces the opponent to waste one.", "ch_openprin"],
