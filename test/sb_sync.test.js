@@ -146,5 +146,26 @@ ok(ctx.hsNewerSkill({ box: 1, last: 0 }, { box: 1, last: 0, at: 5 }).at === 5 &&
 var rd = ctx.hsDayMerge({ "2026-12-25": { s: 90, by: { sv: { s: 90, n: 3, ok: 3, x: 1, r: 60 } } } }, { "2026-12-25": { s: 50, by: { sv: { s: 50, n: 2, ok: 2, x: 1 }, he: { s: 5, n: 1, ok: 1, x: 0 } } } })["2026-12-25"].by;
 ok(rd.sv.r === 60 && !("r" in rd.he), "review seconds merge by the larger, and only where there are any");
 
+/* a restarted schedule: old due dates move to the days after it, on every device, whichever syncs first; nothing else changes */
+var DAY = 864e5, r0 = { at: 1000 * DAY + 5, day: 1000 * DAY, days: 4 };
+var oldSk = {}; for (var qi = 0; qi < 40; qi++) oldSk["sv:w:" + qi] = { box: 3, due: 909 * DAY, n: 9, ok: 8, last: 900 * DAY };
+oldSk.later = { box: 4, due: 1010 * DAY, n: 9, ok: 9, last: 990 * DAY }; oldSk.never = { box: 0, due: 0, n: 1, ok: 1, last: 900 * DAY };
+var stale = Object.assign(hub({ skills: oldSk }), { poker: { epoch: 0, progress: {}, skills: { potodds: { box: 2, due: 905 * DAY, last: 890 * DAY, n: 4 } }, plog: {}, devices: {} } });
+var staleText = JSON.stringify(stale);
+var fresh1 = JSON.parse(staleText); fresh1.hub.restart = r0; ctx.hsApplyRestart(fresh1.hub.skills, r0); ctx.hsApplyRestart(fresh1.poker.skills, r0);
+var S1 = ctx.hsMergeAll(fresh1, stale), S2 = ctx.hsMergeAll(stale, fresh1);
+ok(same(S1, S2) && same(ctx.hsMergeAll(S1, stale), S1) && same(ctx.hsMergeAll(stale, S1), S1), "a restart commutes and holds against an old copy");
+ok(JSON.stringify(stale) === staleText, "and does not change the copy it merged");
+var dues = Object.keys(oldSk).filter(function (k) { return /^sv/.test(k); }).map(function (k) { return (S1.hub.skills[k].due - r0.day) / DAY; });
+ok([0, 1, 2, 3].every(function (d) { return dues.indexOf(d) >= 0; }) && dues.every(function (d) { return d >= 0 && d < 4; }), "the backlog is spread over the restart's days, starting that day");
+ok(S1.poker.skills.potodds.due >= r0.day && S1.poker.skills.potodds.box === 2, "PokerPro's reviews move too");
+ok(S1.hub.skills.later.due === 1010 * DAY && S1.hub.skills.never.due === 0 && S1.hub.skills["sv:w:1"].box === 3 && S1.hub.skills["sv:w:1"].n === 9 && S1.hub.skills["sv:w:1"].last === 900 * DAY, "future dates, unscheduled skills, boxes and history stay");
+var offline = JSON.parse(staleText); offline.hub.skills["sv:w:1"] = { box: 3, due: 909 * DAY, n: 10, ok: 9, last: 1001 * DAY };
+ok(ctx.hsMergeAll(S1, offline).hub.skills["sv:w:1"].n === 10 && ctx.hsMergeAll(offline, S1).hub.skills["sv:w:1"].due >= r0.day, "a newer answer on a device still holding the old date is kept, with the new date");
+var second = JSON.parse(staleText); second.hub.restart = { at: 1002 * DAY, day: 1002 * DAY, days: 2 }; ctx.hsApplyRestart(second.hub.skills, second.hub.restart);
+ok(same(ctx.hsMergeAll(S1, second), ctx.hsMergeAll(second, S1)) && ctx.hsMergeAll(second, S1).hub.restart.at === r0.at, "of two restarts the first stands, in either order");
+var badR = ctx.hsMergeAll(hub({ restart: "x", skills: oldSk }), stale);
+ok(!badR.hub.restart && badR.hub.skills["sv:w:1"].due === 909 * DAY, "a malformed restart is ignored");
+
 console.log("sync: " + (n - fails) + "/" + n + " passed");
 if (fails) process.exit(1);
