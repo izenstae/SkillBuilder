@@ -33,7 +33,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.goto(base + "#/home", { waitUntil: "load" });
   await page.waitForTimeout(300);
   ok((await text()).indexOf("Today") >= 0 || (await text()).indexOf("plan") >= 0, "home draws");
-  const routes = ["#/calendar/week", "#/calendar/forecast", "#/calendar/month", "#/calendar/settings", "#/skills", "#/school", "#/quant", "#/c/quant", "#/c/quant/practice", "#/c/quant/level", "#/c/quant/library", "#/c/quant/learn/qf_bayes",
+  const routes = ["#/calendar/week", "#/calendar/forecast", "#/calendar/month", "#/calendar/settings", "#/skills", "#/c/s63", "#/c/s63/learn", "#/c/s63/practice", "#/c/s63/apply", "#/c/s63/level", "#/c/s63/library", "#/c/s63/library/glossary", "#/school", "#/quant", "#/c/quant", "#/c/quant/practice", "#/c/quant/level", "#/c/quant/library", "#/c/quant/learn/qf_bayes",
     "#/school/math340", "#/school/math340/flashcards", "#/school/math340/practice", "#/school/math340/exam", "#/school/math340/reference", "#/school/math340/schedule", "#/school/math340/progress", "#/library/all", "#/library/glossary", "#/library/reading", "#/library/method", "#/sync", "#/method",
     "#/c/chess", "#/c/chess/practice", "#/c/chess/apply", "#/c/chess/apply/rush", "#/c/chess/level", "#/c/chess/library", "#/c/chess/library/glossary", "#/c/chess/library/reading",
     "#/c/sv", "#/c/sv/practice", "#/c/sv/apply", "#/c/sv/apply/listen", "#/c/sv/apply/write", "#/c/sv/apply/log", "#/c/sv/level", "#/c/sv/library",
@@ -140,7 +140,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.evaluate(() => { window.fetch = window.__real; });
   /* phone width: nothing wider than the screen */
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const r of ["#/home", "#/tasks", "#/goals", "#/goals/checkin", "#/world", "#/world/markets", "#/world/calendar", "#/world/setup", "#/world/n/y10", "#/world/e/pce", "#/progress", "#/recovery", "#/health/setup", "#/goals/review", "#/skills", "#/school", "#/library/all", "#/calendar/week", "#/sync"]) { await go(r); ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391), "fits a phone: " + r); }
+  for (const r of ["#/home", "#/tasks", "#/goals", "#/goals/checkin", "#/world", "#/world/markets", "#/world/calendar", "#/world/setup", "#/world/n/y10", "#/world/e/pce", "#/progress", "#/recovery", "#/health/setup", "#/goals/review", "#/skills", "#/c/s63/exam", "#/c/s63/apply", "#/school", "#/library/all", "#/calendar/week", "#/sync"]) { await go(r); ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391), "fits a phone: " + r); }
   await page.setViewportSize({ width: 1100, height: 900 });
   /* the portfolio: a made-up Schwab file is read, looked over and saved; amounts wait to be asked for */
   await go("#/world/portfolio"); ok(await page.evaluate(() => !document.querySelector(".ftop") && !!document.getElementById("foliofile")), "an empty portfolio asks for the file");
@@ -158,6 +158,24 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   ok(await page.evaluate(() => !syncOut(false).life || !JSON.stringify(syncOut(false).life).includes("MSFT")), "nothing readable goes to the sync");
   await page.setViewportSize({ width: 390, height: 844 }); await go("#/home"); await go("#/world/portfolio"); ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391), "the portfolio fits a phone"); await page.setViewportSize({ width: 1100, height: 900 });
   await page.evaluate(() => { newsSave({ url: "" }); LIFE = lfNew(); STORE.set(LIFE_KEY, JSON.stringify(LIFE)); });
+  /* Series 63: the date moves the hours, scores name the weak section, a practice exam is kept, passing ends the plan */
+  await page.evaluate(() => { HUB.s63 = nfNorm(null); }); await go("#/c/s63");
+  { const fill = async (id, v) => { await page.fill(id, v); await page.dispatchEvent(id, "change"); await page.waitForTimeout(60); }, D = n => page.evaluate(n => lfAdd(todayKey(), n), n);
+    await fill("#nf_start", await D(0)); await fill("#nf_date", await D(60)); const far = await page.evaluate(() => nfNow().week); await fill("#nf_date", await D(35)); const near = await page.evaluate(() => nfNow().week);
+    ok(near > far && far > 0 && /35/.test(await page.textContent(".nfbig")), "an earlier exam asks for more hours a week: " + far + ", " + near);
+    ok(await page.evaluate(() => plExtra.length === 1 && !HUB.plan.projects.some(p => p.id === "s63") && [0, 1, 2, 3, 4, 5, 6].some(i => projectBlocks(HUB.plan, lfAdd(todayKey(), i), todayKey()).some(b => b.skill === "project:s63" && /Series 63/.test(trackName(b.skill)) && b.href === "#/c/s63/exam"))), "its sessions are in the calendar, and not saved as a project");
+    ok(await page.evaluate(() => fndStatic().some(x => x.href === "#/c/s63/exam" && x.k === "s63")), "search lists the exam plan");
+    await page.fill("#nf_ok", "61"); await page.click('.nfform button:text("Add score")'); ok(await page.evaluate(() => !nfLive(HUB.s63.scores).length), "more right than asked is refused");
+    await page.selectOption("#nf_what", "eth"); await page.fill("#nf_ok", "9"); await page.fill("#nf_n", "20"); await page.click('.nfform button:text("Add score")'); await page.waitForTimeout(60);
+    ok(await page.evaluate(() => document.querySelector(".nfsec em") && document.querySelector(".nfsec em").closest(".nfsec").textContent.indexOf("Ethical") >= 0), "a low quiz marks its section weak");
+    await page.evaluate(() => window.scrollTo(0, 500)); await page.click("#nf_r_bd"); await page.waitForTimeout(80); ok(await page.evaluate(() => HUB.s63.read.bd.v === 1 && window.scrollY > 100 && document.activeElement.id === "nf_r_bd"), "ticking a section leaves the page where it was");
+    await page.fill("#nf_item", "<b>Recorded class</b>"); await page.keyboard.press("Enter"); await page.waitForTimeout(60); ok(await page.evaluate(() => /<b>Recorded class<\/b>/.test(document.querySelector("#main").textContent)), "the package can be corrected, shown as typed");
+    await page.fill("#nf_min", "45"); await page.click('.nfform button:text("Log time")'); await page.waitForTimeout(60); ok(await page.evaluate(() => nfNow().done === 45), "time logged by hand counts");
+    await go("#/c/s63/apply"); await page.click('.scen a:has-text("Practice exam")'); await page.waitForTimeout(150);
+    const kept = await page.evaluate(() => { const c0 = HUB.gstate.conf; HUB.gstate.conf = false; let k = 0; while (sess && !sessOver() && k++ < 70) { submit(q.answer); if (!sessOver()) next(); } const n = sess.n, by = sess.by; endSession(); HUB.gstate.conf = c0; const E = nfExams(HUB.s63); return { n, eth: by.eth, com: by.com, last: E[E.length - 1] }; });
+    ok(kept.n === 60 && kept.eth[1] === 15 && kept.com[1] === 12 && kept.last && kept.last.ok === 60 && kept.last.src === "own", "a whole practice exam, in proportion, goes on the plan: " + JSON.stringify(kept).slice(0, 160));
+    await go("#/c/s63"); await page.click('button:text-is("I passed")'); await page.waitForTimeout(80); ok(await page.evaluate(() => { const w = weekPlan(Date.now()); return !plExtra.length && !w.rows.some(r => r.plan.blocks.some(b => /s63/.test(b.skill))); }), "once passed it is out of the plan");
+    await page.evaluate(() => { HUB.s63 = nfNorm(null); projectWorked(); saveNow(); }); }
   /* every lesson of every course renders */
   const lessons = await page.evaluate(() => COURSE_ORDER.flatMap(cid => COURSES[cid].lessonList.map(L => "#/c/" + cid + "/learn/" + L.id)));
   for (const r of lessons) { await go(r); const t = await text(); ok(t.indexOf("Something went wrong") < 0 && t.length > 200, "lesson " + r); }
@@ -536,7 +554,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     ok(four.rows === 7 && Math.max(...four.days) - Math.min(...four.days) <= 3 && four.days.reduce((a, b) => a + b, 0) >= four.one.reduce((a, b) => a + b, 0) * 2, "four classes spread over the week: " + JSON.stringify(four));
     /* a pile of reviews: lessons wait, a second sitting takes their place, and the day it is cleared is shown */
     ok(!(await page.$(".backlog")), "no backlog, no panel"); await page.clock.setFixedTime(at(9));
-    await page.evaluate(() => { const c = COURSES.sv; HUB.plan = plDefault(); HUB.plan.cap = 120; HUB.plan.share = 0; ["he", "es", "chess", "poker"].forEach(k => { HUB.plan.priority[k] = 0; }); const by = (plog[todayKey()] || {}).by || {}; if (by.sv) by.sv.r = 0; HUB.gstate.planDone = {}; c.lessonList.filter(passable).slice(0, 4).forEach(L => { progress["sv:" + L.id] = progress["sv:" + L.id] || { t: Date.now() - 9 * 864e5 }; lessonSkillIds(c, L).forEach((id, j) => { const s = skillOf(id); srsGraduate(s, Date.now()); s.due = Date.now() - (j % 6) * 864e5; }); }); });
+    await page.evaluate(() => { const c = COURSES.sv; HUB.plan = plDefault(); HUB.plan.cap = 120; HUB.plan.share = 0; ["he", "es", "chess", "poker", "s63"].forEach(k => { HUB.plan.priority[k] = 0; }); const by = (plog[todayKey()] || {}).by || {}; if (by.sv) by.sv.r = 0; HUB.gstate.planDone = {}; c.lessonList.filter(passable).slice(0, 4).forEach(L => { progress["sv:" + L.id] = progress["sv:" + L.id] || { t: Date.now() - 9 * 864e5 }; lessonSkillIds(c, L).forEach((id, j) => { const s = skillOf(id); srsGraduate(s, Date.now()); s.due = Date.now() - (j % 6) * 864e5; }); }); });
     await go("#/calendar/week"); await go("#/home");
     const bl = await page.evaluate(() => { const p = planToday(), B = backlog(weekPlan(), Date.now()); return { held: p.held.join(), les: p.blocks.filter(b => b.kind === "lesson" && !b.school).length, again: p.blocks.filter(b => b.again && b.at).length, caught: !!B.caught, same: JSON.stringify(p.blocks.map(b => [b.skill, b.kind, b.min])) === JSON.stringify(planToday().blocks.map(b => [b.skill, b.kind, b.min])), fits: document.documentElement.scrollWidth <= window.innerWidth }; });
     ok(bl.held.indexOf("sv") >= 0 && bl.les === 0 && bl.again > 0, "new lessons wait and a second sitting takes their place: " + JSON.stringify(bl)); ok(bl.same && bl.fits, "the same plan when asked twice, inside the screen");
