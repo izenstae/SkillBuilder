@@ -700,16 +700,21 @@ body{display:block; padding:0; font-family:var(--sans)}
 .brand{display:flex; align-items:center; gap:9px; text-decoration:none; color:var(--dim); font-size:17px; letter-spacing:.01em; flex:0 0 auto}
 /* inside the Skill Builder hub (a frame): the hub's header, tabs and theme replace this page's own, and the palette is the hub's, paper or lamp-lit */
 .embedded .top{display:none} .embedded .wrap{max-width:none; padding:0 0 8px} .embedded body{background:transparent}
+@font-face{font-family:"Archivo"; src:url("../fonts/archivo.woff2") format("woff2"); font-weight:100 900; font-stretch:62% 125%; font-display:swap}
+.embedded{--sans:"Archivo",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .embedded.light{
-  --ink:#F4EFE6; --felt:#FBF9F4; --raise:#ECE6D9; --line:#DCD4C4;
-  --bone:#1A1814; --dim:#5C5649; --faint:#736C5C;
-  --green:#2F7A4E; --red:#B9321C; --gold:#906414; --blue:#2F5C9E;
+  --ink:#E9EFF7; --felt:#FFFFFF; --raise:#DDE6F1; --line:#D0DAE8;
+  --bone:#0F1B3D; --dim:#435077; --faint:#5A668B;
+  --green:#0B7A45; --red:#C81F36; --gold:#875800; --blue:#0A62B5;
 }
 .embedded:not(.light){
-  --ink:#161411; --felt:#211E19; --raise:#1E1B16; --line:#2F2B24;
-  --bone:#EEE7D8; --dim:#AAA190; --faint:#8E8778;
-  --green:#5FB37F; --red:#E0674F; --gold:#D9A441; --blue:#7AA2DE;
+  --ink:#0A1130; --felt:#161F4B; --raise:#24316B; --line:#28346C;
+  --bone:#EEF2FF; --dim:#B3BEE2; --faint:#95A2CD;
+  --green:#3ECB88; --red:#FF7485; --gold:#F5B93A; --blue:#5FB0FA;
 }
+.embedded button.act.go,.embedded button.act.go:hover,.embedded a.act.go,.embedded .nbadge,.embedded .duechip,.embedded .seg button[aria-pressed="true"]{background:#F5B21A; border-color:#F5B21A; color:#0F1B3D}
+.embedded .hero{border-left-width:1px; border-left-color:var(--line); border-radius:22px} .embedded .panel{border-radius:22px}
+.embedded :is(h1,h2){font-weight:800; font-stretch:114%; letter-spacing:-.02em}
 .embedded.light .gltip{color:var(--bone)}
 .hub{flex:0 0 auto; font-size:12px; color:var(--faint); text-decoration:none; border:1px solid var(--line); border-radius:6px; padding:4px 8px; margin-right:-6px} .hub:hover{color:var(--bone); border-color:var(--dim)}
 .brand .suit{color:var(--gold); font-size:18px}

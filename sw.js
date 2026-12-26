@@ -1,7 +1,7 @@
 /* Skill Builder service worker: the hub, PokerPro and the Math 340 tool all work offline after one visit.
    Pages: network first (the newest version when online), falling back to the cache. Everything else: cache first.
    The cache name carries a hash of the build, so a new build replaces the old cache on the next load. */
-var CACHE = "skillbuilder-20b324c393";
+var CACHE = "skillbuilder-b08c99ad4f";
 var CORE = [
  "./",
  "./index.html",
@@ -15,6 +15,7 @@ var CORE = [
  "./poker/icon-180.png",
  "./school/math340/",
  "./school/math340/index.html",
+ "./fonts/archivo.woff2",
  "./school/math340/css/styles.css",
  "./school/math340/data/ch1.js",
  "./school/math340/data/ch2.js",

@@ -27,13 +27,13 @@ function drawWeek(box) {
     var col = el("div", "col" + (d === wd ? " today" : "")); col.style.height = (endH - startH) * hourPx + "px";
     if (S.rest !== 0) { var nt = plNight(S, d, dks[d]); if (nt.start > plMins(S.wake)) band(col, startH * 60, nt.start, "sleep"); band(col, nt.end, nt.bed, "wind down"); band(col, nt.bed, endH * 60, "sleep"); }
     plBusy(S, d, dks[d]).forEach(function (b) { if (b.t / 60 <= startH || b.f / 60 >= endH) return; var e = el("div", "evt " + b.k, "<b>" + esc(b.n) + "</b>" + plFmt(b.f) + "–" + plFmt(b.t)); e.style.top = ((Math.max(b.f / 60, startH) - startH) * hourPx) + "px"; e.style.height = Math.max(14, (Math.min(b.t / 60, endH) - Math.max(b.f / 60, startH)) * hourPx - 2) + "px"; e.title = b.n + " " + plFmt(b.f) + "–" + plFmt(b.t) + (b.cal ? " · " + b.cal : ""); col.appendChild(e); });
-    if (d === wd) plan.blocks.forEach(function (b) { if (!b.at) return; var e = el("div", "evt study" + (b.school ? " school" : "") + (b.deferred ? " deferred" : ""), "<b>" + esc(blockLabel(b)) + "</b>" + b.min + " min"); e.style.top = ((b.at.f / 60 - startH) * hourPx) + "px"; e.style.height = Math.max(14, b.min / 60 * hourPx - 2) + "px"; e.title = blockLabel(b) + " · " + plFmt(b.at.f) + "–" + plFmt(b.at.t); col.appendChild(e); });
+    if (d === wd) plan.blocks.forEach(function (b) { if (!b.at) return; var e = el("div", "evt study on" + (b.school ? " school" : "") + (b.deferred ? " deferred" : ""), "<b>" + esc(blockLabel(b)) + "</b>" + b.min + " min"); e.style.top = ((b.at.f / 60 - startH) * hourPx) + "px"; e.style.height = Math.max(14, b.min / 60 * hourPx - 2) + "px"; paint(e, b.skill); e.title = blockLabel(b) + " · " + plFmt(b.at.f) + "–" + plFmt(b.at.t); col.appendChild(e); });
     else if (planned[dks[d]]) weekSpans(planned[dks[d]]).forEach(function (x) { var e = el("div", "evt study next", "<b>Study " + fmtMin(x.min) + "</b>" + plFmt(x.f) + "–" + plFmt(x.t)); e.style.top = ((x.f / 60 - startH) * hourPx) + "px"; e.style.height = Math.max(14, (x.t - x.f) / 60 * hourPx - 2) + "px"; e.title = x.names.join(", "); col.appendChild(e); });
     else { var free = plFree(S, d, dks[d]); free.forEach(function (f) { var e = el("div", "evt study", "<b>free</b>" + plFmt(f.f) + "–" + plFmt(f.t)); e.style.opacity = ".35"; e.style.top = ((f.f / 60 - startH) * hourPx) + "px"; e.style.height = Math.max(14, (f.t - f.f) / 60 * hourPx - 2) + "px"; col.appendChild(e); }); }
     w.appendChild(col);
   }
   var ww = el("div", "weekwrap"); ww.appendChild(w); box.appendChild(ww);
-  box.appendChild(el("div", "legend", '<span><i class="dot k-class"></i>class</span><span><i class="dot k-hockey"></i>training, game or travel</span><span><i class="dot k-study"></i>study block (dotted: planned for a later day)</span><span><i class="dot k-school"></i>school block</span>'));
+  box.appendChild(el("div", "legend", '<span><i class="dot k-class"></i>class</span><span><i class="dot k-hockey"></i>training, game or travel</span><span>study blocks are in their track\'s color; pale ones are planned or free time on other days</span>'));
   var p = el("div", "panel"); p.style.marginTop = "16px";
   p.innerHTML = '<div class="ph"><h3>Today\'s blocks</h3><a href="#/home">Today ›</a></div><div class="clist">' + (plan.blocks.length ? plan.blocks.map(function (b) { return '<div><span>' + (b.at ? plFmt(b.at.f) + "–" + plFmt(b.at.t) + " · " : "") + esc(blockLabel(b)) + '<small>' + esc(b.why) + '</small></span><b>' + b.min + ' min</b></div>'; }).join("") : '<div><span>No blocks today.</span></div>') + '</div><p class="pnote">Blocks are placed in your free windows from now onward and never split. Mark them done on Today; a block also counts as done once its track has logged that many minutes.</p>';
   box.appendChild(p);
@@ -44,7 +44,7 @@ function drawForecast(box) {
   var fc = plForecast(items, now, 14, dayKey), S = HUB.plan;
   var p = el("div", "panel"); p.innerHTML = '<div class="ph"><h3>Reviews falling due, next 14 days</h3><span>exact: every skill has a date</span></div>';
   var g = el("div", "fc");
-  fc.forEach(function (r, i) { var d = new Date(now + i * SRS_DAY), wd = d.getDay(), dk = dayKey(d.getTime()), B = plBudget(S, wd, dk, todayKey()); var cell = el("div", (i === 0 ? "today" : "") + (r.total > 40 ? " heavy" : "")); cell.innerHTML = '<b>' + (i === 0 ? "Today" : PL_DAYS_SHORT[wd] + " " + d.getDate()) + '</b><div class="n">' + r.total + '</div><div class="by">' + Object.keys(r.by).map(function (k) { return '<i style="color:' + trackColor(k) + '">' + r.by[k] + ' ' + esc(trackName(k)) + '</i>'; }).join("") + '</div><div class="cm" style="font-size:10.5px;color:var(--faint);margin-top:4px">' + B.minutes + ' min budget' + (B.due ? ' · +' + Math.round(B.due) + ' assignments' : '') + (plHas(S, wd, "hockey", dk) ? " · hockey" : "") + '</div>'; g.appendChild(cell); });
+  fc.forEach(function (r, i) { var d = new Date(now + i * SRS_DAY), wd = d.getDay(), dk = dayKey(d.getTime()), B = plBudget(S, wd, dk, todayKey()); var cell = el("div", (i === 0 ? "today" : "") + (r.total > 40 ? " heavy" : "")); cell.innerHTML = '<b>' + (i === 0 ? "Today" : PL_DAYS_SHORT[wd] + " " + d.getDate()) + '</b><div class="n">' + r.total + '</div><div class="by">' + Object.keys(r.by).map(function (k) { return '<i style="--tc:' + trackColor(k) + '">' + r.by[k] + ' ' + esc(trackName(k)) + '</i>'; }).join("") + '</div><div class="cm" style="font-size:12px;color:var(--ink2);margin-top:6px">' + B.minutes + ' min budget' + (B.due ? ' · +' + Math.round(B.due) + ' assignments' : '') + (plHas(S, wd, "hockey", dk) ? " · hockey" : "") + '</div>'; g.appendChild(cell); });
   p.appendChild(g);
   p.appendChild(el("p", "pnote", "Reviews are the floor of each day. A heavy day (outlined red) means a lot came due at once; the fix is to keep new lessons to the daily cap, not to skip the reviews. Overdue reviews roll forward and show on today."));
   box.appendChild(p);
@@ -70,11 +70,11 @@ function drawMonth(box) {
     var pk = P.plog[key]; if (pk && pk.s >= 60) { parts.push(["poker", pk.s / 60]); tot += pk.s / 60; }
     parts.forEach(function (pp) { var b = el("i"); b.style.background = trackColor(pp[0]); b.style.width = Math.min(100, Math.round(pp[1] / 60 * 100)) + "%"; bars.appendChild(b); });
     cell.appendChild(bars); if (tot) cell.title = key + ": " + Math.round(tot) + " min (" + parts.map(function (pp) { return trackName(pp[0]) + " " + Math.round(pp[1]); }).join(", ") + ")" + (L && L.g ? " · goal met" : "");
-    if (L && L.g) cell.style.borderColor = "var(--green)";
+    if (L && L.g) cell.classList.add("met");
     grid.appendChild(cell);
   }
   p.appendChild(grid);
-  p.appendChild(el("div", "legend", ["poker", "chess", "sv", "he", "es", "quant"].map(function (k) { return '<span><i class="dot" style="background:' + trackColor(k) + '"></i>' + trackName(k === "quant" ? "quant" : k) + '</span>'; }).join("") + '<span><i class="dot k-school"></i>school</span><span>green border: XP goal met</span>'));
+  p.appendChild(el("div", "legend", ["poker", "chess", "sv", "he", "es", "quant"].map(function (k) { return '<span><i class="dot" style="background:' + trackColor(k) + '"></i>' + trackName(k === "quant" ? "quant" : k) + '</span>'; }).join("") + '<span><i class="dot k-school"></i>school</span><span>green day: XP goal met</span>'));
   box.appendChild(p);
   var tot = 0, n = 0; Object.keys(plog).forEach(function (k) { if (k.indexOf(y + "-" + ("0" + (m + 1)).slice(-2)) === 0) { tot += plog[k].s; n++; } });
   box.appendChild(el("p", "pnote", "This month: " + fmtDur(tot) + " over " + plural(n, "day") + " in the hub" + (P.has ? ", plus PokerPro's own log" : "") + "."));
@@ -169,7 +169,7 @@ function projectCard(p, today) {
   if (over || !W) return null;
   var next = Object.keys(W.days).sort().filter(function (k) { return !(k === today && ((plWorked[p.id] || {})[k] > 0)); });
   c.style.marginBottom = "16px";
-  c.innerHTML = '<div class="code">Project</div><h2>' + esc(p.n) + '</h2><p class="pnote">Nothing to study here, only time to protect. Its sessions are in your plan like any class work.</p><div class="stats"><div class="stat"><b>' + plHours(W.done) + '</b><span>done ' + (soon ? "so far" : "this week") + '</span></div><div class="stat"><b>' + plHours(W.goal) + '</b><span>goal for the ' + (soon ? "first week" : "week") + '</span></div></div>' +
+  paint(c, "project:" + p.id); c.innerHTML = '<div class="schtop flood"><div class="cg" aria-hidden="true">◆</div><div class="code">Project</div><h2>' + esc(p.n) + '</h2><p class="pnote">Nothing to study here, only time to protect. Its sessions are in your plan like any class work.</p></div><div class="stats"><div class="stat"><b>' + plHours(W.done) + '</b><span>done ' + (soon ? "so far" : "this week") + '</span></div><div class="stat"><b>' + plHours(W.goal) + '</b><span>goal for the ' + (soon ? "first week" : "week") + '</span></div></div>' +
     '<div class="panel tight"><div class="ph"><h3>Sessions ' + (soon ? "in the first week" : "left this week") + '</h3><a href="#/calendar/settings">Change the hours ›</a></div><div class="clist">' +
     (next.length ? next.map(function (k) { return '<div><span>' + (k === today ? "Today" : plKeyDate(k).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })) + '</span><b>' + fmtMin(W.days[k]) + '</b></div>'; }).join("") : '<div><span>' + (W.done >= W.goal ? "This week's hours are done." : "No sessions left this week.") + '</span></div>') + '</div>' +
     (W.short >= 15 ? '<p class="pnote">' + plHours(Math.round(W.short)) + ' of the goal has no free time this week.</p>' : "") + '</div>';
@@ -263,11 +263,12 @@ function pokerSteer(parts) {
 function drawPokerHead(parts) {
   var head = $("phead"), nav = $("pnav"); if (!head || !nav) return;
   var P = pokerRead(), lv = courseLevel("poker"), cur = parts && parts[0] || "home";
-  head.innerHTML = '<div class="cg" style="color:var(--gold)">♠</div><div><div class="crumbs"><a href="#/skills">Skills</a><span>›</span>Poker</div><h1>Poker</h1><p>A nine-stage path from the rules to Bayesian exploitation, 37 drills on a spaced schedule, four CFR solver labs, a six-handed table where every decision is priced and graded, and a level measured at that table.</p><div class="cmeta"><span>Level: <b>' + esc(lv.name) + '</b></span><span>Lessons: <b>' + P.lessons + ' / ' + POKER_TOTAL_LESSONS + '</b></span><span>Due today: <b>' + P.due + '</b></span><span>XP: <b>' + P.xp.toLocaleString() + '</b></span><span>Streak: <b>' + P.streak + '</b></span></div></div>';
+  head.className = "chead flood" + (cur === "home" ? "" : " slim");
+  head.innerHTML = '<div class="cg" aria-hidden="true">♠</div><div><div class="crumbs"><a href="#/skills">Skills</a><span>›</span>Poker</div><h1>Poker</h1><p>A nine-stage path from the rules to Bayesian exploitation, 37 drills on a spaced schedule, four CFR solver labs, a six-handed table where every decision is priced and graded, and a level measured at that table.</p><div class="cmeta"><span>Level: <b>' + esc(lv.name) + '</b></span><span>Lessons: <b>' + P.lessons + ' / ' + POKER_TOTAL_LESSONS + '</b></span><span>Due today: <b>' + P.due + '</b></span><span>XP: <b>' + P.xp.toLocaleString() + '</b></span><span>Streak: <b>' + P.streak + '</b></span></div></div>';
   nav.innerHTML = POKER_TABS.map(function (t) { return '<a href="#/poker/' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === "practice" && P.due ? ' <span class="nbadge">' + P.due + '</span>' : '') + '</a>'; }).join("");
 }
 function drawPoker(box, parts) {
-  var head = el("div", "chead"); head.id = "phead"; box.appendChild(head);
+  var head = el("div", "chead flood"); head.id = "phead"; box.appendChild(head);
   var nav = el("nav", "subnav"); nav.id = "pnav"; box.appendChild(nav);
   drawPokerHead(parts);
   var f = el("iframe", "pframe"); f.id = "pframe"; f.title = "PokerPro"; f.src = "poker/" + pokerHash(parts); f.setAttribute("scrolling", "no");
@@ -307,7 +308,8 @@ function drawSchool(box, id, page) {
   schOrder(now).forEach(function (sc) {
     var R = schQuota(sc, schoolRead(sc), now), dm = schDemand(sc, R, now), nc = R.native && COURSES[sc.native];
     var p = el("div", "sch"); p.style.marginBottom = "16px";
-    p.innerHTML = '<div class="code">' + esc(sc.code) + ' · ' + esc(sc.term) + (sc.school ? ' · ' + esc(sc.school) : '') + '</div><h2>' + esc(sc.name) + '</h2><p class="pnote">' + esc(sc.blurb) + (sc.textbook ? " Textbook: " + esc(sc.textbook) + "." : "") + '</p>' +
+    paint(p, "school:" + sc.id).classList.add("tinted");
+    p.innerHTML = '<div class="schtop flood"><div class="cg" aria-hidden="true">' + esc(sc.glyph) + '</div><div class="code">' + esc(sc.code) + ' · ' + esc(sc.term) + (sc.school ? ' · ' + esc(sc.school) : '') + '</div><h2>' + esc(sc.name) + '</h2><p class="pnote">' + esc(sc.blurb) + (sc.textbook ? " Textbook: " + esc(sc.textbook) + "." : "") + '</p></div>' +
       (nc ? '<div class="stats"><div class="stat"><b class="' + (R.due ? "mid" : "hi") + '">' + R.due + '</b><span>reviews due</span></div><div class="stat"><b>' + courseLessonsPassed(nc) + ' / ' + courseLessonsTotal(nc) + '</b><span>lessons</span></div>' + (nc.boards ? '<div class="stat"><b>' + Object.keys(R.boards).filter(function (k) { return R.boards[k] >= 1; }).length + ' / ' + nc.boards.length + '</b><span>proofs given cleanly</span></div>' : '') + '<div class="stat"><b>' + Math.round(100 * R.mastery) + '%</b><span>drill mastery</span></div><div class="stat"><b>' + (schDaysUntil(sc.termStart, now) > 0 ? schDaysUntil(sc.termStart, now) + ' d' : dm.week) + '</b><span>' + (schDaysUntil(sc.termStart, now) > 0 ? 'until class starts' : 'week of term') + '</span></div></div>' :
       '<div class="stats"><div class="stat"><b class="' + (R.due ? "mid" : "hi") + '">' + R.due + '</b><span>cards due</span></div><div class="stat"><b class="' + (R.misses ? "lo" : "hi") + '">' + R.misses + '</b><span>to redo</span></div><div class="stat"><b>' + Math.round(100 * R.mastery) + '%</b><span>deck mastery</span></div><div class="stat"><b>' + R.streak + '</b><span>day streak</span></div><div class="stat"><b>' + (R.lastExam ? Math.round(100 * R.lastExam.score) + "%" : "–") + '</b><span>last timed sitting</span></div><div class="stat"><b>' + dm.week + '</b><span>week of term</span></div></div>');
     var todayP = el("div", "panel tight"); todayP.innerHTML = '<div class="ph"><h3>Today for this course</h3><span>first in the plan</span></div><div class="clist">' + dm.items.map(function (it) { return '<div><span><a href="' + it.href + '" style="text-decoration:none;color:var(--bone)">' + esc(it.label) + '</a><small>' + esc(it.why) + '</small></span><b>' + it.min + ' min</b></div>'; }).join("") + (dm.items.length ? '' : '<div><span>Nothing due today<small>You are ahead of the next class. ' + (nc && !nc.classes ? "Extra time is best spent on the lessons already passed." : "Reading its section in the book is the best use of extra time.") + '</small></span></div>') + '</div>';
@@ -330,8 +332,8 @@ function drawSchoolCourse(box, sc, page) {
   var app = SCHOOL_APPS[sc.id], R = schoolRead(sc), dm = schDemand(sc, R, Date.now()), pages = schoolPages(sc);
   page = pages.some(function (p) { return p.id === page; }) ? page : pages[0].id;
   var inDays = function (d) { return d === 0 ? "today" : d === 1 ? "tomorrow" : "in " + d + " days"; };
-  var head = el("div", "chead");
-  head.innerHTML = '<div class="cg" style="color:' + sc.color + '">' + esc(sc.glyph) + '</div><div><div class="crumbs"><a href="#/school">School</a><span>›</span>' + esc(sc.code) + '</div><h1>' + esc(sc.name) + '</h1><p>' + esc(sc.code) + ' · ' + esc(sc.term) + (app ? ' · ' + esc(app.weekLabel()) : '') + '</p><div class="cmeta"><span>Cards due: <b>' + R.due + '</b></span><span>To redo: <b>' + R.misses + '</b></span><span>Mastery: <b>' + Math.round(100 * R.mastery) + '%</b></span><span>Streak: <b>' + R.streak + '</b></span>' + (dm.quiz ? '<span>Quiz: <b>' + inDays(dm.quiz.days) + '</b></span>' : '') + (dm.exam && dm.exam.days <= 21 ? '<span>' + esc(dm.exam.label.split("·")[0].trim()) + ': <b>' + inDays(dm.exam.days) + '</b></span>' : '') + '</div></div>';
+  var head = el("div", "chead flood");
+  head.innerHTML = '<div class="cg" aria-hidden="true">' + esc(sc.glyph) + '</div><div><div class="crumbs"><a href="#/school">School</a><span>›</span>' + esc(sc.code) + '</div><h1>' + esc(sc.name) + '</h1><p>' + esc(sc.code) + ' · ' + esc(sc.term) + (app ? ' · ' + esc(app.weekLabel()) : '') + '</p><div class="cmeta"><span>Cards due: <b>' + R.due + '</b></span><span>To redo: <b>' + R.misses + '</b></span><span>Mastery: <b>' + Math.round(100 * R.mastery) + '%</b></span><span>Streak: <b>' + R.streak + '</b></span>' + (dm.quiz ? '<span>Quiz: <b>' + inDays(dm.quiz.days) + '</b></span>' : '') + (dm.exam && dm.exam.days <= 21 ? '<span>' + esc(dm.exam.label.split("·")[0].trim()) + ': <b>' + inDays(dm.exam.days) + '</b></span>' : '') + '</div></div>';
   box.appendChild(head);
   var nav = el("nav", "subnav");
   nav.innerHTML = pages.map(function (p) { return '<a href="' + schLink(sc, p.id) + '"' + (page === p.id ? ' aria-current="page"' : '') + '>' + esc(p.title) + (p.id === "flashcards" && R.due ? ' <span class="nbadge">' + R.due + '</span>' : p.id === "practice" && R.misses ? ' <span class="nbadge">' + R.misses + '</span>' : '') + '</a>'; }).join("");
@@ -565,9 +567,9 @@ var THEME_ICON = {
 function themeNow() { var t = document.documentElement.getAttribute("data-theme"); if (t) return t; return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
 function drawThemeBtn() {
   var b = $("themeBtn"); if (!b) return; var dark = themeNow() === "dark";
-  b.innerHTML = dark ? THEME_ICON.sun : THEME_ICON.moon; b.title = dark ? "Switch to the paper theme" : "Switch to the lamp theme";
+  b.innerHTML = dark ? THEME_ICON.sun : THEME_ICON.moon; b.title = dark ? "Switch to the light theme" : "Switch to the dark theme";
   var forced = !!document.documentElement.getAttribute("data-theme");
-  document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = forced ? (dark ? "#161411" : "#F4EFE6") : (m.media && m.media.indexOf("dark") >= 0 ? "#161411" : "#F4EFE6"); });
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = forced ? (dark ? "#060B22" : "#0F1B3D") : (m.media && m.media.indexOf("dark") >= 0 ? "#060B22" : "#0F1B3D"); });
   pokerTheme();
 }
 $("themeBtn").onclick = function () { var next = themeNow() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", next); try { localStorage.setItem("sb-theme", next); } catch (e) {} drawThemeBtn(); };

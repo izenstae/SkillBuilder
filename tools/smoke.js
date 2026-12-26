@@ -272,7 +272,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await go("#/skills"); await go("#/home"); const a = await plan(), t = await text(), live = a.b.filter(b => !b.d && !b.w);
     ok(a.todo === live.reduce((x, b) => x + b.m, 0) && live.every(b => b.at && b.at.f >= 840), "the plan's total is the sum of its blocks, all from now on");
     ok(a.used <= a.budget && live.some(b => b.s === "polymath" && b.k === "read" && b.m === Math.round(b.p * 2)), "Polymath reading is on the plan inside the budget: " + JSON.stringify(live.map(b => [b.s, b.k, b.m])));
-    ok(/left, finished by/.test(t) && t.indexOf("Polymath: ") >= 0, "Today says how long is left and when it ends");
+    ok(/left, finished by/.test(t) && t.indexOf("Polymath") >= 0, "Today says how long is left and when it ends");
     await go("#/skills"); await go("#/home"); ok(JSON.stringify((await plan()).b) === JSON.stringify(a.b), "opening Today again shows the same plan");
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "the plan fits a phone");
     await page.click('.pblock[href="#/polymath/today"]'); await page.waitForTimeout(80); await page.click("#pmtadd20"); await page.waitForTimeout(60); await go("#/home"); const r = await plan();

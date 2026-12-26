@@ -76,6 +76,7 @@ function next() {
   var skId = q.skill, s = skills[skId];
   q.goal = srsGoal(q.target, s ? s.box : 0);
   var info2 = skInfo(skId);
+  paint(hostQ(".table"), cid);
   $("eyebrow").innerHTML = esc(COURSES[cid].name) + " · " + esc(info2 ? info2.name : "") + (s ? "<small>" + srsLevel(s) + ", box " + s.box + "</small>" : "<small>new</small>");
   $("reveal").hidden = true; $("decay").style.width = "0%"; $("decay").classList.remove("over");
   var stage = $("stage"); stage.innerHTML = "";
