@@ -4820,13 +4820,14 @@ function grPull(L, c, k, dayOf) {
    sb/life.js, as holds: { id: { id, acct, sym, name, kind, q, cost, px, day, src, at, del } }
      q the shares (dollars, for cash), cost what all of them cost or null,
      px what one was worth in the file and day the file's day, both only
-     for a holding that came from one; src: "file" or "hand".
+     for a holding that came from one; src: "file", "hand", or "live" for
+     one that keeps itself up to date.
    So they leave the device only locked with the passphrase, or in a
    backup file. An account keeps its name but never its number.
    Prices come from outside: a quote is { v, p, t }, the price, the
    close before it and the moment it is from.
    ============================================================ */
-var FOLIO_KINDS = [["stock", "Stocks"], ["fund", "Funds"], ["btc", "Bitcoin"], ["cash", "Cash"], ["other", "Other"]], FOLIO_HAND = "Added by hand";
+var FOLIO_KINDS = [["stock", "Stocks"], ["fund", "Funds"], ["btc", "Bitcoin"], ["cash", "Cash"], ["other", "Other"]], FOLIO_HAND = "Added by hand", FOLIO_LIVE = "Gemini";
 
 /* rows of a CSV file: quotes, doubled quotes, commas and line breaks inside them */
 function foRows(text) {
@@ -4895,6 +4896,21 @@ function foTake(holds, got, now) {
     a.rows.forEach(function (r) { var id = foId(a.name, r.kind, r.sym); out[id] = { id: id, acct: a.name, sym: r.sym, name: r.name, kind: r.kind, q: r.q, cost: r.cost, px: r.px, day: got.day, src: "file", at: now }; });
   });
   return out;
+}
+/* what an exchange's answer (news/src/gemini.js) changes: { hold: the holding, or null when it is the same, txns: the rewards that are not here yet }.
+   A reward's id and time come from the exchange, so every device writes the same entry, and one that was changed or removed here stays that way.
+   Only rewards paid after connecting are in the answer; what was there before is not income. One waits until its price is known.
+   The cost is known while the amount is exactly what was there at the start plus the rewards; after a purchase or a sale it is not */
+function foLive(j, holds, txns, day) {
+  var id = foId(FOLIO_LIVE, "btc"), was = holds[id], q = Math.max(0, +j.q.toFixed(8)), sum = +j.q0 || 0, cost = typeof j.c0 === "number" ? j.c0 : null, out = [];
+  j.rewards.forEach(function (r) {
+    if (!r || !(r.q > 0) || !(r.at > 0)) return; sum += r.q; if (!(r.p > 0)) { cost = null; return; }
+    var v = Math.round(r.q * r.p * 100) / 100, k = "gem" + r.id; if (cost != null) cost += v;
+    if (!txns[k]) out.push({ id: k, d: day(r.at), n: "Bitcoin card rewards", v: v, a: "", c: "rewards", src: "live", t: r.at, btc: r.q, held: false, at: r.at });
+  });
+  cost = cost == null || Math.abs(sum - q) > 5e-8 ? null : Math.round(cost * 100) / 100;
+  var same = was ? !!was.del === !q && (!q || was.q === q && was.cost === cost) : !q;
+  return { hold: same ? null : { id: id, acct: FOLIO_LIVE, sym: "BTC", name: "Bitcoin", kind: "btc", q: q, cost: cost, src: "live", at: Math.max(j.at, was ? (+was.at || 0) + 1 : 0), del: !q }, txns: out };
 }
 function foList(holds) { return Object.keys(holds || {}).map(function (k) { return holds[k]; }).filter(function (h) { return !h.del && typeof h.q === "number" && isFinite(h.q) && typeof h.sym === "string"; }); }
 /* the tickers to ask prices for */
@@ -32516,9 +32532,10 @@ function drawFinCash(box, X) {
 function finNth(n) { return n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); }
 /* rewards paid in Bitcoin: income in dollars, that went straight into the portfolio */
 function finRewards(box, X) {
+  if (gemOn()) { var M = gemMonth(), g = finPanel("Bitcoin rewards", M.length ? folioAmt(M.reduce(function (a, t) { return a + t.v; }, 0)) + " this month" : "", GEM.err ? esc(gemSay(GEM.err)) : "These come in by themselves from Gemini, at what they were worth when you got them. They count as income and as an investment, not as cash."); g.appendChild(finLink(GEM.err ? "#/finances/portfolio" : "#/finances/line/rewards", GEM.err ? "Fix the connection" : "See each one", "ghost sm")); box.appendChild(g); return; }
   var p = finPanel("Bitcoin rewards", "", "For a card that pays you in Bitcoin, not dollars. It counts as income at what it was worth, and as an investment, not as cash."), f = el("form", "fform"), q = lifeInput("0.0001", "", 20), v = lifeInput("Filled in from the price", "", 16), n = el("p", "pnote"), b = btn("Add rewards", "", null), had = el("label", "fcheck", '<input type="checkbox" id="fbhad"> My Bitcoin total in Portfolio already includes it'), px = (folioBtc() || {}).v;
   q.inputMode = v.inputMode = "decimal"; b.type = "submit"; n.setAttribute("role", "status"); q.oninput = function () { var x = foNum(q.value); if (x > 0 && px && !v.dataset.own) v.value = (x * px).toFixed(2); }; v.oninput = function () { v.dataset.own = v.value ? "1" : ""; };
-  f.appendChild(lifeField("fbq", "Bitcoin earned", q)); f.appendChild(lifeField("fbv", "Worth, in dollars", v)); p.appendChild(f); p.appendChild(had); f.id = "fbform"; p.appendChild(b); b.setAttribute("form", "fbform"); p.appendChild(n);
+  f.appendChild(lifeField("fbq", "Bitcoin earned", q)); f.appendChild(lifeField("fbv", "Worth, in dollars", v)); p.appendChild(f); p.appendChild(had); f.id = "fbform"; p.appendChild(b); b.setAttribute("form", "fbform"); p.appendChild(n); p.appendChild(el("p", "pnote", "Rewards that land at Gemini can <a href='#/finances/portfolio'>come in by themselves</a>."));
   f.onsubmit = function (e) {
     e.preventDefault(); var x = foNum(q.value), d = foNum(v.value); if (!(x > 0) || x > 100) { n.textContent = "Enter the Bitcoin you earned, such as 0.0001."; q.focus(); return; } if (!(d > 0)) { n.textContent = "Enter what it was worth in dollars."; v.focus(); return; }
     var add = !$("fbhad").checked, id = lifeId(), now = Date.now(); LIFE.txns[id] = { id: id, d: todayKey(), n: "Bitcoin card rewards", v: fnRound(d), a: "", c: "rewards", src: "hand", t: now, btc: x, held: add, at: now }; if (add) finBtc(x, d); lifeSave(); toast("<b>Rewards added.</b>" + (add ? " Your Bitcoin in Portfolio went up too." : ""), "goal"); document.activeElement.blur(); lifeRedraw();
@@ -32624,7 +32641,7 @@ function finRows(p, T, X) {
     var on = finOpenRow === t.id, l = X.L[t.c], d = el("div", "fent" + (on ? " on" : "")), h = el("button", "", '<span class="fday">' + plKeyDate(t.d).toLocaleDateString(undefined, { day: "numeric" }) + "<small>" + plKeyDate(t.d).toLocaleDateString(undefined, { weekday: "short" }) + "</small></span><span><b>" + esc(t.n) + '</b><small><i class="' + (l ? FIN_COL[l.s] : "none") + '"></i>' + (l ? esc(l.n) : "Not sorted yet") + "</small></span><em" + (t.v > 0 ? ' class="in"' : "") + ">" + folioAmt(t.v, true) + "</em>"); h.type = "button"; h.id = "fe" + t.id; h.setAttribute("aria-expanded", on); h.onclick = function () { finOpenRow = on ? "" : t.id; lifeRedraw(h.id); }; d.appendChild(h);
     if (on) {
       var e = el("div", "fedit"), s = finPick(X, l ? t.c : "", l ? "" : "Pick a line"), o = el("label", "fcheck", '<input type="checkbox" id="fonly"> Only this one'), r = el("div", "row"); s.onchange = function () { if (!s.value) return; finSort(t, s.value, $("fonly").checked); s.blur(); lifeRedraw(h.id); };
-      e.appendChild(lifeField("fline", "Line", s)); e.appendChild(o); e.appendChild(el("p", "pnote", (names[t.a] ? "In " + esc(names[t.a]) + ". " : "") + (t.src === "file" ? "From a file." : "Typed in.") + (t.btc ? " Paid as " + foQty(t.btc) + " Bitcoin." : "")));
+      e.appendChild(lifeField("fline", "Line", s)); e.appendChild(o); e.appendChild(el("p", "pnote", (names[t.a] ? "In " + esc(names[t.a]) + ". " : "") + (t.src === "file" ? "From a file." : t.src === "live" ? "From Gemini." : "Typed in.") + (t.btc ? " Paid as " + foQty(t.btc) + " Bitcoin." : "")));
       r.appendChild(finSure("Remove", "act danger sm", "Remove it? Press again", function () { if (t.btc && t.held) finBtc(-t.btc, -t.v); lifePut("txns", t.id, { del: true }); finOpenRow = ""; lifeRedraw(); })); e.appendChild(r); d.appendChild(e);
     } p.appendChild(d);
   });
@@ -32753,7 +32770,7 @@ function folioLine() { var V = folioView(); if (!V.rows.length) return ""; retur
 
 function drawFolio(box) {
   var body = el("div"), L = foList(LIFE.holds); body.id = "folio"; box.appendChild(body); folioDraw();
-  var g = el("div", "wcols"); g.style.marginTop = "18px"; if (!L.length) g.classList.add("fnew"); folioImport(g); folioHand(g); box.appendChild(g); folioPrivacy(box, L.length); folioFetch();
+  var g = el("div", "wcols"); g.style.marginTop = "18px"; if (!L.length) g.classList.add("fnew"); folioImport(g); var s = el("div", "wside"); drawGemini(s); folioHand(s); g.appendChild(s); box.appendChild(g); folioPrivacy(box, L.length); folioFetch(); gemFetch();
 }
 /* the part that prices change; the forms below it stay as they are */
 function folioDraw() {
@@ -32775,6 +32792,7 @@ function folioDraw() {
       d.innerHTML = (S.length ? '<div class="stats">' + S.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("") + "</div>" : "") + '<p class="pnote">In ' + esc(r.accts.join(", ").replace(FOLIO_HAND, "what you added by hand")) + (r.quote ? ". Price from " + folioWhen(r.quote.t) : "") + ".</p>";
       var hand = r.ids.filter(function (id) { return LIFE.holds[id].src === "hand"; });
       if (hand.length) { var x = btn("Remove what I added", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Sure? Click again"; return; } hand.forEach(function (id) { LIFE.holds[id] = Object.assign({}, LIFE.holds[id], { del: true, at: Date.now() }); }); lifeSave(); folioOpen = ""; lifeRedraw(); }); x.style.marginTop = "10px"; d.appendChild(x); }
+      else if (r.ids.every(function (id) { return LIFE.holds[id].src === "live"; })) d.appendChild(el("p", "pnote", "It keeps itself up to date from Gemini."));
       else d.appendChild(el("p", "pnote", "It came from your Schwab file. Import a newer one to change it."));
       row.appendChild(d);
     }
@@ -32820,9 +32838,9 @@ function folioCheck(p) {
 
 /* ---- Bitcoin, and anything held elsewhere ---- */
 function folioHand(box) {
-  var p = el("section", "panel"), btc = LIFE.holds[foId(FOLIO_HAND, "btc")], has = btc && !btc.del, f = el("form", "fform"), num = function (ph) { var i = lifeInput(ph, "", 24); i.inputMode = "decimal"; return i; };
+  var p = el("section", "panel"), btc = LIFE.holds[foId(FOLIO_HAND, "btc")], has = btc && !btc.del, live = !!gemHeld(), f = el("form", "fform"), num = function (ph) { var i = lifeInput(ph, "", 24); i.inputMode = "decimal"; return i; };
   var q = num(has ? "New amount" : "0.05"), c = num("Optional"), note = el("p", "pnote"), b = btn(has ? "Update Bitcoin" : "Add Bitcoin", "go", null); b.type = "submit"; note.setAttribute("role", "status");
-  p.innerHTML = '<div class="sech2"><h3>Bitcoin</h3></div>'; f.appendChild(lifeField("fbtc", "How much you have, in BTC", q)); f.appendChild(lifeField("fbtcc", "What it cost in all, in dollars", c)); f.appendChild(b); p.appendChild(f); p.appendChild(note);
+  p.innerHTML = '<div class="sech2"><h3>' + (live ? "Bitcoin somewhere else" : "Bitcoin") + "</h3></div>" + (live ? '<p class="pnote">Only for Bitcoin that is not at Gemini. It is added to what is there.</p>' : ""); f.appendChild(lifeField("fbtc", "How much you have, in BTC", q)); f.appendChild(lifeField("fbtcc", "What it cost in all, in dollars", c)); f.appendChild(b); p.appendChild(f); p.appendChild(note);
   f.onsubmit = function (e) {
     e.preventDefault(); var n = foNum(q.value), k = foNum(c.value); if (!(n > 0)) { note.textContent = "Enter the amount as a number, such as 0.05."; q.focus(); return; } if (n > 21e6) { note.textContent = "That is more Bitcoin than will ever exist. Enter BTC, not dollars or satoshis."; q.focus(); return; } if (c.value.trim() && !(k > 0)) { note.textContent = "Enter the cost as a number, or leave it empty."; c.focus(); return; }
     folioPut("btc", "BTC", "Bitcoin", n, k == null && has ? btc.cost : k); 
@@ -32838,9 +32856,100 @@ function folioPut(kind, sym, name, q, cost) {
 }
 function folioPrivacy(box, any) {
   var open = lifeState() === "open", p = el("section", "panel"); p.style.marginTop = "18px";
-  p.innerHTML = '<div class="sech2"><h3>Who can see this</h3></div><p class="pnote">Only you. Your holdings are never part of the public site, and nothing here can sign in to Schwab or place a trade. Account numbers are dropped when the file is read. ' + (open ? (sync.token ? "Your other devices get them locked with your passphrase." : 'They stay on this device until you <a href="#/sync">turn on sync</a>, and then travel locked with your passphrase.') : 'They stay on this device. To have them on your others, <a href="#/sync">turn on sync and choose a passphrase</a>: they then travel locked.') + " A backup file you download holds them unlocked, so keep it private.</p>" + '<p class="pnote">Prices: Yahoo Finance through your connector, which can run some minutes behind, and Coinbase for Bitcoin. They are sent your tickers, never your amounts.</p>';
-  if (any) { var x = btn("Remove all holdings", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Remove them on every device? Click again"; return; } var now = Date.now(); foList(LIFE.holds).forEach(function (h) { LIFE.holds[h.id] = { id: h.id, acct: h.acct, src: h.src, at: now, del: true }; }); lifeSave(); FOLIO = { q: {}, btc: null, state: "" }; try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {} lifeRedraw(); }); x.style.marginTop = "14px"; p.appendChild(x); }
+  p.innerHTML = '<div class="sech2"><h3>Who can see this</h3></div><p class="pnote">Only you. Your holdings are never part of the public site, and nothing here can sign in to Schwab, place a trade or move Bitcoin. Account numbers are dropped when the file is read. ' + (open ? (sync.token ? "Your other devices get them locked with your passphrase." : 'They stay on this device until you <a href="#/sync">turn on sync</a>, and then travel locked with your passphrase.') : 'They stay on this device. To have them on your others, <a href="#/sync">turn on sync and choose a passphrase</a>: they then travel locked.') + " A backup file you download holds them unlocked, so keep it private.</p>" + '<p class="pnote">Prices: Yahoo Finance through your connector, which can run some minutes behind, and Coinbase for Bitcoin. They are sent your tickers, never your amounts.</p>';
+  if (any) { var x = btn("Remove all holdings", "danger sm", async function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Remove them on every device? Click again"; return; } if (gemOn() && !await gemEnd()) return; var now = Date.now(); foList(LIFE.holds).forEach(function (h) { LIFE.holds[h.id] = { id: h.id, acct: h.acct, src: h.src, at: now, del: true }; }); lifeSave(); FOLIO = { q: {}, btc: null, state: "" }; try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {} lifeRedraw(); }); x.style.marginTop = "14px"; p.appendChild(x); }
   box.appendChild(p);
+}
+
+/* ============================================================
+   UI 4h: Bitcoin that keeps itself up to date, from the exchange Gemini,
+   through your own connector (news/src/gemini.js), which holds the key
+   and only reads. The key passes through this page once, on its way
+   there, and is never kept here. What comes back is one holding and one
+   entry for each reward, worked out by foLive in sb/folio.js and kept
+   in the same locked store as everything else in Finances.
+   ============================================================ */
+var GEM_KEY = "sb-gemini-v1", GEM = gemLoad(), gemBusy = false, gemTried = 0, gemAgain = null;
+function gemLoad() { var g = null; try { g = JSON.parse(STORE.get(GEM_KEY) || "null"); } catch (e) {} return Object.assign({ at: 0, err: "" }, lfObj(g) ? g : {}); }
+function gemSave(o) { GEM = Object.assign({ at: 0, err: "" }, o); try { STORE.set(GEM_KEY, JSON.stringify(GEM)); } catch (e) {} }
+function gemOn() { return !!newsCfg().url && GEM.at > 0; }
+function gemHeld() { var h = LIFE.holds[foId(FOLIO_LIVE, "btc")]; return h && !h.del ? h : null; }
+function gemSay(e) {
+  return { format: "That does not look like a Gemini key. The key starts with account- and the secret is the second, longer code.", master: "That key opens every account you have at Gemini. Make one for a single account, usually called Primary; it starts with account-.",
+    role: "That key can do more than look, so it was not kept. Delete it at Gemini and make one with only the Auditor role.", refused: "Gemini did not accept the key. It may have been deleted, or be limited to trusted IP addresses. Make a new one and paste it here.",
+    sources: "Gemini did not answer. What was read last is still here.", offline: "The connector could not be reached. What was read last is still here.", key: "The connector did not accept its key.", setup: "The connector is missing its APP_KEY.",
+    path: "Your connector is from before Gemini was added. It has to be updated first." }[e] || "The connector gave an answer the app could not read.";
+}
+/* write what is new. Returns how many rewards were added, or -1 when that was not an answer */
+function gemTake(j) {
+  if (!lfObj(j) || !(j.at > 0) || typeof j.q !== "number" || !isFinite(j.q) || !Array.isArray(j.rewards)) return -1;
+  gemSave({ at: j.at }); if (lifeHold) return 0;
+  var r = foLive(j, LIFE.holds, LIFE.txns, dayKey); if (r.hold) LIFE.holds[r.hold.id] = r.hold; r.txns.forEach(function (t) { LIFE.txns[t.id] = t; });
+  if (r.hold || r.txns.length) { lifeSave(); folioTried = 0; }
+  clearTimeout(gemAgain); if (j.more) gemAgain = setTimeout(function () { gemFetch(true); }, 6000);
+  return r.txns.length;
+}
+/* every 15 minutes at most, and once a day where it is not set up, so that another device's connection is found */
+async function gemFetch(force) {
+  var now = Date.now(), c = newsCfg(); if (gemBusy || !c.url || !c.key || !/^https?:$/.test(location.protocol)) return;
+  if (!force && now - gemTried < (gemOn() || !gemTried ? 9e5 : 864e5)) return;
+  gemBusy = true; gemTried = now; var was = JSON.stringify([GEM.at > 0, GEM.err, gemHeld()]), g = await canvasAsk("/gemini"), n = 0; gemBusy = false; if (newsCfg().url !== c.url) return;
+  if (g.j) { n = gemTake(g.j); if (n < 0 && GEM.at) gemSave({ at: GEM.at, err: "bad" }); } else if (g.err === "none") { if (GEM.at) gemSave({}); } else if (GEM.at) gemSave({ at: GEM.at, err: g.err || "bad" });
+  if (n > 0) toast("<b>Bitcoin rewards:</b> " + n + " new. <a href='#/finances/line/rewards'>See them</a>", "");
+  if ((n > 0 || force || was !== JSON.stringify([GEM.at > 0, GEM.err, gemHeld()])) && view === "finances" && !folioFile && !finFile && !lifeEditing()) lifeRedraw();
+}
+function gemWhen() { var m = Math.round((Date.now() - GEM.at) / 60000); return m < 2 ? "just now" : m < 60 ? m + " minutes ago" : dayKey(GEM.at) === todayKey() ? "today at " + new Date(GEM.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : lifeDay(dayKey(GEM.at)); }
+function gemMonth() { var m = todayKey().slice(0, 7); return fnList(LIFE.txns).filter(function (t) { return t.src === "live" && t.d.slice(0, 7) === m; }); }
+
+/* the panel in Portfolio: connect, or what it is doing */
+function drawGemini(box) {
+  var on = gemOn(), p = finPanel("Bitcoin at Gemini", on ? "checked " + gemWhen() : ""); p.id = "gemini"; box.appendChild(p);
+  if (!newsCfg().url) { p.appendChild(el("p", "pnote", "Your Bitcoin and its rewards can keep themselves up to date. It goes through your own connector, the same one that brings the news, because this page must never hold the key to an account.")); p.appendChild(finLink("#/world/setup", "Set up the connector", "go")); return; }
+  if (on) {
+    var M = gemMonth(), h = gemHeld(), q = M.reduce(function (a, t) { return a + lfNum(t.btc); }, 0);
+    if (GEM.err) p.appendChild(el("p", "cverr", gemSay(GEM.err)));
+    p.appendChild(el("p", "pnote", h ? "Your balance and every new reward come in by themselves when Ascend is open. " + (M.length ? "This month: " + plural(M.length, "reward") + (folioShow ? ", " + foQty(q) + " BTC" : "") + "." : "No rewards yet this month.") : "There is no Bitcoin in that account yet. It shows here as soon as there is."));
+  }
+  if (!on || GEM.err === "refused") gemForm(p, on);
+  if (!on) return;
+  var r = el("div", "row"), off = btn("Disconnect", "danger", async function () {
+    if (!off.dataset.armed) { off.dataset.armed = "1"; off.textContent = "Your Bitcoin stays. Click again"; return; }
+    off.disabled = true; if (await gemEnd()) { toast("Gemini is disconnected and the connector forgot the key. You can delete the key at Gemini too.", ""); lifeRedraw(); } else off.disabled = false;
+  });
+  r.style.marginTop = "14px"; r.appendChild(btn("Check now", "", function () { this.disabled = true; this.textContent = "Checking"; gemFetch(true); })); r.appendChild(off); p.appendChild(r);
+}
+/* forget the key; the Bitcoin becomes an amount kept by hand again */
+async function gemEnd() {
+  var g = await canvasAsk("/gemini/forget", ""); if (g.err) { toast(gemSay(g.err), ""); return false; }
+  clearTimeout(gemAgain); gemSave({}); gemTried = Date.now(); var h = gemHeld(); if (!h || lifeHold) return true;
+  var id = foId(FOLIO_HAND, "btc"), was = LIFE.holds[id], had = was && !was.del, now = Date.now();
+  LIFE.holds[id] = { id: id, acct: FOLIO_HAND, sym: "BTC", name: "Bitcoin", kind: "btc", q: +((had ? was.q : 0) + h.q).toFixed(8), cost: h.cost == null || had && was.cost == null ? null : h.cost + (had ? was.cost : 0), src: "hand", at: now };
+  LIFE.holds[h.id] = Object.assign({}, h, { del: true, at: now }); lifeSave(); return true;
+}
+function gemForm(p, again) {
+  var f = el("form"), g = el("div", "grid2"), k = lifeInput("account-", "", 120), s = lifeInput("", "", 160), c = lifeInput("Optional", "", 24), b = btn(again ? "Use the new key" : "Connect", "go", null), note = el("p", "pnote"), r = el("div", "row"), ol = el("ol", "steps"), hand = LIFE.holds[foId(FOLIO_HAND, "btc")], had = !again && hand && !hand.del;
+  if (!again) p.appendChild(el("p", "pnote", "If your Bitcoin is at Gemini, it can keep itself up to date, card rewards included. It takes a key that can only look: it cannot trade or take anything out, and any other kind is refused. The key goes straight to your own connector and is not kept on this page. Never put it in a chat or an email."));
+  ["On a computer, sign in at <a href='https://exchange.gemini.com/settings/api' target='_blank' rel='noopener noreferrer'>exchange.gemini.com</a> and open Settings, then API.", "Create a new API key for one account, usually called Primary.", "Choose the <b>Auditor</b> role and nothing else. For IP addresses choose Unrestricted, because your connector has no fixed one.", "Copy the key and the secret, and paste both here. Gemini shows the secret only once."].forEach(function (x) { ol.appendChild(el("li", "", x)); }); f.appendChild(ol);
+  k.autocapitalize = "off"; k.spellcheck = false; s.type = "password"; s.autocomplete = "new-password"; c.inputMode = "decimal"; b.type = "submit"; note.setAttribute("role", "status");
+  g.appendChild(lifeField("gemkey", "API key", k)); g.appendChild(lifeField("gemsecret", "API secret", s)); f.appendChild(g);
+  if (had) { var t = el("label", "fcheck", '<input type="checkbox" id="gemsame" checked> The Bitcoin I typed in is this same Bitcoin, so count it once'); f.appendChild(t); }
+  else if (!again) f.appendChild(lifeField("gemcost", "What your Bitcoin there cost in all, in dollars", c));
+  r.style.marginTop = "14px"; r.appendChild(b); f.appendChild(r); f.appendChild(note);
+  f.onsubmit = async function (e) {
+    e.preventDefault(); if (!k.value.trim() || !s.value.trim()) { note.textContent = "Fill in both the key and the secret."; (k.value.trim() ? s : k).focus(); return; }
+    var same = had && $("gemsame").checked, cost = same ? hand.cost : foNum(c.value); if (c.value.trim() && !(cost > 0)) { note.textContent = "Enter the cost as a number, or leave it empty."; c.focus(); return; }
+    if (lifeHold) { lifeSave(); return; } b.disabled = true; note.textContent = "Asking Gemini."; gemTried = Date.now();
+    var x = await canvasAsk("/gemini/setup", JSON.stringify({ key: k.value.trim(), secret: s.value.trim(), cost: cost > 0 ? cost : null })); b.disabled = false;
+    if (!x.j || gemTake(x.j) < 0) { note.textContent = x.err === "offline" || x.err === "sources" ? (x.err === "offline" ? "The connector could not be reached. Try again." : "Gemini did not answer. Try again in a minute.") : gemSay(x.err); if (x.err === "role" || x.err === "master") s.value = ""; return; }
+    k.value = s.value = ""; var none = !gemHeld(); if (same && !none) gemReplace();
+    toast("<b>Gemini is connected.</b> " + (none ? "There is no Bitcoin in that account" + (had ? ", so what you typed stays." : " yet.") : "Your Bitcoin now updates by itself."), "goal"); if (document.activeElement) document.activeElement.blur(); lifeRedraw();
+  };
+  p.appendChild(f);
+}
+/* the amount typed by hand gives way. Rewards typed earlier stay as income, but removing one no longer takes Bitcoin off an amount that is gone */
+function gemReplace() {
+  var now = Date.now(), id = foId(FOLIO_HAND, "btc"); if (LIFE.holds[id]) LIFE.holds[id] = Object.assign({}, LIFE.holds[id], { del: true, at: now });
+  Object.keys(LIFE.txns).forEach(function (k) { var t = LIFE.txns[k]; if (t.btc && t.held && !t.del) LIFE.txns[k] = Object.assign({}, t, { held: false, at: now }); }); lifeSave();
 }
 
 /* ============================================================
@@ -35694,10 +35803,10 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.
   gmCheckTrophies(); drawSyncPill(); drawThemeBtn();
   route();
   if (sync.token && sync.auto) syncNow("on open");
-  whoopFetch(); healthFetch(); worldFetch(); if (canvasOn()) canvasFetch(); feedFetch(); if (lifeLock.key) lifeReady();
+  whoopFetch(); healthFetch(); worldFetch(); if (canvasOn()) canvasFetch(); if (gemOn()) gemFetch(); feedFetch(); if (lifeLock.key) lifeReady();
   setInterval(function () { worldFetch(); feedFetch(); }, 60 * 1000);
   setInterval(function () { if (sync.token && sync.auto && !sync.busy) syncNow("every 5 minutes"); }, 5 * 60 * 1000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); healthFetch(); worldFetch(); if (canvasOn()) canvasFetch(); feedFetch(); } });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); healthFetch(); worldFetch(); if (canvasOn()) canvasFetch(); if (gemOn()) gemFetch(); feedFetch(); } });
   window.addEventListener("online", function () { whoopFetch(); healthFetch(); worldFetch(true); feedFetch(); if (sync.token && sync.auto) syncNow("back online"); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sync.token && sync.auto) syncNow("back to the tab"); });
   /* another tab, or PokerPro in its frame, saved: the numbers on Today and School change; a course page mid-session is left alone (its store rereads first) */
@@ -35846,7 +35955,7 @@ var FND_PAGES = [
   ["goals/checkin", "Evening check-in", "Three quick lines", "tonight journal"], ["goals/review", "Sunday reset", "Look back and set the week", "weekly review"], ["goals/quotes", "Quotes", "Your lines and the collection", ""],
   ["calendar/week", "Calendar", "The next seven days", "week plan schedule"], ["calendar/forecast", "Forecast", "Assignments, exams and reviews coming up", "deadlines assignments exams due"], ["calendar/month", "Month", "What you did, day by day", "history"], ["calendar/settings", "Week & settings", "Classes, hockey, sleep, limits and calendars", "settings schedule sleep hockey practice import linked calendars apple outlook canvas ics early mornings in season priorities pace"],
   ["world", "News", "Headlines and what they teach", "wsj espn"], ["world/markets", "Markets", "Prices and rates with their graphs", "stocks bonds yields"], ["world/calendar", "Economic calendar", "Releases and their figures", "economy"], ["world/setup", "News connector", "Live prices and headlines", "setup keys"],
-  ["finances", "Finances", "Your money, kept like a company's books", "money spending corporate"], ["finances/income", "Income statement", "Income streams, costs and what is left", "revenue expenses profit income job dividends spending"], ["finances/cash", "Cash and cards", "What you can spend, and when cards are due", "credit card due payment bills cash flow subscriptions rewards"], ["finances/balance", "Balance sheet", "What you own, less what you owe", "net worth accounts assets debt loans ratios"], ["finances/budget", "Budget", "What each line gets in a month", "plan forecast"], ["finances/entries", "Entries", "Every dollar in and out, and bank files", "transactions ledger import csv expense"], ["finances/portfolio", "Portfolio", "What you hold and what it is worth", "stocks schwab bitcoin holdings investments"],
+  ["finances", "Finances", "Your money, kept like a company's books", "money spending corporate"], ["finances/income", "Income statement", "Income streams, costs and what is left", "revenue expenses profit income job dividends spending"], ["finances/cash", "Cash and cards", "What you can spend, and when cards are due", "credit card due payment bills cash flow subscriptions rewards"], ["finances/balance", "Balance sheet", "What you own, less what you owe", "net worth accounts assets debt loans ratios"], ["finances/budget", "Budget", "What each line gets in a month", "plan forecast"], ["finances/entries", "Entries", "Every dollar in and out, and bank files", "transactions ledger import csv expense"], ["finances/portfolio", "Portfolio", "What you hold and what it is worth", "stocks schwab bitcoin gemini holdings investments"],
   ["skills", "Skill Builder", "Every track and its level", "learn skills trophies"], ["school", "School", "Your courses and key dates", "courses classes"], ["school/grades", "Grades", "Where each course stands, and what the final has to be", "grade scores gpa weights final canvas"], ["quant", "Quant games", "Timed games, no stakes", "mental math"],
   ["polymath", "Polymath", "Reading and depth", "reading pages"], ["polymath/library", "Polymath: Library", "The book you are on, and the queue", "books queue"], ["polymath/fields", "Polymath: Fields", "Deep fields, essays and the map", "essay map"], ["polymath/review", "Polymath: Review", "The quarterly review", ""],
   ["library/all", "Library", "Every reference card", "formulas"], ["library/glossary", "Glossary", "Every term", "definitions"], ["library/reading", "Reading lists", "Books for each skill", ""], ["method", "How this works", "The method and its sources", "the science method"],

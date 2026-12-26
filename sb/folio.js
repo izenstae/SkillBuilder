@@ -4,13 +4,14 @@
    sb/life.js, as holds: { id: { id, acct, sym, name, kind, q, cost, px, day, src, at, del } }
      q the shares (dollars, for cash), cost what all of them cost or null,
      px what one was worth in the file and day the file's day, both only
-     for a holding that came from one; src: "file" or "hand".
+     for a holding that came from one; src: "file", "hand", or "live" for
+     one that keeps itself up to date.
    So they leave the device only locked with the passphrase, or in a
    backup file. An account keeps its name but never its number.
    Prices come from outside: a quote is { v, p, t }, the price, the
    close before it and the moment it is from.
    ============================================================ */
-var FOLIO_KINDS = [["stock", "Stocks"], ["fund", "Funds"], ["btc", "Bitcoin"], ["cash", "Cash"], ["other", "Other"]], FOLIO_HAND = "Added by hand";
+var FOLIO_KINDS = [["stock", "Stocks"], ["fund", "Funds"], ["btc", "Bitcoin"], ["cash", "Cash"], ["other", "Other"]], FOLIO_HAND = "Added by hand", FOLIO_LIVE = "Gemini";
 
 /* rows of a CSV file: quotes, doubled quotes, commas and line breaks inside them */
 function foRows(text) {
@@ -80,6 +81,21 @@ function foTake(holds, got, now) {
   });
   return out;
 }
+/* what an exchange's answer (news/src/gemini.js) changes: { hold: the holding, or null when it is the same, txns: the rewards that are not here yet }.
+   A reward's id and time come from the exchange, so every device writes the same entry, and one that was changed or removed here stays that way.
+   Only rewards paid after connecting are in the answer; what was there before is not income. One waits until its price is known.
+   The cost is known while the amount is exactly what was there at the start plus the rewards; after a purchase or a sale it is not */
+function foLive(j, holds, txns, day) {
+  var id = foId(FOLIO_LIVE, "btc"), was = holds[id], q = Math.max(0, +j.q.toFixed(8)), sum = +j.q0 || 0, cost = typeof j.c0 === "number" ? j.c0 : null, out = [];
+  j.rewards.forEach(function (r) {
+    if (!r || !(r.q > 0) || !(r.at > 0)) return; sum += r.q; if (!(r.p > 0)) { cost = null; return; }
+    var v = Math.round(r.q * r.p * 100) / 100, k = "gem" + r.id; if (cost != null) cost += v;
+    if (!txns[k]) out.push({ id: k, d: day(r.at), n: "Bitcoin card rewards", v: v, a: "", c: "rewards", src: "live", t: r.at, btc: r.q, held: false, at: r.at });
+  });
+  cost = cost == null || Math.abs(sum - q) > 5e-8 ? null : Math.round(cost * 100) / 100;
+  var same = was ? !!was.del === !q && (!q || was.q === q && was.cost === cost) : !q;
+  return { hold: same ? null : { id: id, acct: FOLIO_LIVE, sym: "BTC", name: "Bitcoin", kind: "btc", q: q, cost: cost, src: "live", at: Math.max(j.at, was ? (+was.at || 0) + 1 : 0), del: !q }, txns: out };
+}
 function foList(holds) { return Object.keys(holds || {}).map(function (k) { return holds[k]; }).filter(function (h) { return !h.del && typeof h.q === "number" && isFinite(h.q) && typeof h.sym === "string"; }); }
 /* the tickers to ask prices for */
 function foAsk(holds) { var s = {}; foList(holds).forEach(function (h) { if (h.kind === "stock" || h.kind === "fund") { var t = foTicker(h.sym); if (t) s[t] = 1; } }); return Object.keys(s).sort(); }
@@ -114,4 +130,4 @@ function foMoney(v, sign) { var s = Math.abs(v).toFixed(2).split("."); s[0] = s[
 function foPct(x, sign) { var a = Math.abs(x), t = a.toFixed(1); if (sign && t === "0.0") return "0.0%"; return (sign ? x < 0 ? "−" : "+" : "") + (!sign && a > 0 && t === "0.0" ? "under 0.1" : t) + "%"; }
 function foQty(q) { var s = (+q.toFixed(8)).toString(); if (/e/.test(s)) s = q.toFixed(8).replace(/0+$/, ""); s = s.replace("-", "−").split("."); s[0] = s[0].replace(/\B(?=(\d{3})+$)/g, ","); return s.join("."); }
 
-if (typeof module !== "undefined") module.exports = { foRows: foRows, foNum: foNum, foAcct: foAcct, foTicker: foTicker, foParse: foParse, foTake: foTake, foId: foId, foList: foList, foAsk: foAsk, foView: foView, foMoney: foMoney, foPct: foPct, foQty: foQty };
+if (typeof module !== "undefined") module.exports = { foRows: foRows, foNum: foNum, foAcct: foAcct, foTicker: foTicker, foParse: foParse, foTake: foTake, foLive: foLive, foId: foId, foList: foList, foAsk: foAsk, foView: foView, foMoney: foMoney, foPct: foPct, foQty: foQty };
