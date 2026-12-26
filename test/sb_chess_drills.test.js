@@ -133,6 +133,9 @@ for (k = 0; k < 30; k++) {
     ok(gain >= 120, "line tactic " + qp.answer + " in " + qp.board.fen + " wins material (" + gain + ")");
   }
 }
+/* a skewer that wins the queen but lets a pawn through is no tactic (this one once reached the drill) */
+var late = ctx.chFromFen("k7/3Q3P/5p2/3K4/8/4r3/8/8 b - - 0 1");
+ok(ctx.chdTacticAccept(late, function (m) { return ctx.chSan(late, m) === "Rd3+"; }) === null, "a win undone by a promotion is turned down");
 /* back-rank and basic mates: every accepted move mates (in one) or forces mate (in two) */
 ["chess:chbackrank", "chess:chbasicmate"].forEach(function (id) {
   for (var k = 0; k < 20; k++) {

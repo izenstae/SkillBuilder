@@ -456,7 +456,11 @@ function chdTacticAccept(s, isTheme) {
   if (!sc.length || sc[0].score >= CH_MATE - 50 || sc[0].score - before < CH_FORK_GAIN) return null;
   var acc = sc.filter(function (x) { return sc[0].score - x.score <= CH_FORK_SLACK; });
   if (!acc.some(function (x) { return isTheme(x.move); })) return null;
-  return { accept: acc.map(function (x) { return x.san; }), best: sc[0], theme: acc.filter(function (x) { return isTheme(x.move); })[0] };
+  /* one ply deeper, so a pawn that queens or a recapture just past the first search does not undo the win */
+  var theme = acc.filter(function (x) { return isTheme(x.move); })[0];
+  chMake(s, theme.move); var deep = chSearch(s, 3, 200000); chUnmake(s);
+  if (deep.depth < 3 || -deep.score - before < CH_FORK_GAIN) return null;
+  return { accept: acc.map(function (x) { return x.san; }), best: sc[0], theme: theme };
 }
 
 /* ---- pins: which pieces of a side are pinned to their own king ---- */
