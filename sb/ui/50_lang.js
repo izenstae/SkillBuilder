@@ -25,7 +25,8 @@ function startConv(c, d) { clockTouch(); CLOCK.s.conv = 0; conv = { course: c.id
 function drawConv(box, c) {
   var A = HUB.apply || {}, done = (A[c.id + ":conv"] || {}).done || {};
   if (!conv || conv.course !== c.id) {
-    var intro = el("div", "panel"); intro.innerHTML = '<div class="ph"><h3>Conversation</h3><span>' + c.dialogues.length + ' scenarios</span></div><p class="pnote">Your partner speaks (text, and voice if the device has one). You answer by typing, or by speaking if the browser can listen. Each reply is graded on whether it does the job the turn asks for, lenient on wording; then the model answer appears for you to say aloud. Finish a scenario at 80% or better and it counts toward your level. Repeat until you can run it without the hints.</p>';
+    drawVoiceTalk(box, c);
+    var intro = el("div", "panel"); intro.innerHTML = '<div class="ph"><h3>Scripted conversations</h3><span>' + c.dialogues.length + ' scenarios</span></div><p class="pnote">Your partner speaks (text, and voice if the device has one). You answer by typing, or by speaking if the browser can listen. Each reply is graded on whether it does the job the turn asks for, lenient on wording; then the model answer appears for you to say aloud. Finish a scenario at 80% or better and it counts toward your level. Repeat until you can run it without the hints.</p>';
     box.appendChild(intro);
     var grid = el("div", "scen"); grid.style.marginTop = "14px";
     c.dialogues.forEach(function (d) { var a = el("a", ""); a.href = "javascript:void 0"; a.innerHTML = '<b>' + esc(d.title) + ' <span class="tag">' + d.level + '</span></b><span>' + esc(d.setting) + '</span>' + (done[d.id] != null ? '<div class="sc">best ' + pct(done[d.id]) + (done[d.id] >= 0.8 ? " ✓" : "") + '</div>' : '<div class="sc">not yet tried</div>'); a.onclick = function () { startConv(c, d); }; grid.appendChild(a); });
