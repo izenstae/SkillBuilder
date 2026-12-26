@@ -2,7 +2,7 @@
 var vm = require("vm"), fs = require("fs"), path = require("path");
 var ctx = { console: console, Math: Math, Date: Date, String: String, Object: Object, Array: Array, JSON: JSON, Number: Number, Infinity: Infinity, Error: Error, fetch: function () {} };
 vm.createContext(ctx);
-["../src/sync.js", "../sb/pace.js", "../sb/polymath.js", "../sb/hubsync.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f }); });
+["../src/sync.js", "../sb/pace.js", "../sb/polymath.js", "../sb/life.js", "../sb/hubsync.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f }); });
 var n = 0, fails = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.log("  FAIL " + m); } }
 var A = { v: 1, hub: { epoch: 0, progress: { "sv:sv_v1": 1 }, skills: { "sv:w:sv_v1:0": { box: 2, last: 100, due: 500 }, "chess:chmat": { box: 1, last: 50 } }, plog: { "2026-10-01": { s: 600, n: 10, ok: 8, x: 40, g: true, by: { sv: { s: 600, n: 10, ok: 8, x: 40 } } } }, gstate: { goal: 60, goalAt: 1, sweeps: 1, seen: { a: 1 } }, chess: { d: [{ t: 1, q: 1, l: 0, g: "Best" }], games: [{ t: 1, result: "win" }], puzzle: 1050, pn: 3, ph: [] }, apply: { "sv:conv": { n: 1, sum: 0.8, best: 0.8, last: 1 } }, logs: [{ id: "l1", t: 1, c: "sv", min: 30 }], plan: { at: 10, cap: 60 }, placed: {} },
@@ -129,7 +129,7 @@ ok(ctx.hsMergeAll(X2, X1).future.schema === 2, "(and a's when a is the remote)")
 ok(ctx.hsNorm(X1).future && ctx.hsNorm(X1).future.note === "from A", "hsNorm keeps unknown keys");
 ok(same(ctx.hsMergeAll(X1, XM), XM) && same(ctx.hsMergeAll(XM, X2), XM) && same(ctx.hsMergeAll(XM, XM), XM), "merging again with the merged file as the remote changes nothing");
 var oldStyle = ctx.hsMergeAll(A, B);
-ok(Object.keys(oldStyle).sort().join(",") === "devices,hub,math340,poker,pokerGame,pokerSim,polymath,v", "without unknown keys the file has exactly its known keys");
+ok(Object.keys(oldStyle).sort().join(",") === "devices,hub,life,math340,poker,pokerGame,pokerSim,polymath,v", "without unknown keys the file has exactly its known keys");
 
 /* a reset stage holds through sync: the old passes and skills on another device do not come back, work done after it does */
 var R0 = hub({ progress: { "chess:ch_fork": 1, "chess:ch_pin": 1, "chess:ch_board": 1 }, skills: { "chess:chfork": { box: 1, last: 0, due: 900 }, "chess:chmat": { box: 2, last: 50 } } });

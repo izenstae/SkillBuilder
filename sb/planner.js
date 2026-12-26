@@ -336,14 +336,14 @@ function plHeld(S, D, small) {
   return (D.dueMin || D.due * 0.5) + (D.mixed ? Math.min(PL_SIT, sat) : sat) > PL_SIT + small;
 }
 var PL_LIGHT = 12;  /* the sitting on a game or travel day */
-function plOutside(b) { return b.kind === "homework" || b.kind === "assignment" || b.kind === "project"; }   /* reserved on top of the budget */
+function plOutside(b) { return b.kind === "homework" || b.kind === "assignment" || b.kind === "project" || b.kind === "step"; }   /* reserved on top of the budget */
 function plPlan(S, wd, demand, done, dayKey, opts) {
   demand = demand || {}; done = done || {}; opts = opts || {};
   var fixed = opts.fixed || [], marked = opts.marked || function () { return false; };
   fixed.forEach(function (b) { if (!b.done && marked(b)) b.done = b.marked = true; });
   function live(b) { return !b.deferred && !b.done; }
   function sum(list) { return list.reduce(function (a, b) { return a + b.min; }, 0); }
-  var B = plBudget(S, wd, dayKey, opts.today, sum(fixed.filter(function (b) { return b.kind === "homework" && !b.done; }))), budget = B.minutes, small = S.minBlock || 8;
+  var B = plBudget(S, wd, dayKey, opts.today, sum(fixed.filter(function (b) { return (b.kind === "homework" || b.kind === "step") && !b.done; }))), budget = B.minutes, small = S.minBlock || 8;
   /* a block ticked by hand still took its time; one finished in the app is already in the minutes done */
   var taken = (opts.spent || 0) + sum(fixed.filter(function (b) { return !plOutside(b) && (live(b) || b.marked); }));
   var pr = function (id) { return plPriority(S, id); };   /* a track missing from the map is normal (2), not paused */

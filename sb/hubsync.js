@@ -7,7 +7,7 @@
    (syncReq, syncFindGist, syncRead, syncWrite) is PokerPro's own
    sync.js with the file name switched; the merges are here.
    Shape of the gist file:
-     { v: 1, hub: <hub snapshot>, poker: <PokerPro snapshot>, pokerGame, pokerSim, math340: <Math 340 store>, polymath: <Polymath store>, devices }
+     { v: 1, hub: <hub snapshot>, poker: <PokerPro snapshot>, pokerGame, pokerSim, math340: <Math 340 store>, polymath: <Polymath store>, life: <goals and tasks, sb/life.js>, devices }
    Polymath has its own top-level key (not a field of hub) because a device still on an older version
    passes unknown top-level keys through, but drops unknown fields inside hub.
    ============================================================ */
@@ -15,6 +15,7 @@
 /* the two merges that live in their own modules (globals in the page, required in the tests) */
 var hsPaceMerge = typeof paceMerge === "function" ? paceMerge : require("./pace.js").paceMerge;
 var hsPolyMerge = typeof pmMerge === "function" ? pmMerge : require("./polymath.js").pmMerge;
+var hsLifeMerge = typeof lfMerge === "function" ? lfMerge : require("./life.js").lfMerge;
 
 var HS_FILE = "skillbuilder-progress.json";
 
@@ -250,8 +251,8 @@ function hsMergeM340(a, b) {
 }
 
 /* the whole gist file */
-var HS_KEYS = ["v", "hub", "poker", "pokerGame", "pokerSim", "math340", "polymath", "devices"];
-function hsEmpty() { return { v: 1, hub: hsEmptyHub(), poker: null, pokerGame: null, pokerSim: null, math340: null, polymath: null, devices: {} }; }
+var HS_KEYS = ["v", "hub", "poker", "pokerGame", "pokerSim", "math340", "polymath", "life", "devices"];
+function hsEmpty() { return { v: 1, hub: hsEmptyHub(), poker: null, pokerGame: null, pokerSim: null, math340: null, polymath: null, life: null, devices: {} }; }
 /* coerce a gist file to its shape; keys this version does not know are kept so a newer schema round-trips */
 function hsNorm(x) {
   var out = Object.assign(hsEmpty(), hsObj(x));
@@ -261,6 +262,7 @@ function hsNorm(x) {
   out.pokerSim = hsIsObj(out.pokerSim) ? out.pokerSim : null;
   out.math340 = hsNormM340(out.math340);
   out.polymath = hsIsObj(out.polymath) ? out.polymath : null;
+  out.life = hsIsObj(out.life) ? out.life : null;
   out.devices = hsObjOf(out.devices);
   return out;
 }
@@ -277,6 +279,7 @@ function hsMergeAll(a, b) {
   out.pokerSim = hsMergePokerSim(a.pokerSim, b.pokerSim);
   out.math340 = hsMergeM340(a.math340, b.math340);
   out.polymath = hsPolyMerge(a.polymath, b.polymath);
+  out.life = hsLifeMerge(a.life, b.life);
   out.devices = syncMergeDevices(a.devices, b.devices);
   return out;
 }

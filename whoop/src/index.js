@@ -1,4 +1,4 @@
-/* The WHOOP connector: a small private service (Cloudflare Worker) between Skill Builder and WHOOP.
+/* The WHOOP connector: a small private service (Cloudflare Worker) between Ascend and WHOOP.
    WHOOP's sign-in needs a secret, and a public web page cannot keep one, so the secret and the WHOOP
    tokens live here. The app gets back one score and two sleep numbers, and nothing else.
 
@@ -50,11 +50,11 @@ export class Store {
     if (route === "GET /") return page("The WHOOP connector is running.\n\nRedirect URL for your WHOOP app:\n" + back);
     if (route === "GET /callback") {
       const want = await this.db.get("state"), got = url.searchParams.get("state") || "", code = url.searchParams.get("code");
-      if (!want || !got || Date.now() > want.until || !(await same(got, want.s))) return page("This sign-in has expired. Go back to Skill Builder and choose Sign in to WHOOP again.", 400);
+      if (!want || !got || Date.now() > want.until || !(await same(got, want.s))) return page("This sign-in has expired. Go back to Ascend and choose Sign in to WHOOP again.", 400);
       await this.db.delete("state");
-      if (!code) return page("WHOOP did not give access. Go back to Skill Builder to try again.", 400);
+      if (!code) return page("WHOOP did not give access. Go back to Ascend to try again.", 400);
       try { await this.alone(() => this.grant({ grant_type: "authorization_code", code, redirect_uri: back })); }
-      catch (e) { return page("WHOOP refused the sign-in. Check the client ID, the client secret and the redirect URL, then try again from Skill Builder.", 502); }
+      catch (e) { return page("WHOOP refused the sign-in. Check the client ID, the client secret and the redirect URL, then try again from Ascend.", 502); }
       return new Response(null, { status: 302, headers: { ...head, location: env.APP_URL + "#/calendar/settings" } });
     }
 

@@ -1,0 +1,14 @@
+{
+  "name": "skill-builder-news",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": {
+    "bindings": {
+      "APP_KEY": { "description": "The key Ascend shows on its News page, under Sources" },
+      "FINNHUB_KEY": { "description": "Free, from finnhub.io/register. For US prices in real time" },
+      "FRED_KEY": { "description": "Free, from fredaccount.stlouisfed.org/apikeys. For the figures in the economic calendar" }
+    }
+  }
+}
