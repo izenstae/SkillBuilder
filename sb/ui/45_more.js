@@ -53,6 +53,7 @@ function drawForecast(box) {
   var sd = el("div", "panel"); sd.style.marginTop = "16px"; sd.innerHTML = '<div class="ph"><h3>School dates</h3><a href="#/school">School ›</a></div>';
   var list = el("div", "dates"), any = false;
   SCHOOL_COURSES.forEach(function (sc) { schoolRead(sc); (sc.keyDates || []).forEach(function (k) { var dd = schDaysUntil(k.date, now); if (dd < -1 || dd > 60) return; any = true; list.innerHTML += '<div><span class="dd">' + k.date.slice(5) + '</span><span>' + esc(sc.code) + ': ' + esc(k.label) + '</span><span class="in' + (dd <= 3 ? " soon" : "") + '">' + (dd < 0 ? "yesterday" : dd === 0 ? "today" : dd === 1 ? "tomorrow" : "in " + dd + " days") + '</span></div>'; }); var qz = schNextQuiz(sc, now); if (qz) { any = true; list.innerHTML += '<div><span class="dd">quiz</span><span>' + esc(sc.code) + ': ' + esc(schQuizName(sc, qz)) + '</span><span class="in' + (qz.days <= 2 ? " soon" : "") + '">' + (qz.days === 0 ? "today" : qz.days === 1 ? "tomorrow" : "in " + qz.days + " days") + '</span></div>'; } });
+  var X = HUB.s63.set, xd = nfDays(todayKey(), X.date); if (!X.passed && xd >= 0 && xd <= 75) { any = true; list.innerHTML += '<div><span class="dd">' + X.date.slice(5) + '</span><span><a href="#/c/s63/exam">Series 63 exam</a>' + (X.booked ? "" : ", planned") + '</span><span class="in' + (xd <= 3 ? " soon" : "") + '">' + (xd === 0 ? "today" : xd === 1 ? "tomorrow" : "in " + xd + " days") + "</span></div>"; }
   sd.appendChild(any ? list : el("p", "pnote", "No dates in the next two months."));
   box.appendChild(sd);
 }
@@ -74,7 +75,7 @@ function drawMonth(box) {
     grid.appendChild(cell);
   }
   p.appendChild(grid);
-  p.appendChild(el("div", "legend", ["poker", "chess", "sv", "he", "es", "quant"].map(function (k) { return '<span><i class="dot" style="background:' + trackColor(k) + '"></i>' + trackName(k === "quant" ? "quant" : k) + '</span>'; }).join("") + '<span><i class="dot k-school"></i>school</span><span>green day: XP goal met</span>'));
+  p.appendChild(el("div", "legend", ["poker", "chess", "sv", "he", "es", "quant", "s63"].map(function (k) { return '<span><i class="dot" style="background:' + trackColor(k) + '"></i>' + trackName(k === "quant" ? "quant" : k) + '</span>'; }).join("") + '<span><i class="dot k-school"></i>school</span><span>green day: XP goal met</span>'));
   box.appendChild(p);
   var tot = 0, n = 0; Object.keys(plog).forEach(function (k) { if (k.indexOf(y + "-" + ("0" + (m + 1)).slice(-2)) === 0) { tot += plog[k].s; n++; } });
   box.appendChild(el("p", "pnote", "This month: " + fmtDur(tot) + " over " + plural(n, "day") + " in the hub" + (P.has ? ", plus PokerPro's own log" : "") + "."));

@@ -12,6 +12,7 @@ function drawApply(box, c, arg) {
   }
   if (c.kind === "school") { drawMathApply(box, c, arg); return; }
   if (c.kind === "quant") { drawQuant(box, null, true); return; }
+  if (c.kind === "cert") { drawNfApply(box); return; }
   if (c.kind !== "lang") { box.appendChild(el("div", "empty", "Nothing to apply here yet.")); return; }
   var sub = arg || "conv";
   var nav2 = el("nav", "subnav"); nav2.innerHTML = c.apply.map(function (a) { return '<a href="#/c/' + c.id + '/apply/' + a.id + '"' + (sub === a.id ? ' aria-current="page"' : '') + '>' + esc(a.label) + '</a>'; }).join(""); box.appendChild(nav2);
@@ -88,7 +89,8 @@ function startApplySession(c, kind, mode) {
 }
 var _endSession = endSession;
 endSession = function () {
-  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, sess.applyKind === "timed" ? score : (sess.pts || 0) / sess.n); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
+  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, easeTimed() ? score : (sess.pts || 0) / sess.n); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set", mix: "Mixed questions", mock: "Practice exam", sec: "One section" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
+  if (sess && sess.secOf) nfSetEnd(sess);
   if (sess && sess.kind === "rush" && sess.n >= 5) applyRecord("chess", "rush", sess.ok / sess.n);
   _endSession();
 };

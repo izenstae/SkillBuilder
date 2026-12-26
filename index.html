@@ -40,7 +40,7 @@
   --sq-l:#DCE7F5; --sq-d:#6F8FC4;
   /* a colour for each track (--k-) and the text that sits on it (--o-) */
   --k-poker:#F5B21A; --o-poker:#0F1B3D; --k-chess:#0B8449; --o-chess:#fff; --k-sv:#0B6BC7; --o-sv:#fff; --k-he:#F47B2B; --o-he:#0F1B3D; --k-es:#D4283F; --o-es:#fff;
-  --k-quant:#B9D62F; --o-quant:#0F1B3D; --k-polymath:#12ABA4; --o-polymath:#0F1B3D; --k-math250:#6236E8; --o-math250:#fff; --k-stat455:#BE2389; --o-stat455:#fff; --k-math340:#6A4FB6; --o-math340:#fff; --k-school:#3D4B7D; --o-school:#fff; --k-life:#2340E0; --o-life:#fff;
+  --k-quant:#B9D62F; --o-quant:#0F1B3D; --k-polymath:#12ABA4; --o-polymath:#0F1B3D; --k-math250:#6236E8; --o-math250:#fff; --k-stat455:#BE2389; --o-stat455:#fff; --k-math340:#6A4FB6; --o-math340:#fff; --k-school:#3D4B7D; --o-school:#fff; --k-life:#2340E0; --o-life:#fff; --k-s63:#8C4A1C; --o-s63:#fff;
   /* the names the screens were written against */
   --bone:var(--ink); --dim:var(--ink2); --faint:var(--ink3); --line:var(--rule); --felt:var(--card); --raise:var(--paper2);
   --sans:"Archivo","SB Symbols",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
@@ -56,7 +56,7 @@
   --tint-accent:rgba(147,169,255,.15); --tint-green:rgba(62,203,136,.15); --tint-gold:rgba(245,185,58,.16); --tint-red:rgba(255,116,133,.15); --tint-blue:rgba(95,176,250,.15); --tint-purple:rgba(171,144,255,.16);
   --sq-l:#B9C9E8; --sq-d:#5A78B4;
   --k-poker:#FFC23D; --o-poker:#0A1130; --k-chess:#35C981; --o-chess:#0A1130; --k-sv:#52AAF8; --o-sv:#0A1130; --k-he:#FF8F47; --o-he:#0A1130; --k-es:#FF6C7E; --o-es:#0A1130;
-  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130;
+  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130; --k-s63:#DDA06B; --o-s63:#0A1130;
   }
 }
 :root[data-theme="dark"]{
@@ -66,7 +66,7 @@
   --tint-accent:rgba(147,169,255,.15); --tint-green:rgba(62,203,136,.15); --tint-gold:rgba(245,185,58,.16); --tint-red:rgba(255,116,133,.15); --tint-blue:rgba(95,176,250,.15); --tint-purple:rgba(171,144,255,.16);
   --sq-l:#B9C9E8; --sq-d:#5A78B4;
   --k-poker:#FFC23D; --o-poker:#0A1130; --k-chess:#35C981; --o-chess:#0A1130; --k-sv:#52AAF8; --o-sv:#0A1130; --k-he:#FF8F47; --o-he:#0A1130; --k-es:#FF6C7E; --o-es:#0A1130;
-  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130;
+  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130; --k-s63:#DDA06B; --o-s63:#0A1130;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{height:100%; background:var(--paper)} body{min-height:100%}
@@ -694,6 +694,20 @@ a.wn{color:inherit; text-decoration:none; border-radius:14px; margin:-8px; paddi
 }
 @media (max-height:500px) and (orientation:landscape) and (max-width:760px){ .top{position:static} .rjump{top:0} .board{width:min(100%, 420px, calc(100dvh - 84px - env(safe-area-inset-bottom)))} .playgrid{grid-template-columns:minmax(0, min(420px, calc(100dvh - 84px - env(safe-area-inset-bottom)))) minmax(0, 1fr)} }
 @media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important} }
+/* Series 63: the exam plan (ui/46_s63.js) */
+.nfhead{display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 30px; align-items:center; padding:26px 30px; border-radius:26px; margin-bottom:16px; background:var(--tc); color:var(--on)}
+.nfbig b{display:block; font-size:78px; font-weight:850; font-stretch:115%; line-height:.95; font-variant-numeric:tabular-nums; letter-spacing:-.03em} .nfbig span{font-size:14px; display:block; max-width:190px; margin-top:6px}
+.nfwhat h2{font-size:28px; line-height:1.12; margin:0 0 6px; color:inherit} .nfwhat p{margin:0; font-size:15.5px; line-height:1.5; color:inherit; max-width:52ch}
+.nftrack{grid-column:1 / -1; position:relative; height:14px; border-radius:9px; background:color-mix(in srgb, var(--on) 24%, transparent); margin-top:20px} .nftrack i{position:absolute; top:0; height:100%}
+.nfdone{left:0; background:color-mix(in srgb, var(--on) 60%, transparent); border-radius:9px} .nfturn{width:3px; background:var(--on)} .nfme{width:26px; top:-6px !important; height:26px !important; margin-left:-13px; border-radius:50%; background:var(--on); border:6px solid var(--tc); animation:nfin .7s var(--pop)} @keyframes nfin{from{transform:scale(0)}}
+.nfends{grid-column:1 / -1; display:flex; justify-content:space-between; gap:16px; font-size:13px} .nfends span:last-child{text-align:right}
+.nfgrid{margin-bottom:16px; align-items:start} .nfgrid > .panel{margin:0; min-width:0} .nfsecs{margin-bottom:16px}
+.nfform{align-items:flex-end; gap:10px; margin-top:12px} .nfform input,.nfform select{width:100%} .nfcheck{display:inline-flex; gap:10px; align-items:center; min-height:44px; font-size:15px; cursor:pointer} .nfcheck input,.nfsec > input{width:22px; height:22px; accent-color:var(--tc); flex:none}
+.nfbars{display:flex; gap:8px; align-items:flex-end; height:130px; margin:6px 0 12px} .nfbars div{flex:0 1 52px; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; min-width:0} .nfbars b{font-size:12.5px; font-variant-numeric:tabular-nums} .nfbars i{width:100%; border-radius:8px 8px 3px 3px; flex:0 1 auto; min-height:4px}
+.nfbars i.hi,.nfbar i.hi{background:var(--green)} .nfbars i.mid,.nfbar i.mid{background:var(--gold)} .nfbars i.lo,.nfbar i.lo{background:var(--red)}
+.nfsec{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; align-items:center; padding:11px 0; border-top:1px solid var(--rule)} .nfsec label{cursor:pointer} .nfsec label b{display:block; font-size:16px} .nfsec small{color:var(--ink2); font-size:13px} .nfsec em{font-style:normal; font-weight:700; color:var(--red)} .nfbar{display:block; height:7px; border-radius:5px; background:var(--rule); overflow:hidden; margin-top:7px} .nfbar i{display:block; height:100%; border-radius:5px}
+@media(max-width:620px){ .nfhead{grid-template-columns:1fr; padding:20px} .nfbig{display:flex; align-items:flex-end; gap:12px} .nfbig b{font-size:60px} .nfwhat h2{font-size:23px} }
+@media(prefers-reduced-motion:reduce){ .nfme{animation:none} }
 </style>
 </head>
 <body>
@@ -2781,7 +2795,7 @@ var PL_DAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 var PL_KINDS = { class: "Class", hockey: "Hockey", game: "Game or travel", work: "Work", other: "Busy" };
 /* every track the planner knows, with its starting priority (3 focus, 2 normal, 1 light, 0 paused);
    a track missing from a saved priority map counts as 2, the same as the settings page shows it */
-var PL_TRACKS = [["poker", 2], ["chess", 2], ["sv", 3], ["he", 3], ["es", 3], ["polymath", 2], ["quant", 1]];
+var PL_TRACKS = [["poker", 2], ["chess", 2], ["sv", 3], ["he", 3], ["es", 3], ["polymath", 2], ["quant", 1], ["s63", 2]];
 var PL_PRIORITY_DEFAULT = 2;
 
 function plDefault() {
@@ -2971,18 +2985,20 @@ function plDueWork(S, dk, today) {
    plWorked: { projectId: { day: minutes ticked } }, set by the hub. Today's own ticks do not shrink today's session, so it stays put.
    from: the first day that can still hold work (the real today). [{ id, n, min, goal, done, days: { day: min }, short }] for the week of dk */
 var plWorked = {};
+var plExtra = [];   /* projects worked out from something else (the Series 63 hours, sb/s63.js), set by the hub and never saved. They take what the saved ones leave */
 /* the day of the week that takes the most: S.big = 0 to 6, or null for none. It gets the longest project session, school lessons
    that could go on any day, one more new lesson and half a goal more reading. Its night is as protected as any other */
 function plBig(S, wd) { return S.big != null && S.big !== "" && +S.big === wd; }
 var PL_PROJ_MIN = 45, PL_PROJ_SIT = 90, PL_PROJ_MAX = 180, PL_PROJ_SHARE = 0.6;
 function plProjectWeek(S, dk, today) {
-  if (!dk || !S.projects || !S.projects.length) return [];
+  var P = (S.projects || []).concat(plExtra);
+  if (!dk || !P.length) return [];
   var sun = plKeyAdd(dk, -plKeyDate(dk).getDay()), week = [], room = null, k, i;
   for (i = 0; i < 7; i++) week.push(plKeyAdd(sun, i));
   today = today || dk;
   function share(k) { return plBig(S, plKeyDate(k).getDay()) ? 2 : 1; }
   function sum(ks) { return ks.reduce(function (a, k) { return a + share(k); }, 0); }
-  return S.projects.filter(function (p) { return p.h > 0; }).map(function (p) {
+  return P.filter(function (p) { return p.h > 0; }).map(function (p) {
     var on = week.filter(function (k) { return (!p.from || k >= p.from) && (!p.to || k <= p.to); }), did = plWorked[p.id] || {}, before = 0, all = 0;
     if (!on.length) return null;
     week.forEach(function (k) { var m = did[k] || 0; all += m; if (k < today) before += m; });
@@ -4685,6 +4701,8 @@ var hsPaceMerge = typeof paceMerge === "function" ? paceMerge : require("./pace.
 var hsPolyMerge = typeof pmMerge === "function" ? pmMerge : require("./polymath.js").pmMerge;
 var hsLifeMerge = typeof lfMerge === "function" ? lfMerge : require("./life.js").lfMerge;
 
+var hsS63Merge = typeof nfMerge === "function" ? nfMerge : require("./s63.js").nfMerge;
+
 var HS_FILE = "skillbuilder-progress.json";
 
 function hsMaxNum(a, b) { return Math.max(+a || 0, +b || 0); }
@@ -4775,7 +4793,7 @@ function hsDayMerge(a, b) {
 }
 
 /* the hub's own snapshot */
-function hsEmptyHub() { return { v: 1, epoch: 0, progress: {}, skills: {}, plog: {}, gstate: {}, chess: null, apply: {}, logs: [], plan: null, placed: {}, quant: null, resets: {}, pace: {} }; }
+function hsEmptyHub() { return { v: 1, epoch: 0, progress: {}, skills: {}, plog: {}, gstate: {}, chess: null, apply: {}, logs: [], plan: null, placed: {}, quant: null, resets: {}, pace: {}, s63: null }; }
 /* coerce a hub snapshot to its shape: objects where objects belong, arrays where arrays belong,
    finite numbers for counters, null for the optional parts; unknown keys ride along untouched */
 function hsNormHub(h) {
@@ -4799,6 +4817,7 @@ function hsNormHub(h) {
   else out.chess = null;
   if (hsIsObj(out.quant)) { var q = out.quant = Object.assign({}, out.quant); q.runs = hsArr(q.runs).filter(hsIsObj); q.tier = hsNumsOf(q.tier); q.best = hsNumsOf(q.best); }
   else out.quant = null;
+  out.s63 = hsS63Merge(out.s63, null);
   return out;
 }
 function hsMergeHub(a, b) {
@@ -4851,6 +4870,7 @@ function hsMergeHub(a, b) {
   hsApplyResets(m);
   var rs = hsFirstRestart(a.restart, b.restart); if (rs) { m.restart = rs; hsApplyRestart(m.skills, rs); }
   m.pace = hsPaceMerge(a.pace, b.pace);
+  m.s63 = hsS63Merge(a.s63, b.s63);
   var qa = a.quant, qb = b.quant;
   if (qa || qb) {
     qa = qa || { runs: [], tier: {}, best: {} }; qb = qb || { runs: [], tier: {}, best: {} };
@@ -15417,6 +15437,812 @@ var QF_DRILLS = (function () {
         ["Poundstone, Fortune's Formula", "The story of Kelly, Shannon and Thorp. Read it for how bet sizing was learned the hard way."]] }
     ],
     ranks: [{ xp: 0, name: "Newcomer" }, { xp: 300, name: "Counter" }, { xp: 900, name: "Pricer" }, { xp: 2000, name: "Market maker" }, { xp: 4000, name: "Trader" }]
+  });
+})();
+
+/* ============================================================
+   SERIES 63: the drills
+   One drill per lesson of s63_course.js, written for this app from
+   the public rules: the 1956 Uniform Securities Act as amended by
+   NASAA, NASAA's model rules, and the SEC and FINRA rules its
+   outline names. Nothing here comes from a prep company's material.
+   Before each question stands [step, hint] (steppedDrill, core.js).
+   NF_SECTIONS is NASAA's outline: the share of the 60 scored
+   questions, and the drills that practise it.
+   ============================================================ */
+var NF_SECTIONS = [
+  { id: "eth", name: "Ethical practices", n: 15, drills: ["nfcomp", "nfcust", "nftrade", "nfconf"] },
+  { id: "com", name: "Communication with customers", n: 12, drills: ["nfdisc", "nfacct", "nfcomm"] },
+  { id: "ag", name: "Agents", n: 8, drills: ["nfag", "nfag2"] },
+  { id: "bd", name: "Broker-dealers", n: 7, drills: ["nfbd", "nfproc"] },
+  { id: "rem", name: "Remedies and the Administrator", n: 7, drills: ["nfadm", "nfliab"] },
+  { id: "sec", name: "Securities and issuers", n: 5, drills: ["nfsec", "nfsreg", "nfex"] },
+  { id: "ia", name: "Investment advisers", n: 3, drills: ["nfia"] },
+  { id: "iar", name: "Adviser representatives", n: 3, drills: ["nfiar"] }
+];
+var NF_DRILLS = (function () {
+  var D = {};
+  function pick(r, a) { return a[Math.floor(r() * a.length)]; }
+  /* a fixed question, its choices shuffled */
+  function mc(q, a, wrong, ex) { return function (r) { return { kind: "choice", question: q, options: lgShuffle([a].concat(wrong), r), answer: a, explain: [ex] }; }; }
+  /* one situation out of several, with the same choices each time. list: [situation, answer, why] */
+  function rows(q, opts, list) { return function (r) { var x = pick(r, list); return { kind: "choice", question: x[0] + (q ? "<br><b>" + q + "</b>" : ""), options: opts.length > 2 ? lgShuffle(opts, r) : opts.slice(), answer: opts[x[1]], explain: [x[2]] }; }; }
+  function tf(list) { return rows("", ["True", "False"], list.map(function (x) { return ["True or false? " + x[0], x[1] ? 0 : 1, x[2]]; })); }
+  function drill(id, name, list) { D[id] = steppedDrill(name, 40, list); }
+  var YN = ["Yes", "No"];
+
+  drill("nfsec", "Is it a security?", [
+    [1, "Is the return fixed by a promise, or does it depend on an investment run by others?"],
+    rows("Is it a security?", YN, [
+      ["A variable annuity", 0, "Its value depends on investments, so the buyer carries the risk. It is a security."], ["A fixed annuity", 1, "The insurer promises the payment and carries the risk. It is insurance, not a security."],
+      ["A whole life policy with a guaranteed cash value", 1, "The insurer carries the risk, so it is insurance."], ["A variable life policy", 0, "The cash value rides on investments. Variable means security."],
+      ["An interest in a limited partnership that drills for oil", 0, "The investor puts in money and others do the work."], ["A gold bar kept at home", 1, "Owning a metal is not an investment run by someone else."],
+      ["A house bought to live in", 1, "Nothing here depends on another person's efforts to make a profit."], ["A call option on a stock", 0, "An option on a security is itself a security."], ["A corn futures contract", 1, "A commodity futures contract is not a security under the Act."]]),
+    [1, "The Howey test has four parts. Which choice is not one of them?"],
+    mc("Which is <b>not</b> part of the Howey test for an investment contract?", "A certificate or other written evidence of ownership", ["An investment of money", "An expectation of profit", "Profit that comes from the efforts of others"], "Howey asks for money, a common enterprise, an expected profit, and the efforts of others. Paper is not needed."),
+    [1, "Follow the money: who receives what the buyer pays?"],
+    rows("What kind of transaction is it?", ["Issuer transaction", "Nonissuer transaction"], [
+      ["A company sells new shares to raise money for a factory", 0, "The money goes to the company that issued the shares."], ["One investor sells shares to another on an exchange", 1, "The issuer gets nothing, so it is a nonissuer transaction."],
+      ["A founder sells some of their own shares to the public", 1, "The proceeds go to the founder. The company is not paid."], ["A city sells new bonds to pay for a bridge", 0, "The city is the issuer and receives the money."]]),
+    [2, "A sale needs value to change hands. Was anything given up?"],
+    rows("Under the Act, is this an offer or sale?", YN, [
+      ["Giving a customer a bonus share for buying a bond", 0, "The bonus is treated as part of what was bought, so it was sold."], ["A gift of stock that can be assessed for more money later", 0, "Assessable stock given away counts as an offer and a sale, since the holder may have to pay."],
+      ["A stock dividend for which holders give nothing", 1, "The holders give no value for it."], ["Pledging shares in good faith as security for a loan", 1, "A bona fide pledge or loan is not a sale."]]),
+    [2, "A person can be a legal entity. Three kinds of human are left out because they cannot act for themselves in law."],
+    rows("Is it a “person” under the Act?", YN, [
+      ["A corporation", 0, "Companies, trusts, governments and individuals are all persons."], ["A minor child", 1, "Minors, the deceased and those a court has declared incompetent are not persons."], ["A city government", 0, "A political subdivision is a person."], ["Someone who has died", 1, "A dead individual is not a person. Their estate is."], ["An unincorporated association", 0, "It is a person, incorporated or not."]]),
+    [2, "Guaranteed has a narrow meaning. It never covers a rise in price."],
+    mc("Calling a security “guaranteed” means that someone other than the issuer guarantees", "principal, interest or dividends", ["principal and capital gains", "the market price for a stated time", "that the issue is registered"], "It means payment of principal, interest or dividends by a third party. A gain is never guaranteed."),
+    [3, "Who runs the thing and who hopes to profit?"],
+    rows("Is it a security?", YN, [
+      ["A condominium sold together with a rental pool that a manager runs for all the owners", 0, "Money, a pool, hoped-for rent and a manager doing the work: an investment contract."], ["A condominium bought as a holiday home, with no rental plan", 1, "Without the pooled plan it is only real estate."],
+      ["A share of a racehorse that a syndicate trains and races for profit", 0, "The investors rely on the syndicate's efforts."], ["Euros bought for a trip", 1, "A currency is not a security."]]),
+    [3, "The issuer is whoever issues, or proposes to issue, the security."],
+    tf([["The issuer is the person who issues or proposes to issue a security.", true, "Proposing is enough. The broker-dealer that sells it is not the issuer."], ["An offer is made only once a price has been agreed.", false, "An offer is any attempt to dispose of a security for value, or any solicitation of an offer to buy."], ["A warrant is treated as also being an offer of the security it can be turned into.", true, "Selling a right to buy or convert includes an offer of the other security."]])
+  ]);
+
+  drill("nfbd", "Broker-dealers", [
+    [1, "A firm in the business of trading securities, for others or itself. Four groups are carved out."],
+    rows("Is it a broker-dealer under the Act?", YN, [
+      ["A firm that buys and sells stock for its customers", 0, "Effecting trades for others as a business is the definition."], ["A firm that trades only for its own account, as a business", 0, "“For the account of others or for its own account” covers both."],
+      ["A bank", 1, "Banks, savings institutions and trust companies are left out of the definition."], ["An individual agent of a brokerage firm", 1, "The firm is the broker-dealer. The individual is its agent."], ["A company selling its own new shares", 1, "Issuers are left out of the definition."]]),
+    [1, "First question: does the firm have a place of business in the state?"],
+    rows("Must the firm register in State A?", YN, [
+      ["The firm has an office in State A and deals only with banks there", 0, "An office in the state ends the exception, whoever the customers are."], ["The firm has no office in State A and deals there only with insurance companies", 1, "No place of business and only institutions: not a broker-dealer in that state."],
+      ["The firm has no office in State A and opens accounts for three new retail customers who live there", 0, "There is no small number that is free for a broker-dealer's retail customers."], ["The firm has no office in State A and deals there only with other broker-dealers", 1, "Other broker-dealers count with the institutions."]]),
+    [1, "Is the customer visiting, or have they moved?"],
+    rows("With no office in State B, must the firm register there?", YN, [
+      ["An existing customer from State A calls with an order during a holiday in State B", 1, "An existing customer who is only passing through does not trigger registration."], ["An existing customer has moved to State B for good and keeps trading", 0, "They are now a resident, so the firm must register to go on doing business."], ["During a trip to State B the customer introduces a neighbour there, who opens an account", 0, "The neighbour is a new customer who lives in the state."]]),
+    [2, "Supervision needs a system on paper and people to run it."],
+    mc("A broker-dealer has good written supervisory procedures, but nobody follows them. One of its agents cheats a customer. The firm", "can be sanctioned for failing to supervise", ["is protected by its written procedures", "is liable only if it shared in the profit", "is liable only if a principal knew"], "Procedures must be reasonably designed and actually carried out. Failure to supervise is its own ground for action."),
+    [2, "What does the firm file, and where does it go?"],
+    rows("Which form is used?", ["Form BD", "Form U4", "Form U5", "Form ADV"], [
+      ["A firm registers as a broker-dealer", 0, "BD for broker-dealer."], ["A firm registers a new agent", 1, "U4 is the individual's application."], ["An agent leaves the firm", 2, "U5 reports the end of the connection."], ["A firm registers as an investment adviser", 3, "ADV is the adviser's form."]]),
+    [2, "Federal law sets a ceiling here."],
+    mc("An Administrator may ask a broker-dealer to keep more net capital than", "nothing: the SEC's requirement is the most a state may ask", ["the SEC requires, if the firm holds customer funds", "the SEC requires, if the firm has retail customers", "FINRA requires, with 30 days' notice"], "States cannot go beyond the SEC's capital, custody, margin, record and bonding rules for broker-dealers."),
+    [3, "Two exceptions in one question: check each customer."],
+    rows("With no office in State C, must the firm register there?", YN, [
+      ["Its State C business is one pension fund, two banks and one retired teacher", 0, "One retail resident is enough, however many institutions stand beside them."], ["It buys securities in State C only from the companies that issue them", 1, "Dealing only with issuers in their own securities is within the exception."], ["Its State C business is two mutual funds and one insurer", 1, "All three are institutions."]]),
+    [3, "Each branch must have someone answerable for it."],
+    tf([["A broker-dealer must name a registered principal to supervise each type of business it does.", true, "FINRA's supervision rule asks for written procedures and named principals."], ["A small broker-dealer with five agents does not need written procedures.", false, "Size changes how detailed they are, not whether they exist."], ["Hiring an outside compliance firm moves the duty to supervise to that firm.", false, "Tasks can be handed out. Responsibility stays."]])
+  ]);
+
+  drill("nfproc", "Registering and keeping records", [
+    [1, "Clean applications become effective by themselves after about a month."],
+    mc("If the Administrator does nothing, a complete application for registration becomes effective", "at noon on the 30th day after filing", ["at once on filing", "on the next January 1", "at noon on the 10th day after filing"], "Noon on the 30th day, unless a proceeding is pending. The Administrator may allow it sooner."),
+    [1, "All of them end on the same day of the year."],
+    mc("Registrations of broker-dealers, agents, advisers and their representatives expire", "every December 31, unless renewed", ["one year after they became effective", "every two years", "only when withdrawn"], "The amended Act uses one common date. A security's registration is different: it lasts a year from its own date."),
+    [1, "Brokers keep them 3 years, advisers 5."],
+    rows("How long must it be kept, at least?", ["3 years", "5 years", "10 years"], [
+      ["A broker-dealer's copies of business emails with customers", 0, "Three years for a broker-dealer's communications, the first two within easy reach."], ["An investment adviser's required records", 1, "Five years for advisers, the first two in the office."], ["A broker-dealer's copies of trade confirmations", 0, "Three years."]]),
+    [2, "The paper that lets a citizen of the state sue you there."],
+    mc("The consent to service of process", "lets the Administrator receive legal papers for the applicant, and is filed once", ["lets the firm choose which court hears a case", "must be renewed every December 31", "is needed only from firms outside the United States"], "It names the Administrator as agent for lawsuits in the state. It stays in force and is not renewed."),
+    [2, "Who buys the old firm's remaining time?"],
+    mc("A registered firm changes from a partnership to a corporation in July. For the rest of the year the new firm", "files an application but pays no fee", ["pays the full fee again", "pays half the fee", "need not file anything"], "A successor files, and the unexpired part of the year is already paid for."),
+    [2, "Something on file has become wrong."],
+    mc("A firm finds that its filed application now contains a material inaccuracy. It must", "file a correcting amendment promptly", ["correct it at the next renewal", "wait for the Administrator to ask", "withdraw and apply again"], "Prompt correction, not year-end correction."),
+    [3, "Inspections do not need an appointment."],
+    tf([["The Administrator may inspect a registered firm's records without a subpoena or a set appointment, within reason.", true, "Reasonable inspections at any time come with registration, even if the office is in another state."], ["Records may be kept electronically if they can be retrieved promptly.", true, "The medium does not matter. Access does."], ["Passing the Series 63 registers you in the state.", false, "The exam is one condition. The state must still grant registration."]]),
+    [3, "Leaving takes as long as arriving."],
+    mc("Withdrawal of a registration normally takes effect", "30 days after it is filed", ["at once", "on December 31", "one year after it is filed"], "Thirty days, unless a proceeding is started. For a year after that the Administrator can still act on earlier conduct.")
+  ]);
+
+  drill("nfag", "Agents: who must register", [
+    [1, "An agent is an individual who represents a broker-dealer or an issuer in trades."],
+    rows("Is this an agent?", YN, [
+      ["An individual who takes customers' orders at a brokerage", 0, "Effecting trades for a broker-dealer is the definition."], ["A brokerage firm", 1, "Only an individual can be an agent. The firm is the broker-dealer."], ["An assistant who files papers and sets appointments", 1, "Clerical work alone does not make an agent."], ["An assistant who takes an order when the broker is out", 0, "Taking orders is effecting trades, whatever the job title says."]]),
+    [1, "For someone at a broker-dealer, the type of security does not matter."],
+    mc("An individual sells only US Treasury bonds for a broker-dealer. Must they register as an agent?", "Yes, an exempt security does not exempt the agent", ["No, Treasury bonds are exempt", "No, unless they earn commissions", "Only if they sell to individuals"], "The exemption belongs to the security. Anyone who sells for a broker-dealer registers."),
+    [1, "Two things must both be registered in the customer's state."],
+    mc("An agent wants to take on a new customer who lives in State D. Who must be registered in State D?", "Both the agent and the broker-dealer", ["Only the agent", "Only the broker-dealer", "Neither, if the call is made from another state"], "A firm may not use an unregistered agent, and an agent cannot act without a registered firm."),
+    [2, "Working for the issuer is where the exceptions are."],
+    rows("Must they register as an agent?", YN, [
+      ["An employee of a city who sells the city's own bonds", 1, "Representing the issuer of a government security is left out of the definition."], ["An employee of a bank who sells the bank's own stock", 1, "Bank securities are on the short list of issues whose own staff are left out."], ["A company employee paid a commission to sell its stock to the public", 0, "A nonexempt issue, sold to the public for pay."], ["A company employee who offers its stock to fellow employees, with no commission", 1, "Sales to employees without commission are left out."], ["A company employee paid a commission for selling its stock to fellow employees", 0, "The commission takes the exception away."]]),
+    [2, "An agent's registration leans on the firm's."],
+    mc("An agent resigns and has not joined a new firm. Their registration is", "not in effect until they are with a registered firm again", ["good until December 31", "good for 90 days", "moved to the Administrator's care, and still usable"], "It is effective only while the agent is associated with a registered broker-dealer or issuer."),
+    [2, "One agent, one firm, with a narrow way out."],
+    mc("May an agent be registered with two broker-dealers at once?", "Only if the firms are affiliated or the Administrator allows it", ["Yes, with no conditions", "Never", "Yes, if both are FINRA members"], "The rule is one firm, except for affiliated firms or by permission."),
+    [3, "Ask what the person does, then who for."],
+    rows("Must they register as an agent?", YN, [
+      ["A broker-dealer's vice president who also has customers of their own", 0, "Officers who effect trades are agents."], ["A silent partner who put money into a broker-dealer and does nothing else", 1, "Owning a part of the firm is not effecting trades."], ["A receptionist who passes on calls and gives no quotes or advice", 1, "Clerical work alone does not make an agent."], ["A sales assistant who suggests a fund to a caller", 0, "Suggesting a trade is soliciting it."]]),
+    [3, "The snowbird rule covers agents too."],
+    rows("Must the agent register in the second state?", YN, [
+      ["A long-time customer is spending two weeks there and phones in an order", 1, "An existing customer there for a short time does not trigger it."], ["The customer has bought a home there and moved", 0, "A permanent move means registration in the new state."], ["A friend of the customer who lives there wants an account", 0, "A new customer who lives in the state."]])
+  ]);
+
+  drill("nfag2", "Agents: after registration", [
+    [1, "Form U4 has to stay true after you sign it."],
+    mc("An agent moves house. Their Form U4 must be updated within", "30 days", ["10 days", "90 days", "one year, at renewal"], "Thirty days for ordinary changes, 10 for an event that disqualifies someone by law."),
+    [1, "Think of crimes, money trouble and complaints. Not private life."],
+    rows("Must it be reported on Form U4?", YN, [
+      ["A felony charge", 0, "Felony charges and convictions are both reported."], ["A personal bankruptcy two years ago", 0, "Bankruptcies in the last 10 years are reported."], ["A divorce", 1, "Family matters are not on the form."], ["A parking ticket", 1, "Minor traffic matters are not asked for."], ["A conviction for theft, a misdemeanor", 0, "Misdemeanors that involve securities, money or theft are reported."], ["An unpaid court judgment", 0, "Unsatisfied judgments and liens are reported."]]),
+    [1, "When an agent changes firms, three parties know about it."],
+    mc("An agent leaves Firm 1 for Firm 2. Who must notify the Administrator promptly?", "The agent, Firm 1 and Firm 2", ["Only the agent", "Only Firm 1", "Only Firm 2"], "All three for a broker-dealer's agent. For an adviser representative it is one party only."),
+    [2, "Ten years is the look-back. Which offences count?"],
+    rows("Can the Administrator use it to deny registration?", YN, [
+      ["A felony conviction 7 years ago that had nothing to do with money", 0, "Any felony within 10 years counts."], ["A misdemeanor for securities fraud 4 years ago", 0, "A misdemeanor that involves a security or the securities business counts for 10 years."], ["A misdemeanor for disorderly conduct 2 years ago", 1, "A misdemeanor counts only if it involves a security or the securities business."], ["Having no experience in the industry, and nothing else, after passing the exam", 1, "Lack of experience alone is not enough if training or knowledge qualifies the person."]]),
+    [2, "Pay for trades may go only to people registered to earn it."],
+    rows("May the agent share a commission with this person?", YN, [
+      ["Another registered agent at the same firm", 0, "Both are registered with the same firm."], ["A registered agent at an affiliated broker-dealer", 0, "Firms under common control are allowed."], ["An unregistered friend who sent the customer", 1, "Pay for sending business needs registration."], ["A registered agent at an unrelated firm", 1, "Not the same firm and not under common control."]]),
+    [2, "The firm reports the end of a job on its own form."],
+    mc("After an agent leaves, the firm must file Form U5 within", "30 days", ["5 days", "60 days", "one year"], "Thirty days, with the reason, and a copy goes to the agent."),
+    [3, "Does the employer know, and did it agree in writing?"],
+    mc("Before opening a personal brokerage account at another firm, an agent must have", "the employer's prior written consent, and tell the other firm where they work", ["the Administrator's approval", "only the other firm's consent", "nothing, if the account holds only stocks"], "FINRA's rule on outside accounts asks for both, before the account is opened."),
+    [3, "The state's reach lasts after the badge is handed in."],
+    tf([["An agent who withdrew eight months ago can still be sanctioned for what they did while registered.", true, "The Administrator can act for one year after a withdrawal takes effect."], ["An agent can end an investigation by withdrawing.", false, "Withdrawal does not take effect while a proceeding is pending."], ["Leaving a known felony charge off Form U4 is itself a ground for denial.", true, "A false or incomplete filing is a ground on its own."]])
+  ]);
+
+  drill("nfia", "Investment advisers", [
+    [1, "Advice about securities, as a business, for pay. All three must be there."],
+    rows("Is it an investment adviser?", YN, [
+      ["A planner who charges a fee for plans that recommend mutual funds", 0, "Advice on securities, as a business, for compensation."], ["A lawyer who mentions bonds while drawing up a will, at no extra charge", 1, "Lawyers, accountants, teachers and engineers are out if the advice is incidental."], ["An accountant who bills separately for picking stocks", 0, "The advice is no longer incidental."], ["A newspaper with a weekly column on the market", 1, "General, regular publications are left out."], ["A bank", 1, "Banks are left out of the definition."]]),
+    [1, "Think in millions of dollars under management: 100 and 110."],
+    rows("Where does the adviser register?", ["With the state", "With the SEC", "It may choose"], [
+      ["It manages $40 million for individuals", 0, "Under $100 million belongs to the states."], ["It manages $300 million", 1, "At $110 million and above it must be the SEC."], ["It manages $104 million", 2, "Between $100 and $110 million it may choose."], ["It manages $20 million and advises a registered mutual fund", 1, "An adviser to a registered investment company goes to the SEC, whatever its size."]]),
+    [1, "Five clients, twelve months, and no office."],
+    mc("An adviser with no place of business in a state need not register there if, in 12 months, it has had no more than", "5 clients there who are not institutions", ["10 clients there who are not institutions", "15 clients of any kind there", "35 clients there who are not institutions"], "Five, not counting institutions. With an office in the state there is no such allowance."),
+    [2, "Who has the client's money, and who only decides what to buy?"],
+    rows("What net worth does NASAA's model rule ask for?", ["$35,000", "$10,000", "$100,000"], [
+      ["An adviser that has custody of clients' funds", 0, "Custody: $35,000."], ["An adviser with discretion over accounts but no custody", 1, "Discretion only: $10,000."]]),
+    [2, "Federal covered advisers are the SEC's. What is left for the state?"],
+    mc("A federal covered adviser has an office in State E. State E may require", "a notice filing, a fee and a consent to service of process", ["full state registration", "a state exam for the firm", "a higher net worth than the SEC's"], "Notice filing only. The state also keeps its power to act on fraud."),
+    [2, "A contract between two people cannot be sold to a third behind one's back."],
+    mc("An advisory contract may be assigned to another adviser", "only with the client's consent", ["at any time, if the fee is unchanged", "with 30 days' notice", "never"], "The contract must say so. Selling a controlling share of the firm also counts as an assignment."),
+    [3, "Count only the clients who are not institutions."],
+    rows("With no office in State F, must this small adviser register there?", YN, [
+      ["Four individuals and nine banks there", 1, "Only the four individuals count."], ["Six individuals there", 0, "Six is over the limit of five."], ["One pension fund with $50 million, and nobody else", 1, "Institutions do not count at all."], ["Two individuals, and it rents an office there", 0, "A place of business in the state ends the allowance."]]),
+    [3, "Being paid separately for the advice changes everything."],
+    rows("Is the broker-dealer also an investment adviser?", YN, [
+      ["It gives advice with its trades and charges only commissions", 1, "Incidental advice with no special compensation is left out."], ["It charges a yearly fee for managing portfolios", 0, "A fee for advice is special compensation."], ["It offers a wrap account: one fee for advice and trades together", 0, "Part of a wrap fee pays for advice."]])
+  ]);
+
+  drill("nfiar", "Adviser representatives", [
+    [1, "Individuals at an adviser who advise, manage, sell the service, or supervise those who do."],
+    rows("Is this an investment adviser representative?", YN, [
+      ["An individual at an adviser who picks clients' investments", 0, "Managing accounts is the clearest case."], ["An individual who only sells the adviser's services", 0, "Soliciting for the service counts, even without giving advice."], ["A clerk who prepares quarterly reports", 1, "Clerical work is left out."], ["The advisory firm itself", 1, "A representative is an individual. The firm is the adviser."], ["A person who supervises those who give advice", 0, "Supervisors are included."]]),
+    [1, "For federal covered advisers one question decides it: where is the office?"],
+    mc("A representative of a <b>federal covered</b> adviser registers in a state if they", "have a place of business there", ["have more than 5 clients there", "have any client there", "manage more than $100 million there"], "For these representatives the place of business is the test. The number of clients does not matter."),
+    [1, "A firm at the SEC does not take its people with it."],
+    mc("An adviser is registered with the SEC. Its representatives register with", "the states", ["the SEC", "FINRA", "nobody"], "Firms may be federal. Individuals are always a state matter."),
+    [2, "Who tells the Administrator depends on what kind of adviser it is."],
+    rows("Who must notify the Administrator?", ["The adviser", "The representative", "Both of them"], [
+      ["A representative leaves a <b>state-registered</b> adviser", 0, "State-registered adviser: the firm tells the state."], ["A representative leaves a <b>federal covered</b> adviser", 1, "The state has no direct line to the firm, so the individual reports it."]]),
+    [2, "An office is wherever clients are regularly met or told they can come."],
+    rows("Is it a place of business in the state?", YN, [
+      ["A hotel room where the representative is advertised to meet clients every month", 0, "Held out to the public as a place to meet clients."], ["A home office where clients are regularly seen", 0, "What happens there matters, not what kind of building it is."], ["An airport where they once changed planes", 1, "Passing through is not a place of business."]]),
+    [2, "Which exams open which door?"],
+    mc("Someone passes the Series 63 and nothing else. They can", "not act as an adviser representative on that alone", ["act as an adviser representative in any state", "act as one in their home state", "act as one with up to 5 clients"], "The 63 is for agents. Representatives normally need the 65, or the 66 with the 7."),
+    [3, "First: state or federal adviser? Then office or client count."],
+    rows("With no place of business in State G, must the representative register there?", YN, [
+      ["Works for a federal covered adviser, with 12 individual clients in State G", 1, "No place of business there, so no, however many clients."], ["Works for a state-registered adviser, with 9 individual clients in State G", 0, "More than five clients who are not institutions."], ["Works for a state-registered adviser, with 3 individual clients in State G", 1, "Within the allowance of five."]]),
+    [3, "One person can wear two hats if both are registered."],
+    tf([["One individual may be both an agent of a broker-dealer and a representative of an adviser.", true, "It is allowed if they are properly registered in each role and the conflicts are disclosed."], ["A representative may keep acting after the adviser's registration is revoked.", false, "The representative's registration works only with a registered or federal covered adviser."], ["An employee whose only work is typing the adviser's letters must register.", false, "Clerical staff are left out."]])
+  ]);
+
+  drill("nfsreg", "Registering a security", [
+    [1, "Coordination goes with a federal filing. Qualification stands alone. Notice is for federal covered securities."],
+    rows("How does it come to be sold lawfully in the state?", ["Coordination", "Qualification", "Notice filing"], [
+      ["A new company registers an offering with the SEC and with several states at once", 0, "Alongside a federal registration: coordination."], ["A company offers stock only inside its own state, with no SEC filing", 1, "No federal filing to lean on: qualification."], ["A mutual fund wants to be sold in the state", 2, "Fund shares are federal covered, so the state gets a notice and a fee."]]),
+    [1, "When a state filing rides on a federal one, they arrive together."],
+    mc("Registration by <b>coordination</b> becomes effective", "when the federal registration does, if the state's conditions are met", ["when the Administrator orders it", "30 days after filing, always", "as soon as the fee is paid"], "The state filing must have been on file long enough, with no stop order pending."),
+    [1, "This one waits for the Administrator."],
+    mc("Registration by <b>qualification</b> becomes effective", "when the Administrator orders it", ["when the SEC's registration does", "at noon on the 30th day", "one year after filing"], "With no federal review behind it, the state decides the date itself."),
+    [2, "Which of these has Congress taken away from the states?"],
+    rows("Is it a federal covered security?", YN, [
+      ["Common stock listed on the New York Stock Exchange", 0, "Listed on a national exchange."], ["Shares of a registered mutual fund", 0, "Issued by a registered investment company."], ["Stock of a small company sold only within one state", 1, "This is what states do register."], ["Stock listed on Nasdaq", 0, "Nasdaq is a national exchange."]]),
+    [2, "A security's registration has a clock of its own."],
+    mc("The registration of a security is effective for", "one year from its effective date", ["until the next December 31", "two years", "as long as the issuer exists"], "People expire on December 31. Securities get their own year, and longer while the offering goes on."),
+    [2, "Not only the issuer may file."],
+    mc("Who may file to register a security in a state?", "The issuer, a person selling a large holding, or a registered broker-dealer", ["Only the issuer", "Only the managing underwriter", "Only a lawyer in that state"], "Any of the three."),
+    [3, "What can the state still do about a federal covered security?"],
+    rows("May the state do it to a federal covered security?", YN, [
+      ["Bring an action for fraud in its sale", 0, "States keep their power over fraud."], ["Require it to be registered on the merits of the offering", 1, "That is exactly what federal law took away."], ["Collect a notice filing and a fee for a mutual fund", 0, "Notice and fees are allowed for investment company shares."]]),
+    [3, "The Administrator can attach strings to an offering."],
+    tf([["The Administrator may require that securities issued to insiders at a low price be held in escrow.", true, "Escrow and impounding are allowed conditions."], ["The Administrator may ask for progress reports on the offering, but not more than quarterly.", true, "Quarterly is the most often."], ["Registration means the Administrator has found the security to be a good investment.", false, "Registration is never approval, and saying so is unlawful."]])
+  ]);
+
+  drill("nfex", "Exemptions", [
+    [1, "Exempt issuers are ones that somebody else already watches."],
+    rows("Is the security exempt from state registration?", YN, [
+      ["A US Treasury note", 0, "Government issues are exempt."], ["A bond of a city in another state", 0, "Municipal issues are exempt."], ["Stock of a new software company", 1, "An ordinary private issuer has no exemption of its own."], ["A bond of the government of Canada", 0, "Canada, and foreign national governments the US recognises, are exempt."], ["A bond of a foreign city outside Canada", 1, "The exemption is for the national government, not its cities."], ["Stock issued by a bank", 0, "Banks have their own regulators."]]),
+    [1, "An exemption covers the paperwork, never the honesty."],
+    mc("Which rules still apply to an exempt security sold in an exempt transaction?", "The antifraud rules", ["The registration rules", "The rules on filing advertising", "None of them"], "Fraud is unlawful in any offer, sale or purchase of any security."),
+    [1, "Who thought of the trade?"],
+    rows("Is the transaction exempt as unsolicited?", YN, [
+      ["A customer calls and asks to buy an unregistered stock nobody mentioned to them", 0, "The customer's own idea, through a broker-dealer."], ["An agent suggests the stock and the customer agrees", 1, "A suggestion is solicitation."], ["An agent emails a report on the stock and the customer orders it the next day", 1, "Sending the report was the solicitation."]]),
+    [2, "Private placement under the Act: how many people may be offered, and for how long?"],
+    mc("The limited offering exemption allows <b>offers</b> to no more than", "10 persons in the state in 12 months, not counting institutions", ["35 buyers in 12 months", "10 buyers in 6 months", "25 persons in any 30 days"], "It counts offers, not sales. Buyers must be thought to be investing, and no commission is paid for soliciting them."),
+    [2, "Nine months and $50,000."],
+    rows("Is this commercial paper exempt?", YN, [
+      ["180 days, top rating, $100,000 pieces", 0, "Within 9 months, highly rated, and in pieces of $50,000 or more."], ["14 months, top rating, $100,000 pieces", 1, "Too long: 9 months, or 270 days, is the limit."], ["90 days, top rating, $5,000 pieces", 1, "The pieces are too small."]]),
+    [2, "People carrying out a legal duty are not in the business of selling."],
+    rows("Is the transaction exempt?", YN, [
+      ["An executor sells shares from an estate", 0, "Executors, guardians, sheriffs and trustees in bankruptcy are covered."], ["A broker-dealer sells unregistered stock to a pension fund", 0, "Sales to institutions are exempt."], ["A broker-dealer sells unregistered stock to a retired couple it called", 1, "Retail, solicited, and nothing else exempts it."], ["An issuer sells a whole issue to its underwriter", 0, "Issuer to underwriter is exempt."], ["One friend sells another some shares, once", 0, "An isolated nonissuer transaction."]]),
+    [3, "Who says it is exempt has to show it."],
+    mc("In a dispute, the burden of proving that an exemption applies falls on", "the person who claims it", ["the Administrator", "the customer", "the court"], "Whoever relies on the exemption must prove it."),
+    [3, "Preorganization certificates: ten of something, and two things that must not happen."],
+    tf([["Preorganization certificates are exempt with up to 10 subscribers, no commission and no payment yet.", true, "Ten subscribers here, and money may not change hands."], ["The Administrator can take away the exemption of a US Treasury bond.", false, "Government and federal covered securities are out of reach. Transaction exemptions can be denied by order."], ["If the security is exempt, the broker-dealer's agent who sells it need not register.", false, "Exempt security, but not an exempt agent."], ["An offer to existing holders is exempt if no commission is paid for soliciting them.", true, "Existing security holders, without a commission."]])
+  ]);
+
+  drill("nfadm", "The Administrator's powers", [
+    [1, "Offices investigate and order. Courts punish."],
+    rows("Can the Administrator do it without a court?", YN, [
+      ["Issue a cease and desist order", 0, "With or without a prior hearing."], ["Sentence someone to jail", 1, "Only a court can, after a criminal conviction."], ["Subpoena records and witnesses", 0, "Even from another state."], ["Issue an injunction", 1, "The Administrator asks a court for one."], ["Suspend an agent's registration", 0, "By order, if there is a ground and it is in the public interest."]]),
+    [1, "The state has a say where the offer starts, where it lands, and where it is accepted."],
+    rows("Does the Administrator of <b>State H</b> have jurisdiction?", YN, [
+      ["An agent in State H calls a customer in State J", 0, "The offer started in State H."], ["An agent in State J calls a customer in State H", 0, "The offer was directed to State H and received there."], ["An agent in State J calls a customer in State K, about a company based in State H", 1, "Where the issuer is based does not matter."]]),
+    [1, "Two things must both be true before a registration is taken away."],
+    mc("To deny, suspend or revoke a registration, the order must be in the public interest and", "there must be a ground listed in the Act", ["a customer must have lost money", "a court must agree first", "the SEC must agree first"], "Public interest alone is not enough, and neither is a ground alone."),
+    [2, "Where is the paper or the broadcast from?"],
+    rows("Is an offer made in <b>State H</b>?", YN, [
+      ["An advert in a newspaper published in another state that also sells in State H", 1, "A real newspaper published outside the state is not an offer inside it."], ["A television advert broadcast from another state and seen in State H", 1, "Broadcasts that start outside are left out."], ["An advert in a State H newspaper sold mostly within State H", 0, "Published in the state and read there."], ["An advert in a State H newspaper with over two-thirds of its readers outside the state", 1, "More than two-thirds of circulation outside takes it out."]]),
+    [2, "First the order, then a chance to be heard, soon."],
+    mc("After a summary order, a hearing requested in writing must be set within", "15 days", ["30 days", "60 days", "one year"], "Fifteen days. The order must tell the person of the right to ask."),
+    [2, "Unhappy with a final order? There is a clock."],
+    mc("A person may ask a court to review a final order within", "60 days", ["15 days", "30 days", "3 years"], "Sixty days, and the order normally stays in force meanwhile."),
+    [3, "Punishment or housekeeping?"],
+    rows("Which is it?", ["Cancellation", "Revocation"], [
+      ["The Administrator cannot find the registrant any more", 0, "Cancellation is housekeeping: gone, not found, or declared incompetent."], ["The registrant's firm has closed", 0, "No longer in business: cancelled, with no fault implied."], ["The registrant lied on an application", 1, "Revocation is for misconduct."]]),
+    [3, "What the office learns stays in the office. What the office says is not always law."],
+    tf([["The Administrator may investigate outside the state.", true, "Inside or outside."], ["Refusing a subpoena can lead to contempt of court.", true, "The Administrator asks a court to enforce it."], ["Staff may trade on what they learn in an investigation before it is public.", false, "The Act bars using that information for personal gain."], ["The Administrator may change the Uniform Securities Act by order.", false, "Rules and orders carry the Act out. Only the legislature changes it."]])
+  ]);
+
+  drill("nfliab", "Penalties and lawsuits", [
+    [1, "Three, five, five."],
+    mc("The most a person can receive for one willful criminal violation of the Act is", "3 years in prison and a $5,000 fine", ["5 years in prison and a $3,000 fine", "1 year in prison and a $10,000 fine", "10 years in prison and a $1 million fine"], "Three years, $5,000, or both, for each violation."),
+    [1, "The criminal clock is the long one."],
+    mc("Criminal charges under the Act must be brought within", "5 years of the violation", ["2 years of discovery", "3 years of the violation", "10 years of the violation"], "Five years for criminal cases."),
+    [1, "Two clocks run at once. Which stops first?"],
+    mc("A customer must sue within", "3 years of the sale or 2 years of discovery, whichever is first", ["3 years of the sale or 2 years of discovery, whichever is later", "5 years of the sale", "1 year of discovery"], "Whichever comes <b>first</b>. That word is the question."),
+    [2, "Put the buyer back where they started. What did they already receive?"],
+    mc("A buyer who wins under the Act recovers the price paid plus interest, costs and lawyers' fees,", "less any income received on the security", ["plus three times the loss", "less the seller's commission", "plus the profit they expected to make"], "The sale is undone. Income already received is taken off."),
+    [2, "Follow the clocks: sale and discovery."],
+    rows("Can the customer still sue?", YN, [
+      ["The sale was 4 years ago and the fraud was found last month", 1, "More than 3 years since the sale."], ["The sale was 2 years ago and the fraud was found 6 months ago", 0, "Within both limits."], ["The sale was 2 years and 9 months ago and the fraud was found 2 years and 3 months ago", 1, "More than 2 years since discovery."]]),
+    [2, "An offer to undo the sale has its own deadline."],
+    mc("A firm finds that it sold an unregistered security by mistake and sends a proper offer of rescission. The buyer has", "30 days to answer, and gives up the right to sue by not accepting", ["10 days to answer, and can sue anyway", "60 days to answer", "until 3 years after the sale"], "Thirty days. A buyer who turns it down or lets it pass cannot sue over that sale."),
+    [3, "Who else stands behind the seller?"],
+    mc("An agent sells by means of a false statement. Who can be liable to the buyer?", "The agent, the firm, and supervisors who could reasonably have known", ["Only the agent", "Only the firm", "Only whoever wrote the statement"], "Control persons and those who materially helped share liability unless they show they could not have known."),
+    [3, "Willful is the key to criminal cases. Some rights cannot be signed away."],
+    tf([["A customer can sign away the right to sue under the Act.", false, "Any such waiver is void."], ["Someone who proves they did not know of the rule cannot be imprisoned for breaking it.", true, "They can still be fined."], ["The Administrator can bring the criminal case without a prosecutor.", false, "Evidence goes to the attorney general or district attorney."], ["A buyer's right to sue ends when the seller dies.", false, "The claim survives the death of either side."]])
+  ]);
+
+  drill("nfdisc", "What you may tell a customer", [
+    [1, "Registered is a fact. Approved is a lie."],
+    rows("May an agent say it?", YN, [
+      ["“I am registered as an agent in this state.”", 0, "True, and it claims no approval."], ["“The Administrator has approved me.”", 1, "Registration is never approval."], ["“The SEC checked this offering, so it is sound.”", 1, "The SEC does not pass on the merits."], ["“This fund is registered with the SEC, which does not mean it is recommended by it.”", 0, "Accurate, with the right caution."]]),
+    [1, "SIPC steps in when a firm fails, not when a price falls."],
+    rows("Does SIPC cover it?", YN, [
+      ["The broker-dealer fails and customers' shares are missing", 0, "That is what it is for."], ["A stock falls 60%", 1, "Market losses are never covered."], ["Cash left at a failed broker-dealer, $100,000 of it", 0, "Cash is covered up to $250,000 of the total."]]),
+    [1, "The total, and how much of it may be cash."],
+    mc("SIPC protects each separate customer up to", "$500,000, of which $250,000 may be cash", ["$250,000, of which $100,000 may be cash", "$500,000 in cash alone", "$1 million in securities"], "$500,000 in all, with cash counting for no more than $250,000."),
+    [2, "Would it change a reasonable investor's mind?"],
+    rows("Must it be disclosed?", YN, [
+      ["The issuer is being sued for more than it is worth", 0, "Material: it would matter to a reasonable investor."], ["The fund charges a fee if sold within 5 years", 0, "Costs are material."], ["The chief executive's favourite colour", 1, "Not material. The duty is material facts, not every fact."], ["The broker-dealer is owned by the issuer", 0, "Control of or by the issuer must be disclosed before the trade."]]),
+    [2, "Who carries the risk of the guarantee, and what does it cover?"],
+    rows("Is the statement allowed?", YN, [
+      ["“I will make up any loss on this stock.”", 1, "Nobody may guarantee a customer against loss."], ["“A parent company guarantees the interest on this bond.”", 0, "Allowed if it is true: a third party guarantees interest."], ["“You will earn at least 8% a year.”", 1, "A promise of performance."], ["“The Treasury backs this note's principal and interest.”", 0, "True for a US Treasury note."]]),
+    [2, "A prospectus is handed over as it is."],
+    mc("An agent highlights the best paragraph in a prospectus before giving it to a customer. This is", "not allowed", ["allowed if the paragraph is accurate", "allowed with a principal's initials", "allowed for a preliminary prospectus only"], "No marking, highlighting or summarising on the document itself."),
+    [3, "The next price step is close. Say so."],
+    mc("A customer is about to buy $24,000 of a fund whose sales charge drops at $25,000. The agent must", "tell them about the lower charge at $25,000", ["say nothing unless asked", "complete the order and tell them later", "split the order in two"], "Staying silent to keep the higher charge is a breakpoint sale, and it is prohibited."),
+    [3, "Where it is sold does not change what it is."],
+    tf([["A mutual fund bought at a bank is insured by the FDIC.", false, "It is not a deposit, may lose value, and that must be said."], ["A fund with a deferred sales charge can be called no-load.", false, "No-load means no front-end or deferred charge, and only a small 12b-1 fee."], ["Leaving out a material fact can be fraud even if everything said was true.", true, "An omission that misleads is treated like a false statement."], ["Past performance may be shown if it is accurate and not presented as a promise.", true, "Accurate, balanced and with a caution."]])
+  ]);
+
+  drill("nfacct", "Accounts and agreements", [
+    [1, "Which decisions did the customer leave to the agent? Time and price are free."],
+    rows("Does the agent need written discretionary authority first?", YN, [
+      ["“Buy 100 shares of XYZ whenever you think the price is right today.”", 1, "Only time and price are left open."], ["“Buy 100 shares of a good technology stock.”", 0, "The agent chooses the security."], ["“Sell some of my XYZ.”", 0, "The agent chooses the amount."], ["“Put $10,000 to work however you like.”", 0, "Everything is left to the agent."]]),
+    [1, "The booklet comes early. The signature may follow."],
+    mc("The options disclosure document must reach the customer", "at or before the account is approved for options", ["within 15 days after approval", "with the first confirmation", "only if they plan to sell options"], "The document first. The signed agreement may follow within 15 days of approval."),
+    [1, "Half the price."],
+    mc("Under Regulation T, a customer buying $20,000 of stock on margin must deposit", "$10,000", ["$5,000", "$2,000", "$20,000"], "Regulation T sets the initial deposit at 50%."),
+    [2, "Of the three margin papers, one is a choice."],
+    rows("Must the customer sign it to trade on margin?", YN, [
+      ["The credit agreement", 0, "It sets the terms of the loan."], ["The hypothecation agreement", 0, "It lets the firm pledge the shares for the loan."], ["The loan consent", 1, "Lending the customer's shares to others is optional."]]),
+    [2, "A customer may keep secrets, but you cannot recommend in the dark."],
+    mc("A new customer will not give any financial information. The agent", "may open the account, but should not make recommendations without a reasonable basis", ["must refuse the account", "may recommend anything, since the customer refused", "may recommend only mutual funds"], "Suitability and best interest need facts. Orders the customer thinks of can be taken."),
+    [2, "Fifteen days pass and no signature arrives."],
+    mc("An options customer has not returned the signed options agreement 15 days after approval. They may", "only close positions they have", ["trade as before for 30 days", "buy but not sell options", "not trade anything at all"], "No new positions until it is signed."),
+    [3, "Who said so, and is it in writing?"],
+    rows("May the agent accept the order?", YN, [
+      ["A wife calls to sell shares from her husband's own account, with no paper on file", 1, "Marriage gives no authority over the account."], ["A person with written trading authority on file calls to sell", 0, "Written authorisation is what is needed."], ["A customer's lawyer calls to sell, with nothing on file", 1, "Being a lawyer is not authority either."]]),
+    [3, "What does the firm do first when it learns a customer has died?"],
+    mc("A firm learns that the owner of an individual account has died. It should first", "cancel open orders and freeze the account until the legal papers arrive", ["sell everything and hold cash", "carry on under the last instructions", "send the assets to the spouse"], "The estate's representative takes over once authority is shown. Written trading authority ends at death."),
+    [3, "Margin costs more than interest."],
+    tf([["A firm may sell margined shares without calling the customer first.", true, "The risk disclosure says exactly this."], ["A customer can lose more than they deposited on margin.", true, "The loan is still owed."], ["Written discretion is needed before the first discretionary trade, not after it.", true, "Prior written authority."], ["A customer always has the right to extra time to meet a margin call.", false, "The firm may give more time, but need not."]])
+  ]);
+
+  drill("nfcomm", "Letters, adverts and social media", [
+    [1, "Twenty-five people, thirty days."],
+    rows("What is it, under FINRA's rule?", ["Correspondence", "Retail communication", "Institutional communication"], [
+      ["The same email to 12 retail customers this month", 0, "25 or fewer retail investors within 30 days."], ["The same letter to 300 retail customers", 1, "More than 25 retail investors within 30 days."], ["A report sent only to banks and insurers", 2, "Only institutions."], ["A public post on the firm's page", 1, "Open to everyone."]]),
+    [1, "Before or after it goes out?"],
+    mc("A retail communication must be approved by a registered principal", "before it is first used", ["within 10 days of use", "only if it names a security", "only after a complaint"], "Approval comes first. Correspondence is supervised, but need not be approved one by one."),
+    [1, "Business is business, on any app."],
+    mc("An agent texts customers about trades from a personal phone app the firm cannot see. This is", "a violation, since the firm must keep and supervise business messages", ["fine if the customer prefers it", "fine if no recommendation is made", "fine if the agent keeps screenshots"], "Business messages must go through channels the firm captures."),
+    [2, "Anyone's written grumble counts."],
+    rows("Must the agent pass it to a supervisor as a complaint?", YN, [
+      ["An email saying “You bought that without asking me”", 0, "Email is writing."], ["A letter asking for a new cheque book", 1, "A service request, not a grievance."], ["A direct message saying “You lied about the fees”", 0, "The channel does not matter."]]),
+    [2, "Adoption or entanglement: did you make it yours?"],
+    mc("A client posts praise on an agent's business page, and the agent likes and shares it. The firm should treat the post as", "its own communication, since it has been adopted", ["the client's alone", "private correspondence", "not a communication at all"], "Endorsing or sharing makes it the firm's, with every rule that brings."),
+    [2, "A website can be seen everywhere. What keeps it from being business everywhere?"],
+    mc("A firm's website is open to all states. It is not doing business in a state where it is unregistered if the site", "says where it is registered and it follows up only with people it may serve", ["has a disclaimer of all liability", "is hosted in another state", "gives personal advice only by email"], "A clear legend, a barrier to dealing with others, and no personal advice or trades."),
+    [3, "Three years for brokers."],
+    mc("How long must a broker-dealer keep copies of its adverts and emails?", "3 years, the first 2 easily accessible", ["1 year", "5 years, the first 2 in the office", "Until the customer leaves"], "Three for broker-dealers. The five-year answer is the adviser's."),
+    [3, "What does a disclaimer really do?"],
+    tf([["A line saying “not responsible for errors” cures a misleading advert.", false, "No disclaimer cures a misleading statement."], ["The Administrator may ask to see sales literature for a security that must be registered in the state.", true, "Filing can be required, except for exempt and federal covered securities."], ["A post that stays up unchanged, such as a profile, is treated like an advert.", true, "Static content needs approval before use. Live chat is supervised afterwards."], ["A stock's risks may be left out of an advert if the prospectus covers them.", false, "Each communication has to be fair and balanced by itself."]])
+  ]);
+
+  drill("nfcomp", "Pay, prices and best interest", [
+    [1, "Is the firm the middleman or the other side of the trade?"],
+    rows("What does the firm earn?", ["A commission", "A markup"], [
+      ["It finds a seller for the customer's order and acts as agent", 0, "Agent or broker: commission."], ["It sells the customer shares from its own inventory", 1, "Principal or dealer: markup."], ["It passes the order to an exchange", 0, "Acting as agent."]]),
+    [1, "Never twice for the same trade."],
+    mc("May a firm charge both a markup and a commission on one trade?", "No", ["Yes, if both are disclosed", "Yes, if together under 5%", "Yes, for bonds"], "It is either agent or principal on a trade, never both."),
+    [1, "Whose interest comes first?"],
+    mc("Under Regulation Best Interest, a firm recommending to a retail customer must", "act in the customer's best interest and not put its own ahead", ["recommend the cheapest product always", "act as a fiduciary on every account for life", "get the Administrator's consent"], "Cost matters but is not the only factor. The duty applies when a recommendation is made."),
+    [2, "A guide, not a line in the sand."],
+    tf([["A 4% markup can still be unfair.", true, "FINRA's 5% policy is a guide. Size, price, type of security and service all count."], ["A markup of 6% is always a violation.", false, "It may be justified for a small or hard trade, and must be fair."], ["Higher than normal charges must be told to the customer before the trade.", true, "Undisclosed extra charges are an unethical practice."]]),
+    [2, "Soft dollars pay for thinking, not for living."],
+    rows("May an adviser buy it with client commissions under the safe harbor?", YN, [
+      ["Research reports", 0, "Research helps the investment decision."], ["Office rent", 1, "Overhead is the adviser's own cost."], ["Travel to a conference", 1, "Travel, hotels and meals are out."], ["Software that analyses securities", 0, "Research, if that is what it is used for."], ["Office furniture", 1, "Overhead is the adviser's own cost."]]),
+    [2, "Four duties: tell, take care, deal with conflicts, and have a system."],
+    mc("Which is <b>not</b> one of the four parts of Regulation Best Interest?", "Guarantee", ["Disclosure", "Care", "Conflict of interest"], "The four are disclosure, care, conflict of interest and compliance."),
+    [3, "How much trading does this customer do?"],
+    rows("Which account fits better?", ["Commission account", "Wrap fee account"], [
+      ["A customer who buys and holds, with two trades a year", 0, "A yearly fee for trades they never make is not in their interest."], ["A customer who wants ongoing advice and trades often", 1, "One fee covers the advice and the trades."]]),
+    [3, "What the customer agreed to in small print."],
+    mc("An adviser's contract says the client gives up all right to sue. The clause is", "void and misleading", ["valid if signed", "valid if the fee is lower", "valid for institutions only"], "Rights under the Act cannot be waived, and a clause that says so misleads the client."),
+    [3, "What the firm holds and what it quotes."],
+    tf([["A firm must be ready to trade at a price it quotes as firm.", true, "Backing away from a firm quote is unethical."], ["Agents may set their own commission above the firm's schedule if the customer agrees by phone.", false, "Charges follow the firm's schedule, are fair, and are disclosed."], ["A sales contest can be a conflict of interest.", true, "Contests tied to specific securities in a limited time must be eliminated under Regulation Best Interest."]])
+  ]);
+
+  drill("nfcust", "Customers' money", [
+    [1, "Is lending money what this customer does for a living?"],
+    rows("May the agent borrow from this customer?", YN, [
+      ["A customer who is a bank, on its usual terms", 0, "Lending is the bank's business."], ["A wealthy retired customer who offers", 1, "Borrowing from an ordinary customer is prohibited."], ["A customer who is a good friend, with a signed note", 1, "Friendship and paper do not change the rule."]]),
+    [1, "Two signatures before an agent shares in an account."],
+    mc("A broker-dealer's agent may share in the profits and losses of a customer's account only with", "written consent of both the customer and the firm", ["the customer's spoken consent", "the Administrator's consent", "nobody's: it is never allowed"], "Both, in writing. FINRA adds that the share must match what the agent put in, except for close family."),
+    [1, "Customers' property has its own place."],
+    mc("Mixing customers' securities with the firm's own is called", "commingling, and it is prohibited", ["segregation, and it is required", "hypothecation, and it is allowed", "cross trading, and it needs consent"], "Customers' fully paid securities are kept separate."),
+    [2, "Can the adviser get at the money?"],
+    rows("Does the adviser have custody?", YN, [
+      ["It holds clients' share certificates in its safe", 0, "Holding them is custody."], ["It has power to withdraw cash from clients' accounts", 0, "The power to take funds is custody."], ["It only chooses trades. A separate bank holds everything", 1, "Discretion to trade is not custody."]]),
+    [2, "Adviser with custody: who else must know, and who checks?"],
+    mc("An adviser that takes custody of clients' funds must, among other things,", "notify the Administrator and use a qualified custodian", ["keep the funds in its own operating account", "register as a broker-dealer", "get a new contract every quarter"], "Clients also get statements at least quarterly, and an independent accountant makes a surprise check each year."),
+    [2, "The customer asks for what is theirs."],
+    mc("A customer asks for the free cash in their account. The firm", "must pay it promptly", ["may wait until the next statement", "may ask for a reason first", "may offer a new investment and wait for an answer"], "Unreasonable delay in paying free credit balances is the first item on NASAA's list."),
+    [3, "Agent or adviser: the sharing rule differs."],
+    tf([["An investment adviser may share in the losses of a client's account with the client's consent.", false, "The written consent route is for a broker-dealer's agents, not for advisers."], ["An agent may hold a customer's signed blank stock power as a favour.", false, "An agent may not act as custodian for a customer."], ["A firm may pledge a customer's margin shares with written consent.", true, "That is the hypothecation agreement."]]),
+    [3, "It arrived by accident. The clock is short."],
+    mc("An adviser without custody receives a client's stock certificate in the post by mistake. It avoids having custody by", "returning it to the sender within 3 business days", ["keeping it in the safe until the next meeting", "selling it and sending the cash", "returning it within 30 days"], "Return it promptly, within three business days, and keep a record.")
+  ]);
+
+  drill("nftrade", "Prohibited trading", [
+    [1, "Name the trick."],
+    rows("What is it?", ["Churning", "Front-running", "Matched orders", "Insider trading"], [
+      ["Trading an account far more than suits the customer, to earn commissions", 0, "Excessive in size or frequency for that customer."], ["Buying for yourself just before a customer's large order", 1, "Trading ahead of an order you know about."], ["Two people arrange to buy and sell the same stock to each other to make it look busy", 2, "False activity by arrangement."], ["Buying on news of a merger that is not public", 3, "Material and nonpublic."]]),
+    [1, "Two words must both fit: material and nonpublic."],
+    rows("Would trading on it be insider trading?", YN, [
+      ["Earnings in this morning's newspaper", 1, "It is public."], ["A director's word that the company will be bought next week", 0, "Material, and not public."], ["The office moving to another floor, heard from an employee", 1, "Not material."], ["Unannounced results overheard from an executive", 0, "Overhearing it does not make it public."]]),
+    [1, "Profit is not a defence."],
+    mc("An agent makes a trade without asking, and the customer gains $2,000. The trade is", "a violation all the same", ["fine, since the customer gained", "fine if the agent tells them the same day", "fine if the commission is returned"], "Unauthorized is unauthorized. The result does not matter."),
+    [2, "Hand it up, keep it quiet, do not trade."],
+    mc("An agent is given inside information by a customer. The agent should", "tell a supervisor or compliance, and not trade or pass it on", ["tell other customers so that all are equal", "wait a day and then trade", "publish it"], "Report it inside the firm. Passing it on makes the agent a tipper."),
+    [2, "Both ends of the whisper."],
+    mc("A director tells a friend about a merger. The friend buys and the director does not. Who may be liable?", "Both", ["Only the friend", "Only the director", "Neither, since the director did not trade"], "Tipper and tippee are both liable."),
+    [2, "Name the trick."],
+    rows("What is it?", ["Spoofing", "Marking the close", "Wash trade"], [
+      ["Entering large orders you mean to cancel, to move the price", 0, "Orders never meant to be filled."], ["Buying in the last minute to lift the day's final price", 1, "Aimed at the closing price."], ["Selling and buying the same shares yourself, so that ownership never changes", 2, "Activity with no change of owner."]]),
+    [3, "Look at the customer, not only at the number of trades."],
+    rows("Is it likely to be churning?", YN, [
+      ["Forty trades in a month in a retired person's income account, all suggested by the agent", 0, "Frequent, agent-driven and out of line with the customer's aims."], ["Forty trades in a month that an experienced day trader thought of", 1, "The customer controls the account and wants this."], ["Selling one variable annuity to buy another like it every year", 0, "Repeated switching that earns new charges."]]),
+    [3, "Some things that sound bad are allowed."],
+    tf([["Buying in one market and selling in another at once to earn the difference is manipulation.", false, "That is arbitrage, and it is lawful."], ["Spreading a rumour you know to be false to move a stock is unlawful.", true, "Manipulation by deceit."], ["A trade that suits one customer suits every customer of the same age.", false, "Suitability is judged person by person."], ["Insider traders can owe up to three times the profit made or loss avoided.", true, "The federal civil penalty goes up to treble."]])
+  ]);
+
+  drill("nfconf", "Conflicts and outside business", [
+    [1, "Is the firm's name on the trade?"],
+    mc("An agent sells customers shares of a friend's company without telling the firm. This is", "selling away", ["front-running", "an exempt transaction", "a cross trade"], "Business off the firm's books, unless the firm agreed in writing beforehand."),
+    [1, "Before or after? Spoken or written?"],
+    mc("An agent may take part in a private securities transaction outside the firm", "with written permission from the firm first", ["if they tell the firm within 30 days", "if no commission is paid", "if the customer signs a waiver"], "NASAA's list asks for written authorisation before the trade."),
+    [1, "Age, or needing protection by law."],
+    mc("Under NASAA's model act, an “eligible adult” includes anyone aged", "65 or older", ["55 or older", "60 or older", "70 or older"], "65 or older, or anyone covered by the state's adult protective services law."),
+    [2, "Hold the payment out, not the customer's trades. For how long?"],
+    mc("Under NASAA's model act, a firm that reasonably suspects exploitation may first delay a disbursement for up to", "15 business days", ["2 business days", "60 business days", "one year"], "Fifteen business days. If an agency asks, it can run to 25 in all."),
+    [2, "Who can help, and who might be the problem?"],
+    rows("Should the firm notify them of suspected exploitation?", YN, [
+      ["Adult Protective Services and the state securities regulator", 0, "The model act says to tell both promptly."], ["The nephew suspected of taking the money, who is the customer's named contact", 1, "Never someone suspected of taking part."], ["A trusted contact the customer named, who is not suspected", 0, "The model act allows it, as long as they are not suspected."]]),
+    [2, "Tell them before they decide."],
+    mc("A broker-dealer controls the issuer of a stock it recommends. It must tell the customer", "before the trade, with written disclosure no later than completion", ["only if asked", "in the next annual report", "within 30 days of the trade"], "Spoken first is acceptable. Written must follow by completion."),
+    [3, "An adviser on the other side of the trade."],
+    mc("An adviser wants to sell a client a bond from its own account. It must", "disclose in writing that it is acting as principal and get consent before completion", ["get consent once a year for all such trades", "only charge a normal markup", "do nothing extra if the price is fair"], "Each principal trade needs its own written disclosure and consent."),
+    [3, "Which needs the firm to know?"],
+    rows("Must the agent tell the firm in writing first?", YN, [
+      ["A paid weekend job at a tax office", 0, "Outside business activity needs prior written notice."], ["Unpaid coaching of a children's team", 1, "Not a business activity."], ["Opening a brokerage account at a rival firm", 0, "Prior written consent is needed."], ["Selling a private note to a customer for a fee", 0, "A private securities transaction, for which the firm must also approve."]]),
+    [3, "Letters after a name are a claim."],
+    tf([["An agent may use a made-up title such as “certified senior specialist”.", false, "Titles must be real, earned and not misleading, above all with older customers."], ["A person may call themselves an adviser without being registered as one, if customers understand.", false, "NASAA's 2025 list names using “adviser” or “advisor” without the licence."], ["Good-faith reports of exploitation under the model act protect the reporter from being sued for them.", true, "The model act gives immunity for good faith and reasonable care."]])
+  ]);
+  return D;
+})();
+/* ============================================================
+   SERIES 63, THE PLAN: the exam date, the hours the bought prep
+   course still needs, its scores, and what is weak.
+   State (HUB.s63), all of it synced:
+     set:    { date, booked, by, start, hours, passed, items, at }   the newest copy wins
+     read:   { sectionId: { v, at } }                a section watched and read
+     scores: { id: { d, s, n, ok, src, by, at } }    s: a section or "all", src: "km" (Knopman) or "own"
+     hours:  { id: { d, min, at } }                  time logged by hand, beside the sessions ticked in the plan
+   A removed entry stays as { del: 1, at }, so it cannot come back from another device.
+   The hours become a project in the planner (plExtra in planner.js), so they follow
+   schoolwork and never land on a game or travel day.
+   Pure functions; the page is ui/46_s63.js.
+   ============================================================ */
+var NF_PASS = 43 / 60, NF_AIM = 0.8, NF_REVIEW_DAYS = 14, NF_RETAKE_DAYS = 30, NF_WEEK_MAX = 10;
+/* what the $200 package lists on knopman.com, December 2026. It can be corrected on the page */
+var NF_ITEMS = ["Video lectures", "Textbook", "Question bank", "Flashcards", "Benchmark exams", "Faculty support"];
+/* the order to study in: who registers, then securities and the Administrator, then the two big sections closest to the exam */
+var NF_ORDER = ["bd", "ag", "ia", "iar", "sec", "rem", "com", "eth"];
+
+function nfIsObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+function nfDefault() { return { date: "2027-02-26", booked: false, by: "2027-03-09", start: "2026-12-28", hours: 35, passed: "", items: NF_ITEMS.slice(), at: 0 }; }
+function nfDate(x) { return typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) && !isNaN(new Date(x + "T12:00:00")); }
+function nfNorm(x) {
+  x = nfIsObj(x) ? x : {};
+  var D = nfDefault(), s = nfIsObj(x.set) ? x.set : {}, set = Object.assign({}, D, s);
+  ["date", "by", "start"].forEach(function (k) { if (!nfDate(set[k])) set[k] = D[k]; });
+  if (!nfDate(set.passed)) set.passed = "";
+  set.booked = !!set.booked; set.hours = isFinite(+set.hours) && s.hours != null ? Math.max(1, Math.min(200, +set.hours)) : D.hours;
+  set.items = Array.isArray(set.items) ? set.items.filter(function (i) { return typeof i === "string" && i; }).slice(0, 20) : D.items; set.at = isFinite(+set.at) ? +set.at : 0;
+  function map(m, good) { var o = {}; if (nfIsObj(m)) Object.keys(m).forEach(function (k) { var v = m[k]; if (nfIsObj(v) && (v.del || good(v))) o[k] = v; }); return o; }
+  return { set: set, read: map(x.read, function () { return true; }), scores: map(x.scores, function (v) { return nfDate(v.d) && +v.n > 0 && +v.ok >= 0 && +v.ok <= +v.n && typeof v.s === "string"; }), hours: map(x.hours, function (v) { return nfDate(v.d) && +v.min > 0; }) };
+}
+function nfCanon(x) { return nfIsObj(x) ? "{" + Object.keys(x).sort().map(function (k) { return k + ":" + nfCanon(x[k]); }).join() + "}" : JSON.stringify(x); }
+/* two devices: the newest copy of each entry, whichever order they meet in */
+function nfMerge(a, b) {
+  if (!nfIsObj(a) && !nfIsObj(b)) return null;
+  if (!nfIsObj(a)) return nfNorm(b); if (!nfIsObj(b)) return nfNorm(a);
+  a = nfNorm(a); b = nfNorm(b);
+  function newer(x, y) { if (!x) return y; if (!y) return x; var p = +x.at || 0, q = +y.at || 0; return p !== q ? (q > p ? y : x) : nfCanon(y) > nfCanon(x) ? y : x; }
+  function both(x, y) { var o = {}; Object.keys(x).concat(Object.keys(y)).forEach(function (k) { o[k] = newer(x[k], y[k]); }); return o; }
+  return { set: newer(a.set, b.set), read: both(a.read, b.read), scores: both(a.scores, b.scores), hours: both(a.hours, b.hours) };
+}
+function nfKeyAdd(k, n) { var d = new Date(k + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function nfDays(a, b) { return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5); }
+function nfLive(m) { return Object.keys(m).filter(function (k) { return !m[k].del; }).map(function (k) { return Object.assign({ id: k }, m[k]); }).sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : (x.at || 0) - (y.at || 0); }); }
+function nfRead(st, id) { return !!(st.read[id] && st.read[id].v); }
+/* minutes per day logged by hand */
+function nfLogged(st) { var o = {}; nfLive(st.hours).forEach(function (h) { o[h.d] = (o[h.d] || 0) + +h.min; }); return o; }
+/* worked: { day: minutes }, everything done so far. The pace is set once a week, from what was left on its Sunday, so a session done today does not move the rest of the week */
+function nfPlan(st, worked, today) {
+  var S = st.set, sun = nfKeyAdd(today, -new Date(today + "T12:00:00").getDay()), from = S.start > sun ? S.start : sun, to = nfKeyAdd(S.date, -1), all = 0, before = 0;
+  Object.keys(worked || {}).forEach(function (k) { all += worked[k]; if (k < from) before += worked[k]; });
+  var left = Math.max(0, S.hours * 60 - before), days = nfDays(from, to) + 1, over = !!S.passed || today >= S.date;
+  var h = over || days < 1 ? 0 : left / 60 / (days / 7), week = Math.min(NF_WEEK_MAX, Math.ceil(h * 2 - 0.05) / 2);
+  return { done: all, left: Math.max(0, S.hours * 60 - all), week: week, tight: h > NF_WEEK_MAX, days: nfDays(today, S.date), over: over,
+    project: over || !week ? null : { id: "s63", n: "Series 63", h: week, from: S.start, to: to } };
+}
+/* the last day a first try can fall on and still leave time for one retake before `by` */
+function nfRetakeBy(st) { return nfKeyAdd(st.set.by, -1 - NF_RETAKE_DAYS); }
+/* each section: read or not, the share right over its last three Knopman quizzes, and over this app's own questions. own: { drillId: { ok, n } } */
+function nfSections(st, own) {
+  var Q = nfLive(st.scores);
+  return NF_SECTIONS.map(function (s) {
+    var km = Q.filter(function (x) { return x.s === s.id && x.src !== "own"; }).slice(-3), ok = 0, n = 0, o = 0, m = 0;
+    km.forEach(function (x) { ok += +x.ok; n += +x.n; });
+    s.drills.forEach(function (d) { var r = (own || {})[d]; if (r) { o += r.ok; m += r.n; } });
+    Q.filter(function (x) { return x.src === "own" && nfIsObj(x.by) && Array.isArray(x.by[s.id]); }).slice(-1).forEach(function (x) { o += +x.by[s.id][0] || 0; m += +x.by[s.id][1] || 0; });
+    var tot = n + m;
+    return { id: s.id, name: s.name, n: s.n, read: nfRead(st, s.id), km: n ? ok / n : null, own: m ? o / m : null, seen: tot, score: tot ? (ok + o) / tot : null };
+  });
+}
+/* the weakest first: what more points are to be had there, by the section's weight. Ten answers are needed to judge one */
+function nfWeak(rows) { return rows.filter(function (r) { return r.seen >= 10 && r.score < NF_AIM; }).sort(function (a, b) { return b.n * (NF_AIM - b.score) - a.n * (NF_AIM - a.score) || (a.id < b.id ? -1 : 1); }); }
+function nfExams(st) { return nfLive(st.scores).filter(function (x) { return x.s === "all"; }); }
+/* ready: the last two whole exams at 80% or better */
+function nfReady(st) { var E = nfExams(st).slice(-2).map(function (x) { return x.ok / x.n; }); return { n: nfExams(st).length, last: E.length ? E[E.length - 1] : null, avg: E.length ? E.reduce(function (a, b) { return a + b; }, 0) / E.length : null, ok: E.length === 2 && E.every(function (x) { return x >= NF_AIM; }) }; }
+/* what the next session is for */
+function nfNext(st, rows, today) {
+  var left = nfDays(today, st.set.date), un = NF_ORDER.filter(function (id) { return !nfRead(st, id); }), weak = nfWeak(rows), R = nfReady(st);
+  function nm(id) { return NF_SECTIONS.filter(function (s) { return s.id === id; })[0].name; }
+  if (st.set.passed) return { kind: "done", label: "Passed", why: "Nothing left to do." };
+  if (un.length && left > NF_REVIEW_DAYS) return { kind: "read", s: un[0], label: nm(un[0]), why: "Watch and read this section in Knopman, then take its quiz in the question bank." };
+  var today2 = nfExams(st).filter(function (x) { return x.d === today; }).length, last = nfExams(st).slice(-1)[0];
+  if (weak.length && last && (today2 || nfDays(last.d, today) <= 2)) return { kind: "weak", s: weak[0].id, label: "fix " + weak[0].name.toLowerCase(), why: "Your weakest section for its size. Go over its notes, then a quiz on it alone." };
+  if (R.ok) return { kind: "final", label: "final benchmark exam", why: "Two exams in a row at 80% or better. Take Knopman's final benchmark, then only light review." };
+  return { kind: "exam", label: "practice exam", why: "A full practice exam in Knopman, timed. Go through every miss before you stop." + (un.length ? " Still unread: " + un.map(nm).join(", ") + "." : "") };
+}
+/* a set of n questions in the exam's proportions: [{ s: section, d: drill }], rnd as in Math.random */
+function nfDraw(n, rnd) {
+  var tot = 60, want = NF_SECTIONS.map(function (s) { return { s: s, x: n * s.n / tot }; }), out = [], got = 0;
+  want.forEach(function (w) { w.k = Math.floor(w.x); got += w.k; });
+  want.slice().sort(function (a, b) { return (b.x - b.k) - (a.x - a.k); }).slice(0, n - got).forEach(function (w) { w.k++; });
+  want.forEach(function (w) { var at = Math.floor(rnd() * w.s.drills.length); for (var i = 0; i < w.k; i++) out.push({ s: w.s.id, d: w.s.drills[(at + i) % w.s.drills.length] }); });
+  for (var i = out.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = out[i]; out[i] = out[j]; out[j] = t; }
+  return out;
+}
+var NF_LEVELS = [{ min: 0, name: "Starting", about: "Reading and first quizzes" }, { min: 30, name: "Learning", about: "Lessons passed, first practice exams" }, { min: 60, name: "Close", about: "Practice exams near the passing score" }, { min: 90, name: "Exam ready", about: "Two exams in a row around 80%" }];
+/* of 100: lessons passed here 30, the last two whole exams against 80% are 70 */
+function nfLevel(st, passed, total) {
+  var R = nfReady(st), sc = 30 * (total ? passed / total : 0) + 70 * Math.min(1, (R.avg || 0) / NF_AIM), i = 0;
+  if (st.set.passed) return { name: "Passed", about: "You passed the Series 63.", index: NF_LEVELS.length - 1, count: NF_LEVELS.length, score: 100, toNext: 1, detail: [["Lessons passed", passed + " of " + total], ["Practice exams", R.n]] };
+  NF_LEVELS.forEach(function (l, k) { if (sc >= l.min) i = k; });
+  var nx = NF_LEVELS[i + 1] || null;
+  return { name: NF_LEVELS[i].name, about: NF_LEVELS[i].about, index: i, count: NF_LEVELS.length, score: sc, toNext: nx ? (sc - NF_LEVELS[i].min) / (nx.min - NF_LEVELS[i].min) : 1, next: nx,
+    detail: [["Lessons passed", passed + " of " + total], ["Practice exams", R.n], ["Last two exams", R.avg == null ? "–" : Math.round(100 * R.avg) + "%"]] };
+}
+/* ============================================================
+   SERIES 63, THE COURSE: lessons, path, cards and glossary
+   State securities law, from what a security is to what gets an
+   agent barred. Evan's main material is a bought prep course, so
+   these lessons are short and written only from public sources:
+   the Uniform Securities Act, NASAA's outline and model rules, and
+   the SEC and FINRA rules they name. No prep company's text goes
+   in here: the repository is public. The drills are in
+   s63_drills.js, the exam plan in s63.js, its page in ui/46_s63.js.
+   ============================================================ */
+(function () {
+  var L = {};
+  function p(x) { return { t: "p", x: x }; }
+  function rule(x, note) { return { t: "rule", x: x, note: note }; }
+  function key(x) { return { t: "key", x: x }; }
+  function warn(x) { return { t: "warn", x: x }; }
+  function tbl(head, rows) { return { t: "tbl", head: head, rows: rows }; }
+  function ex(title, facts, steps, punch) { return { t: "ex", title: title, facts: facts, steps: steps, punch: punch }; }
+  function how(mode, steps, tip) { return { t: "how", drill: NF_DRILLS[mode].name, ask: "Pick the answer.", steps: steps, tip: tip }; }
+  function lesson(id, mode, title, sub, gist, blocks) { L[id] = { id: id, mode: mode, pass: 8, of: 10, title: title, sub: sub, gist: gist, blocks: blocks }; }
+
+  /* ---- stage 0: the words ---- */
+  lesson("nf_sec", "nfsec", "What is a security?", "Money, others' work, hoped-for profit", "Everything in the Act hangs on this word. If it is not a security, the Act has nothing to say.", [
+    p("Each state has its own securities law, called a blue sky law. Most follow a model, the Uniform Securities Act, and the exam tests the model. The official who runs it in a state is the <b>Administrator</b>."),
+    p("Stocks, bonds, options, fund shares and limited partnerships are all securities. For anything unusual, use the Howey test: an investment of money, in a common enterprise, with an expectation of profit, from the efforts of others."),
+    tbl(["A security", "Not a security"], [["Variable annuity, variable life", "Fixed annuity, whole life, term life"], ["Option on a stock", "Commodity futures contract"], ["Condominium with a rental pool", "A home to live in"], ["Limited partnership interest", "Gold, currency, collectibles"]]),
+    p("The <b>issuer</b> is whoever issues or proposes to issue a security. If the money goes to the issuer, it is an issuer transaction. If it goes to another holder, even a founder selling their own shares, it is a nonissuer transaction."),
+    warn("A gift of assessable stock counts as an offer and a sale. So does a bonus security handed over with a purchase. A stock dividend and a good-faith pledge do not."),
+    key("Howey: money, common enterprise, expected profit, efforts of others. Variable is a security, fixed is not. A person can be a company or a government, but not a minor, the dead, or someone declared incompetent."),
+    how("nfsec", ["Is the outcome fixed by a promise, or does it ride on an investment?", "Who does the work that makes the profit?", "Who receives the money?"], "The words “fixed” and “variable” settle most insurance questions at once.")
+  ]);
+
+  /* ---- stage 1: who registers ---- */
+  lesson("nf_bd", "nfbd", "Broker-dealers", "The firm", "A broker-dealer is a firm in the business of trading securities, for others or for itself.", [
+    p("Four groups are left out of the definition: agents, issuers, banks and similar institutions, and firms with <b>no place of business in the state</b> that deal there only with issuers, other broker-dealers and institutions such as funds, insurers and pension plans."),
+    p("The same firm may also serve an existing customer who is in the state for a short visit. If the customer moves there for good, the firm has to register."),
+    ex("Does the firm register?", [["Office in the state", "none"], ["Customers there", "two banks, one retired teacher"]], ["No office, so the exception is possible.", "The banks are institutions and do not count.", "The teacher is a retail resident."], "One retail resident is enough. The firm registers."),
+    p("A firm registers on Form BD. It must have written supervisory procedures and actually follow them. A state may not ask for more capital, custody, margin or record-keeping than the SEC does."),
+    warn("There is no small number of free retail customers for a broker-dealer. The limit of five belongs to investment advisers."),
+    key("Office in the state: always register. No office: only issuers, broker-dealers and institutions are free, plus existing customers who are travelling."),
+    how("nfbd", ["Is it a firm in the business of trading?", "Does it have an office in the state?", "Is there one retail resident among the customers?"], "Forms: BD for the firm, U4 for a person joining, U5 for a person leaving, ADV for an adviser.")
+  ]);
+  lesson("nf_ag", "nfag", "Agents: who must register", "The individual", "An agent is an individual who represents a broker-dealer or an issuer in buying or selling securities. This is you.", [
+    p("Anyone who takes orders or solicits trades for a broker-dealer is an agent, whatever their job title. Purely clerical staff are not. An agent has to be registered in the state, and so does the firm."),
+    p("For someone at a <b>broker-dealer</b>, the kind of security makes no difference: selling Treasury bonds still takes registration. The exceptions are for people who represent the <b>issuer</b>."),
+    tbl(["Works for an issuer and sells", "Agent?"], [["Government, bank or short-term commercial paper issues", "No"], ["Any issue, in an exempt transaction", "No"], ["To the company's own employees, without commission", "No"], ["To the public, for a commission", "Yes"]]),
+    p("Registration works only while the agent is with a registered firm. Between jobs it is not in effect. An agent may represent one firm at a time, unless the firms are affiliated or the Administrator allows it."),
+    warn("An exempt security does not make an exempt agent. This is one of the most tested traps."),
+    key("Broker-dealer's representative who takes or solicits orders: agent, always. Issuer's own staff: out if the issue or the transaction is exempt, or if selling to employees without commission. Clerical: out."),
+    how("nfag", ["Do they take or solicit orders?", "Who do they represent, a broker-dealer or the issuer?", "If the issuer, is there a commission, and is the issue exempt?"], "Read for the word “commission”. It often decides the question.")
+  ]);
+  lesson("nf_ag2", "nfag2", "Agents: after registration", "U4, U5 and changing firms", "Registration comes with a form that has to stay true, and rules about who may be paid.", [
+    p("Form U4 holds your home addresses, jobs, criminal charges, customer complaints, bankruptcies, judgments and liens. Update it within 30 days when something changes, or 10 days for an event that disqualifies you by law. The firm files Form U5 within 30 days of your leaving."),
+    p("When an agent changes broker-dealers, all three must notify the Administrator promptly: the agent, the old firm and the new one."),
+    rule("denial looks back 10 years:\nany felony\nany misdemeanor about securities or the securities business", "Lack of experience alone is not a ground if training or knowledge makes the person qualified."),
+    p("Commissions may be split only with agents registered at the same firm or at one under common control. Never with an unregistered person, however useful the introduction. Before opening an account at another brokerage, get your employer's written consent and tell the other firm where you work."),
+    warn("Withdrawing does not end an investigation. The Administrator can act for a year after a withdrawal takes effect."),
+    key("U4 changes: 30 days, 10 if disqualifying. U5: 30 days. Leaving a broker-dealer: all three tell the state. Convictions: 10 years, any felony, securities misdemeanors only."),
+    how("nfag2", ["Is it money, crime or a complaint? Then it belongs on the U4.", "For a conviction, ask felony or misdemeanor, and how long ago.", "For sharing pay, ask if both are registered with the same or an affiliated firm."], "")
+  ]);
+  lesson("nf_ia", "nfia", "Investment advisers", "Advice, as a business, for pay", "An adviser is paid for advice about securities. Large ones belong to the SEC and small ones to the states.", [
+    p("All three parts must be there: advice about securities, as a business, for compensation. Left out are banks, general newspapers, broker-dealers whose advice is incidental and carries no special charge, and lawyers, accountants, teachers and engineers whose advice is incidental to their work."),
+    tbl(["Assets under management", "Registers with"], [["Under $100 million", "The state"], ["$100 to $110 million", "Its choice"], ["$110 million and over", "The SEC"], ["Any size, advising a registered fund", "The SEC"]]),
+    p("An adviser registered with the SEC is <b>federal covered</b>. States may ask it only for a notice filing, a fee and a consent to service of process. They keep their power over fraud."),
+    p("A smaller adviser with no place of business in a state does not register there if it had no more than five clients there in twelve months. Institutions are not counted."),
+    rule("net worth, NASAA's model rule:\ncustody of client funds: $35,000\ndiscretion only: $10,000", "Falling below it means telling the Administrator by the end of the next business day."),
+    warn("A wrap fee pays for advice as well as trades, so a broker-dealer that offers one is acting as an adviser."),
+    key("Advice + business + pay. $100 and $110 million. Five clients in twelve months, not counting institutions, and only without an office. Contracts cannot be assigned without the client's consent."),
+    how("nfia", ["Is there special pay for the advice?", "How much does it manage?", "Office in the state? If not, count only the clients who are not institutions."], "")
+  ]);
+  lesson("nf_iar", "nfiar", "Adviser representatives", "Individuals always belong to the state", "The people at an adviser register with states, even when their firm is registered with the SEC.", [
+    p("A representative is an individual who gives advice, manages accounts, sells the adviser's services, or supervises people who do. Clerical staff are left out."),
+    p("Which state? For a <b>federal covered</b> adviser's representative the only question is whether they have a place of business there. For a <b>state-registered</b> adviser's representative, the five-client allowance applies when there is no place of business."),
+    tbl(["When a representative leaves", "Who tells the state"], [["State-registered adviser", "The adviser"], ["Federal covered adviser", "The representative"], ["Broker-dealer's agent, to compare", "Agent, old firm and new firm"]]),
+    warn("A place of business is anywhere clients are regularly met, or are told they can be. A hotel room can be one."),
+    key("Firms may be federal, individuals never are. Federal covered: place of business decides. State-registered leaving: the firm reports. Federal covered leaving: the individual reports."),
+    how("nfiar", ["Is the adviser state-registered or federal covered?", "Is there a place of business in this state?", "Only then count clients."], "Many questions change one word, from “state-registered” to “federal covered”. Look for it first.")
+  ]);
+  lesson("nf_proc", "nfproc", "Registering and keeping records", "Thirty days, one December, three years", "The steps and deadlines are the same for firms and individuals, so one set of numbers covers most of it.", [
+    p("An application goes in with a fee and a <b>consent to service of process</b>, which lets the Administrator receive legal papers for you. The consent is filed once and never renewed."),
+    rule("effective: noon, 30th day after filing\nexpires: December 31, every year\nwithdrawal: 30 days, then 1 more year of reach\nrecords: broker-dealer 3 years, adviser 5 years", "For both kinds of records, the first two years are kept close at hand."),
+    p("If something on file becomes materially wrong, correct it promptly rather than at renewal. A firm that changes its legal form files again but pays no fee for the rest of the year."),
+    p("The Administrator may inspect a registered firm's records at any reasonable time, inside or outside the state, without a subpoena."),
+    warn("Passing the exam does not register you. Neither does filing. You may not solicit until registration is effective."),
+    key("30 days in, December 31 out, 30 days to withdraw. Three years of records for broker-dealers, five for advisers."),
+    how("nfproc", ["Is it a person or firm, or a security? People expire on December 31, a security after one year.", "Broker-dealer or adviser? Three years or five.", "Something wrong on file? Promptly."], "")
+  ]);
+
+  /* ---- stage 2: securities ---- */
+  lesson("nf_sreg", "nfsreg", "Registering a security", "Coordination, qualification, notice", "A security sold in a state must be registered there, or be exempt, or be federal covered. One of the three, always.", [
+    p("<b>Coordination</b> goes with a federal registration and becomes effective when the federal one does. <b>Qualification</b> stands alone, usually for an offering inside one state, and becomes effective when the Administrator says so."),
+    p("<b>Federal covered</b> securities are out of the state's hands: those listed on a national exchange, and shares of registered funds. The state may take a notice filing and a fee for funds, and can always act on fraud."),
+    tbl(["", "Coordination", "Qualification"], [["Goes with an SEC filing", "Yes", "No"], ["Effective", "With the SEC's", "When ordered"], ["Lasts", "One year", "One year"]]),
+    p("The issuer, a large holder who is selling, or a registered broker-dealer may file. The Administrator can ask for escrow of cheap insider shares and for progress reports, no more often than quarterly."),
+    warn("Registration never means approval. Saying that a regulator approved a security is itself a violation."),
+    key("Also filed with the SEC: coordination. One state only: qualification. Exchange-listed or fund: federal covered. A security's registration lasts one year from its own date."),
+    how("nfsreg", ["Is it listed on an exchange or a registered fund? Federal covered.", "Is there an SEC filing beside it? Coordination.", "Neither? Qualification."], "")
+  ]);
+  lesson("nf_ex", "nfex", "Exemptions", "The security, or the transaction", "Some securities never need registering. Some sales do not need it whatever is sold.", [
+    p("Exempt <b>securities</b> come from issuers somebody else already watches: the US and its states and cities, Canada, foreign national governments the US recognises, banks, insurers, utilities and nonprofits. So does top-rated commercial paper of nine months or less in pieces of $50,000 or more."),
+    p("Exempt <b>transactions</b> depend on how the sale happens."),
+    tbl(["Exempt transaction", "The point"], [["Unsolicited order", "The customer's own idea, through a broker-dealer"], ["Institutions", "Banks, insurers, funds, pension plans"], ["Isolated nonissuer sale", "Once in a while, between holders"], ["Fiduciaries", "Executors, sheriffs, trustees in bankruptcy"], ["Limited offering", "Offers to 10 people or fewer in 12 months"], ["Existing holders", "No commission for soliciting them"]]),
+    warn("The limited offering counts <b>offers</b>, not buyers. States set their own number, but the exam's model says 10. Institutions are not counted."),
+    p("The person claiming an exemption has to prove it. The Administrator can deny most transaction exemptions by order, but cannot touch a government security's."),
+    key("Exempt from registration is never exempt from the antifraud rules. Limited offering: 10 offers, 12 months, no commission for soliciting retail buyers. Commercial paper: 9 months, $50,000, top ratings."),
+    how("nfex", ["Look at the issuer first. Government or bank? Exempt.", "Then at the sale. Whose idea, and who is buying?", "If the question says fraud, no exemption helps."], "")
+  ]);
+
+  /* ---- stage 3: the Administrator ---- */
+  lesson("nf_adm", "nfadm", "The Administrator's powers", "Orders yes, prison no", "The Administrator can investigate, order and suspend. Anything stronger takes a court.", [
+    p("The Administrator has jurisdiction if an offer <b>starts</b> in the state, is <b>directed</b> to it, or is <b>accepted</b> there. Newspapers and broadcasts from outside the state do not count, and neither does a local paper with more than two-thirds of its readers elsewhere."),
+    tbl(["The Administrator can", "Only a court can"], [["Investigate, in or out of state", "Issue an injunction"], ["Subpoena people and records", "Punish for contempt"], ["Issue a cease and desist order", "Send someone to prison"], ["Deny, suspend or revoke", "Order money back in a lawsuit"], ["Make rules under the Act", ""]]),
+    p("To take away a registration there must be a ground in the Act <b>and</b> the order must be in the public interest. An order can come before a hearing, but if the person asks in writing the hearing must be set within 15 days. A final order can be taken to court within 60 days."),
+    warn("Cancellation is not a punishment. It is for someone who has closed, died, disappeared or been declared incompetent."),
+    key("Jurisdiction: from, to, or accepted in the state. Two tests to revoke: a ground and the public interest. Hearing within 15 days, appeal within 60."),
+    how("nfadm", ["Where did the offer start, and where did it land?", "Is it an order, or a punishment that needs a judge?", "Watch for the two-part test."], "")
+  ]);
+  lesson("nf_liab", "nfliab", "Penalties and lawsuits", "Three, five, five, and three or two", "A handful of numbers, each attached to a different door.", [
+    rule("criminal, each violation:  up to 3 years, up to $5,000\ncriminal charges:  within 5 years\ncivil suit:  3 years from sale or 2 from discovery, the earlier\nrescission offer:  30 days to answer", "Remember 3-5-5 for the criminal side."),
+    p("A buyer who was sold an unregistered security, or lied to, can sue to undo the sale: the price, plus interest, costs and lawyers' fees, less any income received. A firm that finds a mistake can offer the same first. If the buyer turns it down or lets 30 days pass, the right to sue over it is gone."),
+    ex("Too late?", [["Sale", "2 years 9 months ago"], ["Discovered", "2 years 3 months ago"]], ["Three years from the sale have not passed.", "Two years from discovery have."], "The earlier limit wins, so it is too late."),
+    p("Criminal cases need willfulness, and a prosecutor brings them. Someone who proves they did not know of a rule can be fined for breaking it but not imprisoned. Supervisors and helpers share civil liability unless they show they could not have known."),
+    warn("A customer cannot sign away rights under the Act. Any clause that says so is void."),
+    key("3 years, $5,000, 5 years to charge. Civil: 3 from sale or 2 from discovery, whichever comes first. Price plus interest, costs and fees, less income."),
+    how("nfliab", ["Criminal or civil?", "For civil, work out both clocks and take the earlier.", "For the amount, undo the sale."], "")
+  ]);
+
+  /* ---- stage 4: talking to customers ---- */
+  lesson("nf_disc", "nfdisc", "What you may tell a customer", "Material facts, no promises", "A fifth of the exam is about what is said to customers, and most of it comes down to true, complete and no guarantees.", [
+    p("Disclose anything <b>material</b>: whatever a reasonable investor would want to know before deciding. That includes costs, risks, conflicts, and any control between the firm and the issuer. Leaving out a material fact is fraud just as a false statement is."),
+    tbl(["You may say", "You may not say"], [["I am registered in this state", "The state approved me"], ["The parent guarantees the interest, if true", "I will cover your losses"], ["This fund returned 6% last year, if accurate", "It will return 6% this year"], ["SIPC protects you if the firm fails", "SIPC protects you if the price falls"]]),
+    p("SIPC covers each separate customer up to $500,000, of which no more than $250,000 may be cash. A fund bought at a bank is not a deposit and is not insured by the FDIC."),
+    p("Give a prospectus as it is, with no highlighting. If a slightly larger purchase would lower the sales charge, tell the customer. Keeping quiet is a breakpoint sale."),
+    warn("“Guaranteed” may describe only principal, interest or dividends promised by a third party. Never a gain, and never by you."),
+    key("Tell all material facts, promise nothing, claim no approval. SIPC: $500,000 with $250,000 cash, for failed firms and not for falling prices."),
+    how("nfdisc", ["Would it change a reasonable investor's mind? Disclose it.", "Does the sentence promise a result? Not allowed.", "Does it claim approval? Not allowed."], "")
+  ]);
+  lesson("nf_acct", "nfacct", "Accounts and agreements", "What has to be in writing, and when", "Discretion, margin and options each have their own paper. The exam asks which one comes first.", [
+    p("An order needs three things: which security, buy or sell, and how much. If the customer leaves any of them to you, you need <b>written discretionary authority before the trade</b>. Choosing only the time and price does not."),
+    tbl(["Paper", "When"], [["Discretionary authority", "Before the first discretionary trade"], ["Options disclosure document", "At or before approval of the account"], ["Signed options agreement", "Within 15 days after approval"], ["Margin agreement", "Promptly after the first margin trade"]]),
+    p("Under Regulation T a customer deposits half the price of a margin purchase. The credit and hypothecation agreements are required. The loan consent, which lets the firm lend out the shares, is the customer's choice."),
+    p("Nobody can trade in another person's account without written authority, spouses and lawyers included. When a customer dies, cancel open orders, freeze the account and wait for the legal papers."),
+    warn("The firm can sell margined shares without calling first, and a customer can lose more than they put in."),
+    key("Security, side, size: any one left to you is discretion, in writing, beforehand. Options document first, signature within 15 days. Margin 50%."),
+    how("nfacct", ["For discretion, check security, side and size.", "For options, document first and signature later.", "For someone else's account, is the authority in writing?"], "")
+  ]);
+  lesson("nf_comm", "nfcomm", "Letters, adverts and social media", "Twenty-five people, thirty days", "The number of readers decides how a message is treated. The app it was sent with decides nothing.", [
+    tbl(["Kind", "Who sees it", "Principal"], [["Correspondence", "25 or fewer retail investors in 30 days", "Supervised"], ["Retail communication", "More than 25 in 30 days", "Approved before use"], ["Institutional", "Only institutions", "Procedures"]]),
+    p("Every business message must go through a channel the firm can keep and supervise. Texting customers from a private app breaks that rule even if every word is harmless. Broker-dealers keep communications for three years."),
+    p("Sharing or liking a client's post adopts it, and it becomes the firm's own communication. A fixed profile is treated like an advert, and a live chat like conversation."),
+    p("A website seen in every state is not business in every state if it says where the firm is registered, keeps others from dealing, and gives no personal advice."),
+    warn("No disclaimer cures a misleading statement. Rules on testimonials in advisers' advertising are being changed: NASAA has said new questions come in early 2027, so take that topic from your current Knopman material."),
+    key("More than 25 retail people in 30 days: approval first. Business messages only on channels the firm keeps. Any written complaint goes to a supervisor."),
+    how("nfcomm", ["Count the retail readers in 30 days.", "Is the channel one the firm captures?", "Did someone at the firm adopt it?"], "")
+  ]);
+
+  /* ---- stage 5: ethics ---- */
+  lesson("nf_comp", "nfcomp", "Pay, prices and best interest", "Commission or markup, never both", "Ethics is a quarter of the exam. Start with what a firm may charge.", [
+    p("Acting as <b>agent</b>, the firm finds the other side and earns a commission. Acting as <b>principal</b>, it trades from its own account and earns a markup or markdown. It may not do both on one trade. Charges must be fair for that trade, and unusually high ones must be disclosed beforehand. FINRA's 5% is a guide, not a limit."),
+    p("<b>Regulation Best Interest</b> says that a recommendation to a retail customer must be in their best interest, without putting the firm's own first. It has four parts: disclosure, care, conflict of interest and compliance. Cost always matters, but the cheapest product is not always the answer."),
+    p("<b>Soft dollars</b> are client commissions used to pay for services. Research qualifies. Rent, furniture, travel and salaries do not."),
+    ex("Which account?", [["Customer", "buys and holds, two trades a year"], ["Offered", "a wrap account at 1.5% a year"]], ["The fee pays for advice and trading.", "This customer uses almost none of it."], "Paying commissions costs less, so the wrap account is not in their interest."),
+    warn("Sales contests tied to particular securities in a limited time have to go. They are a conflict that disclosure does not cure."),
+    key("Agent: commission. Principal: markup. Never both. Best interest: disclosure, care, conflicts, compliance. Soft dollars: research only."),
+    how("nfcomp", ["Did the firm use its own inventory?", "Does the charge or product suit this customer?", "For soft dollars, does it help the investment decision?"], "")
+  ]);
+  lesson("nf_cust", "nfcust", "Customers' money", "Not yours to borrow, hold or mix", "Most of these rules can be guessed if you ask one thing: is the agent getting mixed up with the customer's money?", [
+    p("Agents do not borrow from customers or lend to them. The exception on the exam is a customer whose business is lending, such as a bank."),
+    p("An agent may share in a customer's profits and losses only with written consent from <b>both</b> the customer and the firm, and in line with what the agent put in. This route is not open to investment advisers."),
+    p("Customers' securities are kept apart from the firm's. Mixing them is commingling. A firm may pledge margin shares, but only with the customer's written consent."),
+    p("An adviser has <b>custody</b> if it holds client funds or has the power to take them. It then has to tell the Administrator, use a qualified custodian, see that clients get statements at least quarterly, and take a surprise check by an independent accountant each year."),
+    warn("Choosing trades is discretion, not custody. A certificate that arrives by mistake goes back to the sender within three business days."),
+    key("No loans, unless the customer is a lender. Sharing: both consents in writing, agents only. Custody is holding the money or being able to take it."),
+    how("nfcust", ["Is the customer in the business of lending?", "Who has consented, and in writing?", "Could the adviser withdraw the money?"], "")
+  ]);
+  lesson("nf_trade", "nftrade", "Prohibited trading", "Name the trick", "Learn the names, then spot the behaviour. A profit for the customer never makes it right.", [
+    tbl(["Name", "What it is"], [["Churning", "Too much trading for this customer, to earn commissions"], ["Front-running", "Trading ahead of a customer's order"], ["Wash trade", "Buying and selling with no change of owner"], ["Matched orders", "Two parties arranging trades to look busy"], ["Marking the close", "Trading late to move the closing price"], ["Spoofing", "Orders you mean to cancel"], ["Painting the tape", "Any reported activity meant to mislead"]]),
+    p("<b>Insider trading</b> needs information that is both material and nonpublic. The person who tips and the person who trades are both liable. If you are given such information, tell your supervisor or compliance, and neither trade on it nor pass it on."),
+    p("Suitability is judged for each customer. An unauthorized trade is a violation even when it makes money and the customer is pleased."),
+    warn("Arbitrage, buying in one market and selling in another at the same time, is legal. It only sounds like manipulation."),
+    key("Churning is about this customer's needs, not a number of trades. Insider: material and nonpublic, tipper and tippee both. Report it inside the firm, and do not trade."),
+    how("nftrade", ["Who gains, and who is misled?", "For inside information, test both words.", "For churning, look at the customer's aims."], "")
+  ]);
+  lesson("nf_conf", "nfconf", "Conflicts and outside business", "Tell the firm first, in writing", "Anything you do for money outside the firm, and any stake the firm has in a trade, has to be on paper before it happens.", [
+    p("<b>Selling away</b> is selling securities without the firm's written permission. A paid outside job needs prior written notice to the firm. An account at another firm needs prior written consent."),
+    p("If the firm controls the issuer, or is controlled by it, tell the customer before the trade, with written disclosure by completion. An adviser that trades with a client from its own account must disclose it in writing and get consent before completion, every time."),
+    p("NASAA's model act on <b>vulnerable adults</b> covers people 65 or older and anyone under adult protective services law. If exploitation is reasonably suspected, tell the state securities regulator and Adult Protective Services promptly. The firm may delay a payment out for up to 15 business days, or 25 if an agency asks. Good-faith reports are protected."),
+    warn("Never warn a family member or contact who is themselves suspected."),
+    key("Outside sales, jobs and accounts: written, and beforehand. Control relationship: before the trade. Vulnerable adults: 65, two agencies, 15 business days."),
+    how("nfconf", ["Is money or a security involved outside the firm?", "Did the disclosure come before the decision?", "For an older customer, who may be told, and who must not?"], "Titles count too: do not call yourself an adviser without being registered as one, or a senior specialist without a real qualification.")
+  ]);
+
+  var PATH = [
+    { title: "The words", sub: "Start here", blurb: "What a security is, and the Act that all of this comes from.", ids: ["nf_sec"] },
+    { title: "Who registers", sub: "35% of the exam", blurb: "Broker-dealers, agents, advisers and their representatives: who is in, who is out, and the paperwork.", ids: ["nf_bd", "nf_ag", "nf_ag2", "nf_ia", "nf_iar", "nf_proc"] },
+    { title: "Securities", sub: "9%", blurb: "How a security is registered, and when it does not have to be.", ids: ["nf_sreg", "nf_ex"] },
+    { title: "The Administrator", sub: "11%", blurb: "What the state can do, what takes a court, and the numbers for penalties and lawsuits.", ids: ["nf_adm", "nf_liab"] },
+    { title: "Talking to customers", sub: "20%", blurb: "Disclosure, account papers, and everything written or posted.", ids: ["nf_disc", "nf_acct", "nf_comm"] },
+    { title: "Ethics", sub: "25%", blurb: "Pay, customers' money, prohibited trading and conflicts: the largest section.", ids: ["nf_comp", "nf_cust", "nf_trade", "nf_conf"] }
+  ];
+  function fx(id, topic, l, name, f, note) { return { id: "nf_" + id + "_f", name: name, topic: topic, lesson: l, f: f, note: note }; }
+  var FORMULAS = [
+    fx("exam", "The exam", "nf_sec", "The exam itself", "60 scored questions + 5 unscored, 75 minutes, pass at 43", "72%. A retake takes 30 days."),
+    fx("reg", "Registration", "nf_proc", "Registration clock", "effective noon, day 30 · expires December 31 · withdrawal 30 days"),
+    fx("rec", "Registration", "nf_proc", "Records", "broker-dealer 3 years · adviser 5 years"),
+    fx("aum", "Registration", "nf_ia", "Adviser size", "under $100m state · $110m and over SEC · choice between"),
+    fx("dem", "Registration", "nf_ia", "Five-client allowance", "no office, 5 or fewer clients, 12 months", "Institutions are not counted. Advisers only, never broker-dealers."),
+    fx("lim", "Securities", "nf_ex", "Limited offering", "offers to 10 or fewer, 12 months"),
+    fx("crim", "Remedies", "nf_liab", "Criminal", "3 years, $5,000, charged within 5 years"),
+    fx("civ", "Remedies", "nf_liab", "Civil suit", "3 years from sale or 2 from discovery, the earlier"),
+    fx("ord", "Remedies", "nf_adm", "Orders", "hearing within 15 days · court review within 60"),
+    fx("sipc", "Customers", "nf_disc", "SIPC", "$500,000, of which $250,000 cash"),
+    fx("sen", "Ethics", "nf_conf", "Vulnerable adults", "65 or older · delay 15 business days, 25 at most")
+  ];
+  var GLOSSARY = [
+    ["Administrator", [], "The state official who enforces the Uniform Securities Act.", "nf_adm"],
+    ["blue sky law", ["blue sky laws"], "A state's own securities law.", "nf_sec"],
+    ["issuer", [], "Whoever issues, or proposes to issue, a security.", "nf_sec"],
+    ["nonissuer transaction", [], "A trade in which the issuer receives none of the money.", "nf_sec"],
+    ["institutions", ["institution"], "Banks, insurers, funds, pension plans and similar buyers who need less protection.", "nf_bd"],
+    ["federal covered", [], "Under the SEC instead of the states, for registration.", "nf_ia"],
+    ["notice filing", [], "Papers and a fee sent to a state by someone it cannot register.", "nf_ia"],
+    ["consent to service of process", [], "Lets the Administrator receive legal papers for an applicant. Filed once.", "nf_proc"],
+    ["Coordination", ["coordination"], "Registering a security in a state alongside a federal registration.", "nf_sreg"],
+    ["Qualification", ["qualification"], "Registering a security in a state with no federal registration beside it.", "nf_sreg"],
+    ["rescission", ["rescission offer"], "Undoing a sale: the price back with interest, less income received.", "nf_liab"],
+    ["discretion", ["discretionary authority"], "The right to choose the security, the side or the size for a customer.", "nf_acct"],
+    ["custody", [], "Holding clients' money or securities, or being able to take them.", "nf_cust"],
+    ["commingling", [], "Mixing customers' property with the firm's.", "nf_cust"],
+    ["churning", ["Churning"], "Trading more than suits the customer, to earn commissions.", "nf_trade"],
+    ["Selling away", ["selling away"], "Selling securities without the firm's written permission.", "nf_conf"],
+    ["Soft dollars", ["soft dollars"], "Client commissions used to pay for services such as research.", "nf_comp"]
+  ];
+  registerCourse({
+    id: "s63", name: "Series 63", kind: "cert", lang: "en", glyph: "63",
+    tagline: "State securities law for the exam, around your Knopman Marks course.",
+    blurb: "Knopman Marks is the main course. Ascend plans its hours up to your exam, keeps your quiz and practice exam scores, shows what is weak, and adds short lessons and questions of its own.",
+    lessons: L, path: PATH, drills: NF_DRILLS, formulas: FORMULAS, glossary: GLOSSARY,
+    apply: [{ id: "mix", label: "15 mixed questions", min: 15 }, { id: "mock", label: "practice exam", min: 75 }],
+    reading: [
+      { g: "Your course", items: [["Knopman Marks, Series 63", "Videos, textbook, question bank, flashcards and benchmark exams. Where anything here differs from it, go with Knopman.", "https://knopman.com/series-63"]] },
+      { g: "From the people who write the exam", items: [
+        ["NASAA, Series 63 FAQ", "Length, passing score, retakes and announced changes.", "https://www.nasaa.org/exams/exam-faqs/series-63-exam/"],
+        ["NASAA, exam outline", "Every topic, with the number of questions for each section.", "https://www.nasaa.org/wp-content/uploads/2023/02/Series-63-Outline-June-2023.pdf"],
+        ["NASAA, study guide", "The outline again with the rules it refers to.", "https://www.nasaa.org/wp-content/uploads/2023/09/NASAA-Series-63-Exam-Study-Guide.pdf"],
+        ["Uniform Securities Act of 1956", "The model law itself, for when a rule seems odd.", "https://www.nasaa.org/wp-content/uploads/2021/09/1956-Uniform-Securities-Act.pdf"],
+        ["NASAA, dishonest and unethical practices", "The 2025 list for broker-dealers and agents. A quarter of the exam draws on it.", "https://www.nasaa.org/wp-content/uploads/2025/04/BD-Dishonest-Unethical-BusPrac_FINAL_4-7-25.pdf"],
+        ["FINRA, Series 63", "Enrolling and booking.", "https://www.finra.org/registration-exams-ce/qualification-exams/series63"]] }
+    ],
+    ranks: [{ xp: 0, name: "Applicant" }, { xp: 300, name: "Candidate" }, { xp: 900, name: "Associate" }, { xp: 2000, name: "Registered" }, { xp: 4000, name: "Principal" }]
   });
 })();
 
@@ -28444,6 +29270,7 @@ function hubHydrate(st) {
   HUB.plan.priority = Object.assign(plDefault().priority, (st.plan || {}).priority || {});
   HUB.pace = Object.assign({}, st.pace || {});
   HUB.quant = Object.assign(qtNew(), st.quant || {});
+  HUB.s63 = nfNorm(st.s63);
   rebind();
   ensureLessonSkills();
   return HUB;
@@ -28803,6 +29630,7 @@ function courseLevel(cid) {
   }
   if (c.kind === "school") return mathLevel(c);
   if (c.kind === "quant") { var Q = qtLevel(HUB.quant); Q.detail = Q.detail.concat([["Lessons passed", courseLessonsPassed(c) + " of " + courseLessonsTotal(c)]]); return Q; }
+  if (c.kind === "cert") return nfLevel(HUB.s63, courseLessonsPassed(c), courseLessonsTotal(c));
   if (c.kind === "lang") return langLevel(c, { skills: skills, progress: progress, plog: plog, applyScores: applyScores(cid), hours: loggedHours(cid) });
   if (c.kind === "chess") {
     var S = HUB.chess ? chlSummary(HUB.chess) : null, lessons = courseLessonsPassed(c);
@@ -28834,6 +29662,7 @@ function buildDemand() {
   projectWorked();
   var D = {}, now = Date.now(), key = todayKey(), by = (plog[key] || {}).by || {};
   hubSkills().forEach(function (cid) {
+    if (cid === "s63" && HUB.s63.set.passed) return;   /* passed: nothing more to plan */
     var c = COURSES[cid], due = dueIds(cid), nx = nextLesson(c), lv = courseLevel(cid);
     var ap = c.apply && c.apply[0];
     D[cid] = { name: c.name, due: due.length, dueMin: dueMinutes(due), overdue: overdueDays(due), level: lv.index,
@@ -28876,6 +29705,7 @@ function assignBlocks(S, dk, today) {
 /* a project's session for the day. Ticking it adds its minutes to the week's hours */
 function projectBlocks(S, dk, today) {
   return plProjectWork(S, dk, today).map(function (p) {
+    if (p.id === "s63") { var nx = nfNext(HUB.s63, nfRows(), dk); return { skill: "project:s63", kind: "project", id: "session", min: p.min, label: "Series 63: " + nx.label, href: "#/c/s63/exam", school: true, why: nx.why + " " + plHours(p.goal) + " this week" + (p.done ? ", " + plHours(p.done) + " done" : "") + "." }; }
     return { skill: "project:" + p.id, kind: "project", id: "session", min: p.min, label: p.n + ": work session", href: "#/school", school: true,
       why: plHours(p.goal) + " this week" + (p.done ? ", " + plHours(p.done) + " done so far" : "") + ". Mark it done to add it to the week." };
   });
@@ -28884,7 +29714,9 @@ function projectBlocks(S, dk, today) {
 function projectWorked() {
   var L = HUB.gstate.planLog || {}, out = {};
   Object.keys(L).forEach(function (k) { var t = (L[k] || {}).t || {}; Object.keys(t).forEach(function (f) { var x = t[f]; if (x && x.s && x.s.indexOf("project:") === 0) { var id = x.s.slice(8), o = out[id] || (out[id] = {}); o[k] = (o[k] || 0) + (+x.m || 0); } }); });
+  var log = nfLogged(HUB.s63); if (Object.keys(log).length) { out.s63 = out.s63 || {}; Object.keys(log).forEach(function (k) { out.s63[k] = (out.s63[k] || 0) + log[k]; }); }
   plWorked = out;
+  var x = nfPlan(HUB.s63, out.s63, todayKey()).project; plExtra.length = 0; if (x && HUB.plan.priority.s63 !== 0) plExtra.push(x);   /* paused in the settings: its hours too */
 }
 /* today's plan: school blocks come first and are built from the course's own list, not the generic rule. Everything is what is
    left of the day from now, and a block that is finished shows as done. The week (sb/week.js) may ask for pages ahead */
@@ -28974,7 +29806,7 @@ function tick() {
 }
 
 /* ---- how hard: the skill's own step (src/ease.js). A placement test and a timed set ask at full difficulty, a checkpoint never does, a rush gives no first-step help ---- */
-function easeTimed() { return !!(sess && sess.applyKind === "timed"); }
+function easeTimed() { return !!(sess && /^(timed|mix|mock|sec)$/.test(sess.applyKind)); }   /* the sets asked at full difficulty */
 function easeAt(id) {
   if (cp && cp.placement || easeTimed()) return EASE_TOP;
   var lv = easeWant[id] || easeOf(skills[id]);
@@ -29116,7 +29948,7 @@ function submit(raw, selfGraded) {
   else { g = gradeAnswer(q, raw, q.lang); if (!g) return; }
   answered = true; cancelAnimationFrame(raf); q.graded = g;
   var ok = g.ok, cid = q.course, skId = q.skill, sk = skillOf(skId), wasDue = Date.now() >= sk.due;
-  if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) { sess.ok++; sess.pts = (sess.pts || 0) + (LG_STEP_WORTH[q.tier || 0] || 1); } }
+  if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) { sess.ok++; sess.pts = (sess.pts || 0) + (LG_STEP_WORTH[q.tier || 0] || 1); } nfAnswered(ok); }
   q.helped = !!q.asked;
   if (q.tier && !(cp && cp.placement)) { if (easeWant[skId]) easeSet(sk, easeWant[skId]); q.step = easeRecord(sk, ok, q.helped, q.tier); delete easeWant[skId]; }
   /* a right answer that took a hint counts as a slow one: it keeps the skill where it is */
@@ -29226,8 +30058,8 @@ function sessDue() { return srsDueList(sess.pool, skills, Date.now()); }
 function sessOver() { return sess.n >= sess.cap || (sess.limit && (CLOCK.s.sess || 0) >= sess.limit * 60) || (sess.kind === "due" && !sessDue().length); }
 function drawSess() {
   var bar = hostQ(".cpbar"); if (!bar || !sess) return; bar.hidden = false;
-  var left = sess.kind === "due" ? sessDue().length + " due left, about " + fmtMin(dueMinutes(sessDue())) : (sess.cap - sess.n) + " to go";
-  bar.innerHTML = '<span class="lab">' + (sess.kind === "due" ? "Reviews" : sess.kind === "rush" ? "Tactics rush" : sess.applyKind === "timed" ? "Timed set" : "Practice") + (sess.course ? " · " + esc(COURSES[sess.course].name) : " · all skills") + '</span><span class="grow">' + left + ' &nbsp;·&nbsp; ' + sess.n + ' answered' + (sess.n ? ', ' + Math.round(100 * sess.ok / sess.n) + '% right' : '') + '</span>';
+  var left = sess.kind === "due" ? sessDue().length + " due left, about " + fmtMin(dueMinutes(sessDue())) : (sess.cap - sess.n) + " to go" + (sess.applyKind === "mock" ? ", " + Math.max(0, Math.ceil(sess.limit - (CLOCK.s.sess || 0) / 60)) + " min left" : "");
+  bar.innerHTML = '<span class="lab">' + (sess.kind === "due" ? "Reviews" : sess.kind === "rush" ? "Tactics rush" : sess.applyKind === "timed" ? "Timed set" : sess.applyKind === "mock" ? "Practice exam" : "Practice") + (sess.course ? " · " + esc(COURSES[sess.course].name) : " · all skills") + '</span><span class="grow">' + left + ' &nbsp;·&nbsp; ' + sess.n + ' answered' + (sess.n ? ', ' + Math.round(100 * sess.ok / sess.n) + '% right' : '') + '</span>';
   bar.appendChild(btn("End", "ghost sm", endSession));
 }
 function endSession() {
@@ -29563,7 +30395,7 @@ function route() {
     if (view === "home") drawHome(main);
     else if (view === "calendar") drawCalendar(main, parts[1] || "week");
     else if (view === "skills") drawSkills(main);
-    else if (view === "c") drawCourse(main, parts[1], parts[2] || "learn", parts[3]);
+    else if (view === "c") drawCourse(main, parts[1], parts[2] || (parts[1] === "s63" ? "exam" : "learn"), parts[3]);
     else if (view === "poker") drawPoker(main, parts.slice(1));
     else if (view === "school") drawSchool(main, parts[1], parts[2]);
     else if (view === "quant") drawQuant(main, parts[1]);
@@ -29597,18 +30429,18 @@ function go(h) { location.hash = h; }
 
 /* ============================================================ TODAY ============================================================ */
 /* each track's colour, and the colour of text on it, are variables in app.tpl.html so they follow the theme */
-var TRACKS = ["poker", "chess", "sv", "he", "es", "quant", "polymath", "math250", "stat455", "math340"], TRACK_COLOR = {};
+var TRACKS = ["poker", "chess", "sv", "he", "es", "quant", "polymath", "math250", "stat455", "math340", "s63"], TRACK_COLOR = {};
 TRACKS.forEach(function (k) { TRACK_COLOR[k] = "var(--k-" + k + ")"; if (COURSES[k]) COURSES[k].color = TRACK_COLOR[k]; });
 SCHOOL_COURSES.forEach(function (sc) { sc.color = trackColor("school:" + sc.id); });
-function trackSlug(k) { if (k.indexOf("goal:") === 0) return lifeSlug(k.slice(5)); k = k.replace(/^school:/, ""); return TRACKS.indexOf(k) >= 0 ? k : "school"; }   /* assignments, projects and a course without a colour of its own share one */
+function trackSlug(k) { if (k.indexOf("goal:") === 0) return lifeSlug(k.slice(5)); k = k.replace(/^school:/, "").replace(/^project:s63$/, "s63"); return TRACKS.indexOf(k) >= 0 ? k : "school"; }   /* assignments, projects and a course without a colour of its own share one */
 function trackColor(k) { return "var(--k-" + trackSlug(k) + ")"; }
 function trackOn(k) { return "var(--o-" + trackSlug(k) + ")"; }
-function trackGlyph(k) { if (k.indexOf("goal:") === 0) return lifeGlyph(k.slice(5)); var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.glyph : COURSES[k] && COURSES[k].glyph ? COURSES[k].glyph : { poker: "♠", quant: "Σ", polymath: "✶" }[k] || (k.indexOf("project:") === 0 ? "◆" : "✎"); }
+function trackGlyph(k) { if (k.indexOf("goal:") === 0) return lifeGlyph(k.slice(5)); var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.glyph : COURSES[k] && COURSES[k].glyph ? COURSES[k].glyph : { poker: "♠", quant: "Σ", polymath: "✶", "project:s63": "63" }[k] || (k.indexOf("project:") === 0 ? "◆" : "✎"); }
 /* hand a node its track's paint: --tc behind, --on for what sits on it */
 function paint(node, k) { node.style.setProperty("--tc", trackColor(k)); node.style.setProperty("--on", trackOn(k)); return node; }
-function trackName(k) { if (k === "poker") return "Poker"; if (k === "polymath") return "Polymath"; if (k.indexOf("goal:") === 0) return (LIFE.goals[k.slice(5)] || { title: "Goal" }).title; if (k.indexOf("due:") === 0) return "Assignment"; if (k.indexOf("project:") === 0) return (HUB.plan.projects.filter(function (p) { return "project:" + p.id === k; })[0] || { n: "Project" }).n; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.code : k; } return COURSES[k] ? COURSES[k].name : k; }
+function trackName(k) { if (k === "poker") return "Poker"; if (k === "polymath") return "Polymath"; if (k.indexOf("goal:") === 0) return (LIFE.goals[k.slice(5)] || { title: "Goal" }).title; if (k.indexOf("due:") === 0) return "Assignment"; if (k === "project:s63") return "Series 63"; if (k.indexOf("project:") === 0) return (HUB.plan.projects.filter(function (p) { return "project:" + p.id === k; })[0] || { n: "Project" }).n; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.code : k; } return COURSES[k] ? COURSES[k].name : k; }
 function blockLabel(b) { return b.school || b.label.indexOf(":") > 0 && b.label.indexOf(trackName(b.skill)) === 0 ? b.label : trackName(b.skill) + ": " + b.label; }
-function trackHref(k) { if (k.indexOf("goal:") === 0) return "#/goals"; if (k.indexOf("project:") === 0) return "#/school"; if (k === "poker" || k === "polymath") return "#/" + k; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
+function trackHref(k) { if (k.indexOf("goal:") === 0) return "#/goals"; if (k === "project:s63") return "#/c/s63/exam"; if (k.indexOf("project:") === 0) return "#/school"; if (k === "poker" || k === "polymath") return "#/" + k; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
 /* a review block longer than one sitting starts a session of exactly its minutes; reading starts its clock */
 function blockSitting(b) { return b.kind === "review" && !b.done && COURSES[b.skill] && b.skill !== "poker" && (b.again || b.total > b.min + 2); }
 function startBlock(b) {
@@ -29646,11 +30478,13 @@ function drawCourse(box, cid, tab, arg) {
   head.innerHTML = '<div class="cg" aria-hidden="true">' + c.glyph + '</div><div><div class="crumbs">' + homeCrumb(c) + '<span>›</span>' + esc(c.name) + '</div><h1>' + esc(c.name) + '</h1><p>' + esc(c.blurb) + '</p><div class="cmeta"><span>Level: <b>' + esc(lv.name) + '</b></span><span>Lessons: <b>' + courseLessonsPassed(c) + ' / ' + courseLessonsTotal(c) + '</b></span><span>Due today: <b>' + due + '</b></span><span>XP: <b>' + xpOf(plog, cid).toLocaleString() + '</b> · ' + esc(rankIn(c.ranks, xpOf(plog, cid)).name) + '</span></div></div>';
   box.appendChild(head);
   var tabs = [["learn", "Learn"], ["practice", "Practice"], ["apply", c.kind === "quant" ? "Games" : "Apply"], ["level", "Level"], ["library", "Library"]];
+  if (c.kind === "cert") tabs.unshift(["exam", "Exam plan"]);
   if (c.classes) tabs.splice(1, 0, ["syllabus", "Syllabus"]);
   var nav = el("nav", "subnav"); nav.innerHTML = tabs.map(function (t) { return '<a href="#/c/' + cid + '/' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === "practice" && due ? ' <span class="nbadge">' + due + '</span>' : '') + '</a>'; }).join("");
   box.appendChild(nav);
   var body = el("div"); box.appendChild(body);
   if (tab === "learn") drawPath(body, c);
+  else if (tab === "exam" && c.kind === "cert") drawExamPlan(body);
   else if (tab === "syllabus" && c.classes) drawSyllabus(body, c);
   else if (tab === "practice") drawPractice(body, c, arg);
   else if (tab === "apply") drawApply(body, c, arg);
@@ -29859,13 +30693,13 @@ function drawPractice(box, c, sub) {
 function drawLevel(box, c) {
   var lv = courseLevel(c.id);
   var hero = el("div", "lvhero");
-  hero.innerHTML = '<div class="lvrate">' + (lv.score ? Math.round(lv.score) : "–") + '<small>' + (c.kind === "lang" ? "CEFR score" : c.kind === "school" || c.kind === "quant" ? "of 100" : "rating") + '</small></div><div><div class="lvname">' + esc(lv.name) + '</div><div class="lvabout">' + esc(lv.about) + '</div><div class="lvbar"><span style="width:' + Math.round(100 * Math.max(0, Math.min(1, lv.toNext))) + '%"></span></div><div class="lvcap">' + (lv.next ? Math.round(100 * lv.toNext) + "% of the way to " + esc(lv.next.name) : "the top level") + '</div></div>';
+  hero.innerHTML = '<div class="lvrate">' + (lv.score ? Math.round(lv.score) : "–") + '<small>' + (c.kind === "lang" ? "CEFR score" : c.kind === "school" || c.kind === "quant" || c.kind === "cert" ? "of 100" : "rating") + '</small></div><div><div class="lvname">' + esc(lv.name) + '</div><div class="lvabout">' + esc(lv.about) + '</div><div class="lvbar"><span style="width:' + Math.round(100 * Math.max(0, Math.min(1, lv.toNext))) + '%"></span></div><div class="lvcap">' + (lv.next ? Math.round(100 * lv.toNext) + "% of the way to " + esc(lv.next.name) : "the top level") + '</div></div>';
   box.appendChild(hero);
   var g = el("div", "grid2");
   var d = el("div", "panel"); d.innerHTML = '<div class="ph"><h3>What the level is made of</h3></div><div class="clist">' + lv.detail.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b>" + esc(String(x[1])) + "</b></div>"; }).join("") + '</div>' +
-    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and ' + (c.boards ? "proofs given cleanly at the whiteboard" : "your best timed set") + ' 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : c.kind === "quant" ? '<p class="pnote">Each game counts one sixth: your median of the last five runs against its target. A run at Guided is worth up to 25% of the game, Easy 45%, Medium 70% and Full all of it. The lessons are counted beside it, not in it.</p>' : "");
+    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and ' + (c.boards ? "proofs given cleanly at the whiteboard" : "your best timed set") + ' 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : c.kind === "quant" ? '<p class="pnote">Each game counts one sixth: your median of the last five runs against its target. A run at Guided is worth up to 25% of the game, Easy 45%, Medium 70% and Full all of it. The lessons are counted beside it, not in it.</p>' : c.kind === "cert" ? '<p class="pnote">Lessons passed here count 30, and your last two whole practice exams, against 80%, count 70. Knopman\'s and Ascend\'s exams both count.</p>' : "");
   g.appendChild(d);
-  var lad = el("div", "panel"); var L = c.kind === "lang" ? LG_CEFR : c.kind === "chess" ? CHL_LEVELS : c.kind === "school" ? c.stages.map(function (S) { return { name: S.title, about: S.blurb }; }) : c.kind === "quant" ? QT_LEVELS.map(function (x) { return { name: x.name, about: "from " + x.min + " of 100" }; }) : [];
+  var lad = el("div", "panel"); var L = c.kind === "lang" ? LG_CEFR : c.kind === "chess" ? CHL_LEVELS : c.kind === "school" ? c.stages.map(function (S) { return { name: S.title, about: S.blurb }; }) : c.kind === "quant" ? QT_LEVELS.map(function (x) { return { name: x.name, about: "from " + x.min + " of 100" }; }) : c.kind === "cert" ? NF_LEVELS : [];
   lad.innerHTML = '<div class="ph"><h3>The ladder</h3></div><div class="ladder">' + L.map(function (x, i) { return '<div class="' + (i === lv.index ? "cur" : i < lv.index ? "done" : "") + '"><b>' + esc(x.name) + '</b><span>' + esc(x.about) + '</span></div>'; }).join("") + '</div>';
   g.appendChild(lad); box.appendChild(g);
   if (c.kind === "lang") drawImmersionLog(box, c);
@@ -32056,6 +32890,7 @@ function drawForecast(box) {
   var sd = el("div", "panel"); sd.style.marginTop = "16px"; sd.innerHTML = '<div class="ph"><h3>School dates</h3><a href="#/school">School ›</a></div>';
   var list = el("div", "dates"), any = false;
   SCHOOL_COURSES.forEach(function (sc) { schoolRead(sc); (sc.keyDates || []).forEach(function (k) { var dd = schDaysUntil(k.date, now); if (dd < -1 || dd > 60) return; any = true; list.innerHTML += '<div><span class="dd">' + k.date.slice(5) + '</span><span>' + esc(sc.code) + ': ' + esc(k.label) + '</span><span class="in' + (dd <= 3 ? " soon" : "") + '">' + (dd < 0 ? "yesterday" : dd === 0 ? "today" : dd === 1 ? "tomorrow" : "in " + dd + " days") + '</span></div>'; }); var qz = schNextQuiz(sc, now); if (qz) { any = true; list.innerHTML += '<div><span class="dd">quiz</span><span>' + esc(sc.code) + ': ' + esc(schQuizName(sc, qz)) + '</span><span class="in' + (qz.days <= 2 ? " soon" : "") + '">' + (qz.days === 0 ? "today" : qz.days === 1 ? "tomorrow" : "in " + qz.days + " days") + '</span></div>'; } });
+  var X = HUB.s63.set, xd = nfDays(todayKey(), X.date); if (!X.passed && xd >= 0 && xd <= 75) { any = true; list.innerHTML += '<div><span class="dd">' + X.date.slice(5) + '</span><span><a href="#/c/s63/exam">Series 63 exam</a>' + (X.booked ? "" : ", planned") + '</span><span class="in' + (xd <= 3 ? " soon" : "") + '">' + (xd === 0 ? "today" : xd === 1 ? "tomorrow" : "in " + xd + " days") + "</span></div>"; }
   sd.appendChild(any ? list : el("p", "pnote", "No dates in the next two months."));
   box.appendChild(sd);
 }
@@ -32077,7 +32912,7 @@ function drawMonth(box) {
     grid.appendChild(cell);
   }
   p.appendChild(grid);
-  p.appendChild(el("div", "legend", ["poker", "chess", "sv", "he", "es", "quant"].map(function (k) { return '<span><i class="dot" style="background:' + trackColor(k) + '"></i>' + trackName(k === "quant" ? "quant" : k) + '</span>'; }).join("") + '<span><i class="dot k-school"></i>school</span><span>green day: XP goal met</span>'));
+  p.appendChild(el("div", "legend", ["poker", "chess", "sv", "he", "es", "quant", "s63"].map(function (k) { return '<span><i class="dot" style="background:' + trackColor(k) + '"></i>' + trackName(k === "quant" ? "quant" : k) + '</span>'; }).join("") + '<span><i class="dot k-school"></i>school</span><span>green day: XP goal met</span>'));
   box.appendChild(p);
   var tot = 0, n = 0; Object.keys(plog).forEach(function (k) { if (k.indexOf(y + "-" + ("0" + (m + 1)).slice(-2)) === 0) { tot += plog[k].s; n++; } });
   box.appendChild(el("p", "pnote", "This month: " + fmtDur(tot) + " over " + plural(n, "day") + " in the hub" + (P.has ? ", plus PokerPro's own log" : "") + "."));
@@ -32619,6 +33454,135 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.
 })();
 
 /* ============================================================
+   UI 9: Series 63. The exam plan (the date, the bought course's
+   hours, scores, sections) and the exam-shaped practice sets.
+   The model is sb/s63.js; the hours reach the calendar as a
+   project (plExtra in sb/planner.js).
+   ============================================================ */
+function nfWorked() { return plWorked.s63 || {}; }
+function nfOwn() {
+  var o = {}; NF_SECTIONS.forEach(function (s) { s.drills.forEach(function (d) { var k = skills["s63:" + d]; if (!k) return; var r = srsRecent(k, 10); if (r.n) o[d] = { ok: Math.round(r.acc * r.n), n: r.n }; }); });
+  return o;
+}
+function nfRows() { return nfSections(HUB.s63, nfOwn()); }
+function nfNow() { return nfPlan(HUB.s63, nfWorked(), todayKey()); }
+/* drawn again where the reader was, on the same control */
+function nfSave() {
+  var y = window.scrollY, id = (document.activeElement || {}).id;
+  projectWorked(); saveSoon(); route(); window.scrollTo(0, y);
+  if (id && $(id)) $(id).focus({ preventScroll: true });
+}
+function nfSet(k, v) { HUB.s63.set[k] = v; HUB.s63.set.at = Date.now(); nfSave(); }
+function nfId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function nfDay(k, long) { return plKeyDate(k).toLocaleDateString(undefined, long ? { weekday: "long", month: "long", day: "numeric" } : { weekday: "short", month: "short", day: "numeric" }); }
+function nfPc(x) { return x == null ? "–" : Math.round(100 * x) + "%"; }
+
+/* a labelled field */
+function nfField(id, label, node, css) { var w = el("div", "field"); w.style.cssText = "margin:0;" + (css || ""); w.innerHTML = '<label class="f" for="' + id + '">' + label + "</label>"; node.id = id; w.appendChild(node); return w; }
+function nfInput(type, v, o) { var i = el("input"); i.type = type; if (v != null) i.value = v; Object.keys(o || {}).forEach(function (k) { i[k] = o[k]; }); return i; }
+
+function drawExamPlan(box) {
+  projectWorked(); var st = HUB.s63, S = st.set, today = todayKey(), P = nfNow(), rows = nfRows(), nx = nfNext(st, rows, today), R = nfReady(st);
+  drawExamHead(box, st, P, nx, R, today);
+  var g = el("div", "grid2 nfgrid"); g.appendChild(nfHoursPanel(P, today)); g.appendChild(nfScorePanel(st, R, today)); box.appendChild(g);
+  box.appendChild(nfSectionPanel(st, rows));
+  var g2 = el("div", "grid2 nfgrid"); g2.appendChild(nfDatePanel(st, today)); g2.appendChild(nfItemsPanel(S)); box.appendChild(g2);
+}
+function drawExamHead(box, st, P, nx, R, today) {
+  var S = st.set, h = el("div", "nfhead flood"), total = Math.max(1, nfDays(S.start, S.date)), at = Math.max(0, Math.min(100, 100 * nfDays(S.start, today) / total)), rev = Math.max(0, 100 * (total - NF_REVIEW_DAYS) / total);
+  if (S.passed) { h.innerHTML = '<div class="nfbig"><b>✓</b><span>passed ' + esc(nfDay(S.passed)) + '</span></div><div class="nfwhat"><h2>You passed the Series 63</h2><p>Its sessions are out of your plan. The lessons stay here for review.</p></div>'; box.appendChild(h); return; }
+  var gone = P.days < 0;
+  h.innerHTML = '<div class="nfbig"><b>' + (gone ? "?" : P.days) + "</b><span>" + (gone ? "the date has passed" : (P.days === 1 ? "day" : "days") + " to " + esc(nfDay(S.date))) + (S.booked ? ", booked" : ", not booked yet") + '</span></div><div class="nfwhat"><h2>' + (gone ? "How did it go?" : P.days === 0 ? "Exam day" : "Next: " + esc(nx.label)) + "</h2><p>" + (gone ? "Mark it passed below, or set the date of the next try. A retake takes 30 days." : P.days === 0 ? "65 questions in 75 minutes. Answer every one: a guess costs nothing." : esc(nx.why)) + "</p></div>" +
+    (gone ? "" : '<div class="nftrack" role="img" aria-label="Reading until two weeks before the exam, then practice exams"><i class="nfdone" style="width:' + at.toFixed(1) + '%"></i><i class="nfturn" style="left:' + rev.toFixed(1) + '%"></i><i class="nfme" style="left:' + at.toFixed(1) + '%"></i></div><div class="nfends"><span>Watch, read and quiz each section</span><span>Practice exams</span></div>');
+  box.appendChild(h);
+}
+function nfHoursPanel(P, today) {
+  var p = el("div", "panel"), S = HUB.s63.set, W = plProjectWeek(HUB.plan, P.project && P.project.from > today ? P.project.from : today, today).filter(function (x) { return x.id === "s63"; })[0], pctDone = Math.min(100, 100 * P.done / (S.hours * 60));
+  var days = W ? Object.keys(W.days).sort().filter(function (k) { return !(k === today && nfWorked()[k] > 0); }) : [];
+  p.innerHTML = '<div class="ph"><h3>Knopman hours</h3><span>' + plHours(Math.round(P.done)) + " of " + S.hours + ' h</span></div><div class="pbar"><span style="width:' + pctDone.toFixed(0) + '%"></span></div>' +
+    (P.over ? "" : '<p class="pnote">' + (P.week ? "<b>" + P.week + " hours a week</b> gets you there in time. The sessions are in your calendar, after schoolwork and never on a game or travel day." : "The hours are done. What is left is practice exams and rest.") + (P.tight ? " That is the most it will plan: at this pace the hours will not all fit, so move the date or lower the hours." : "") + "</p>") +
+    (days.length ? '<div class="clist">' + days.map(function (k) { return "<div><span>" + (k === today ? "Today" : esc(nfDay(k, true))) + "</span><b>" + fmtMin(W.days[k]) + "</b></div>"; }).join("") + "</div>" : "") + (W && W.short >= 15 ? '<p class="pnote">' + plHours(Math.round(W.short)) + " of this week's hours have no free time.</p>" : "");
+  var f = el("div", "row nfform"), m = nfInput("number", "", { min: 5, max: 600, step: 5, placeholder: "min" }), d = nfInput("date", today, { max: today });
+  f.appendChild(nfField("nf_min", "Minutes", m, "width:92px")); f.appendChild(nfField("nf_day", "Day", d, "width:150px"));
+  f.appendChild(btn("Log time", "go sm", function () { var v = Math.round(+m.value); if (!(v > 0) || !d.value) { m.focus(); return; } HUB.s63.hours[nfId()] = { d: d.value, min: Math.min(600, v), at: Date.now() }; nfSave(); }));
+  p.appendChild(el("p", "pnote", "A session ticked off in today's plan counts by itself. Log only what you did on top of that.")); p.appendChild(f);
+  var L = nfLive(HUB.s63.hours).slice(-4).reverse();
+  if (L.length) { var l = el("div", "clist"); L.forEach(function (x) { l.appendChild(nfGone("<span>" + esc(nfDay(x.d)) + "</span>", x.min + " min", "Remove " + x.min + " minutes on " + nfDay(x.d), function () { HUB.s63.hours[x.id] = { del: 1, at: Date.now() }; nfSave(); })); }); p.appendChild(l); }
+  return p;
+}
+/* a row with something to take away again */
+function nfGone(left, right, label, fn) { var r = el("div"); r.innerHTML = left; var b = el("b", "", right + " "), x = btn("×", "ghost sm", fn); x.setAttribute("aria-label", label); b.appendChild(x); r.appendChild(b); return r; }
+function nfScorePanel(st, R, today) {
+  var p = el("div", "panel"), E = nfExams(st);
+  p.innerHTML = '<div class="ph"><h3>Scores</h3><span>pass at 72%, aim for 80%</span></div>' + (E.length ? '<div class="nfbars" role="img" aria-label="Practice exams: ' + E.slice(-10).map(function (x) { return nfPc(x.ok / x.n); }).join(", ") + '">' + E.slice(-10).map(function (x) { var v = x.ok / x.n; return '<div title="' + esc(nfDay(x.d)) + ", " + (x.src === "own" ? "Ascend" : "Knopman") + '"><b>' + nfPc(v) + '</b><i class="' + (v >= NF_AIM ? "hi" : v >= NF_PASS ? "mid" : "lo") + '" style="height:' + Math.max(4, 100 * v).toFixed(0) + '%"></i></div>'; }).join("") + "</div>" : "") +
+    '<p class="pnote">' + (R.ok ? "<b>Two exams in a row at 80% or better.</b> You are ready." : E.length ? "Two whole exams in a row at 80% or better means you are ready." : "Add each Knopman quiz and practice exam here. They decide which section your next session is for.") + "</p>";
+  var f = el("div", "row nfform"), s = el("select"), ok = nfInput("number", "", { min: 0, max: 200, placeholder: "e.g. 47" }), n = nfInput("number", "", { min: 1, max: 200, placeholder: "60" }), d = nfInput("date", today, { max: today });
+  [["all", "Whole practice exam"]].concat(NF_SECTIONS.map(function (x) { return [x.id, x.name]; })).forEach(function (x) { var o = el("option", "", esc(x[1])); o.value = x[0]; s.appendChild(o); });
+  f.appendChild(nfField("nf_what", "What", s, "flex:1 1 210px")); f.appendChild(nfField("nf_ok", "Right", ok, "width:88px")); f.appendChild(nfField("nf_n", "Questions", n, "width:92px")); f.appendChild(nfField("nf_d", "Day", d, "width:150px"));
+  f.appendChild(btn("Add score", "go sm", function () {
+    var a = Math.round(+ok.value), b = Math.round(+n.value || 60);
+    if (ok.value === "" || !(a >= 0) || !(b > 0) || a > b || !d.value) { toast("Right answers cannot be more than the questions.", ""); ok.focus(); return; }
+    st.scores[nfId()] = { d: d.value, s: s.value, ok: a, n: b, src: "km", at: Date.now() }; gmGain("s63", 5, "Score added"); nfSave();
+  }));
+  p.appendChild(f);
+  var L = nfLive(st.scores).slice(-5).reverse();
+  if (L.length) { var l = el("div", "clist"); L.forEach(function (x) { var nm = x.s === "all" ? "Whole exam" : (NF_SECTIONS.filter(function (y) { return y.id === x.s; })[0] || { name: "Quiz" }).name; l.appendChild(nfGone("<span>" + esc(nm) + "<small>" + esc(nfDay(x.d)) + (x.src === "own" ? ", in Ascend" : ", Knopman") + "</small></span>", x.ok + " of " + x.n, "Remove the score of " + nfDay(x.d), function () { st.scores[x.id] = { del: 1, at: Date.now() }; nfSave(); })); }); p.appendChild(l); }
+  return p;
+}
+function nfSectionPanel(st, rows) {
+  var p = el("div", "panel nfsecs"), weak = nfWeak(rows).map(function (r) { return r.id; });
+  p.innerHTML = '<div class="ph"><h3>The eight sections</h3><span>largest first, with its questions out of 60</span></div><p class="pnote">Tick a section once you have watched and read it in Knopman. A section is judged after ten answers.</p>';
+  rows.forEach(function (r) {
+    var d = el("div", "nfsec" + (r.read ? " on" : "")), id = "nf_r_" + r.id;
+    d.innerHTML = '<input type="checkbox" id="' + id + '"' + (r.read ? " checked" : "") + '><label for="' + id + '"><b>' + esc(r.name) + "</b><small>" + r.n + " questions · Knopman " + nfPc(r.km) + " · Ascend " + nfPc(r.own) + (weak.indexOf(r.id) >= 0 ? ' · <em>weak</em>' : "") + '</small><span class="nfbar"><i class="' + (r.score == null ? "" : r.score >= NF_AIM ? "hi" : r.score >= NF_PASS ? "mid" : "lo") + '" style="width:' + (r.score == null ? 0 : 100 * r.score).toFixed(0) + '%"></i></span></label>';
+    d.querySelector("input").onchange = function () { st.read[r.id] = { v: this.checked ? 1 : 0, at: Date.now() }; nfSave(); };
+    var b = btn("Practise", "ghost sm", function () { startNf("sec", 10, r.id); }); b.setAttribute("aria-label", "Practise " + r.name); d.appendChild(b);
+    p.appendChild(d);
+  });
+  return p;
+}
+function nfDatePanel(st, today) {
+  var p = el("div", "panel"), S = st.set, safe = nfRetakeBy(st), late = S.date > safe, f = el("div", "row nfform");
+  p.innerHTML = '<div class="ph"><h3>The exam</h3><span>change anything here</span></div>';
+  function put(id, label, type, key, css, o) { var i = nfInput(type, S[key], o); i.onchange = function () { var v = type === "number" ? +i.value : i.value; if (!v) { i.value = S[key]; return; } nfSet(key, type === "number" ? Math.max(1, Math.min(200, v)) : v); }; f.appendChild(nfField(id, label, i, css)); }
+  put("nf_date", "Exam date", "date", "date", "width:160px"); put("nf_by", "Must be done before", "date", "by", "width:160px"); put("nf_start", "Start studying", "date", "start", "width:160px"); put("nf_hours", "Hours it needs", "number", "hours", "width:110px", { min: 1, max: 200 });
+  p.appendChild(f);
+  var c = el("label", "nfcheck"), k = nfInput("checkbox"); k.id = "nf_booked"; k.checked = S.booked; k.onchange = function () { nfSet("booked", k.checked); }; c.appendChild(k); c.appendChild(document.createTextNode(" It is booked")); p.appendChild(c);
+  p.appendChild(el("p", "pnote", (S.date >= S.by ? "<b>This date is not before " + esc(nfDay(S.by)) + ".</b> " : "") + (late ? "If you fail, the next try has to wait 30 days. To leave room for one before " + esc(nfDay(S.by)) + ", sit by <b>" + esc(nfDay(safe)) + "</b>." : "A first try on this date leaves room for one retake before " + esc(nfDay(S.by)) + ".") + ' Knopman recommends 30 to 40 hours. If a firm has not enrolled you, you enroll with <a href="https://www.finra.org/registration-exams-ce/qualification-exams/series63" target="_blank" rel="noopener">FINRA</a>: $147, and then 120 days to sit it.'));
+  p.appendChild(btn(S.passed ? "Not passed after all" : "I passed", S.passed ? "ghost sm" : "sm", function () { if (!S.passed) { gmGain("s63", 100, "Series 63 passed"); nfSet("passed", today); } else nfSet("passed", ""); }));
+  return p;
+}
+function nfItemsPanel(S) {
+  var p = el("div", "panel"), l = el("div", "clist"), f = el("div", "row nfform"), i = nfInput("text", "", { placeholder: "e.g. Class recording", maxLength: 80 });
+  p.innerHTML = '<div class="ph"><h3>Your Knopman package</h3><a href="https://knopman.com/series-63" target="_blank" rel="noopener">Open Knopman ›</a></div><p class="pnote">What the $200 package lists on their site. Correct it if yours is different. Where Ascend and Knopman differ on a rule, go with Knopman.</p>';
+  S.items.forEach(function (x, k) { l.appendChild(nfGone("<span>" + esc(x) + "</span>", "", "Remove " + x, function () { nfSet("items", S.items.filter(function (_, j) { return j !== k; })); })); });
+  p.appendChild(l);
+  var add = function () { if (!i.value.trim()) { i.focus(); return; } nfSet("items", S.items.concat([i.value.trim()])); };
+  i.onkeydown = function (e) { if (e.key === "Enter") add(); };
+  f.appendChild(nfField("nf_item", "Something else it includes", i, "flex:1 1 180px")); f.appendChild(btn("Add", "ghost sm", add)); p.appendChild(f);
+  return p;
+}
+
+/* ---- the sets: a whole exam, fifteen mixed, or one section ---- */
+function startNf(kind, n, sec) {
+  var set = sec ? NF_SECTIONS.filter(function (s) { return s.id === sec; }).map(function (s) { return Array.apply(null, Array(n)).map(function (_, i) { return { s: sec, d: s.drills[i % s.drills.length] }; }); })[0] : nfDraw(n, Math.random), seq = set.map(function (x) { return "s63:" + x.d; });
+  clockTouch(); CLOCK.s.sess = 0;
+  sess = { kind: "apply", applyKind: kind, course: "s63", pool: seq, seq: seq, secOf: set.map(function (x) { return x.s; }), by: {}, ctx: { last: null, retry: [], idle: 1 }, n: 0, ok: 0, secs: 0, cap: n, limit: kind === "mock" ? 75 : 0, from: {} };
+  cp = null; goDrill();
+}
+/* each answer of a set, by section; a whole exam finished is a score like Knopman's */
+function nfAnswered(ok) { if (!sess || !sess.secOf) return; var s = sess.secOf[sess.n - 1], b = sess.by[s] || (sess.by[s] = [0, 0]); b[1]++; if (ok) b[0]++; }
+function nfSetEnd(S) { if (S.applyKind === "mock" && S.n >= S.cap) HUB.s63.scores[nfId()] = { d: todayKey(), s: "all", ok: S.ok, n: S.n, src: "own", by: S.by, at: Date.now() }; }
+function drawNfApply(box) {
+  var A = HUB.apply || {}, g = el("div", "scen");
+  [["mix", 15, "15 mixed questions", "In the exam's proportions, each explained as you answer. About 15 minutes."], ["mock", 60, "Practice exam", "60 questions in the exam's proportions, 75 minutes, 43 to pass. The score goes on your exam plan when you finish it."]].forEach(function (x) {
+    var a = el("a"), r = A["s63:" + x[0]]; a.href = "#/c/s63/apply"; a.innerHTML = "<b>" + x[2] + "</b><span>" + x[3] + '</span><div class="sc">' + (r && r.n ? plural(r.n, "time") + ", average " + pct(r.sum / r.n) + ", best " + pct(r.best) : "not yet tried") + "</div>"; a.onclick = function (e) { e.preventDefault(); startNf(x[0], x[1]); }; g.appendChild(a);
+  });
+  box.appendChild(g);
+  box.appendChild(el("p", "pnote", "These questions are Ascend's own, written from the public rules, so they are extra practice. Knopman's practice and benchmark exams are the better guide to your real score. One section at a time: use Practise on the <a href=\"#/c/s63/exam\">exam plan</a>."));
+}
+
+/* ============================================================
    UI 5: Apply. The conversation simulator, dictation and writing
    sessions, the immersion log, and the chess Apply tab.
    ============================================================ */
@@ -32632,6 +33596,7 @@ function drawApply(box, c, arg) {
   }
   if (c.kind === "school") { drawMathApply(box, c, arg); return; }
   if (c.kind === "quant") { drawQuant(box, null, true); return; }
+  if (c.kind === "cert") { drawNfApply(box); return; }
   if (c.kind !== "lang") { box.appendChild(el("div", "empty", "Nothing to apply here yet.")); return; }
   var sub = arg || "conv";
   var nav2 = el("nav", "subnav"); nav2.innerHTML = c.apply.map(function (a) { return '<a href="#/c/' + c.id + '/apply/' + a.id + '"' + (sub === a.id ? ' aria-current="page"' : '') + '>' + esc(a.label) + '</a>'; }).join(""); box.appendChild(nav2);
@@ -32708,7 +33673,8 @@ function startApplySession(c, kind, mode) {
 }
 var _endSession = endSession;
 endSession = function () {
-  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, sess.applyKind === "timed" ? score : (sess.pts || 0) / sess.n); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
+  if (sess && sess.kind === "apply" && sess.n) { var score = sess.ok / sess.n; applyRecord(sess.course, sess.applyKind, easeTimed() ? score : (sess.pts || 0) / sess.n); gmGain(sess.course, Math.round(20 * score), ({ listen: "Dictation", timed: "Timed set", mix: "Mixed questions", mock: "Practice exam", sec: "One section" }[sess.applyKind] || "Writing") + ": " + Math.round(100 * score) + "%"); }
+  if (sess && sess.secOf) nfSetEnd(sess);
   if (sess && sess.kind === "rush" && sess.n >= 5) applyRecord("chess", "rush", sess.ok / sess.n);
   _endSession();
 };

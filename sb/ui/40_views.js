@@ -51,7 +51,7 @@ function route() {
     if (view === "home") drawHome(main);
     else if (view === "calendar") drawCalendar(main, parts[1] || "week");
     else if (view === "skills") drawSkills(main);
-    else if (view === "c") drawCourse(main, parts[1], parts[2] || "learn", parts[3]);
+    else if (view === "c") drawCourse(main, parts[1], parts[2] || (parts[1] === "s63" ? "exam" : "learn"), parts[3]);
     else if (view === "poker") drawPoker(main, parts.slice(1));
     else if (view === "school") drawSchool(main, parts[1], parts[2]);
     else if (view === "quant") drawQuant(main, parts[1]);
@@ -85,18 +85,18 @@ function go(h) { location.hash = h; }
 
 /* ============================================================ TODAY ============================================================ */
 /* each track's colour, and the colour of text on it, are variables in app.tpl.html so they follow the theme */
-var TRACKS = ["poker", "chess", "sv", "he", "es", "quant", "polymath", "math250", "stat455", "math340"], TRACK_COLOR = {};
+var TRACKS = ["poker", "chess", "sv", "he", "es", "quant", "polymath", "math250", "stat455", "math340", "s63"], TRACK_COLOR = {};
 TRACKS.forEach(function (k) { TRACK_COLOR[k] = "var(--k-" + k + ")"; if (COURSES[k]) COURSES[k].color = TRACK_COLOR[k]; });
 SCHOOL_COURSES.forEach(function (sc) { sc.color = trackColor("school:" + sc.id); });
-function trackSlug(k) { if (k.indexOf("goal:") === 0) return lifeSlug(k.slice(5)); k = k.replace(/^school:/, ""); return TRACKS.indexOf(k) >= 0 ? k : "school"; }   /* assignments, projects and a course without a colour of its own share one */
+function trackSlug(k) { if (k.indexOf("goal:") === 0) return lifeSlug(k.slice(5)); k = k.replace(/^school:/, "").replace(/^project:s63$/, "s63"); return TRACKS.indexOf(k) >= 0 ? k : "school"; }   /* assignments, projects and a course without a colour of its own share one */
 function trackColor(k) { return "var(--k-" + trackSlug(k) + ")"; }
 function trackOn(k) { return "var(--o-" + trackSlug(k) + ")"; }
-function trackGlyph(k) { if (k.indexOf("goal:") === 0) return lifeGlyph(k.slice(5)); var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.glyph : COURSES[k] && COURSES[k].glyph ? COURSES[k].glyph : { poker: "♠", quant: "Σ", polymath: "✶" }[k] || (k.indexOf("project:") === 0 ? "◆" : "✎"); }
+function trackGlyph(k) { if (k.indexOf("goal:") === 0) return lifeGlyph(k.slice(5)); var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.glyph : COURSES[k] && COURSES[k].glyph ? COURSES[k].glyph : { poker: "♠", quant: "Σ", polymath: "✶", "project:s63": "63" }[k] || (k.indexOf("project:") === 0 ? "◆" : "✎"); }
 /* hand a node its track's paint: --tc behind, --on for what sits on it */
 function paint(node, k) { node.style.setProperty("--tc", trackColor(k)); node.style.setProperty("--on", trackOn(k)); return node; }
-function trackName(k) { if (k === "poker") return "Poker"; if (k === "polymath") return "Polymath"; if (k.indexOf("goal:") === 0) return (LIFE.goals[k.slice(5)] || { title: "Goal" }).title; if (k.indexOf("due:") === 0) return "Assignment"; if (k.indexOf("project:") === 0) return (HUB.plan.projects.filter(function (p) { return "project:" + p.id === k; })[0] || { n: "Project" }).n; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.code : k; } return COURSES[k] ? COURSES[k].name : k; }
+function trackName(k) { if (k === "poker") return "Poker"; if (k === "polymath") return "Polymath"; if (k.indexOf("goal:") === 0) return (LIFE.goals[k.slice(5)] || { title: "Goal" }).title; if (k.indexOf("due:") === 0) return "Assignment"; if (k === "project:s63") return "Series 63"; if (k.indexOf("project:") === 0) return (HUB.plan.projects.filter(function (p) { return "project:" + p.id === k; })[0] || { n: "Project" }).n; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc ? sc.code : k; } return COURSES[k] ? COURSES[k].name : k; }
 function blockLabel(b) { return b.school || b.label.indexOf(":") > 0 && b.label.indexOf(trackName(b.skill)) === 0 ? b.label : trackName(b.skill) + ": " + b.label; }
-function trackHref(k) { if (k.indexOf("goal:") === 0) return "#/goals"; if (k.indexOf("project:") === 0) return "#/school"; if (k === "poker" || k === "polymath") return "#/" + k; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
+function trackHref(k) { if (k.indexOf("goal:") === 0) return "#/goals"; if (k === "project:s63") return "#/c/s63/exam"; if (k.indexOf("project:") === 0) return "#/school"; if (k === "poker" || k === "polymath") return "#/" + k; if (k.indexOf("school:") === 0) { var sc = SCHOOL_COURSES.filter(function (x) { return "school:" + x.id === k; })[0]; return sc && sc.native ? "#/c/" + sc.native : "#/school/" + k.slice(7); } return "#/c/" + k; }
 /* a review block longer than one sitting starts a session of exactly its minutes; reading starts its clock */
 function blockSitting(b) { return b.kind === "review" && !b.done && COURSES[b.skill] && b.skill !== "poker" && (b.again || b.total > b.min + 2); }
 function startBlock(b) {
@@ -134,11 +134,13 @@ function drawCourse(box, cid, tab, arg) {
   head.innerHTML = '<div class="cg" aria-hidden="true">' + c.glyph + '</div><div><div class="crumbs">' + homeCrumb(c) + '<span>›</span>' + esc(c.name) + '</div><h1>' + esc(c.name) + '</h1><p>' + esc(c.blurb) + '</p><div class="cmeta"><span>Level: <b>' + esc(lv.name) + '</b></span><span>Lessons: <b>' + courseLessonsPassed(c) + ' / ' + courseLessonsTotal(c) + '</b></span><span>Due today: <b>' + due + '</b></span><span>XP: <b>' + xpOf(plog, cid).toLocaleString() + '</b> · ' + esc(rankIn(c.ranks, xpOf(plog, cid)).name) + '</span></div></div>';
   box.appendChild(head);
   var tabs = [["learn", "Learn"], ["practice", "Practice"], ["apply", c.kind === "quant" ? "Games" : "Apply"], ["level", "Level"], ["library", "Library"]];
+  if (c.kind === "cert") tabs.unshift(["exam", "Exam plan"]);
   if (c.classes) tabs.splice(1, 0, ["syllabus", "Syllabus"]);
   var nav = el("nav", "subnav"); nav.innerHTML = tabs.map(function (t) { return '<a href="#/c/' + cid + '/' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === "practice" && due ? ' <span class="nbadge">' + due + '</span>' : '') + '</a>'; }).join("");
   box.appendChild(nav);
   var body = el("div"); box.appendChild(body);
   if (tab === "learn") drawPath(body, c);
+  else if (tab === "exam" && c.kind === "cert") drawExamPlan(body);
   else if (tab === "syllabus" && c.classes) drawSyllabus(body, c);
   else if (tab === "practice") drawPractice(body, c, arg);
   else if (tab === "apply") drawApply(body, c, arg);
@@ -347,13 +349,13 @@ function drawPractice(box, c, sub) {
 function drawLevel(box, c) {
   var lv = courseLevel(c.id);
   var hero = el("div", "lvhero");
-  hero.innerHTML = '<div class="lvrate">' + (lv.score ? Math.round(lv.score) : "–") + '<small>' + (c.kind === "lang" ? "CEFR score" : c.kind === "school" || c.kind === "quant" ? "of 100" : "rating") + '</small></div><div><div class="lvname">' + esc(lv.name) + '</div><div class="lvabout">' + esc(lv.about) + '</div><div class="lvbar"><span style="width:' + Math.round(100 * Math.max(0, Math.min(1, lv.toNext))) + '%"></span></div><div class="lvcap">' + (lv.next ? Math.round(100 * lv.toNext) + "% of the way to " + esc(lv.next.name) : "the top level") + '</div></div>';
+  hero.innerHTML = '<div class="lvrate">' + (lv.score ? Math.round(lv.score) : "–") + '<small>' + (c.kind === "lang" ? "CEFR score" : c.kind === "school" || c.kind === "quant" || c.kind === "cert" ? "of 100" : "rating") + '</small></div><div><div class="lvname">' + esc(lv.name) + '</div><div class="lvabout">' + esc(lv.about) + '</div><div class="lvbar"><span style="width:' + Math.round(100 * Math.max(0, Math.min(1, lv.toNext))) + '%"></span></div><div class="lvcap">' + (lv.next ? Math.round(100 * lv.toNext) + "% of the way to " + esc(lv.next.name) : "the top level") + '</div></div>';
   box.appendChild(hero);
   var g = el("div", "grid2");
   var d = el("div", "panel"); d.innerHTML = '<div class="ph"><h3>What the level is made of</h3></div><div class="clist">' + lv.detail.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b>" + esc(String(x[1])) + "</b></div>"; }).join("") + '</div>' +
-    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and ' + (c.boards ? "proofs given cleanly at the whiteboard" : "your best timed set") + ' 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : c.kind === "quant" ? '<p class="pnote">Each game counts one sixth: your median of the last five runs against its target. A run at Guided is worth up to 25% of the game, Easy 45%, Medium 70% and Full all of it. The lessons are counted beside it, not in it.</p>' : "");
+    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and ' + (c.boards ? "proofs given cleanly at the whiteboard" : "your best timed set") + ' 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : c.kind === "quant" ? '<p class="pnote">Each game counts one sixth: your median of the last five runs against its target. A run at Guided is worth up to 25% of the game, Easy 45%, Medium 70% and Full all of it. The lessons are counted beside it, not in it.</p>' : c.kind === "cert" ? '<p class="pnote">Lessons passed here count 30, and your last two whole practice exams, against 80%, count 70. Knopman\'s and Ascend\'s exams both count.</p>' : "");
   g.appendChild(d);
-  var lad = el("div", "panel"); var L = c.kind === "lang" ? LG_CEFR : c.kind === "chess" ? CHL_LEVELS : c.kind === "school" ? c.stages.map(function (S) { return { name: S.title, about: S.blurb }; }) : c.kind === "quant" ? QT_LEVELS.map(function (x) { return { name: x.name, about: "from " + x.min + " of 100" }; }) : [];
+  var lad = el("div", "panel"); var L = c.kind === "lang" ? LG_CEFR : c.kind === "chess" ? CHL_LEVELS : c.kind === "school" ? c.stages.map(function (S) { return { name: S.title, about: S.blurb }; }) : c.kind === "quant" ? QT_LEVELS.map(function (x) { return { name: x.name, about: "from " + x.min + " of 100" }; }) : c.kind === "cert" ? NF_LEVELS : [];
   lad.innerHTML = '<div class="ph"><h3>The ladder</h3></div><div class="ladder">' + L.map(function (x, i) { return '<div class="' + (i === lv.index ? "cur" : i < lv.index ? "done" : "") + '"><b>' + esc(x.name) + '</b><span>' + esc(x.about) + '</span></div>'; }).join("") + '</div>';
   g.appendChild(lad); box.appendChild(g);
   if (c.kind === "lang") drawImmersionLog(box, c);

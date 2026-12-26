@@ -35,7 +35,7 @@ var PL_DAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 var PL_KINDS = { class: "Class", hockey: "Hockey", game: "Game or travel", work: "Work", other: "Busy" };
 /* every track the planner knows, with its starting priority (3 focus, 2 normal, 1 light, 0 paused);
    a track missing from a saved priority map counts as 2, the same as the settings page shows it */
-var PL_TRACKS = [["poker", 2], ["chess", 2], ["sv", 3], ["he", 3], ["es", 3], ["polymath", 2], ["quant", 1]];
+var PL_TRACKS = [["poker", 2], ["chess", 2], ["sv", 3], ["he", 3], ["es", 3], ["polymath", 2], ["quant", 1], ["s63", 2]];
 var PL_PRIORITY_DEFAULT = 2;
 
 function plDefault() {
@@ -225,18 +225,20 @@ function plDueWork(S, dk, today) {
    plWorked: { projectId: { day: minutes ticked } }, set by the hub. Today's own ticks do not shrink today's session, so it stays put.
    from: the first day that can still hold work (the real today). [{ id, n, min, goal, done, days: { day: min }, short }] for the week of dk */
 var plWorked = {};
+var plExtra = [];   /* projects worked out from something else (the Series 63 hours, sb/s63.js), set by the hub and never saved. They take what the saved ones leave */
 /* the day of the week that takes the most: S.big = 0 to 6, or null for none. It gets the longest project session, school lessons
    that could go on any day, one more new lesson and half a goal more reading. Its night is as protected as any other */
 function plBig(S, wd) { return S.big != null && S.big !== "" && +S.big === wd; }
 var PL_PROJ_MIN = 45, PL_PROJ_SIT = 90, PL_PROJ_MAX = 180, PL_PROJ_SHARE = 0.6;
 function plProjectWeek(S, dk, today) {
-  if (!dk || !S.projects || !S.projects.length) return [];
+  var P = (S.projects || []).concat(plExtra);
+  if (!dk || !P.length) return [];
   var sun = plKeyAdd(dk, -plKeyDate(dk).getDay()), week = [], room = null, k, i;
   for (i = 0; i < 7; i++) week.push(plKeyAdd(sun, i));
   today = today || dk;
   function share(k) { return plBig(S, plKeyDate(k).getDay()) ? 2 : 1; }
   function sum(ks) { return ks.reduce(function (a, k) { return a + share(k); }, 0); }
-  return S.projects.filter(function (p) { return p.h > 0; }).map(function (p) {
+  return P.filter(function (p) { return p.h > 0; }).map(function (p) {
     var on = week.filter(function (k) { return (!p.from || k >= p.from) && (!p.to || k <= p.to); }), did = plWorked[p.id] || {}, before = 0, all = 0;
     if (!on.length) return null;
     week.forEach(function (k) { var m = did[k] || 0; all += m; if (k < today) before += m; });
@@ -546,7 +548,7 @@ function plWeekLines(S) {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { plProjectWeek: plProjectWeek, plProjectWork: plProjectWork, plWorked: plWorked, plBig: plBig,
+if (typeof module !== "undefined") module.exports = { plProjectWeek: plProjectWeek, plProjectWork: plProjectWork, plWorked: plWorked, plExtra: plExtra, plBig: plBig,
   PL_EARLY: PL_EARLY, plEarlyOff: plEarlyOff, plWake: plWake, plNight: plNight, plIsGame: plIsGame, plGameDay: plGameDay, plReady: plReady,
   PL_DAYS: PL_DAYS, PL_DAYS_SHORT: PL_DAYS_SHORT, PL_KINDS: PL_KINDS, PL_TRACKS: PL_TRACKS, plDefault: plDefault, plPriority: plPriority, plMins: plMins, plFmt: plFmt, plFmt24: plFmt24,
   plBusy: plBusy, plBusyRaw: plBusyRaw, plSleepMins: plSleepMins, plHas: plHas, plFree: plFree, plFreeMinutes: plFreeMinutes, plBudget: plBudget, plPlan: plPlan, plPlace: plPlace, plNote: plNote, plForecast: plForecast, plWeekLines: plWeekLines,

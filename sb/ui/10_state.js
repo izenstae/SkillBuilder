@@ -47,6 +47,7 @@ function hubHydrate(st) {
   HUB.plan.priority = Object.assign(plDefault().priority, (st.plan || {}).priority || {});
   HUB.pace = Object.assign({}, st.pace || {});
   HUB.quant = Object.assign(qtNew(), st.quant || {});
+  HUB.s63 = nfNorm(st.s63);
   rebind();
   ensureLessonSkills();
   return HUB;
@@ -406,6 +407,7 @@ function courseLevel(cid) {
   }
   if (c.kind === "school") return mathLevel(c);
   if (c.kind === "quant") { var Q = qtLevel(HUB.quant); Q.detail = Q.detail.concat([["Lessons passed", courseLessonsPassed(c) + " of " + courseLessonsTotal(c)]]); return Q; }
+  if (c.kind === "cert") return nfLevel(HUB.s63, courseLessonsPassed(c), courseLessonsTotal(c));
   if (c.kind === "lang") return langLevel(c, { skills: skills, progress: progress, plog: plog, applyScores: applyScores(cid), hours: loggedHours(cid) });
   if (c.kind === "chess") {
     var S = HUB.chess ? chlSummary(HUB.chess) : null, lessons = courseLessonsPassed(c);
@@ -437,6 +439,7 @@ function buildDemand() {
   projectWorked();
   var D = {}, now = Date.now(), key = todayKey(), by = (plog[key] || {}).by || {};
   hubSkills().forEach(function (cid) {
+    if (cid === "s63" && HUB.s63.set.passed) return;   /* passed: nothing more to plan */
     var c = COURSES[cid], due = dueIds(cid), nx = nextLesson(c), lv = courseLevel(cid);
     var ap = c.apply && c.apply[0];
     D[cid] = { name: c.name, due: due.length, dueMin: dueMinutes(due), overdue: overdueDays(due), level: lv.index,
@@ -479,6 +482,7 @@ function assignBlocks(S, dk, today) {
 /* a project's session for the day. Ticking it adds its minutes to the week's hours */
 function projectBlocks(S, dk, today) {
   return plProjectWork(S, dk, today).map(function (p) {
+    if (p.id === "s63") { var nx = nfNext(HUB.s63, nfRows(), dk); return { skill: "project:s63", kind: "project", id: "session", min: p.min, label: "Series 63: " + nx.label, href: "#/c/s63/exam", school: true, why: nx.why + " " + plHours(p.goal) + " this week" + (p.done ? ", " + plHours(p.done) + " done" : "") + "." }; }
     return { skill: "project:" + p.id, kind: "project", id: "session", min: p.min, label: p.n + ": work session", href: "#/school", school: true,
       why: plHours(p.goal) + " this week" + (p.done ? ", " + plHours(p.done) + " done so far" : "") + ". Mark it done to add it to the week." };
   });
@@ -487,7 +491,9 @@ function projectBlocks(S, dk, today) {
 function projectWorked() {
   var L = HUB.gstate.planLog || {}, out = {};
   Object.keys(L).forEach(function (k) { var t = (L[k] || {}).t || {}; Object.keys(t).forEach(function (f) { var x = t[f]; if (x && x.s && x.s.indexOf("project:") === 0) { var id = x.s.slice(8), o = out[id] || (out[id] = {}); o[k] = (o[k] || 0) + (+x.m || 0); } }); });
+  var log = nfLogged(HUB.s63); if (Object.keys(log).length) { out.s63 = out.s63 || {}; Object.keys(log).forEach(function (k) { out.s63[k] = (out.s63[k] || 0) + log[k]; }); }
   plWorked = out;
+  var x = nfPlan(HUB.s63, out.s63, todayKey()).project; plExtra.length = 0; if (x && HUB.plan.priority.s63 !== 0) plExtra.push(x);   /* paused in the settings: its hours too */
 }
 /* today's plan: school blocks come first and are built from the course's own list, not the generic rule. Everything is what is
    left of the day from now, and a block that is finished shows as done. The week (sb/week.js) may ask for pages ahead */
