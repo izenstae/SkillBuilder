@@ -330,7 +330,7 @@ var LG_CEFR = [
   { min: 92, name: "C2", about: "Mastery. Near-native: nuance, idiom, register, anything you read or hear." }
 ];
 var LG_NEED = { sv: 700, he: 1100 };    /* FSI hours to professional working proficiency: Swedish category I, Hebrew category III */
-var LG_WORDS = 450;                      /* the vocabulary anchor when a course does not say how many words it has (the courses hold 425–1,121) */
+var LG_WORDS = 450;                      /* the vocabulary anchor when a course does not say how many words it has (the courses hold 1,016 to 1,121) */
 /* vocabulary: 25 points for words known, 10 more for words automatic, each on a log curve anchored at the course's word count
    (st.total), so the term never falls when a word is promoted and all words automatic scores the full 35 */
 function lgLevelScore(st) {

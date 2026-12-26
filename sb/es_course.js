@@ -123,6 +123,8 @@
   add(vocabLesson("es_v12", "Society and news", "Politics, money, the world", "The front page of El País, which is where B1 reading begins.", "Greek -ma nouns are masculine despite the -a: el problema, el sistema, el clima, el idioma, el programa. A list worth memorising as a chant."));
   add(vocabLesson("es_v13", "Connectors", "Porque, aunque, sin embargo, todavía", "The words that join sentences into arguments.", "Some connectors decide the mood of the clause after them: porque, ya que + indicative; mientras + indicative for what is happening, + subjunctive for the future or hypothetical (mientras vivas); para que, antes de que, a menos que + subjunctive; aunque with either, by meaning (the subjunctive lessons)."));
   add(vocabLesson("es_v14", "Idioms and the words that make you sound Spanish", "Vale, venga, echar de menos, ojalá", "Thirty expressions a textbook never teaches.", "Vale and venga are Spain; Latin America says bueno, dale, órale (Mexico), listo. Ojalá (from Arabic 'God willing') takes the subjunctive and expresses every wish you have."));
+  /* the words from 425 to 1,000: es_v15 to es_v34, written in es_words.js */
+  ES_WORDS.forEach(function (s) { add(vocabLesson(s.id, s.title, s.sub, s.gist, s.intro)); });
 
   /* ---------------- stage 4: tenses and moods ---------------- */
   add({ id: "es_pret", mode: "espret", pass: 7, of: 10, title: "The preterite", sub: "What happened", gist: "The past of completed events. Regular endings plus a dozen irregular stems that appear in every story.",
@@ -196,19 +198,20 @@
   var PATH = [
     { title: "Sounds", sub: "Vowels, consonants, stress", blurb: "Five pure vowels, the consonant rules, and where the stress falls.", ids: ["es_sounds", "es_stress", "es_pairs"] },
     { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, ser and estar, the core verbs, numbers, time and the first nouns.", ids: ["es_v1", "es_v2", "es_num", "es_v3", "es_v4"] },
-    { title: "Grammar core", sub: "Gender, the present, ser/estar, pronouns", blurb: "El/la, plurals and agreement, the three conjugations, ser versus estar, reflexives, gustar, object pronouns, and six verb phrases that give you a future and a past before you learn the tenses.", ids: ["es_gender", "es_plural", "es_pres", "es_serestar", "es_refl", "es_gustar", "es_pron", "es_peri"] },
+    { title: "Grammar core", sub: "Gender, the present, ser/estar, pronouns", blurb: "El/la, plurals and agreement, the three conjugations, ser versus estar, reflexives, gustar, object pronouns, and six verb phrases that give you a future and a past before you learn the tenses, with the little words and the everyday verbs and adjectives that fill them.", ids: ["es_gender", "es_v15", "es_plural", "es_v18", "es_pres", "es_v17", "es_serestar", "es_refl", "es_gustar", "es_v16", "es_pron", "es_peri"] },
     { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["es_conv", "es_r1", "es_dict", "es_write", "es_shadow"] },
-    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "A hundred and fifty words by theme, with comparison and the two words for 'for'.", ids: ["es_v5", "es_v6", "es_comp", "es_v7", "es_v8", "es_porpara", "es_v9"] },
-    { title: "Telling what happened", sub: "The pasts", blurb: "The preterite, the imperfect and choosing between them, the perfect tenses, and two readers that use them.", ids: ["es_pret", "es_imp", "es_r2", "es_v10", "es_perf", "es_v11", "es_r3"] },
-    { title: "Plans, requests and the news", sub: "Future, commands, se", blurb: "The future and conditional, commands, se without a person, and the words for society and argument.", ids: ["es_fut", "es_cmd", "es_v12", "es_se", "es_v13", "es_r4", "es_r5"] },
+    { title: "Everyday life", sub: "Food, routines, the city, work, the body", blurb: "Family, food, home, town, work, the body and the calendar: 270 words by theme, with comparison and the two words for 'for'.", ids: ["es_v20", "es_v5", "es_v21", "es_v6", "es_comp", "es_v22", "es_v7", "es_v8", "es_porpara", "es_v9", "es_v24"] },
+    { title: "Telling what happened", sub: "The pasts", blurb: "The preterite, the imperfect and choosing between them, the perfect tenses, and two readers that use them.", ids: ["es_pret", "es_imp", "es_r2", "es_v10", "es_v19", "es_perf", "es_v11", "es_v23", "es_r3"] },
+    { title: "Plans, requests and the news", sub: "Future, commands, se", blurb: "The future and conditional, commands, se without a person, and the words for society and argument.", ids: ["es_fut", "es_v25", "es_cmd", "es_v12", "es_se", "es_v26", "es_v13", "es_r4", "es_v27", "es_r5"] },
     { title: "Wishes, doubts and conditions", sub: "The subjunctive, B1 to B2", blurb: "The subjunctive's forms and when to choose it, 'if I had, I would', relative clauses, idioms, and a B2 reader.", ids: ["es_subj", "es_mood", "es_si", "es_rel", "es_v14", "es_r6"] },
+    { title: "Toward a thousand words", sub: "From 800 to over 1,000", blurb: "Seven more sets: physical verbs, health, study and work, the news, nature, character, and the words of an argument.", ids: ["es_v28", "es_v29", "es_v30", "es_v31", "es_v32", "es_v33", "es_v34"] },
     { title: "The pro path", sub: "B1 to native", blurb: "The hours, the sources, and the log.", ids: ["es_pro"] }
   ];
 
   function pick(a, rnd) { return a[((rnd || Math.random)() * a.length) | 0]; }
   function tts(text, caps) { return caps && caps.tts ? { text: text, lang: LG_LANG.es.code } : null; }
   /* the example sentence of every word, with the level of its set, for dictation */
-  var EXAMPLES = lgExamples(V, "es", { es_v1: "A1", es_v2: "A1", es_v3: "A1", es_v4: "A1", es_v12: "B1", es_v13: "B1", es_v14: "B1" });
+  var EXAMPLES = lgExamples(V, "es", { es_v1: "A1", es_v2: "A1", es_v3: "A1", es_v4: "A1", es_v12: "B1", es_v13: "B1", es_v14: "B1", es_v27: "B1", es_v31: "B1", es_v33: "B1", es_v34: "B1" });
   var DRILLS = {
     essound: { name: "Sound rules", target: 6, gen: function (ctx) {
       var row = pick(ES_SOUNDS, ctx.rnd), opts = lgOptions(row[1], ES_SOUND_RULES, 3, ctx.rnd, "es");
@@ -303,7 +306,7 @@
   registerCourse({
     id: "es", name: "Spanish", short: "ES", glyph: "Ñ", kind: "lang", lang: "es", color: "#D14B41",
     tagline: "Reading, writing, listening and speaking, from the sounds to native.",
-    blurb: "Five vowels and a stress rule, 425 core words, the verb system from the present to the imperfect subjunctive, scripted conversation, dictation and translation, and a logged immersion programme with the richest native material of any language.",
+    blurb: "Five vowels and a stress rule, a thousand core words, the verb system from the present to the imperfect subjunctive, scripted conversation, dictation and translation, and a logged immersion programme with the richest native material of any language.",
     path: PATH, lessons: LESSONS, drills: DRILLS, vocab: V, formulas: FORMULAS, glossary: GLOSSARY, reading: READING, ranks: RANKS,
     dialogues: ES_DIALOGUES, readings: ES_READINGS, need: 700,
     apply: [{ id: "conv", label: "Conversation", blurb: "Six scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Spanish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]

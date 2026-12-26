@@ -2,7 +2,7 @@
 var vm = require("vm"), fs = require("fs"), path = require("path");
 var ctx = { console: console };
 vm.createContext(ctx);
-["src/ease.js", "sb/lang.js", "sb/core.js", "sb/lang_ease.js", "sb/sv_data.js", "sb/sv_more.js", "sb/sv_course.js", "sb/he_data.js", "sb/he_data2.js", "sb/he_more.js", "sb/he_course.js", "sb/es_data.js", "sb/es_more.js", "sb/es_course.js"].forEach(function (f) {
+["src/ease.js", "sb/lang.js", "sb/core.js", "sb/lang_ease.js", "sb/sv_data.js", "sb/sv_more.js", "sb/sv_course.js", "sb/he_data.js", "sb/he_data2.js", "sb/he_words.js", "sb/he_more.js", "sb/he_course.js", "sb/es_data.js", "sb/es_words.js", "sb/es_more.js", "sb/es_course.js"].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f });
 });
 var n = 0, fails = 0;
@@ -42,6 +42,23 @@ var rnd = (function () { var a = 4242; return function () { a = (a + 0x6D2B79F5)
     for (var k = 0; k < 600; k++) { var q = c.drills[L.mode].gen({ rnd: rnd, caps: {} }); seen[q.question + q.answer] = 1; if (cid === "sv") (q.accept || [q.answer]).forEach(function (a) { var e = ctx.lgSvOrder(a); ok(!e, "sv " + L.mode + " answer is in Swedish order: " + a); }); }
     ok(Object.keys(seen).length >= 14, cid + " " + L.mode + " has " + Object.keys(seen).length + " questions");
   });
+});
+
+/* a thousand words, none taught twice, each new one with a sentence and a place in the path */
+var TWICE = ["esperar", "tiempo", "\u05D7\u05D1\u05E8\u05D4", "\u05E9\u05DC\u05D5\u05DD"];   /* two meanings, one lesson each */
+["es", "he"].forEach(function (cid) {
+  var c = ctx.COURSES[cid], seen = {}, total = 0;
+  Object.keys(c.words).filter(function (k) { return k.indexOf(cid + "_v") === 0; }).forEach(function (k) {
+    ok(c.stages.some(function (s) { return s.lessons.some(function (L) { return L.id === k; }); }), k + " is in the path");
+    c.words[k].forEach(function (it) {
+      total++;
+      ok(it.w && it.g && it.pos && /[.!?]$/.test(it.ex) && /[.!?)]$/.test(it.exg), it.id + " " + it.w + " has a meaning and a whole example");
+      var w = cid === "he" ? it.w : it.w.toLowerCase(), bare = cid === "he" ? ctx.lgStrip(w) : w;
+      ok(!seen[w] || TWICE.indexOf(bare) >= 0, it.id + " " + it.w + " is already taught in " + seen[w]);
+      seen[w] = it.id;
+    });
+  });
+  ok(total >= 1000, cid + " teaches a thousand words, got " + total);
 });
 
 /* articles */
