@@ -41,6 +41,7 @@ function hubHydrate(st) {
   HUB.plan = Object.assign(plDefault(), st.plan || {});
   if ((st.plan || {}).big === undefined) HUB.plan.big = 0;
   if (!Array.isArray((st.plan || {}).projects)) HUB.plan.projects = JSON.parse(JSON.stringify(SCHOOL_PROJECTS));
+  if (!hsIsObj((st.plan || {}).early)) HUB.plan.early = Object.assign({}, PL_EARLY);   /* a week saved before early mornings had dates */
   readyLoad();
   HUB.plan.week = Object.assign(plDefault().week, (st.plan || {}).week || {});
   HUB.plan.priority = Object.assign(plDefault().priority, (st.plan || {}).priority || {});

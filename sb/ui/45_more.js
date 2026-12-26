@@ -222,6 +222,10 @@ function drawCalSettings(box) {
   g.appendChild(num("Wind-down before bed, minutes", "wind", 0, 180, 15, "Nothing is planned in it."));
   g.appendChild(num("Recovery after training, minutes", "recover", 0, 180, 15, "Shower, eat, get home. Nothing is planned in it."));
   g.appendChild(time("Up by", "wake", "No block before this, and none before training that starts within two hours of it."));
+  function early(label, key, type, help) { var w = el("div", "field"); w.innerHTML = '<label class="f" for="early_' + key + '">' + label + '</label>'; var i = el("input"); i.type = type; i.id = "early_" + key; i.value = (S.early || {})[key] || ""; i.onchange = function () { if (key === "wake" && !i.value) { i.value = (S.early || PL_EARLY).wake; return; } S.early = Object.assign({ from: "", to: "", wake: PL_EARLY.wake }, S.early); S.early[key] = i.value; S.at = Date.now(); saveSoon(); }; w.appendChild(i); w.appendChild(el("div", "hint", help)); return w; }
+  g.appendChild(early("Early mornings start", "from", "date", "Before this date, mornings start at the later time below, and hockey before it (practice, lift, film) is left out. Games and trips always stay. Blank: no start date."));
+  g.appendChild(early("Early mornings end", "to", "date", "The last day with early mornings, usually the last game. Move it if the season runs on. Blank: no end date."));
+  g.appendChild(early("Up by, outside those dates", "wake", "time", "Used when it is later than the usual time."));
   g.appendChild(time("Latest bedtime", "sleep", "Bed comes earlier when the next morning needs it."));
   var gw = el("div", "field"); gw.innerHTML = '<label class="f">XP goal a day</label>';
   var gi = el("input"); gi.type = "number"; gi.min = 20; gi.max = 300; gi.step = 10; gi.value = HUB.gstate.goal;
