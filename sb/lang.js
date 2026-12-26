@@ -188,6 +188,28 @@ function lgFormQ(table, lang, rnd, caps) {
   return q;
 }
 
+/* ---- course data written as text, and the reader lessons ---- */
+/* the lines of a word set as rows: one word a line, its fields between bars */
+function lgRows(text) { return text.trim().split("\n").map(function (l) { return l.split("|").map(function (x) { return x.trim(); }); }); }
+/* reader questions written [question, right answer, wrong, wrong, wrong], as the readers hold them: the right answer sits in a place that changes */
+function lgQuizOf(list) {
+  return list.map(function (r, i) {
+    var o = r.slice(2), at = (i * 2 + 1) % (o.length + 1);
+    o.splice(at, 0, r[1]);
+    return { q: r[0], options: o, answer: r[1] };
+  });
+}
+/* a reader as a lesson. R.hear: a listening lesson, whose text stays closed until asked for. intro and key are the course's own words; R.intro replaces the first */
+function lgReader(R, lang, intro, key) {
+  var he = lang === "he", first = he ? lgStrip(R.text[0]) : R.text[0];
+  var text = R.hear ? [{ t: "hear", parts: R.text, lang: lang }] : R.text.map(function (p) { return { t: "p", x: p, lang: lang }; });
+  return { id: R.id, mode: "quiz", pass: Math.max(2, R.qs.length - 1), of: R.qs.length, title: R.title, sub: (R.hear ? "Listening" : "Reader") + " · " + R.level, reading: R,
+    gist: R.hear ? "Hear it before you see it: " + R.text.length + " short parts, then " + R.qs.length + " questions." : first.slice(0, 90) + "…",
+    quiz: R.qs,
+    blocks: [{ t: "p", x: R.hear ? "Play each part twice with the text closed and say in English what it was about. Then open the text, find what you missed, and play it once more. Then answer." : R.intro || intro }]
+      .concat(R.note ? [{ t: "p", x: R.note }] : [], text, [{ t: "tbl", head: ["Word", "Meaning"], rows: R.gloss, rtl: he }, { t: "key", x: key }]) };
+}
+
 /* ---- the conversation grader ---- */
 /* a turn: { bot, botg, expect: [patterns], reject: [patterns], model, modelg, hint }. A reply passes when any expect pattern
    matches and no reject pattern does. A pattern without regex metacharacters is literal: normalised like the reply and matched
@@ -392,7 +414,7 @@ var HE_VOWELS = [
 ];
 
 if (typeof module !== "undefined") module.exports = {
-  LG_LANG: LG_LANG, LG_CEFR: LG_CEFR, LG_NEED: LG_NEED, LG_WORDS: LG_WORDS, HE_LETTERS: HE_LETTERS, HE_VOWELS: HE_VOWELS,
+  lgRows: lgRows, lgQuizOf: lgQuizOf, lgReader: lgReader, LG_LANG: LG_LANG, LG_CEFR: LG_CEFR, LG_NEED: LG_NEED, LG_WORDS: LG_WORDS, HE_LETTERS: HE_LETTERS, HE_VOWELS: HE_VOWELS,
   lgStrip: lgStrip, lgNorm: lgNorm, lgIsLetter: lgIsLetter, lgFindWord: lgFindWord, lgDistinct: lgDistinct, lgOptions: lgOptions, lgSplit: lgSplit, lgMatch: lgMatch, lgDistance: lgDistance, lgItem: lgItem, lgShuffle: lgShuffle, lgPickOthers: lgPickOthers,
   lgShow: lgShow, lgBlank: lgBlank, lgWordQ: lgWordQ, lgLessonQ: lgLessonQ, lgFormQ: lgFormQ, lgPatternOk: lgPatternOk, lgTurnCheck: lgTurnCheck, lgTurnOk: lgTurnOk, lgSlip: lgSlip, lgWordDiff: lgWordDiff, lgSvOrder: lgSvOrder, lgDialogueScore: lgDialogueScore,
   lgLevelScore: lgLevelScore, lgLevel: lgLevel, lgNumberWords: lgNumberWords
