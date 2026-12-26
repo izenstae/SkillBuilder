@@ -1,5 +1,5 @@
 const { wdWrite } = require("../sb/world.js");
-/* Made-up news, prices, goals and tasks, for the smoke test and the screenshots in the README. Nothing here is real data. */
+/* Made-up news, prices, goals, tasks and health, for the smoke test and the screenshots in the README. Nothing here is real data. */
 const day = (now, n) => { const d = new Date(now); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const at = (now, n, h, m) => { const d = new Date(now); d.setDate(d.getDate() + n); d.setHours(h, m, 0, 0); return d.getTime(); };
 /* a steady walk, the same on every run */
@@ -25,4 +25,17 @@ function sampleLife(now) {
     steps: by(past.concat([S("s1", "g2", "Draft the cover letter", 45, D(0)), S("s2", "g2", "Ask Sam for a reference", 15, D(2)), S("s3", "g4", "Plan three dinners", 15, D(0), D(0))])),
     todos: by([T("t1", "Return the library books", D(0)), T("t2", "Book the dentist", ""), T("t3", "Buy a gift for Mom", D(2)), T("t4", "Pay the phone bill", D(0), D(0))]), days };
 }
-module.exports = { sampleWorld, sampleLife };
+/* four months of made-up mornings, the shape the WHOOP connector answers in. rough: a bad last week and a poor morning today */
+function sampleHealth(now, rough) {
+  const days = [], workouts = [], r = (x, d) => Math.round(x * 10 ** d) / 10 ** d, wob = (i, a, b) => (Math.sin(i * a) + Math.cos(i * b)) / 2; let was = 10;
+  for (let i = 89; i >= 0; i--) {
+    const wd = new Date(at(now, -i, 12, 0)).getDay(), hard = wd === 2 || wd === 4 || wd === 5, bad = rough && i < 6, need = r(8.3 + .3 * wob(i, 1.3, .4), 2), slept = r(need - .55 + 1.1 * wob(i, 2.1, .9) - (bad ? 1.3 : 0), 2), strain = r((hard ? 15.6 : 9.4) + 2.4 * wob(i, 1.9, .7), 1);
+    const rec = Math.max(4, Math.min(98, Math.round(64 + 17 * (slept - need + .5) - (was > 14 ? 11 : 0) + 11 * wob(i, 2.7, 1.1) - (bad ? 12 : 0)))); was = strain;
+    const bed = Math.round(1395 + 50 * wob(i, 2.4, .8) + (bad ? 40 : 0)) % 1440, wake = Math.round((bed >= 720 ? bed - 1440 : bed) + (slept + .7) * 60);
+    days.push({ d: day(now, -i), rec, hrv: r(71 + (rec - 60) * .5 + 3 * wob(i, .9, 2), 1), rhr: r(51 - (rec - 60) * .09 + wob(i, 1.1, 2.2), 1), resp: r(14.6 + .2 * wob(i, 1.7, .5) + (rough && !i ? 1.3 : 0), 1), spo2: r(96.4 + .5 * wob(i, 1.2, .3), 1), skin: r(33.6 + .25 * wob(i, .8, 1.9), 1), slept, need, deep: r(slept * .2, 2), rem: r(slept * .24, 2), light: r(slept - r(slept * .2, 2) - r(slept * .24, 2), 2), awake: .7, eff: 92, bed, wake, strain: i ? strain : 4.2, kj: 9000 + Math.round(strain * 420) });
+    if (hard) workouts.push({ id: "w" + i, d: day(now, -i), f: 16 * 60, min: 95, sport: wd === 5 ? "ice_hockey" : "hockey practice", strain: r(strain - 2, 1), avg: 141, max: 189, kj: 3900, zones: [4, 12, 20, 27, 24, 8] });
+    if (wd === 1 || wd === 4) workouts.push({ id: "l" + i, d: day(now, -i), f: 7 * 60 + 15, min: 55, sport: "weightlifting", strain: 8.4, avg: 112, max: 161, kj: 1500, zones: [6, 22, 17, 8, 2, 0] });
+  }
+  return { v: 1, at: now, days, workouts, missing: [] };
+}
+module.exports = { sampleWorld, sampleLife, sampleHealth };

@@ -19,7 +19,7 @@
    ============================================================ */
 var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links"], LIFE_DONE_KEEP = 300;
 var LIFE_AREAS = [["learning", "Learning", "✶"], ["career", "Career", "↗"], ["body", "Body and hockey", "◐"], ["life", "Life", "☼"]];
-var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"]];
+var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"], ["sleep", "Full nights of sleep (WHOOP)"], ["train", "Workouts (WHOOP)"]];
 /* a question kept from the news comes back after 2 days, then a week, a month and three months, like Polymath's */
 var LIFE_GAPS = [2, 7, 30, 90];
 
@@ -70,11 +70,13 @@ function lfStepsOn(L, key, today) {
     return key === today ? s.day <= today : s.day === key;
   });
 }
-/* where a goal stands in the week starting `sun`. facts: { lessons(ref), read, study(ref) } counted by the hub for that week.
+/* where a goal stands in the week starting `sun`. facts: { lessons(ref), read, study(ref), nights, workouts } counted by the hub for that week.
    { n: done, of: target, word } */
 function lfWeekOf(L, g, sun, facts) {
   if (g.kind === "course") return { n: facts.lessons(g.ref), of: Math.max(1, lfNum(g.n)), word: "lessons" };
   if (g.kind === "read") return { n: facts.read, of: Math.min(7, Math.max(1, lfNum(g.n))), word: "days" };
+  if (g.kind === "sleep") return { n: facts.nights, of: Math.min(7, Math.max(1, lfNum(g.n))), word: "nights" };
+  if (g.kind === "train") return { n: facts.workouts, of: Math.max(1, lfNum(g.n)), word: "workouts" };
   if (g.kind === "study") return { n: Math.round(facts.study(g.ref)), of: Math.max(1, lfNum(g.n)), word: "min" };
   var end = lfAdd(sun, 6), all = lfSteps(L, g.id).filter(function (s) { return s.done ? s.done >= sun && s.done <= end : s.day <= end; });
   return { n: all.filter(function (s) { return s.done; }).length, of: all.length, word: "steps" };
