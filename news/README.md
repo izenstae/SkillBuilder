@@ -15,6 +15,7 @@ The app shows these steps under News, Sources.
 On another device, enter the same address and `APP_KEY`. Never put a key in this repository.
 
 For the Portfolio page the app asks it for prices by ticker (`/holdings`). It is never sent how much you hold, and it stores neither the tickers nor the prices.
+
 ## Reminders on your phone
 
 The same connector sends Ascend's reminders: deadlines, wind-down time and big economic releases. There is nothing more to set up in Cloudflare. In the app, open Reminders and turn them on; on an iPhone or iPad that has to be the app on the Home Screen, with iOS 16.4 or later.
