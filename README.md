@@ -15,6 +15,7 @@ Each section's title opens its own page.
 - **Quote**: one a day from a collection of public-domain lines, or your own.
 - **Tasks**: to-dos, the goal steps set for today, and what your calendar says is due. The + button on most screens adds a task, a deadline or an idea; "Essay draft by friday" sets the date itself.
 - **Goals**: each counts its own week, from steps you tick off, lessons passed, reading days or study minutes. A step gets a time in the day's plan, in the free hours around classes and hockey.
+- **Grades** (Learn, Grades): scores and course weights, where each class stands, what the final has to be for each letter, and up to 30 more minutes a day for a course below your aim, as far as the day has room.
 - **Tonight's check-in** and, from Sunday, the **Sunday reset**: look back, update the goals, set the week ahead.
 - **Recovery and sleep** from WHOOP, kept in that browser only.
 - **Markets**: live prices while the page is open. The Markets page has a graph and one plain sentence for every number.
@@ -46,7 +47,7 @@ The connector is a small private service in your own free Cloudflare account ([`
 
 ## Private things
 
-Goals, tasks and check-ins stay on the device until you choose a passphrase. Then they are locked in the browser (AES-256-GCM, with a key made from the passphrase) before they go into the sync file, a secret GitHub gist. Nobody can recover a lost passphrase. A backup file, from Sync, backup and install, is readable, so keep it somewhere private.
+Goals, tasks, check-ins and grades stay on the device until you choose a passphrase. Then they are locked in the browser (AES-256-GCM, with a key made from the passphrase) before they go into the sync file, a secret GitHub gist. Nobody can recover a lost passphrase. A backup file, from Sync, backup and install, is readable, so keep it somewhere private.
 
 Calendar links are kept with the goals: they sync only locked, and are left out of the backup file. The events stay in the browser that fetched them. The connector passes a calendar through and keeps nothing.
 
@@ -112,6 +113,7 @@ sb/
   feeds.js              linked calendars: checking a link, their place beside the imports, what changed
   ics.js                calendar files: the .ics parser and recurrence, busy time and deadlines by date
   life.js               goals, steps, tasks, ideas, check-ins, the Sunday reset, quotes, and their merge
+  grades.js             scores, weights, what the final has to be, and which course gets more time
   world.js              news, prices, the economic calendar: their shape, wording and graph rules
   school.js             the School track: course registry, the SCHOOL_APPS registry the inlined course apps join, reading a course's saved progress, what it needs today
   hubsync.js            the cross-device merge for hub + PokerPro + Math 340 + Polymath state
@@ -150,7 +152,7 @@ node tools/smoke.js  # the headless pass (needs Playwright with Chromium)
 
 `test/run.js` runs the suites side by side and finds every `test/*.test.js` by itself; `node test/run.js sb_chess_drills` runs one. Under it `test/steady.js` fixes the luck and the date, and `tools/smoke.js` does the same in the browser, so a run gives the same result every time. `TEST_SEED`, `TEST_NOW` and `TEST_TICK` change them. A failure prints the values that repeat it. Every night `.github/workflows/explore.yml` runs everything with fresh luck and the real date, and opens an issue if a question turns out wrong.
 
-The hub's suites: `sb_life.test.js` (goals, tasks and their merge), `sb_world.test.js` (the numbers and the public file), `sb_news.test.js` (the connector), `sb_feeds.test.js` (linked calendars and their connector route), `sb_chess.test.js` (perft against the published counts, SAN, mates, grading), `sb_planner.test.js` (windows, budgets, the plan's ordering and caps, the forecast), `sb_week.test.js` (lessons and pages move to days with room and never past a class, reviews stay on theirs, backlogs roll on), `sb_ics.test.js` (.ics parsing, recurrence, moved and cancelled occurrences, deadlines, imported busy time, assignment work and the dynamic budget in the planner), `sb_lang.test.js` (every lesson of every language resolves, every drill and every word at every box produces a gradable question, the level model), `sb_chess_drills.test.js` (every lesson has a board drill, curated puzzles verified by the engine, generated mates really mate, forks really fork, pins are pins and line tactics win material, the structure definitions on known positions, the square rule agrees with a search, a full graded game), `sb_sync.test.js` (the merge is commutative and idempotent, a wipe wins), `sb_quant.test.js` (every game, Zetamac's exact ranges, the 80 in 8's options).
+The hub's suites: `sb_life.test.js` (goals, tasks and their merge), `sb_grades.test.js` (standing, the needed final, extra time in the plan), `sb_world.test.js` (the numbers and the public file), `sb_news.test.js` (the connector), `sb_feeds.test.js` (linked calendars and their connector route), `sb_chess.test.js` (perft against the published counts, SAN, mates, grading), `sb_planner.test.js` (windows, budgets, the plan's ordering and caps, the forecast), `sb_week.test.js` (lessons and pages move to days with room and never past a class, reviews stay on theirs, backlogs roll on), `sb_ics.test.js` (.ics parsing, recurrence, moved and cancelled occurrences, deadlines, imported busy time, assignment work and the dynamic budget in the planner), `sb_lang.test.js` (every lesson of every language resolves, every drill and every word at every box produces a gradable question, the level model), `sb_chess_drills.test.js` (every lesson has a board drill, curated puzzles verified by the engine, generated mates really mate, forks really fork, pins are pins and line tactics win material, the structure definitions on known positions, the square rule agrees with a search, a full graded game), `sb_sync.test.js` (the merge is commutative and idempotent, a wipe wins), `sb_quant.test.js` (every game, Zetamac's exact ranges, the 80 in 8's options).
 
 ## Adding content
 

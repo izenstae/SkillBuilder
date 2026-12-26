@@ -56,7 +56,8 @@ var SCHOOL_COURSES = [
       { date: "2027-03-16", label: "Final Exam · 3:00–5:30 pm", kind: "exam" }
     ],
     links: [["Learn", "learn"], ["Syllabus", "syllabus"], ["Practice", "practice"], ["Whiteboard", "apply/board"], ["Timed set", "apply/timed"], ["Level", "level"], ["Library", "library"]],
-    gradeWeights: [["Midterm", 25], ["Final", 25], ["Reading quizzes", 25], ["Homework presentations", 25]]
+    gradeWeights: [["Midterm", 25], ["Final", 25], ["Reading quizzes", 25, 3], ["Homework presentations", 25]],   /* name, percent, lowest scores dropped */
+    gradeGate: { letter: "B−", parts: ["midterm", "final"] }   /* that letter or higher also needs it on one of these */
   },
   {
     /* native, from the catalog description: no syllabus yet, so lesson dates are a suggested pace (no `classes` in the course) */
@@ -83,14 +84,17 @@ var SCHOOL_PROJECTS = [
 ];
 /* the class calendar of a native course */
 function schClasses(course) { var c = course.native && typeof COURSES !== "undefined" ? COURSES[course.native] : null; return c && c.classes || []; }
-/* over: past its last known date, the final. A finished course goes behind the ones in term */
+/* over: past its last known date, the final. A finished course goes behind the ones in term,
+   and of those the one that needs the most extra time comes first */
 function schDone(course, now) {
   var last = (course.keyDates || []).reduce(function (a, k) { return k.date > a ? k.date : a; }, course.termStart);
   return schDaysUntil(last, now) < 0;
 }
+var schNeed = {};   /* course id -> { min: extra minutes a day, why }, for a course below the grade aimed for; set by the hub from the grades on this device */
 function schOrder(now) {
   var d = function (c) { return schDone(c, now) ? 1 : 0; };
-  return SCHOOL_COURSES.slice().sort(function (a, b) { return d(a) - d(b); });
+  var n = function (c) { return schNeed[c.id] ? schNeed[c.id].min : 0; };
+  return SCHOOL_COURSES.slice().sort(function (a, b) { return d(a) - d(b) || n(b) - n(a); });
 }
 /* "week 3 quiz · topic", or for a native course the reading its quiz is on */
 function schQuizName(course, qz) { return course.native ? "Reading quiz likely: " + qz.topic : "Week " + qz.week + " quiz" + (qz.topic ? " · " + qz.topic : ""); }
@@ -199,6 +203,9 @@ function schNativeItems(course, R, now, exam) {
   /* a proof out loud every other day, on something already learned */
   var bd = (c.boards || []).filter(function (b) { return R.done(b.lesson) && !(R.boards[b.id] >= 1); })[0];
   if (bd && schDayDiff(now, R.boardLast) >= 2) items.push({ kind: "apply", id: "board", min: schApply(10, course.native + ":board"), label: "Whiteboard: " + bd.title, href: schLink(course, "apply/board/" + bd.id), why: "Give this proof out loud with no notes, as in the homework presentations." });
+  /* below the grade aimed for: more time, as far as the day has room (soft, see plPlan). R.extra: minutes of it done today */
+  var more = schNeed[course.id], left = more && !schDone(course, now) ? Math.round(more.min - (R.extra || 0)) : 0;
+  if (left >= 5) items.push({ kind: "apply", id: "more", soft: true, min: left, label: "Extra practice", href: schLink(course, "practice"), why: more.why });
   return items;
 }
 /* what the course needs today, for the planner and the Home page */
@@ -223,4 +230,4 @@ function schDemand(course, R, now) {
   return { items: items, exam: exam, hw: hw, quiz: quiz, week: schWeekOf(course, now) };
 }
 
-if (typeof module !== "undefined") module.exports = { SCHOOL_COURSES: SCHOOL_COURSES, SCHOOL_PAST: SCHOOL_PAST, SCHOOL_PROJECTS: SCHOOL_PROJECTS, SCHOOL_APPS: SCHOOL_APPS, schLink: schLink, SCH_INTERVALS: SCH_INTERVALS, schDone: schDone, schOrder: schOrder, schPace: schPace, schQuizName: schQuizName, schLocalDate: schLocalDate, schDayDiff: schDayDiff, schDaysUntil: schDaysUntil, schWeekOf: schWeekOf, schNextQuiz: schNextQuiz, schRead: schRead, schDemand: schDemand };
+if (typeof module !== "undefined") module.exports = { schNeed: schNeed, SCHOOL_COURSES: SCHOOL_COURSES, SCHOOL_PAST: SCHOOL_PAST, SCHOOL_PROJECTS: SCHOOL_PROJECTS, SCHOOL_APPS: SCHOOL_APPS, schLink: schLink, SCH_INTERVALS: SCH_INTERVALS, schDone: schDone, schOrder: schOrder, schPace: schPace, schQuizName: schQuizName, schLocalDate: schLocalDate, schDayDiff: schDayDiff, schDaysUntil: schDaysUntil, schWeekOf: schWeekOf, schNextQuiz: schNextQuiz, schRead: schRead, schDemand: schDemand };

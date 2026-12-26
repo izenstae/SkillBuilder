@@ -682,6 +682,18 @@ a.wn{color:inherit; text-decoration:none; border-radius:14px; margin:-8px; paddi
 .rmmax{margin:14px 0 8px; font-size:14px; color:var(--ink2)} .rmmax + .chips .chip{min-width:46px; min-height:40px; font-size:15px; font-weight:650}
 .rmsg{background:var(--paper2); border-radius:20px; padding:12px 14px; margin-top:10px; align-items:flex-start; animation:rise .45s var(--out) both; animation-delay:calc(var(--i) * 50ms); transition:transform .2s var(--out)} .rmsg:hover{transform:translateX(5px)} .rmsg small{font-size:13px} .rmsg em{display:block; font-style:normal; font-size:14px; line-height:1.4; color:var(--ink2); overflow-wrap:anywhere}
 @media(max-width:760px){ .rmhero{padding:26px 20px 22px; border-radius:24px} .rmhero .row .act{flex:1 1 auto; text-align:center} }
+
+/* grades */
+.v-school.tinted{--vc:var(--tc); --vo:var(--on)} .grnow{display:flex; align-items:baseline; gap:16px; margin:2px 0 12px} .gtop .grnow b,.vhead .grnow b{font-size:clamp(58px, 8vw, 92px); font-weight:850; font-stretch:120%; letter-spacing:-.045em; line-height:.95; font-variant-numeric:tabular-nums} .grnow small{font-size:.5em; color:inherit; letter-spacing:0} .grnow i{font-style:normal; font-size:34px; font-weight:800; font-stretch:115%} .vhead .grnow{margin-top:14px} .gtop p,.vhead .grbar + p{font-size:16px; line-height:1.45; max-width:60ch} .gtop p b{font-size:inherit; font-weight:800}
+.grbar{display:flex; gap:4px; height:18px; margin-bottom:12px} .grbar span{min-width:6px; border-radius:6px; overflow:hidden; background:color-mix(in srgb, var(--on) 30%, transparent)} .grbar .open{background:none; box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--on) 45%, transparent)} .grbar i{display:block; height:100%; background:var(--on); border-radius:6px; animation:grfill .9s var(--out)} @keyframes grfill{from{width:0}} .vhead .grbar{max-width:640px}
+.gradd{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px} .gradd :is(input,select,.act){min-height:48px; font-size:16px; min-width:0} .gradd .pnote{grid-column:1/-1; margin:0; color:var(--red)} .wside .gradd{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grs{font-size:18px; font-weight:800; font-variant-numeric:tabular-nums} .grout :is(b,.grs){color:var(--ink2); font-weight:500; text-decoration:line-through}
+.grout2{display:flex; align-items:center; gap:18px; margin-bottom:14px} .grout2 div{flex:1} .grout2 b{display:block; font-size:46px; font-weight:850; font-stretch:118%; letter-spacing:-.035em; line-height:1; font-variant-numeric:tabular-nums} .grout2 small{font-size:.5em; color:inherit} .grout2 span{font-size:14.5px; color:var(--ink2)} .grout2 > i{font-style:normal; font-size:26px; font-weight:800; color:var(--tc)}
+.grtry input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:44px; background:none; border:0; padding:0; margin:0; cursor:pointer} .grtry input::-webkit-slider-runnable-track{height:16px; border-radius:8px; background:linear-gradient(90deg, var(--tc) var(--p), var(--paper2) var(--p))} .grtry input::-moz-range-track{height:16px; border-radius:8px; background:linear-gradient(90deg, var(--tc) var(--p), var(--paper2) var(--p))} .grtry input::-webkit-slider-thumb{-webkit-appearance:none; width:34px; height:34px; margin-top:-9px; border-radius:12px; background:var(--ink); border:4px solid var(--card)} .grtry input::-moz-range-thumb{width:28px; height:28px; border-radius:12px; background:var(--ink); border:4px solid var(--card)}
+.grlet{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:10px} .grlet button{font:inherit; border:0; border-radius:14px; padding:10px 4px; min-height:62px; background:var(--paper2); color:var(--ink); cursor:pointer; transition:transform .25s var(--pop)} .grlet button:hover:not(:disabled){transform:translateY(-3px)} .grlet b{display:block; font-size:20px; font-weight:800} .grlet span{font-size:13.5px; font-variant-numeric:tabular-nums} .grlet .safe{background:var(--tint-green); color:var(--green)} .grlet .far{background:none; box-shadow:inset 0 0 0 1px var(--rule); color:var(--ink2); cursor:default}
+.grrow{display:grid; grid-template-columns:minmax(0,1fr) 84px 84px 44px; gap:8px; align-items:center; margin-bottom:8px} .grhead{font-size:13.5px; color:var(--ink2); margin-bottom:4px; align-items:end} .grform .row .pnote{margin:0} .grcuts{display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:10px; margin-top:12px} .grcuts span{display:block; font-size:14px; font-weight:700; margin-bottom:4px} .grcuts input{width:100%}
+@media(max-width:760px){ .grrow{grid-template-columns:minmax(0,1fr) 62px 66px 40px; gap:6px} .grout2 b{font-size:38px} .grout2{gap:10px} }
+
 @media (pointer:coarse){
   .chip,.pblock .chip{min-height:40px; padding:9px 14px; display:inline-flex; align-items:center; justify-content:center; gap:.35em} .spill{min-height:40px; padding:9px 12px} .tbtn{width:40px; height:40px} .gpill{min-height:40px; padding:5px 12px 5px 7px}
   .ph a{display:inline-block; padding:12px 6px; margin:-12px -6px -12px auto}
@@ -3171,7 +3183,7 @@ function plPlace(S, wins, blocks, from) {
                         field: { left (minutes), by: [skills whose study counts toward it], label, href } } }
    done: { skillId: minutes already studied today }  (they come off the budget)
    dayKey: "2026-10-06" (for the rotation memory in S.lastNew / S.lastApply, and that date's imported events)
-   opts: { fixed: blocks that are on the day whatever the budget says (school, assignments), spent: minutes of school work done today,
+   opts: { fixed: blocks that are on the day whatever the budget says (school, assignments; one marked soft only takes room that is left), spent: minutes of school work done today,
            from: minutes into the day it is now, marked: function (block), today: the real today when dayKey is a later day,
            fits: { ok(skill), take(skill) } whether the weeks ahead can hold the reviews its next lesson brings (sb/week.js) } */
 var PL_SIT = 25;   /* minutes of reviews in one skill in one day; the rest of a backlog waits */
@@ -3192,6 +3204,14 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   function live(b) { return !b.deferred && !b.done; }
   function sum(list) { return list.reduce(function (a, b) { return a + b.min; }, 0); }
   var B = plBudget(S, wd, dayKey, opts.today, sum(fixed.filter(function (b) { return (b.kind === "homework" || b.kind === "step") && !b.done; }))), budget = B.minutes, small = S.minBlock || 8;
+  /* extra practice in a course below its grade (soft): half of what school and today's study leave of the limit at most, none on a game or travel day */
+  var firm = (opts.spent || 0) + sum(fixed.filter(function (b) { return !plOutside(b) && (b.marked || live(b) && !b.soft); })) + Object.keys(done).reduce(function (a, id) { return a + (demand[id] && plPriority(S, id) > 0 ? done[id] || 0 : 0); }, 0);
+  fixed = fixed.filter(function (b) { return !b.soft; }).concat(fixed.filter(function (b) { return b.soft; }));
+  fixed.forEach(function (b) {
+    if (!b.soft || !live(b)) return;
+    var m = Math.min(b.min, Math.floor((budget - firm) / 2));
+    if (B.light || m < small) { b.deferred = true; b.why = B.light ? "Not on a light day." : "The day is full without it."; } else { b.min = m; firm += m; }
+  });
   /* a block ticked by hand still took its time; one finished in the app is already in the minutes done */
   var taken = (opts.spent || 0) + sum(fixed.filter(function (b) { return !plOutside(b) && (live(b) || b.marked); }));
   var pr = function (id) { return plPriority(S, id); };   /* a track missing from the map is normal (2), not paused */
@@ -3343,7 +3363,7 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   plPlace(S, plFree(S, wd, dayKey), blocks, opts.from);
   blocks.forEach(function (b) {
     if (!live(b) || b.at) return;
-    if (fixed.indexOf(b) >= 0) { b.nofit = true; return; }
+    if (fixed.indexOf(b) >= 0 && !b.soft) { b.nofit = true; return; }
     b.deferred = true; b.why = "No free window left today holds it.";
   });
   blocks.forEach(function (b) { if (b.kind === "review" && b.total && !b.done) waiting += b.deferred ? b.total : b.total - b.min; if (b.again && live(b)) waiting = Math.max(0, waiting - b.min); delete b.n; delete b.shrink; });
@@ -3683,7 +3703,8 @@ var SCHOOL_COURSES = [
       { date: "2027-03-16", label: "Final Exam · 3:00–5:30 pm", kind: "exam" }
     ],
     links: [["Learn", "learn"], ["Syllabus", "syllabus"], ["Practice", "practice"], ["Whiteboard", "apply/board"], ["Timed set", "apply/timed"], ["Level", "level"], ["Library", "library"]],
-    gradeWeights: [["Midterm", 25], ["Final", 25], ["Reading quizzes", 25], ["Homework presentations", 25]]
+    gradeWeights: [["Midterm", 25], ["Final", 25], ["Reading quizzes", 25, 3], ["Homework presentations", 25]],   /* name, percent, lowest scores dropped */
+    gradeGate: { letter: "B−", parts: ["midterm", "final"] }   /* that letter or higher also needs it on one of these */
   },
   {
     /* native, from the catalog description: no syllabus yet, so lesson dates are a suggested pace (no `classes` in the course) */
@@ -3710,14 +3731,17 @@ var SCHOOL_PROJECTS = [
 ];
 /* the class calendar of a native course */
 function schClasses(course) { var c = course.native && typeof COURSES !== "undefined" ? COURSES[course.native] : null; return c && c.classes || []; }
-/* over: past its last known date, the final. A finished course goes behind the ones in term */
+/* over: past its last known date, the final. A finished course goes behind the ones in term,
+   and of those the one that needs the most extra time comes first */
 function schDone(course, now) {
   var last = (course.keyDates || []).reduce(function (a, k) { return k.date > a ? k.date : a; }, course.termStart);
   return schDaysUntil(last, now) < 0;
 }
+var schNeed = {};   /* course id -> { min: extra minutes a day, why }, for a course below the grade aimed for; set by the hub from the grades on this device */
 function schOrder(now) {
   var d = function (c) { return schDone(c, now) ? 1 : 0; };
-  return SCHOOL_COURSES.slice().sort(function (a, b) { return d(a) - d(b); });
+  var n = function (c) { return schNeed[c.id] ? schNeed[c.id].min : 0; };
+  return SCHOOL_COURSES.slice().sort(function (a, b) { return d(a) - d(b) || n(b) - n(a); });
 }
 /* "week 3 quiz · topic", or for a native course the reading its quiz is on */
 function schQuizName(course, qz) { return course.native ? "Reading quiz likely: " + qz.topic : "Week " + qz.week + " quiz" + (qz.topic ? " · " + qz.topic : ""); }
@@ -3826,6 +3850,9 @@ function schNativeItems(course, R, now, exam) {
   /* a proof out loud every other day, on something already learned */
   var bd = (c.boards || []).filter(function (b) { return R.done(b.lesson) && !(R.boards[b.id] >= 1); })[0];
   if (bd && schDayDiff(now, R.boardLast) >= 2) items.push({ kind: "apply", id: "board", min: schApply(10, course.native + ":board"), label: "Whiteboard: " + bd.title, href: schLink(course, "apply/board/" + bd.id), why: "Give this proof out loud with no notes, as in the homework presentations." });
+  /* below the grade aimed for: more time, as far as the day has room (soft, see plPlan). R.extra: minutes of it done today */
+  var more = schNeed[course.id], left = more && !schDone(course, now) ? Math.round(more.min - (R.extra || 0)) : 0;
+  if (left >= 5) items.push({ kind: "apply", id: "more", soft: true, min: left, label: "Extra practice", href: schLink(course, "practice"), why: more.why });
   return items;
 }
 /* what the course needs today, for the planner and the Home page */
@@ -4376,13 +4403,14 @@ function pmSeed() {
           weeks: { "YYYY-MM-DD": { k, at } },            the Sunday reset, for the week starting that day
           links: { news | whoop: { id, url, key, at, del } } }   where your connectors are. Only ever filled in the locked sync
                                                                  copy; on a device they are in the connectors' own settings
+          classes, scores, extra                         grades: see sb/grades.js
    Every record carries `at`, the time it was last edited; the newer
    one wins in a merge, and a removed record stays as a marker.
    This store leaves the device only locked with the person's
    passphrase (sb/ui/43_goals.js), or in a backup file they ask for.
    Weeks run Sunday to Saturday, like the planner's.
    ============================================================ */
-var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds"], LIFE_DONE_KEEP = 300;
+var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds", "classes", "scores", "extra"], LIFE_DONE_KEEP = 300;
 var LIFE_AREAS = [["learning", "Learning", "✶"], ["career", "Career", "↗"], ["body", "Body and hockey", "◐"], ["life", "Life", "☼"]];
 var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"]];
 /* a question kept from the news comes back after 2 days, then a week, a month and three months, like Polymath's */
@@ -4390,7 +4418,7 @@ var LIFE_GAPS = [2, 7, 30, 90];
 
 function lfObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
 function lfNum(x) { x = +x; return isFinite(x) ? x : 0; }
-function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {} }; }
+function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {}, classes: {}, scores: {}, extra: {} }; }
 function lfCanon(x) {
   if (x === null || typeof x !== "object") return JSON.stringify(x);
   if (Array.isArray(x)) return "[" + x.map(lfCanon).join(",") + "]";
@@ -4501,6 +4529,118 @@ function lfQuote(L, today, skip) {
   /* with lines of your own, every other day is one of yours */
   if (own.length && n % 2) return own[Math.floor(n / 2) % own.length];
   return LIFE_QUOTES[(own.length ? n / 2 : n) % LIFE_QUOTES.length];
+}
+
+/* ============================================================
+   GRADES: where each class stands and what the final has to be
+   The rules, with no screen in them. The records live in the goals
+   store (sb/life.js), so they leave the device only locked with the
+   passphrase, like goals and tasks:
+     classes: { id: { id, name, own, parts: [{ id, n, w, drop }], goal, fin, cuts, at, del } }
+              id: a course of sb/school.js, or a class added by hand (own)
+              w: percent of the grade; drop: how many of the lowest scores do not count
+              goal: the percent aimed for; fin: the part a needed score is worked out for
+              cuts: { letter: lowest percent }, only where they differ from GR_CUTS
+     scores:  { id: { id, c: class, p: part, n, got, of, day, at, del } }
+     extra:   { course: { id, day, at } }   the day its extra practice was ticked off by hand
+   A class with no record of its own takes its parts from its entry in
+   sb/school.js (gradeWeights, gradeGate).
+   Percentages are 0 to 100. A part's grade is the average of its
+   scores, each counting the same. A part with no score yet stays out
+   of the standing, as gradebooks do it.
+   ============================================================ */
+/* the usual cutoffs. A professor's own go in the class's cuts */
+var GR_CUTS = [["A", 93], ["A−", 90], ["B+", 87], ["B", 83], ["B−", 80], ["C+", 77], ["C", 73], ["C−", 70], ["D+", 67], ["D", 63], ["D−", 60]], GR_GOAL = 90;
+
+function grNum(x) { x = +x; return isFinite(x) ? x : 0; }
+/* one decimal, the way it is shown, so a letter never disagrees with the number beside it */
+function grRound(x) { return Math.round(x * 10 + 1e-7) / 10; }
+/* a score that has to be reached is rounded up, so reaching it is enough */
+function grUp(x) { return Math.ceil(x * 10 - 1e-7) / 10; }
+function grSlug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "part"; }
+/* a class as the store or the course's own entry has it. course: its entry in SCHOOL_COURSES, or null */
+function grClass(L, id, course) {
+  var r = L.classes[id]; if (r && r.del) r = null;
+  if (!r && !course) return null;
+  var c = Object.assign({ id: id, goal: GR_GOAL, cuts: {}, fin: "" }, r || {});
+  if (!Array.isArray(c.parts)) c.parts = (course && course.gradeWeights || []).map(function (w) { return { id: grSlug(w[0]), n: w[0], w: w[1], drop: w[2] || 0 }; });
+  c.name = course ? course.name : c.name; c.code = course ? course.code : c.name; c.gate = course && course.gradeGate && c.parts.some(function (p) { return course.gradeGate.parts.indexOf(p.id) >= 0; }) ? course.gradeGate : null;
+  if (!c.parts.some(function (p) { return p.id === c.fin; })) c.fin = grFinal(c.parts);
+  return c;
+}
+/* the part that is the final exam: named one, or else the last part */
+function grFinal(parts) {
+  var f = parts.filter(function (p) { return /\bfinal\b/i.test(p.n); }), e = f.filter(function (p) { return !/project|paper|essay|presentation/i.test(p.n); })[0] || f[0] || parts[parts.length - 1];
+  return e ? e.id : "";
+}
+function grScores(L, id, part) {
+  return Object.keys(L.scores).map(function (k) { return L.scores[k]; }).filter(function (s) { return !s.del && s.c === id && (part == null || s.p === part) && grNum(s.of) > 0; })
+    .sort(function (a, b) { return a.day === b.day ? (a.id < b.id ? -1 : 1) : a.day < b.day ? -1 : 1; });
+}
+function grCuts(c) { return GR_CUTS.map(function (x) { var v = (c.cuts || {})[x[0]]; return [x[0], v == null || v === "" ? x[1] : grNum(v)]; }); }
+function grLetter(c, pct) { var v = grRound(pct), hit = grCuts(c).filter(function (x) { return v >= x[1]; })[0]; return hit ? hit[0] : "F"; }
+/* "18/20", "18 of 20", "92%" or "92": { got, of }, or null when it is not a score. Extra credit can pass 100% */
+function grParse(text) {
+  var m = /^(\d*[.,]?\d+)\s*(?:(?:\/|of|out of)\s*(\d*[.,]?\d+)|%)?$/i.exec(String(text).trim()); if (!m) return null;
+  var got = +m[1].replace(",", "."), of = m[2] == null ? 100 : +m[2].replace(",", ".");
+  return of > 0 && got <= 2 * of ? { got: got, of: of } : null;
+}
+
+/* where the class stands.
+   { parts: [{ id, n, w, share (of the whole, 0 to 1), pct or null, n scores: count, out: [ids of dropped scores] }],
+     now: the percent so far or null, done: the share graded, sum: the weights as typed, all: every part has a score } */
+function grStand(L, c) {
+  var sum = c.parts.reduce(function (a, p) { return a + Math.max(0, grNum(p.w)); }, 0);
+  var parts = c.parts.map(function (p) {
+    var S = grScores(L, c.id, p.id).map(function (s) { return { id: s.id, pct: 100 * grNum(s.got) / s.of }; }).sort(function (a, b) { return a.pct - b.pct || (a.id < b.id ? -1 : 1); });
+    var out = S.slice(0, Math.min(Math.max(0, Math.round(grNum(p.drop))), Math.max(0, S.length - 1))), kept = S.slice(out.length);
+    return { id: p.id, n: p.n, w: grNum(p.w), share: sum ? Math.max(0, grNum(p.w)) / sum : 0, count: S.length, out: out.map(function (s) { return s.id; }),
+      pct: kept.length ? kept.reduce(function (a, s) { return a + s.pct; }, 0) / kept.length : null };
+  });
+  var on = parts.filter(function (p) { return p.pct != null && p.share > 0; }), done = on.reduce(function (a, p) { return a + p.share; }, 0);
+  return { parts: parts, sum: sum, done: done, all: on.length > 0 && done > 1 - 1e-9, now: done ? on.reduce(function (a, p) { return a + p.share * p.pct; }, 0) / done : null };
+}
+/* a rule such as "B− or higher needs a B− on the midterm or the final": { letter, parts }. The lowest score that meets it */
+function grGate(c) { return c.gate ? grCuts(c).filter(function (x) { return x[0] === c.gate.letter; })[0][1] : 0; }
+function grGateMet(c, st, x) {   /* x: the score on the final, when it is only supposed */
+  if (!c.gate) return true;
+  return st.parts.some(function (p) { var v = p.id === c.fin && x != null ? x : p.pct == null ? (p.id === c.fin ? null : st.now) : p.pct; return c.gate.parts.indexOf(p.id) >= 0 && v != null && grRound(v) >= grGate(c); });
+}
+/* the course grade with x on the final and every other part as it stands; a part with nothing in it yet is taken at the standing so far */
+function grWith(c, st, x) {
+  var pct = st.parts.reduce(function (a, p) { return a + p.share * (p.id === c.fin ? x : p.pct == null ? grNum(st.now) : p.pct); }, 0), letter = grLetter(c, pct);
+  if (!grGateMet(c, st, x)) { var i = GR_CUTS.map(function (y) { return y[0]; }), cap = i.indexOf(c.gate.letter) + 1; if (letter !== "F" && i.indexOf(letter) < cap) letter = i[cap]; }
+  return { pct: pct, letter: letter };
+}
+/* the final still ahead, with enough entered to say something about it */
+function grOpen(c, st) {
+  var f = st.parts.filter(function (p) { return p.id === c.fin; })[0];
+  return !!f && f.share > 0 && f.pct == null && (st.now != null || f.share > 1 - 1e-9);
+}
+/* what the final has to be for `goal` percent: 0 or less when it is safe already, over 100 when it is out of reach; null when there is nothing to say yet */
+function grNeed(c, st, goal) {
+  if (!grOpen(c, st)) return null;
+  var f = st.parts.filter(function (p) { return p.id === c.fin; })[0], x = (goal - (grWith(c, st, 0).pct)) / f.share;
+  if (c.gate && goal >= grGate(c) && !grGateMet(c, st, 0)) x = Math.max(x, grGate(c));
+  return grUp(x);
+}
+/* the average needed over everything not graded yet, when that is more than the final alone; null otherwise */
+function grRest(c, st, goal) {
+  var open = st.parts.filter(function (p) { return p.pct == null && p.share > 0; }); if (st.now == null || open.length < 2) return null;
+  return grUp((goal - st.now * st.done) / (1 - st.done));
+}
+/* points below the aim, by the numbers on the screen; 0 when there is nothing to make up or nothing left to earn it on */
+function grGap(c, st) { return st.now == null || st.all ? 0 : Math.max(0, grRound(grNum(c.goal) - grRound(st.now))); }
+
+/* extra minutes a day for the courses below their aim: 15, or 30 for one more than three points below. The furthest below is
+   served first, and all of them together get GR_MORE_MAX. list: [{ id, gap }] -> { id: minutes } */
+var GR_MORE = 15, GR_FAR = 3, GR_MORE_MAX = 45;
+function grMore(list) {
+  var out = {}, left = GR_MORE_MAX;
+  list.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap || (a.id < b.id ? -1 : 1); }).forEach(function (x) {
+    var m = Math.min(left, x.gap > GR_FAR ? 2 * GR_MORE : GR_MORE); if (m > 0) { out[x.id] = m; left -= m; }
+  });
+  return out;
 }
 
 /* ============================================================
@@ -28934,7 +29074,7 @@ function learnedOn(c, key) {
 }
 /* ---- what every track needs today, for the planner ---- */
 function buildDemand() {
-  projectWorked();
+  projectWorked(); gradesNeed();
   var D = {}, now = Date.now(), key = todayKey(), by = (plog[key] || {}).by || {};
   hubSkills().forEach(function (cid) {
     var c = COURSES[cid], due = dueIds(cid), nx = nextLesson(c), lv = courseLevel(cid);
@@ -28961,6 +29101,7 @@ function buildDemand() {
 function schoolBlocks(k, name, items, sat, examDone, native) {
   return items.map(function (it) {
     var b = { skill: k, kind: it.kind, min: it.min, label: name + ": " + it.label, href: it.href, why: it.why, id: it.id, school: true };
+    if (it.soft) { b.soft = true; if (extraTicked(k)) b.done = b.marked = true; }
     if (it.kind === "review" && it.total) {   /* one sitting a day, counting what is already done of it */
       var one = native ? schSit() : PL_SIT; if (sat && one - sat < 8) { b.done = true; b.min = sat; } else b.min = Math.max(3, Math.min(one - sat, it.total));
       b.total = it.total;
@@ -29027,6 +29168,7 @@ function dueWhen(d, today) {
 function planMarkKey(b) { return b.skill + ":" + b.kind + (b.again ? ":again" : "") + (b.school && b.id ? ":" + b.id : ""); }
 function planMark(b) {
   if (b.kind === "step") { lifeStepTick(b.id); return; }   /* a goal's step keeps its own tick */
+  if (b.soft) { extraTick(b.skill, !b.done); return; }   /* that a course gets extra practice says something about its grade, so its tick stays with the grades */
   var key = todayKey(), PD = HUB.gstate.planDone || (HUB.gstate.planDone = {}), m = PD[key] || (PD[key] = {});
   m[planMarkKey(b)] = !m[planMarkKey(b)];
   var L = (HUB.gstate.planLog || {})[key];   /* a block ticked by hand counts as its minutes done */
@@ -29646,7 +29788,7 @@ function drawNav() {
 /* Skill Builder: skills, school and the library share the Learn tab */
 function learnTabs(box, cur) {
   var d = learnDue(), n = el("nav", "subnav"); n.setAttribute("aria-label", "Learn");
-  n.innerHTML = [["skills", "Skills", d.skills], ["school", "School", d.school], ["library", "Library", 0]].map(function (t) { return '<a href="#/' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + (t[2] ? ' <span class="nbadge">' + t[2] + "</span>" : "") + "</a>"; }).join("");
+  n.innerHTML = [["skills", "Skills", d.skills], ["school", "School", d.school], ["school/grades", "Grades", 0], ["library", "Library", 0]].map(function (t) { return '<a href="#/' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + (t[2] ? ' <span class="nbadge">' + t[2] + "</span>" : "") + "</a>"; }).join("");
   var h = box.querySelector(".vhead"); box.insertBefore(n, h ? h.nextSibling : box.firstChild);
 }
 window.addEventListener("hashchange", function () { if (location.hash !== curHash) route(); });
@@ -29668,7 +29810,7 @@ function route() {
     else if (view === "skills") drawSkills(main);
     else if (view === "c") drawCourse(main, parts[1], parts[2] || "learn", parts[3]);
     else if (view === "poker") drawPoker(main, parts.slice(1));
-    else if (view === "school") drawSchool(main, parts[1], parts[2]);
+    else if (view === "school") drawSchool(main, parts[1], parts[2], parts[3]);
     else if (view === "quant") drawQuant(main, parts[1]);
     else if (view === "polymath") drawPolymath(main, parts.slice(1));
     else if (view === "library") drawLibrary(main, parts[1] || "all");
@@ -29693,6 +29835,7 @@ function route() {
 function trackOnScreen(parts) {
   if (view === "c") return parts[1];
   if (view === "poker" || view === "quant" || view === "polymath") return view;
+  if (view === "school" && parts[1] === "grades") return parts[2] && parts[2] !== "new" ? "school:" + parts[2] : null;
   if (view === "school") return parts[1] ? "school:" + parts[1] : null;
   return view === "drill" ? (cp || sess || freeSel).course || null : null;
 }
@@ -30252,9 +30395,11 @@ function nativeRead(sc) {
   var act = {}; Object.keys(plog).forEach(function (k) { var b = plog[k].by && plog[k].by[c.id]; if (b && b.n) act[k] = b.n; });
   var streak = 0, d = new Date(now); if (!act[key]) d = schAddDays(d, -1);
   while (act[dayKey(schNoon(d))]) { streak++; d = schAddDays(d, -1); }
+  var today = c.lessonList.filter(function (L) { var p = progress[c.id + ":" + L.id]; return p && dayKey(p) === key; });
   return { native: true, has: ids.length > 0, due: due.length, dueMin: dueMinutes(due), fresh: 0, misses: 0, total: ids.length, mastered: ids.filter(function (id) { return skills[id].box >= 4; }).length, exams: tm ? tm.n : 0,
     lastExam: tm && tm.last ? { at: tm.last, label: "Timed set", score: tm.best } : null, mastery: sum / (drills.length * 6), minutes: minutesOf(plog, c.id, key), today: act[key] || 0, streak: streak, activity: act, weak: [],
-    done: function (lid) { return passed(c.id, lid); }, passedToday: c.lessonList.filter(function (L) { var p = progress[c.id + ":" + L.id]; return p && dayKey(p) === key; }).length,
+    done: function (lid) { return passed(c.id, lid); }, passedToday: today.length,
+    extra: Math.max(0, minutesOf(plog, c.id, key) - (((plog[key] || {}).by || {})[c.id] || {}).r / 60 - today.reduce(function (a, L) { return a + schFull(L); }, 0)) || 0,   /* minutes today beyond the reviews and the lessons passed */
     boards: bd.done || {}, boardLast: bd.last || 0 };
 }
 function mathLevel(c) {
@@ -30402,10 +30547,10 @@ lifeLoad();
 window.addEventListener("storage", function (e) {
   if (!e.newValue) return;
   try { if (e.key === LIFE_KEY) LIFE = lfMerge(JSON.parse(e.newValue), LIFE); else if (e.key === LIFE_LOCK) lifeLock = JSON.parse(e.newValue); else return; } catch (x) { return; }
-  if ((view === "home" || view === "goals" || view === "tasks") && !lifeEditing()) lifeRedraw();
+  if ((view === "home" || view === "goals" || view === "tasks" || gradesOpen()) && !lifeEditing()) lifeRedraw();
 });
 /* someone is typing: a sync that lands now must not redraw the form away */
-function lifeEditing() { var a = document.activeElement; return (view === "goals" || view === "home" || view === "world" || view === "tasks" || view === "sync" || view === "calendar") && !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox" && (view === "goals" || !!a.value); }
+function lifeEditing() { var a = document.activeElement; return (gradesOpen() || view === "goals" || view === "home" || view === "world" || view === "tasks" || view === "sync" || view === "calendar") && !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox" && (view === "goals" || gradesOpen() || !!a.value); }
 function lifeRedraw(focus) { if (view === "home") homeRedraw(); else { var y = window.scrollY; route(); window.scrollTo(0, y); } var f = focus && $(focus); if (f) f.focus({ preventScroll: true }); }
 function lifeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function lifePut(part, id, o) { LIFE[part][id] = Object.assign({ id: id }, LIFE[part][id], o, { at: Date.now() }); lifeSave(); return LIFE[part][id]; }
@@ -30632,9 +30777,9 @@ function lifeState() { var k = lifeLock.key, s = lifeLock.seen; return s && s.at
 function drawLock(box) {
   var p = el("section", "panel"), st = lifeState(), f = el("form", "row lockf"), i = el("input"), note = el("p", "pnote"), there = st === "locked", b = btn(there ? "Unlock" : "Lock and sync", "go", null); p.id = "lifelock"; p.style.marginTop = "18px"; note.setAttribute("role", "status");
   p.innerHTML = '<div class="sech2"><h3>Private when it syncs</h3></div>'; box.appendChild(p);
-  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
-  if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks and check-ins stay on this device.")); return; }
-  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks and check-ins stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
+  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins, grades and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
+  if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks, check-ins and grades stay on this device.")); return; }
+  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins, grades and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks, check-ins and grades stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
   i.type = "password"; i.autocomplete = there ? "current-password" : "new-password"; i.placeholder = "Passphrase"; i.setAttribute("aria-label", "Passphrase for goals and tasks"); b.type = "submit"; f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
   if (there) { var o = btn("I lost it", "ghost sm", function () { if (!o.dataset.armed) { o.dataset.armed = "1"; o.textContent = "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }); p.appendChild(o); }
   f.onsubmit = async function (e) {
@@ -30748,6 +30893,174 @@ function drawCapture() {
     lifePut("todos", lifeId(), { text: x, due: due, by: capKind === "due" && !(said && !said.by), idea: capKind === "idea", done: "" }); d.close();
     toast(capKind === "idea" ? "<b>Idea kept.</b> It is on the Tasks page." : "<b>Added</b> for " + (due ? lifeDay(due) : "any day") + ".", ""); if (view === "home" || view === "tasks") lifeRedraw();
   };
+}
+
+/* ============================================================
+   UI 4d: grades, at #/school/grades. A card for each class, a page
+   with every score and what the final has to be, and the form for
+   weights and aims. The rules live in sb/grades.js; the records are
+   part of the goals store (43_goals.js), so they are saved, locked
+   and synced with it.
+   ============================================================ */
+function gradesOpen() { return view === "school" && location.hash.indexOf("#/school/grades") === 0; }
+function gradeCourse(id) { return SCHOOL_COURSES.concat(SCHOOL_PAST).filter(function (x) { return x.id === id; })[0] || null; }
+function gradeClasses() {
+  return SCHOOL_COURSES.map(function (sc) { return grClass(LIFE, sc.id, sc); }).concat(lfList(LIFE, "classes").filter(function (c) { return c.own; }).sort(function (a, b) { return a.id < b.id ? -1 : 1; }).map(function (c) { return grClass(LIFE, c.id, null); }));
+}
+/* tell the planner which courses are below their aim, and by how much more time */
+function gradesNeed() {
+  var list = [], at = {}, more;
+  SCHOOL_COURSES.forEach(function (sc) { if (!sc.native) return; var c = grClass(LIFE, sc.id, sc), st = grStand(LIFE, c); at[sc.id] = "You are at " + gradePct(st.now) + " and aiming for " + gradePct(c.goal) + ", so this course gets more time."; list.push({ id: sc.id, gap: schDone(sc) ? 0 : grGap(c, st) }); });
+  more = grMore(list); schNeed = {}; Object.keys(more).forEach(function (id) { schNeed[id] = { min: more[id], why: at[id] }; });
+}
+function extraTicked(k) { return (LIFE.extra[k.replace(/^school:/, "")] || {}).day === todayKey(); }
+function extraTick(k, on) { lifePut("extra", k.replace(/^school:/, ""), { day: on ? todayKey() : "" }); }
+
+function gradePct(x) { return x == null ? "–" : grRound(x) + "%"; }
+function gradeAn(l) { return (/^[AF]/.test(l) ? "an " : "a ") + l; }
+function gradeFin(c) { return c.parts.filter(function (p) { return p.id === c.fin; })[0]; }
+/* "the final" for a part called Final or Final Exam; otherwise its own name */
+function gradeFinName(c) { var n = gradeFin(c).n; return /^final( exam)?$/i.test(n) ? "the final" : n; }
+/* what the final has to be, in a sentence */
+function gradeNeedLine(c, st) {
+  if (!c.parts.length) return "Add how the grade is made up, from the syllabus.";
+  if (st.all) return "Every part is graded. " + (st.now + .05 >= c.goal ? "You reached your aim of " + gradePct(c.goal) + "." : "Your aim was " + gradePct(c.goal) + ".");
+  if (st.now == null) return "Aiming for " + gradePct(c.goal) + ". Add your first score to see where you stand.";
+  var x = grNeed(c, st, c.goal), f = gradeFinName(c), most;
+  if (x == null) { x = grRest(c, st, c.goal); if (x == null) x = grUp((c.goal - st.now * st.done) / (1 - st.done)); f = "what is left"; }
+  if (x <= 0) return "Your aim of " + gradePct(c.goal) + " is safe whatever happens on " + f + ".";
+  if (x > 100) { most = f === "what is left" ? null : grWith(c, st, 100); return gradePct(c.goal) + " is out of reach for now: it would take " + x + "% on " + f + "." + (most ? " A perfect score there gives " + gradePct(most.pct) + ", " + gradeAn(most.letter) + "." : ""); }
+  return "You need <b>" + x + "%</b> on " + esc(f) + " to finish with " + gradePct(c.goal) + (f !== "what is left" && st.parts.filter(function (p) { return p.pct == null && p.share > 0; }).length > 1 ? ", if the rest stays at your average." : ".");
+}
+/* one line for the course's card on School */
+function gradeLine(sc) {
+  var c = grClass(LIFE, sc.id, sc), st = grStand(LIFE, c);
+  return st.now != null ? "Grade so far: <b>" + gradePct(st.now) + ", " + gradeFinalLetter(c, st) + "</b>. " + gradeNeedLine(c, st) : c.parts.length ? "Grade: " + c.parts.map(function (p) { return esc(p.n) + " " + grNum(p.w) + "%"; }).join(" · ") + "." : "No grade weights yet.";
+}
+function gradeFinalLetter(c, st) { var f = st.parts.filter(function (p) { return p.id === c.fin; })[0]; return st.all && f && f.pct != null ? grWith(c, st, f.pct).letter : grLetter(c, st.now); }
+/* the whole grade as one bar: a stretch for each part, as wide as its weight and filled as far as its score */
+function gradeBar(st) {
+  return '<div class="grbar" role="img" aria-label="' + esc(st.parts.map(function (p) { return p.n + ", " + p.w + "% of the grade: " + (p.pct == null ? "not graded yet" : gradePct(p.pct)); }).join(". ")) + '">' + st.parts.filter(function (p) { return p.share > 0; }).map(function (p) { return '<span class="' + (p.pct == null ? "open" : "") + '" style="flex:' + (100 * p.share).toFixed(2) + '" title="' + esc(p.n) + ": " + gradePct(p.pct) + '"><i style="width:' + Math.min(100, p.pct || 0).toFixed(1) + '%"></i></span>'; }).join("") + "</div>";
+}
+function gradeTop(c, st, tag) {
+  return '<div class="grnow"><b>' + (st.now == null ? "–" : grRound(st.now) + "<small>%</small>") + "</b>" + (st.now == null ? "" : "<i>" + gradeFinalLetter(c, st) + "</i>") + "</div>" + gradeBar(st) + "<" + tag + ">" + gradeNeedLine(c, st) + "</" + tag + ">";
+}
+/* a score, typed the way it is written on the paper */
+function gradeForm(c, part) {
+  var f = el("form", "gradd"), w = lifeSelect(c.parts.map(function (p) { return [p.id, p.n]; }), part), n = lifeInput("Name (optional)", "", 60), s = lifeInput("18/20 or 92%", "", 20), b = btn("Add score", "go", null), note = el("p", "pnote");
+  w.setAttribute("aria-label", "Part of the grade, " + c.code); n.setAttribute("aria-label", "Name of the score, " + c.code); s.setAttribute("aria-label", "Score, " + c.code); s.id = "gs_" + c.id; b.type = "submit"; note.hidden = true; note.setAttribute("role", "alert");
+  [w, n, s, b, note].forEach(function (x) { f.appendChild(x); });
+  f.onsubmit = function (e) {
+    e.preventDefault(); var g = grParse(s.value); if (!g) { note.hidden = false; note.textContent = "Type a score such as 18/20 or 92%."; s.focus(); return; }
+    gradeLast[c.id] = w.value; lifePut("scores", lifeId(), { c: c.id, p: w.value, n: n.value.trim(), got: g.got, of: g.of, day: todayKey() });
+    toast("<b>" + esc(c.parts.filter(function (p) { return p.id === w.value; })[0].n) + ":</b> " + gradePct(100 * g.got / g.of) + ". " + esc(c.code) + " is at " + gradePct(grStand(LIFE, c).now) + ".", ""); lifeRedraw(s.id);
+  };
+  return f;
+}
+var gradeLast = {};   /* the part last added to, per class */
+function gradeHref(c, sub) { return "#/school/grades/" + c.id + (sub ? "/" + sub : ""); }
+
+function drawGrades(box, id, sub) {
+  var c = id && id !== "new" && grClass(LIFE, id, gradeCourse(id));
+  if (id === "new" || c && sub === "edit") { drawGradeForm(box, c || null); return; }
+  if (c) { drawGradePage(box, c); return; }
+  gradesNeed();
+  box.innerHTML = '<div class="vhead"><div><h1>Grades</h1><p>Type in scores as they come back. See where each class stands and what the final has to be, and the course furthest below your aim gets more study time.</p></div></div>';
+  learnTabs(box, "school/grades");
+  if (lifeHold) box.appendChild(el("p", "empty", "The saved grades on this device could not be read. Nothing is written over them. <a href='#/sync'>Sync or restore a backup</a>."));
+  var grid = el("div", "ggrid"), more = Object.keys(schNeed);
+  gradeClasses().forEach(function (c) {
+    var st = grStand(LIFE, c), k = el("section", "gbig"); paint(k, "school:" + c.id);
+    k.innerHTML = '<div class="gtop"><div class="cg" aria-hidden="true">' + trackGlyph("school:" + c.id) + "</div>" + (c.own ? "" : "<span>" + esc(c.code) + "</span>") + '<h2><a href="' + gradeHref(c) + '">' + esc(c.name) + "</a></h2>" + gradeTop(c, st, "p") + "</div>";
+    var b = el("div", "gbody"), r = el("div", "row"), a;
+    if (c.parts.length) b.appendChild(gradeForm(c, gradeLast[c.id])); else b.appendChild(el("p", "pnote", "The weights are not known yet. They are on the syllabus."));
+    a = el("a", "act sm" + (c.parts.length ? " ghost" : " go"), c.parts.length ? "All scores" : "Add the weights"); a.href = gradeHref(c, c.parts.length ? "" : "edit"); r.appendChild(a);
+    if (c.parts.length) { a = el("a", "act ghost sm", "Weights and aim"); a.href = gradeHref(c, "edit"); r.appendChild(a); }
+    b.appendChild(r); k.appendChild(b); grid.appendChild(k);
+  });
+  box.appendChild(grid);
+  var p = el("section", "panel"), add = el("a", "act", "Add another class"); p.style.marginTop = "18px";
+  p.innerHTML = '<div class="sech2"><h3>In your plan</h3></div><p class="pnote">' + (more.length ? more.map(function (id) { return "<b>" + esc(gradeCourse(id).code) + "</b> gets up to " + schNeed[id].min + " more minutes a day until it reaches your aim"; }).join(". ") + ". " : "No course is below your aim, so study time is shared as usual. ") + "A course below its aim gets 15 more minutes a day, or 30 when it is more than three points below. The time comes from your other skills, never from classes, hockey or sleep." + '</p>';
+  add.href = "#/school/grades/new"; add.style.marginTop = "14px"; p.appendChild(add); box.appendChild(p);
+  if (sync.token || lifeLock.key) drawLock(box);
+}
+
+/* one class: every score, and the final tried out */
+function drawGradePage(box, c) {
+  var st = grStand(LIFE, c), e = el("a", "act", "Weights and aim"), grid = el("div", "wcols"), left = el("div", "wside"), side = el("div", "wside");
+  box.innerHTML = '<div class="crumbs"><a href="#/school/grades">Grades</a><span>›</span>' + esc(c.code) + '</div><div class="vhead"><div class="cg" aria-hidden="true">' + trackGlyph("school:" + c.id) + "</div><div><h1>" + esc(c.name) + "</h1>" + gradeTop(c, st, "p") + "</div></div>";
+  if (c.parts.length) { var fp = el("section", "panel"); fp.innerHTML = '<div class="sech2"><h3>Add a score</h3></div>'; fp.appendChild(gradeForm(c, gradeLast[c.id])); left.appendChild(fp); }
+  st.parts.forEach(function (p) {
+    var S = grScores(LIFE, c.id, p.id), s = el("section", "panel"), drop = Math.round(grNum(c.parts.filter(function (x) { return x.id === p.id; })[0].drop));
+    s.innerHTML = '<div class="sech2"><h3>' + esc(p.n) + "</h3><span>" + p.w + "% of the grade" + (p.pct == null ? "" : ", at <b>" + gradePct(p.pct) + "</b>") + "</span></div>";
+    if (!S.length) s.appendChild(el("p", "pnote", "No scores yet." + (drop ? " The lowest " + (drop === 1 ? "one is" : drop + " are") + " dropped." : "")));
+    S.forEach(function (x, i) {
+      var name = x.n || p.n + (S.length > 1 ? " " + (i + 1) : ""), out = p.out.indexOf(x.id) >= 0, r = el("div", "trow" + (out ? " grout" : "")); r.appendChild(el("span", "tt", "<b>" + esc(name) + "</b><small>" + (x.of === 100 ? "" : x.got + " of " + x.of + ", ") + "added " + lifeDay(x.day) + (out ? ", dropped as one of the lowest" : "") + "</small>"));
+      r.appendChild(el("b", "grs", gradePct(100 * x.got / x.of))); r.appendChild(lifeRemove("scores", x.id, name)); s.appendChild(r);
+    });
+    left.appendChild(s);
+  });
+  if (!c.parts.length) left.appendChild(el("div", "empty", "Add the parts of the grade and what each one weighs. They are on the syllabus."));
+  if (grOpen(c, st)) gradeTry(side, c, st);
+  var k = el("section", "panel"), rest = grRest(c, st, c.goal); k.innerHTML = '<div class="sech2"><h3>How this is worked out</h3></div><p class="pnote">' + (st.sum && Math.abs(st.sum - 100) > .01 ? "<b>The weights add up to " + grRound(st.sum) + "%</b>, so each counts in proportion. " : "") + "Each score in a part counts the same. Parts with no score yet are left out of the grade so far" + (st.now != null && !st.all ? ", which rests on " + Math.round(100 * st.done) + "% of the total" : "") + ", and for the final they are taken at your average so far." + (rest != null ? " Across everything still to come, your aim takes an average of <b>" + (rest > 100 ? "more than 100" : Math.max(0, rest)) + "%</b>." : "") + (c.gate ? " " + gradeAn(c.gate.letter).replace(/^./, function (x) { return x.toUpperCase(); }) + " or higher also needs at least " + gradeAn(c.gate.letter) + " on " + c.gate.parts.map(function (g) { return "the " + g; }).join(" or ") + "." : "") + " Letters use " + (Object.keys(c.cuts || {}).length ? "the cutoffs you entered" : "the usual cutoffs. Your professor's may differ, and you can change them") + ".</p>";
+  e.href = gradeHref(c, "edit"); e.style.marginTop = "14px"; k.appendChild(e); side.appendChild(k);
+  grid.appendChild(left); grid.appendChild(side); box.appendChild(grid);
+}
+/* slide the final and watch the grade; below it, what each letter takes */
+function gradeTry(box, c, st) {
+  var p = el("section", "panel grtry"), need = grNeed(c, st, c.goal), i = el("input"), out = el("div", "grout2"), f = gradeFinName(c), list = el("div", "grlet");
+  p.innerHTML = '<div class="sech2"><h3>Try ' + esc(f) + "</h3><span>" + grNum(gradeFin(c).w) + "% of the grade</span></div>"; i.type = "range"; i.min = 0; i.max = 100; i.step = 1; i.value = Math.max(0, Math.min(100, Math.ceil(need))); i.setAttribute("aria-label", "Score on " + f); out.setAttribute("role", "status");
+  function show() {
+    var w = grWith(c, st, +i.value); i.style.setProperty("--p", i.value + "%"); i.setAttribute("aria-valuetext", i.value + "%, finishing with " + gradePct(w.pct));
+    out.innerHTML = "<div><b>" + i.value + "<small>%</small></b><span>on " + esc(f) + "</span></div><i aria-hidden=\"true\">→</i><div><b>" + grRound(w.pct) + "<small>%</small></b><span>" + gradeAn(w.letter) + " in the class</span></div>";
+  }
+  i.oninput = show; show(); p.appendChild(out); p.appendChild(i);
+  grCuts(c).slice(0, 8).forEach(function (x) {
+    var n = grNeed(c, st, x[1]), b = el("button", n > 100 ? "far" : n <= 0 ? "safe" : "", "<b>" + x[0] + "</b><span>" + (n > 100 ? "out of reach" : n <= 0 ? "safe" : n + "%") + "</span>"); b.type = "button"; b.disabled = n > 100; b.setAttribute("aria-label", x[0] + ": " + (n > 100 ? "out of reach" : n <= 0 ? "safe already" : "needs " + n + "% on " + f));
+    b.onclick = function () { i.value = Math.max(0, Math.ceil(n)); show(); }; list.appendChild(b);
+  });
+  p.appendChild(el("p", "pnote", "What each letter takes on " + esc(f) + ":")); p.appendChild(list); box.appendChild(p);
+}
+
+/* weights, aim and cutoffs. A class of your own can be removed here */
+function drawGradeForm(box, c) {
+  var isNew = !c, own = isNew || c.own, f = el("form", "panel lform grform"), name = lifeInput("Name of the class", c ? c.name : "", 60), rows = el("div", "grrows"), total = el("p", "pnote"), fin = lifeSelect([["", ""]]), goal = lifeInput("90", c ? String(c.goal) : String(GR_GOAL), 6), note = el("p", "pnote"), cuts = {};
+  c = c || { id: "", parts: [{ id: "homework", n: "Homework", w: 30, drop: 0 }, { id: "midterm", n: "Midterm", w: 30, drop: 0 }, { id: "final", n: "Final", w: 40, drop: 0 }], goal: GR_GOAL, cuts: {}, fin: "final" };
+  lifeBack(box, isNew ? "Add a class" : "Weights and aim", isNew ? "For a class that has no lessons in the app. It gets a grade here, but no study time of its own in the plan." : esc(c.name) + ". Take the weights from the syllabus.", ["#/school/grades", "Grades"]);
+  if (own) f.appendChild(lifeField("grname", "Class", name));
+  f.appendChild(el("div", "grrow grhead", "<span>Part of the grade</span><span>Weight</span><span>Lowest dropped</span><span></span>")); f.appendChild(rows); f.lastChild.previousSibling.setAttribute("aria-hidden", "true");
+  function num(v, label) { var i = lifeInput("0", v ? String(v) : "", 6); i.inputMode = "decimal"; i.setAttribute("aria-label", label); return i; }
+  function val(i) { return Math.max(0, grNum(String(i.value).replace(",", ".").replace("%", ""))); }
+  function read() { return [].map.call(rows.children, function (r) { return { id: r.dataset.id, n: r.children[0].value.trim(), w: val(r.children[1]), drop: Math.round(val(r.children[2])) }; }).filter(function (p) { return p.n; }); }
+  function sum() {
+    var P = read(), t = grRound(P.reduce(function (a, p) { return a + p.w; }, 0)), keep = fin.value || c.fin; total.innerHTML = "Total: <b>" + t + "%</b>" + (t === 100 || !P.length ? "" : ". Most syllabi add up to 100%.");
+    fin.innerHTML = ""; P.forEach(function (p) { var o = el("option", "", esc(p.n)); o.value = p.id; fin.appendChild(o); }); fin.value = P.some(function (p) { return p.id === keep; }) ? keep : grFinal(P);
+  }
+  function row(p) {
+    var r = el("div", "grrow"), n = lifeInput("Quizzes", p.n, 50), x = el("button", "tdel", "×"); n.setAttribute("aria-label", "Part of the grade"); r.dataset.id = p.id; x.type = "button"; x.setAttribute("aria-label", "Remove this part"); x.onclick = function () { r.remove(); sum(); };
+    [n, num(p.w, "Weight in percent"), num(p.drop, "Lowest scores dropped"), x].forEach(function (y) { r.appendChild(y); }); r.oninput = sum; rows.appendChild(r); return n;
+  }
+  c.parts.forEach(row); if (!c.parts.length) row({ id: lifeId(), n: "", w: 0, drop: 0 });
+  var add = btn("Add a part", "sm", function () { row({ id: lifeId(), n: "", w: 0, drop: 0 }).focus(); }), line = el("div", "row"); line.appendChild(add); line.appendChild(total); f.appendChild(line);
+  var two = el("div", "grid2"); two.style.marginTop = "16px"; goal.inputMode = "decimal"; two.appendChild(lifeField("grgoal", "Aim, in percent", goal)); two.appendChild(lifeField("grfin", "The final exam", fin)); f.appendChild(two);
+  var d = el("details", "help", "<summary>Letter cutoffs</summary>"), g = el("div", "grcuts"); GR_CUTS.forEach(function (x) { var i = num((c.cuts || {})[x[0]], "Lowest percent for " + x[0]), w = el("label", "", "<span>" + x[0] + "</span>"); i.placeholder = x[1]; w.appendChild(i); g.appendChild(w); cuts[x[0]] = i; }); d.appendChild(g); d.appendChild(el("p", "pnote", "The lowest percent for each letter. Leave a box empty to use the usual cutoff shown in it.")); f.appendChild(d);
+  note.setAttribute("role", "alert"); note.hidden = true; f.appendChild(note);
+  function say(t) { note.hidden = false; note.textContent = t; }
+  var r = el("div", "row"), s = btn(isNew ? "Add class" : "Save", "go", null), no = el("a", "act ghost", "Cancel"), armed = false; s.type = "submit"; no.href = isNew ? "#/school/grades" : gradeHref(c); r.appendChild(s); r.appendChild(no);
+  if (own && !isNew) { var del = btn("Remove class", "danger", function () { if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = "Its scores go too. Click again"; return; } lifePut("classes", c.id, { del: true }); go("#/school/grades"); }); r.appendChild(del); }
+  r.style.marginTop = "16px"; f.appendChild(r); sum();
+  f.onsubmit = function (e) {
+    e.preventDefault(); var P = read(), aim = val(goal), own2 = {}, last = 101, bad = false;
+    if (own && !name.value.trim()) { say("Give the class a name."); name.focus(); return; }
+    if (!P.some(function (p) { return p.w > 0; })) { say("Add at least one part with a weight."); return; }
+    if (!(aim > 0 && aim <= 100)) { say("The aim is a percent between 1 and 100."); goal.focus(); return; }
+    GR_CUTS.forEach(function (x) { var t = cuts[x[0]].value.trim(), v = t ? val(cuts[x[0]]) : x[1]; if (t && v !== x[1]) own2[x[0]] = v; if (v >= last) bad = true; last = v; }); if (bad) { d.open = true; say("Each letter's cutoff has to be lower than the one before it."); return; }
+    var lost = isNew ? [] : grScores(LIFE, c.id).filter(function (x) { return !P.some(function (p) { return p.id === x.p; }); });
+    if (lost.length && !armed) { armed = true; say(plural(lost.length, "score") + " in a part you removed will go too. Save again to go on."); return; }
+    lost.forEach(function (x) { lifePut("scores", x.id, { del: true }); });
+    var id = isNew ? lifeId() : c.id; lifePut("classes", id, Object.assign({ parts: P, goal: aim, fin: fin.value, cuts: own2, del: false }, own ? { own: true, name: name.value.trim() } : {})); go("#/school/grades/" + id);
+  };
+  box.appendChild(f); if (isNew) name.focus();
 }
 
 /* ============================================================
@@ -31885,6 +32198,7 @@ function weekRoom(key, days, items, now) {
   SCHOOL_COURSES.forEach(function (sc) {
     var c = sc.native && COURSES[sc.native], n = ((schWeek[sc.id] || {}).n || []).slice(), id = "school:" + sc.id; if (!c || plPriority(S, id) === 0) return;
     items.forEach(function (x) { if (x.skill === id) plQueue(rev, x, Math.max(0, x.day)); });
+    if (schNeed[sc.id]) for (var j = 0; j < days && !schDone(sc, schNoon(plKeyDate(plKeyAdd(key, j)))); j++) sch[j] += schNeed[sc.id].min;
     n[0] = Math.max(0, (n[0] || 0) - c.lessonList.filter(function (L) { var p = progress[c.id + ":" + L.id]; return p && dayKey(p) === key; }).length);
     c.lessonList.filter(function (L) { return passable(L) && L.due && !passed(c.id, L.id); }).forEach(function (L) {
       var d = 0; while (d < PL_WEEK && !(n[d] > 0)) d++;
@@ -31925,7 +32239,7 @@ function weekPlan(now, far, lessonsToo) {   /* lessonsToo: far, but with new les
       Object.keys(courses).forEach(function (k) {
         var x = courses[k]; if ((S.priority[k] == null ? 4 : S.priority[k]) === 0) return;
         var due = st.due(k), again = st.left(k); again.forEach(function (id) { delete x.done[id]; });
-        var R = x.c ? Object.assign({}, x.R, { due: due.n, dueMin: due.min, passedToday: 0, lastExam: null, quota: Math.min(SCH_MAX_LESSONS, ((schWeek[x.sc.id] || {}).n || [])[i % PL_WEEK] + again.length || 0), boardLast: x.board || x.R.boardLast, done: function (id) { return x.done[id] || x.R.done(id); } })
+        var R = x.c ? Object.assign({}, x.R, { due: due.n, dueMin: due.min, passedToday: 0, extra: 0, lastExam: null, quota: Math.min(SCH_MAX_LESSONS, ((schWeek[x.sc.id] || {}).n || [])[i % PL_WEEK] + again.length || 0), boardLast: x.board || x.R.boardLast, done: function (id) { return x.done[id] || x.R.done(id); } })
           : { due: 0, misses: 0, weak: [] };
         var b = schoolBlocks(k, x.sc.code, schDemand(x.sc, R, t).items, 0, false, !!x.c); if (!x.c) b = b.filter(function (y) { return y.kind !== "practice"; });
         weekTook(courses, b, t); out = out.concat(b);
@@ -32517,13 +32831,14 @@ function schoolLeave() { if (view === "school" && schoolPage) return; Object.key
 /* after a sync merge or a write from another tab, the inlined apps must read the store again or their next save would undo it */
 function schoolReload() { Object.keys(SCHOOL_APPS).forEach(function (id) { SCHOOL_APPS[id].reload(); }); }
 function schoolPages(sc) { var app = SCHOOL_APPS[sc.id]; return app ? app.pages : (sc.links || []).map(function (l) { return { id: l[1], title: l[0] }; }); }
-function drawSchool(box, id, page) {
+function drawSchool(box, id, page, sub) {
+  if (id === "grades") { drawGrades(box, page, sub); return; }
   var sc = id && SCHOOL_COURSES.concat(SCHOOL_PAST).filter(function (x) { return x.id === id; })[0];
   if (sc && sc.native) { location.replace(schLink(sc, page || "learn")); return; }
   if (sc) { drawSchoolCourse(box, sc, page); return; }
   box.innerHTML = '<div class="vhead"><div><h1>School</h1><p>Your courses come first on every day. Each has its lessons or flashcards, generated problems and timed rehearsals here; the hub reads what is due and the key dates and puts them at the front of the plan. Add a course as the term adds one.</p></div></div>';
   learnTabs(box, "school");
-  var now = Date.now(); projectWorked();
+  var now = Date.now(); projectWorked(); gradesNeed();
   schOrder(now).forEach(function (sc) {
     var R = schQuota(sc, schoolRead(sc), now), dm = schDemand(sc, R, now), nc = R.native && COURSES[sc.native];
     var p = el("div", "sch"); p.style.marginBottom = "16px";
@@ -32535,7 +32850,7 @@ function drawSchool(box, id, page) {
     p.appendChild(todayP);
     var dates = el("div", "panel tight"); dates.style.marginTop = "10px";
     var dl = (sc.keyDates || []).map(function (k) { var dd = schDaysUntil(k.date, now); return { k: k, dd: dd }; }).filter(function (x) { return x.dd >= -7; });
-    dates.innerHTML = '<div class="ph"><h3>Key dates</h3><span>' + (nc && !nc.classes ? "no syllabus yet" : "from the syllabus") + '</span></div><div class="dates">' + dl.map(function (x) { return '<div><span class="dd">' + x.k.date.slice(5) + '</span><span>' + esc(x.k.label) + ' <span class="tag">' + x.k.kind + '</span></span><span class="in' + (x.dd >= 0 && x.dd <= 3 ? " soon" : "") + '">' + (x.dd < 0 ? Math.abs(x.dd) + " days ago" : x.dd === 0 ? "today" : x.dd === 1 ? "tomorrow" : "in " + x.dd + " days") + '</span></div>'; }).join("") + (dm.quiz ? '<div><span class="dd">quiz</span><span>' + esc(schQuizName(sc, dm.quiz)) + ' <span class="tag">quiz</span></span><span class="in' + (dm.quiz.days <= 2 ? " soon" : "") + '">' + (dm.quiz.days === 0 ? "today" : dm.quiz.days === 1 ? "tomorrow" : "in " + dm.quiz.days + " days") + '</span></div>' : "") + '</div>' + (sc.gradeWeights ? '<p class="pnote">Grade: ' + sc.gradeWeights.map(function (w) { return esc(w[0]) + " " + w[1] + "%"; }).join(" · ") + '</p>' : "");
+    dates.innerHTML = '<div class="ph"><h3>Key dates</h3><span>' + (nc && !nc.classes ? "no syllabus yet" : "from the syllabus") + '</span></div><div class="dates">' + dl.map(function (x) { return '<div><span class="dd">' + x.k.date.slice(5) + '</span><span>' + esc(x.k.label) + ' <span class="tag">' + x.k.kind + '</span></span><span class="in' + (x.dd >= 0 && x.dd <= 3 ? " soon" : "") + '">' + (x.dd < 0 ? Math.abs(x.dd) + " days ago" : x.dd === 0 ? "today" : x.dd === 1 ? "tomorrow" : "in " + x.dd + " days") + '</span></div>'; }).join("") + (dm.quiz ? '<div><span class="dd">quiz</span><span>' + esc(schQuizName(sc, dm.quiz)) + ' <span class="tag">quiz</span></span><span class="in' + (dm.quiz.days <= 2 ? " soon" : "") + '">' + (dm.quiz.days === 0 ? "today" : dm.quiz.days === 1 ? "tomorrow" : "in " + dm.quiz.days + " days") + '</span></div>' : "") + '</div>' + '<p class="pnote">' + gradeLine(sc) + ' <a href="#/school/grades/' + sc.id + '">Grades</a></p>';
     p.appendChild(dates);
     if (R.weak && R.weak.length) { var wk = el("div", "panel tight"); wk.style.marginTop = "10px"; wk.innerHTML = '<div class="ph"><h3>Weakest topics</h3><span>first-try accuracy, recent answers weighted</span></div><div class="clist">' + R.weak.map(function (w) { var g = (typeof MATH340 !== "undefined") ? MATH340.units.flatMap(function (u) { return u.generators || []; }).filter(function (x) { return x.id === w.id; })[0] : null; return '<div><span>' + esc(g ? g.name : w.id) + '</span><b>' + w.correct + ' / ' + w.attempts + '</b></div>'; }).join("") + '</div>'; p.appendChild(wk); }
     var links = el("div", "links"); schoolPages(sc).forEach(function (pg) { var a = el("a", "", esc(pg.title)); a.href = schLink(sc, pg.id); links.appendChild(a); }); p.appendChild(links);
@@ -32749,7 +33064,7 @@ function syncNow(why) {
 function syncFlush() { if (!sync.token || !sync.auto || !sync.gist || !sync.remote || !sync.dirty) return; try { var merged = hsMergeAll(syncOut(false), sync.remote); merged.life = sync.held || lifeBox && lifeBox.out || null; if (!merged.life && lifeLock.key) return; hubWriteGist(sync.token, sync.gist, merged, true); } catch (e) {} }
 function drawSyncPill() { var p = $("syncPill"); if (!p) return; p.className = "spill " + (sync.token ? sync.state : "off"); p.innerHTML = "<i></i><span>" + (!sync.token ? "Sync off" : sync.state === "busy" ? "Syncing" : sync.state === "error" ? "Sync error" : "Synced " + (sync.at ? fmtAgo(sync.at) : "")) + "</span>"; p.title = !sync.token ? "Sync is off" : sync.state === "error" ? sync.msg : "Synced " + (sync.at ? fmtAgo(sync.at) : ""); }
 function drawSync(box) {
-  box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>One private GitHub gist carries the hub, PokerPro, Math 340, Polymath, goals and tasks between your Mac, iPad and iPhone. Each device merges, never overwrites, so you can work offline on any of them and they converge when they reconnect.</p></div></div>';
+  box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>One private GitHub gist carries the hub, PokerPro, Math 340, Polymath, goals, tasks and grades between your Mac, iPad and iPhone. Each device merges, never overwrites, so you can work offline on any of them and they converge when they reconnect.</p></div></div>';
   var st = el("div", "sstat " + (sync.token ? sync.state : "off"));
   st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
   box.appendChild(st);
@@ -32767,14 +33082,14 @@ function drawSync(box) {
     if (sync.remote && sync.remote.devices) { var dv = el("div", "devs"); Object.keys(sync.remote.devices).forEach(function (k) { var d = sync.remote.devices[k]; dv.innerHTML += '<div><span>' + esc(d.name) + (k === sync.device.id ? " (this one)" : "") + '</span><small>' + fmtAgo(d.seen) + '</small></div>'; }); tk.appendChild(el("div", "ph", "<h3>Devices</h3>")); tk.appendChild(dv); }
   }
   g.appendChild(tk);
-  var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">A JSON file with everything: the hub, PokerPro\'s three saved keys, the Math 340 store, Polymath, and your goals, tasks and check-ins in readable form, so keep the file somewhere private. Restoring merges rather than overwrites.</p>';
+  var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">A JSON file with everything: the hub, PokerPro\'s three saved keys, the Math 340 store, Polymath, and your goals, tasks, check-ins and grades in readable form, so keep the file somewhere private. Restoring merges rather than overwrites.</p>';
   var br = el("div", "row"); br.appendChild(btn("Download backup", "ghost sm", saveBackup));
   var fi = el("input"); fi.type = "file"; fi.accept = ".json,application/json"; fi.style.display = "none"; fi.onchange = function () { var f = fi.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { try { var st = JSON.parse(rd.result); syncApply(hsMergeAll(syncLocal(), hsNorm(st))); toast("<b>Restored.</b> Merged with what was here.", "goal"); route(); } catch (e) { toast("That file could not be read.", ""); } }; rd.readAsText(f); };
   br.appendChild(btn("Restore from file", "ghost sm", function () { fi.click(); })); br.appendChild(fi); bk.appendChild(br);
   bk.innerHTML += '<div class="ph" style="margin-top:16px"><h3>Settings</h3></div>';
   var cf = el("div", "row"); cf.appendChild(btn("Confidence prompt: " + (HUB.gstate.conf !== false ? "on" : "off"), "ghost sm", function () { HUB.gstate.conf = HUB.gstate.conf === false; HUB.gstate.confAt = Date.now(); saveSoon(); route(); })); bk.appendChild(cf);
   bk.appendChild(el("p", "pnote", "The prompt after each answer (guessing / fairly sure / sure) builds a calibration score. Turn it off for speed."));
-  var wipe = btn("Clear all hub progress", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear all hub progress"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Hub progress cleared. PokerPro, Math 340, Polymath, goals and tasks keep theirs.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);
+  var wipe = btn("Clear all hub progress", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear all hub progress"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Hub progress cleared. PokerPro, Math 340, Polymath, goals, tasks and grades keep theirs.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);
   if (saveHold) {
     bk.appendChild(el("p", "pnote", "<b>The saved copy on this device could not be read.</b> It is kept in this browser as <code>" + esc(HUB_KEY) + ".corrupt</code> and nothing is written over it until you choose: sync (merges what the gist has), restore a backup file, or start fresh."));
     var fresh = btn("Start fresh on this device", "danger sm", function () { saveRelease(); hubHydrate({ epoch: Date.now(), gstate: { primed: true, goalAt: Date.now() } }); saveNow(); syncSoon(); toast("Started fresh. The unreadable copy is still in this browser's storage.", ""); route(); });

@@ -39,9 +39,11 @@ function nativeRead(sc) {
   var act = {}; Object.keys(plog).forEach(function (k) { var b = plog[k].by && plog[k].by[c.id]; if (b && b.n) act[k] = b.n; });
   var streak = 0, d = new Date(now); if (!act[key]) d = schAddDays(d, -1);
   while (act[dayKey(schNoon(d))]) { streak++; d = schAddDays(d, -1); }
+  var today = c.lessonList.filter(function (L) { var p = progress[c.id + ":" + L.id]; return p && dayKey(p) === key; });
   return { native: true, has: ids.length > 0, due: due.length, dueMin: dueMinutes(due), fresh: 0, misses: 0, total: ids.length, mastered: ids.filter(function (id) { return skills[id].box >= 4; }).length, exams: tm ? tm.n : 0,
     lastExam: tm && tm.last ? { at: tm.last, label: "Timed set", score: tm.best } : null, mastery: sum / (drills.length * 6), minutes: minutesOf(plog, c.id, key), today: act[key] || 0, streak: streak, activity: act, weak: [],
-    done: function (lid) { return passed(c.id, lid); }, passedToday: c.lessonList.filter(function (L) { var p = progress[c.id + ":" + L.id]; return p && dayKey(p) === key; }).length,
+    done: function (lid) { return passed(c.id, lid); }, passedToday: today.length,
+    extra: Math.max(0, minutesOf(plog, c.id, key) - (((plog[key] || {}).by || {})[c.id] || {}).r / 60 - today.reduce(function (a, L) { return a + schFull(L); }, 0)) || 0,   /* minutes today beyond the reviews and the lessons passed */
     boards: bd.done || {}, boardLast: bd.last || 0 };
 }
 function mathLevel(c) {

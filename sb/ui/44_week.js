@@ -62,6 +62,7 @@ function weekRoom(key, days, items, now) {
   SCHOOL_COURSES.forEach(function (sc) {
     var c = sc.native && COURSES[sc.native], n = ((schWeek[sc.id] || {}).n || []).slice(), id = "school:" + sc.id; if (!c || plPriority(S, id) === 0) return;
     items.forEach(function (x) { if (x.skill === id) plQueue(rev, x, Math.max(0, x.day)); });
+    if (schNeed[sc.id]) for (var j = 0; j < days && !schDone(sc, schNoon(plKeyDate(plKeyAdd(key, j)))); j++) sch[j] += schNeed[sc.id].min;
     n[0] = Math.max(0, (n[0] || 0) - c.lessonList.filter(function (L) { var p = progress[c.id + ":" + L.id]; return p && dayKey(p) === key; }).length);
     c.lessonList.filter(function (L) { return passable(L) && L.due && !passed(c.id, L.id); }).forEach(function (L) {
       var d = 0; while (d < PL_WEEK && !(n[d] > 0)) d++;
@@ -102,7 +103,7 @@ function weekPlan(now, far, lessonsToo) {   /* lessonsToo: far, but with new les
       Object.keys(courses).forEach(function (k) {
         var x = courses[k]; if ((S.priority[k] == null ? 4 : S.priority[k]) === 0) return;
         var due = st.due(k), again = st.left(k); again.forEach(function (id) { delete x.done[id]; });
-        var R = x.c ? Object.assign({}, x.R, { due: due.n, dueMin: due.min, passedToday: 0, lastExam: null, quota: Math.min(SCH_MAX_LESSONS, ((schWeek[x.sc.id] || {}).n || [])[i % PL_WEEK] + again.length || 0), boardLast: x.board || x.R.boardLast, done: function (id) { return x.done[id] || x.R.done(id); } })
+        var R = x.c ? Object.assign({}, x.R, { due: due.n, dueMin: due.min, passedToday: 0, extra: 0, lastExam: null, quota: Math.min(SCH_MAX_LESSONS, ((schWeek[x.sc.id] || {}).n || [])[i % PL_WEEK] + again.length || 0), boardLast: x.board || x.R.boardLast, done: function (id) { return x.done[id] || x.R.done(id); } })
           : { due: 0, misses: 0, weak: [] };
         var b = schoolBlocks(k, x.sc.code, schDemand(x.sc, R, t).items, 0, false, !!x.c); if (!x.c) b = b.filter(function (y) { return y.kind !== "practice"; });
         weekTook(courses, b, t); out = out.concat(b);
