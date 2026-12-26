@@ -23,7 +23,12 @@ eq(L.lfWeekOf(M, { kind: "course", ref: "sv", n: 3 }, "2027-01-03", { lessons: (
 /* check-ins, the review, quotes */
 eq([L.lfStreak(store({ days: { "2027-01-04": { at: 1 }, "2027-01-05": { at: 1 } } }), "2027-01-06"), L.lfStreak(store({}), "2027-01-06")], [2, 0], "evenings in a row, with tonight still open");
 eq([L.lfReview(A, "2027-01-03").ask, L.lfReview(A, "2027-01-07").ask, L.lfReview(store({ goals, weeks: { "2026-12-27": { k: "2027-01-03", at: 1 } } }), "2027-01-03").ask], [true, false, false], "the review is asked for from Sunday, once");
-ok(L.LIFE_QUOTES.length > 12 && L.LIFE_QUOTES.every(q => q[0] && q[1]), "every quote says who said it");
+ok(L.LIFE_QUOTES.length === 366 && L.LIFE_QUOTES.every(q => q[0] && q[1] && q[0].length <= 180), "366 quotes, and every one says who said it");
+const yearOf = (y, len) => Array.from({ length: len }, (_, i) => L.lfQuote(store({}), L.lfAdd(y + "-01-01", i), 0));
+const leap = yearOf(2028, 366), plain = yearOf(2027, 365);
+eq([new Set(leap.map(q => q[0])).size, new Set(plain.map(q => q[0])).size], [366, 365], "a different quote every day of the year, leap day too");
+eq(new Set(Array.from({ length: 366 }, (_, i) => L.lfQuote(store({}), "2027-01-04", i)[0])).size, 366, "Another walks the whole collection");
+{ const last = {}; let near = 999; leap.concat(leap).forEach((q, i) => { const who = q[1].split(",")[0]; if (who in last) near = Math.min(near, i - last[who]); last[who] = i; }); ok(near >= 12, "one author's lines are days apart: " + near); }
 ok(L.lfQuote(A, "2027-01-04", 0)[0] === L.lfQuote(A, "2027-01-04", 0)[0] && L.lfQuote(A, "2027-01-04", 0)[0] !== L.lfQuote(A, "2027-01-05", 0)[0], "one quote a day");
 const Q = store({ quotes: { q: { id: "q", text: "Mine", by: "", at: 1 } } }), two = [L.lfQuote(Q, "2027-01-04", 0)[0], L.lfQuote(Q, "2027-01-05", 0)[0]]; ok(two.filter(x => x === "Mine").length === 1 && two.every(Boolean), "your own take every other day");
 ok(L.lfNorm({ goals: 3, steps: null, todos: [1] }).goals && Object.keys(L.lfNorm({ goals: 3 }).goals).length === 0, "a broken store reads as an empty one");
