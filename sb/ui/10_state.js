@@ -477,7 +477,7 @@ function schoolBlocks(k, name, items, sat, examDone, native) {
 function assignBlocks(S, dk, today) {
   return plDueWork(S, dk, today).map(function (d) {
     return { skill: "due:" + d.id, kind: "assignment", min: d.min, label: d.n.replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "") + " · " + dueWhen(d, today), href: "#/calendar/forecast", school: true,
-      why: (d.type === "exam" || d.type === "quiz" ? "Study for it: " : "Work on it: ") + "about " + plHours(d.est) + " in all, spread over " + plural(d.left, "day") + (d.left > 1 ? " left" : "") + " by how much free time each has. Mark it finished in Calendar › Forecast." };
+      why: (d.type === "exam" || d.type === "quiz" ? "Study for it: " : "Work on it: ") + "about " + plHours(d.est) + " in all" + (d.done ? ", " + plHours(Math.round(d.done)) + " done, the rest" : ",") + " spread over " + plural(d.left, "day") + (d.left > 1 ? " left" : "") + " by how much free time each has. Mark it finished in Calendar › Forecast." };
   });
 }
 /* a project's session for the day. Ticking it adds its minutes to the week's hours */
@@ -488,12 +488,12 @@ function projectBlocks(S, dk, today) {
       why: plHours(p.goal) + " this week" + (p.done ? ", " + plHours(p.done) + " done so far" : "") + ". Mark it done to add it to the week." };
   });
 }
-/* minutes ticked per project and day, for the planner */
+/* minutes ticked per project and per deadline, by day, for the planner */
 function projectWorked() {
-  var L = HUB.gstate.planLog || {}, out = {};
-  Object.keys(L).forEach(function (k) { var t = (L[k] || {}).t || {}; Object.keys(t).forEach(function (f) { var x = t[f]; if (x && x.s && x.s.indexOf("project:") === 0) { var id = x.s.slice(8), o = out[id] || (out[id] = {}); o[k] = (o[k] || 0) + (+x.m || 0); } }); });
+  var L = HUB.gstate.planLog || {}, out = {}, due = {};
+  Object.keys(L).forEach(function (k) { var t = (L[k] || {}).t || {}; Object.keys(t).forEach(function (f) { var x = t[f]; if (!x || !x.s) return; if (x.s.indexOf("due:") === 0) { var u = due[x.s.slice(4)] || (due[x.s.slice(4)] = {}); u[k] = (u[k] || 0) + (+x.m || 0); } else if (x.s.indexOf("project:") === 0) { var id = x.s.slice(8), o = out[id] || (out[id] = {}); o[k] = (o[k] || 0) + (+x.m || 0); } }); });
   var log = nfLogged(HUB.s63); if (Object.keys(log).length) { out.s63 = out.s63 || {}; Object.keys(log).forEach(function (k) { out.s63[k] = (out.s63[k] || 0) + log[k]; }); }
-  plWorked = out;
+  plWorked = out; plDueWorked = due;
   var x = nfPlan(HUB.s63, out.s63, todayKey()).project; plExtra.length = 0; if (x && HUB.plan.priority.s63 !== 0) plExtra.push(x);   /* paused in the settings: its hours too */
 }
 /* today's plan: school blocks come first and are built from the course's own list, not the generic rule. Everything is what is
@@ -538,7 +538,7 @@ function planMark(b) {
   var key = todayKey(), PD = HUB.gstate.planDone || (HUB.gstate.planDone = {}), m = PD[key] || (PD[key] = {});
   m[planMarkKey(b)] = !m[planMarkKey(b)];
   var L = (HUB.gstate.planLog || {})[key];   /* a block ticked by hand counts as its minutes done */
-  if (L && (b.kind === "project" || !plOutside(b))) { L.t = L.t || {}; if (m[planMarkKey(b)]) L.t[planMarkKey(b)] = { s: b.skill, m: b.min, k: didKind(b.skill, b.kind), w: Math.round((didLogged(key)[b.skill + "|" + didKind(b.skill, b.kind)] || 0) * 10) / 10 }; else delete L.t[planMarkKey(b)]; }
+  if (L && (b.kind === "project" || b.kind === "assignment" || !plOutside(b))) { L.t = L.t || {}; if (m[planMarkKey(b)]) L.t[planMarkKey(b)] = { s: b.skill, m: b.min, k: didKind(b.skill, b.kind), w: Math.round((didLogged(key)[b.skill + "|" + didKind(b.skill, b.kind)] || 0) * 10) / 10 }; else delete L.t[planMarkKey(b)]; }
   Object.keys(PD).forEach(function (k) { if (k < dayKey(Date.now() - 7 * SRS_DAY)) delete PD[k]; });
   saveSoon();
 }

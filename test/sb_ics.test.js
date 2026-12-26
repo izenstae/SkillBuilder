@@ -120,6 +120,14 @@ D.dueDone = {}; D.dueDone[ps.id] = 1;
 ok(!P.plDueAll(D, "2026-10-07").some(function (d) { return d.id === ps.id; }), "a finished assignment drops out");
 D.dueEst = {}; D.dueEst[mt.id] = 600;
 eq(P.plDueAll(D, "2026-10-07").filter(function (d) { return d.type === "exam"; })[0].days.reduce(function (a, x) { return a + x.min; }, 0), 600, "an edited estimate is used");
+/* what was ticked on earlier days comes off: the estimate is asked for once, however many days it is spread over */
+function dayMin(id, k, today) { return P.plDueAll(D, today).filter(function (d) { return d.id === id; }).reduce(function (a, d) { return a + d.days.reduce(function (b, x) { return b + (x.key === k ? x.min : 0); }, 0); }, 0); }
+D.dueDone = {}; D.dueEst = {}; var asked = 0; P.plDueWorked[ps.id] = {};
+["2026-10-08", "2026-10-09", "2026-10-10", "2026-10-11", "2026-10-12"].forEach(function (k) { var m = dayMin(ps.id, k, k); asked += m; P.plDueWorked[ps.id][k] = m; eq(dayMin(ps.id, k, k), m, "ticking today's share does not change it, " + k); });
+eq(asked, 90, "done day by day, 90 minutes of homework is 90 minutes");
+P.plDueWorked[ps.id] = { "2026-10-08": 200 }; var spentAll = P.plDueAll(D, "2026-10-09").filter(function (d) { return d.id === ps.id; })[0];
+ok(spentAll && spentAll.days.every(function (x) { return x.min === 0; }), "with its hours done it is still on the list, and asks for no more time");
+P.plDueWorked[ps.id] = {}; eq([9, 10, 11, 12].reduce(function (a, n) { return a + dayMin(ps.id, "2026-10-" + (n < 10 ? "0" : "") + n, "2026-10-09"); }, 0), 90, "a missed day moves its share to the days left"); delete P.plDueWorked[ps.id];
 var Z = P.plDefault(); Z.share = 0; eq(P.plBudget(Z, 0).minutes, 60, "share 0: every day gets the cap");
 
 /* week settings carried by a file: only known keys with sensible values */

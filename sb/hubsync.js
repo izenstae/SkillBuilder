@@ -60,7 +60,7 @@ function hsUnionBy(a, b, keyOf, cap, timeOf) {
 var HS_PLAN_DAYS = 8;
 /* what each day planned: { p: minutes, by: { track: minutes }, at, e: an estimate made on an earlier day, t: { block ticked by hand: { s, m } } }.
    The day's own plan beats an estimate; of two, the first opening of the day, or the later estimate. Ticks are a union, as in planDone */
-var HS_PLOG_DAYS = 80;
+var HS_PLOG_DAYS = 130;   /* long enough that the hours ticked for an exam are still known if it is taken again */
 function hsMergePlanLog(a, b) {
   a = hsObj(a); b = hsObj(b);
   var out = {}, keys = {};
