@@ -769,6 +769,7 @@ a.wn{color:inherit; text-decoration:none; border-radius:14px; margin:-8px; paddi
 .rmhero{position:relative; isolation:isolate; overflow:hidden; background:var(--tc); color:var(--on); border-radius:28px; padding:34px 36px 30px; margin-bottom:18px} .rmhero h1{font-size:clamp(32px, 5vw, 58px); font-weight:850; font-stretch:120%; letter-spacing:-.03em; line-height:1; max-width:13ch} .rmhero p{font-size:17px; line-height:1.5; margin:14px 0 20px; max-width:54ch} .rmhero .rmnote{margin:12px 0 0; font-size:15px} .rmhero .rmnote:empty{display:none}
 .rmbell{position:absolute; z-index:-1; right:2%; top:50%; width:min(300px, 42vw); opacity:.2; transform:translateY(-50%)} .rmbell svg{display:block; width:100%; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; transform-origin:50% 8%; animation:ring 1.5s var(--out) .25s both} @keyframes ring{0%{transform:rotate(0)} 15%{transform:rotate(17deg)} 35%{transform:rotate(-13deg)} 55%{transform:rotate(8deg)} 75%{transform:rotate(-4deg)} 100%{transform:rotate(0)}}
 .rmhero .row{gap:10px} .rmhero .act{min-height:50px; padding:12px 22px; font-size:16px; border-radius:16px; background:transparent; color:var(--on); border:2px solid var(--on)} .rmhero .act:hover,.rmhero .act.go{background:var(--on); color:var(--tc)} .rmhero .steps li{color:inherit; font-size:16px; max-width:56ch} .rmhero .steps li:before{color:var(--on); border-color:var(--on)}
+.rmcta{position:relative; isolation:isolate; overflow:hidden; display:flex; flex-wrap:wrap; gap:14px 18px; align-items:center; background:var(--tc); color:var(--on); border-radius:24px; padding:22px 24px; margin:0 0 18px; text-decoration:none; transition:transform .2s var(--out)} .rmcta:hover{transform:translateY(-2px)} .rmcta .rmbell{width:130px; right:14px; opacity:.16} @media(min-width:700px){ .rmcta .rmbell{right:170px} } .rmcta > span:nth-child(2){flex:1 1 210px; min-width:0} .rmcta b{display:block; font-size:23px; font-weight:800; font-stretch:112%; letter-spacing:-.02em; line-height:1.15} .rmcta small{display:block; color:inherit; font-size:15px; line-height:1.45; margin-top:5px} .rmcta .act{background:var(--on); color:var(--tc); border-color:var(--on); font-style:normal; min-height:48px; padding:12px 24px; font-size:16px; border-radius:15px}
 .rmsw,.rmsg{display:flex; gap:14px; align-items:center; width:100%; text-align:left; color:inherit; text-decoration:none; font-family:inherit} .rmsw{background:none; border:0; padding:12px 0; cursor:pointer; min-height:64px} .rmsw > span:nth-child(2),.rmsg > span:last-child{flex:1; min-width:0} .rmsw b,.rmsg b{display:block; font-size:16.5px; font-weight:700; line-height:1.3; overflow-wrap:anywhere} .rmsw small{display:block; font-size:13.5px; line-height:1.45}
 .rmsw .pg,.rmsg .pg{flex:0 0 46px; height:46px; border-radius:13px; display:grid; place-items:center; background:var(--tc); color:var(--on); font-size:22px; font-weight:800} .rmsw .sw{flex:0 0 52px; height:31px; border-radius:99px; background:var(--rule2); position:relative; transition:background .2s} .rmsw .sw:after{content:""; position:absolute; left:3px; top:3px; width:25px; height:25px; border-radius:50%; background:#fff; transition:transform .25s var(--pop)} .rmsw[aria-checked=true] .sw{background:var(--green)} .rmsw[aria-checked=true] .sw:after{transform:translateX(21px)} .rmsw[aria-checked=false] .pg{opacity:.4}
 .rmmax{margin:14px 0 8px; font-size:14px; color:var(--ink2)} .rmmax + .chips .chip{min-width:46px; min-height:40px; font-size:15px; font-weight:650}
@@ -33862,7 +33863,7 @@ function lifeTodoRow(t) {
 function drawTaskPage(box) {
   var today = todayKey(), all = lfList(LIFE, "todos"), ideas = all.filter(function (t) { return t.idea; }), open = all.filter(function (t) { return !t.done && !t.idea; }), steps = lfSteps(LIFE).filter(function (s) { return !LIFE.goals[s.g].done; });
   var due = plDueAll(HUB.plan, today).filter(function (d) { return d.key <= lfAdd(today, 14); });
-  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Tasks</div><div class="vhead"><div><h1>Tasks</h1><p>' + (open.length ? plural(open.length, "task") + " open." : "Nothing open.") + " Goal steps and what your calendar says is due are here too. <a href=\"#/reminders\">Get deadlines on your phone</a>.</p></div></div>";
+  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Tasks</div><div class="vhead"><div><h1>Tasks</h1><p>' + (open.length ? plural(open.length, "task") + " open." : "Nothing open.") + " Goal steps and what your calendar says is due are here too." + (remindMine() ? ' <a href="#/reminders">Reminder settings</a>.' : "") + "</p></div></div>"; drawRemindCta(box);
   var add = el("section", "panel"); add.appendChild(lifeAddTask()); add.firstChild.style.marginBottom = 0; box.appendChild(add);
   var g = el("div", "tcols");
   function sec(name, pick) {
@@ -35030,7 +35031,7 @@ async function remindOff(id, note) {
 async function remindTest(note) {
   var d = RM.got && RM.got.devices.filter(function (x) { return x.id === remindCfg().id; })[0]; if (!d) return; note.textContent = "Sending.";
   var r = await remindCall("/push/test", { id: d.id, body: await rmLock(d, rmNote({ id: "test", title: "This is a reminder from Ascend", body: "Deadlines, wind-down and big releases will look like this.", go: "#/reminders" }, location.origin + location.pathname)) });
-  note.textContent = r.err ? remindSay(r.err) : "Sent. It should arrive within a few seconds. If it does not, check Settings, Notifications, Ascend, and any Focus that is on.";
+  note.textContent = r.err ? remindSay(r.err) + (r.status ? " It answered with code " + (+r.status || 0) + "." : "") : "Sent. It should arrive within a few seconds. If it does not, check Settings, Notifications, Ascend, and any Focus that is on.";
 }
 
 /* ---- the page ---- */
@@ -35045,7 +35046,16 @@ function drawReminders(box) {
   function steps(list) { var o = el("ol", "steps"); list.forEach(function (x) { o.appendChild(el("li", "", x)); }); h.appendChild(o); }
   var say = "Deadlines, your wind-down time and the big economic releases, at most " + set.max + " a day and never while you sleep, train or sit in class.";
   if (STORE.kind !== "local") p.textContent = "This browser is not saving anything, so it cannot sign up. Open Ascend in a normal window.";
-  else if (!c.url) { p.textContent = say + " They come through your news connector, which is free and set up once."; var a = el("a", "act go", "Set up the connector"); a.href = "#/world/setup"; row.appendChild(a); }
+  else if (!c.url) {
+    /* usually set up already, on another device: its address comes with sync and the passphrase */
+    var lk = lifeState(), have = "Your news connector sends them. "; p.textContent = have + (lk === "locked" ? "It is set up on another device: enter your passphrase once here and it connects by itself."
+      : !sync.token ? "If it is already set up on another device, turn on sync here with the same token, then enter your passphrase. It connects by itself."
+      : lk === "open" ? "Its address has not reached this device yet. Open Ascend on the device where your news works and press Sync now there, then here."
+      : "To bring it here from another device, choose a passphrase there and sync, then enter the same passphrase here.");
+    if (sync.token && lk === "open") row.appendChild(btn("Sync now", "go", async function () { note.textContent = "Syncing."; await syncNow("by hand"); if (view !== "reminders") return; if (newsCfg().url) route(); else note.textContent = sync.state === "error" ? "Sync failed: " + sync.msg : "Synced, but the address is not there yet."; }));
+    else { var l = el("a", "act go", lk === "locked" ? "Enter your passphrase" : !sync.token ? "Turn on sync" : "Open the sync page"); l.href = "#/sync"; row.appendChild(l); }
+    if (lk !== "locked") { var a = el("a", "act", "I have no connector yet"); a.href = "#/world/setup"; row.appendChild(a); }
+  }
   else if (mine) {
     p.textContent = L.length ? "Next: " + remindWhen(L[0].at) + ". " + L[0].title + "." : "Nothing to remind you of in the next two weeks.";
     row.appendChild(btn("Send a test", "go", function () { remindTest(note); })); row.appendChild(btn("Turn off here", "", function () { remindOff(remindCfg().id, note); }));
@@ -35081,6 +35091,13 @@ function drawReminders(box) {
   if (c.url && Date.now() - RM.asked > 60000) { RM.asked = Date.now(); remindFresh(); }
 }
 async function remindFresh() { await remindAsk(); if (view === "reminders" && !(document.activeElement && document.activeElement.id.indexOf("rm_") === 0)) route(); }
+/* the way in from Tasks and Sync, on a device that could get reminders and does not yet */
+function remindMine() { var id = remindCfg().id; return !!id && !!newsCfg().url && (!RM.got || RM.got.devices.some(function (d) { return d.id === id; })); }
+function drawRemindCta(box) {
+  if (STORE.kind !== "local" || remindMine() || remindBlock() === "none") return;
+  var g = guessDevice(), a = el("a", "rmcta", '<span class="rmbell" aria-hidden="true">' + BELL + "</span><span><b>Get notifications on this " + (/^(iPhone|iPad|Mac)$/.test(g) ? g : "device") + '</b><small>Deadlines, wind-down and big economic releases.</small></span><i class="act">Set up</i>');
+  a.href = "#/reminders"; a.style.setProperty("--tc", "var(--k-life)"); a.style.setProperty("--on", "var(--o-life)"); box.appendChild(a);
+}
 function drawRemindLink() { var p = el("section", "panel"); p.style.marginTop = "16px"; p.innerHTML = '<div class="ph"><h3>Reminders</h3></div><p class="pnote">Deadlines, wind-down and big economic releases on your phone, with a daily limit.</p>'; var a = el("a", "act sm", "Open reminders"); a.href = "#/reminders"; a.style.marginTop = "12px"; p.appendChild(a); return p; }
 
 /* ============================================================
@@ -36586,7 +36603,7 @@ function drawSync(box) {
   box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>Everything in Ascend, on your Mac, iPad and iPhone. Work on any of them, offline too, and they catch up when they reconnect: devices add to each other\'s work instead of replacing it.</p></div></div>';
   var st = el("div", "sstat " + (sync.token ? sync.state : "off"));
   st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." + (syncInstalled() ? " An icon added to the Home Screen or Dock starts empty, even if you were connected in the browser or an older icon. Enter your token here, then your passphrase below, once." : "") : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
-  box.appendChild(st);
+  box.appendChild(st); drawRemindCta(box);
   var g = el("div", "grid2");
   var tk = el("div", "panel"); tk.innerHTML = '<div class="ph"><h3>' + (sync.token ? "Token" : "Connect") + '</h3></div>';
   if (!sync.token) {

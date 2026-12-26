@@ -580,7 +580,7 @@ function drawSync(box) {
   box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>Everything in Ascend, on your Mac, iPad and iPhone. Work on any of them, offline too, and they catch up when they reconnect: devices add to each other\'s work instead of replacing it.</p></div></div>';
   var st = el("div", "sstat " + (sync.token ? sync.state : "off"));
   st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." + (syncInstalled() ? " An icon added to the Home Screen or Dock starts empty, even if you were connected in the browser or an older icon. Enter your token here, then your passphrase below, once." : "") : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
-  box.appendChild(st);
+  box.appendChild(st); drawRemindCta(box);
   var g = el("div", "grid2");
   var tk = el("div", "panel"); tk.innerHTML = '<div class="ph"><h3>' + (sync.token ? "Token" : "Connect") + '</h3></div>';
   if (!sync.token) {
