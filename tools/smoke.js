@@ -105,6 +105,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   /* calendar settings: add a class and a hockey block, the plan respects them */
   await page.evaluate(() => { HUB.plan.week[new Date().getDay()] = [{ n: "Hockey", k: "hockey", f: "19:00", t: "21:00" }]; saveNow(); });
   await go("#/calendar/week"); ok((await text()).indexOf("Hockey") >= 0 && (await text()).indexOf("hockey day") >= 0, "calendar shows hockey and the lower cap");
+  await go("#/calendar/settings"); ok(await page.evaluate(() => { const i = document.getElementById("early_to"); if (document.getElementById("early_from").value !== "2027-01-04" || i.value !== "2027-02-13") return false; i.value = "2027-02-20"; i.onchange(); const ok = HUB.plan.early.to === "2027-02-20" && HUB.plan.early.from === "2027-01-04"; i.value = "2027-02-13"; i.onchange(); return ok; }), "early mornings have a start and an end date in settings");
   /* conversation: one turn */
   await go("#/c/sv/apply"); await page.click("text=Hello, who are you?"); await page.waitForTimeout(150);
   await page.fill("input[type=text]", "Jag heter Erik"); await page.keyboard.press("Enter"); await page.waitForTimeout(150);
