@@ -8,6 +8,7 @@
           cards: { id: { id, step, due, at, del } },     questions kept from the News page
           quotes:{ id: { id, text, by, at, del } },      lines of your own for the front page
           days:  { "YYYY-MM-DD": { at, ok, slip, next } },   an evening's check-in
+          feeds: { id: { id, url, k, on, at, del } },    linked calendars (sb/feeds.js). The url is a secret
           weeks: { "YYYY-MM-DD": { k, at } },            the Sunday reset, for the week starting that day
           links: { news | whoop: { id, url, key, at, del } } }   where your connectors are. Only ever filled in the locked sync
                                                                  copy; on a device they are in the connectors' own settings
@@ -17,7 +18,7 @@
    passphrase (sb/ui/43_goals.js), or in a backup file they ask for.
    Weeks run Sunday to Saturday, like the planner's.
    ============================================================ */
-var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links"], LIFE_DONE_KEEP = 300;
+var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds"], LIFE_DONE_KEEP = 300;
 var LIFE_AREAS = [["learning", "Learning", "✶"], ["career", "Career", "↗"], ["body", "Body and hockey", "◐"], ["life", "Life", "☼"]];
 var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"]];
 /* a question kept from the news comes back after 2 days, then a week, a month and three months, like Polymath's */
@@ -25,7 +26,7 @@ var LIFE_GAPS = [2, 7, 30, 90];
 
 function lfObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
 function lfNum(x) { x = +x; return isFinite(x) ? x : 0; }
-function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {} }; }
+function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {} }; }
 function lfCanon(x) {
   if (x === null || typeof x !== "object") return JSON.stringify(x);
   if (Array.isArray(x)) return "[" + x.map(lfCanon).join(",") + "]";

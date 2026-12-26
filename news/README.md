@@ -2,6 +2,8 @@
 
 Your own small service for Ascend. It collects headlines (WSJ markets, economy, world and technology; ESPN's NHL feed), prices, and the figures of the economic calendar, and hands them to your devices only.
 
+It also fetches the calendars you link under Calendar, Week & settings, since a web page cannot read those files itself. The app sends the private link with each request, and the connector stores neither the link nor the events.
+
 It exists for two reasons. The WSJ's feeds are copyrighted and meant for a reader, and Ascend is a public page, so it must not print them. And the free data services need a key, which a public page cannot hide. Each story opens on wsj.com, where you are signed in. The connector never has your WSJ password.
 
 The app shows these steps under News, Sources.
