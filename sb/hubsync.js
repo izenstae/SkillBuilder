@@ -17,6 +17,8 @@ var hsPaceMerge = typeof paceMerge === "function" ? paceMerge : require("./pace.
 var hsPolyMerge = typeof pmMerge === "function" ? pmMerge : require("./polymath.js").pmMerge;
 var hsLifeMerge = typeof lfMerge === "function" ? lfMerge : require("./life.js").lfMerge;
 
+var hsS63Merge = typeof nfMerge === "function" ? nfMerge : require("./s63.js").nfMerge;
+
 var HS_FILE = "skillbuilder-progress.json";
 
 function hsMaxNum(a, b) { return Math.max(+a || 0, +b || 0); }
@@ -107,7 +109,7 @@ function hsDayMerge(a, b) {
 }
 
 /* the hub's own snapshot */
-function hsEmptyHub() { return { v: 1, epoch: 0, progress: {}, skills: {}, plog: {}, gstate: {}, chess: null, apply: {}, logs: [], plan: null, placed: {}, quant: null, resets: {}, pace: {} }; }
+function hsEmptyHub() { return { v: 1, epoch: 0, progress: {}, skills: {}, plog: {}, gstate: {}, chess: null, apply: {}, logs: [], plan: null, placed: {}, quant: null, resets: {}, pace: {}, s63: null }; }
 /* coerce a hub snapshot to its shape: objects where objects belong, arrays where arrays belong,
    finite numbers for counters, null for the optional parts; unknown keys ride along untouched */
 function hsNormHub(h) {
@@ -131,6 +133,7 @@ function hsNormHub(h) {
   else out.chess = null;
   if (hsIsObj(out.quant)) { var q = out.quant = Object.assign({}, out.quant); q.runs = hsArr(q.runs).filter(hsIsObj); q.tier = hsNumsOf(q.tier); q.best = hsNumsOf(q.best); }
   else out.quant = null;
+  out.s63 = hsS63Merge(out.s63, null);
   return out;
 }
 function hsMergeHub(a, b) {
@@ -183,6 +186,7 @@ function hsMergeHub(a, b) {
   hsApplyResets(m);
   var rs = hsFirstRestart(a.restart, b.restart); if (rs) { m.restart = rs; hsApplyRestart(m.skills, rs); }
   m.pace = hsPaceMerge(a.pace, b.pace);
+  m.s63 = hsS63Merge(a.s63, b.s63);
   var qa = a.quant, qb = b.quant;
   if (qa || qb) {
     qa = qa || { runs: [], tier: {}, best: {} }; qb = qb || { runs: [], tier: {}, best: {} };

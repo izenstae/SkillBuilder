@@ -11,6 +11,7 @@ var FND_PAGES = [
   ["skills", "Skill Builder", "Every track and its level", "learn skills trophies"], ["school", "School", "Your courses and key dates", "courses classes"], ["school/grades", "Grades", "Where each course stands, and what the final has to be", "grade scores gpa weights final"], ["quant", "Quant games", "Timed games, no stakes", "mental math"],
   ["polymath", "Polymath", "Reading and depth", "reading pages"], ["polymath/library", "Polymath: Library", "The book you are on, and the queue", "books queue"], ["polymath/fields", "Polymath: Fields", "Deep fields, essays and the map", "essay map"], ["polymath/review", "Polymath: Review", "The quarterly review", ""],
   ["library/all", "Library", "Every reference card", "formulas"], ["library/glossary", "Glossary", "Every term", "definitions"], ["library/reading", "Reading lists", "Books for each skill", ""], ["method", "How this works", "The method and its sources", "the science method"],
+  ["c/s63/exam", "Series 63: Exam plan", "The exam date, Knopman hours and scores", "knopman marks nasaa securities exam benchmark"],
   ["progress", "Progress", "Study time and streak", "stats xp streak"], ["reminders", "Reminders", "Nudges on your phone", "notifications alerts"],
   ["health", "Health", "Recovery, sleep and training", "whoop recovery"], ["health/sleep", "Sleep", "Hours, bedtimes and stages", "whoop nights"], ["health/training", "Training", "Strain and workouts", "whoop workouts"], ["health/works", "What works for you", "Your own days compared", "patterns"], ["health/setup", "WHOOP connection", "Permissions and sign-in", "connect whoop"], ["sync", "Sync, backup and install", "Devices, backup file and app install", "settings backup restore export passphrase token"]
 ];
@@ -19,7 +20,7 @@ var fndFixed = null, fndAll = [], fndHits = [], fndPick = 0, fndOpenKind = "", f
 /* lessons, words and pages change only with a new version: listed once, on the first search */
 function fndStatic() {
   if (fndFixed) return fndFixed;
-  var out = FND_PAGES.map(function (p) { return { kind: "page", title: p[1], sub: p[2], alt: p[3] ? p[3].split(" ").concat(p[3]) : [], href: "#/" + p[0], k: p[0].split("/")[0] === "polymath" || p[0] === "quant" ? p[0].split("/")[0] : "life", icon: p[0].split("/")[0], w: 6 }; });
+  var out = FND_PAGES.map(function (p) { return { kind: "page", title: p[1], sub: p[2], alt: p[3] ? p[3].split(" ").concat(p[3]) : [], href: "#/" + p[0], k: p[0].indexOf("c/") === 0 ? p[0].split("/")[1] : p[0].split("/")[0] === "polymath" || p[0] === "quant" ? p[0].split("/")[0] : "life", icon: p[0].split("/")[0], w: 6 }; });
   VIEWS.forEach(function (v) { if (["c", "poker", "drill", "recovery"].indexOf(v) < 0 && !FND_PAGES.some(function (p) { return p[0].split("/")[0] === v; })) out.push({ kind: "page", title: v.charAt(0).toUpperCase() + v.slice(1), sub: "", href: "#/" + v, k: "life", icon: v, w: 6 }); });
   QT_GAMES.forEach(function (G) { out.push({ kind: "page", title: G.name, sub: "Quant game", href: "#/quant/" + G.id, k: "quant" }); });
   Object.keys(WORLD_SERIES).forEach(function (id) { out.push({ kind: "page", title: WORLD_SERIES[id].n, sub: "Markets", alt: WORLD_SERIES[id].about ? [WORLD_SERIES[id].about] : [], href: "#/world/n/" + id, k: "life", icon: "world" }); });

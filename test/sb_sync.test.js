@@ -2,7 +2,7 @@
 var vm = require("vm"), fs = require("fs"), path = require("path");
 var ctx = { console: console, Math: Math, Date: Date, String: String, Object: Object, Array: Array, JSON: JSON, Number: Number, Infinity: Infinity, Error: Error, fetch: function () {} };
 vm.createContext(ctx);
-["../src/sync.js", "../sb/pace.js", "../sb/polymath.js", "../sb/life.js", "../sb/hubsync.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f }); });
+["../src/sync.js", "../sb/pace.js", "../sb/polymath.js", "../sb/life.js", "../sb/s63.js", "../sb/hubsync.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f }); });
 var n = 0, fails = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.log("  FAIL " + m); } }
 var A = { v: 1, hub: { epoch: 0, progress: { "sv:sv_v1": 1 }, skills: { "sv:w:sv_v1:0": { box: 2, last: 100, due: 500 }, "chess:chmat": { box: 1, last: 50 } }, plog: { "2026-10-01": { s: 600, n: 10, ok: 8, x: 40, g: true, by: { sv: { s: 600, n: 10, ok: 8, x: 40 } } } }, gstate: { goal: 60, goalAt: 1, sweeps: 1, seen: { a: 1 } }, chess: { d: [{ t: 1, q: 1, l: 0, g: "Best" }], games: [{ t: 1, result: "win" }], puzzle: 1050, pn: 3, ph: [] }, apply: { "sv:conv": { n: 1, sum: 0.8, best: 0.8, last: 1 } }, logs: [{ id: "l1", t: 1, c: "sv", min: 30 }], plan: { at: 10, cap: 60 }, placed: {} },

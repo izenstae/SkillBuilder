@@ -36,7 +36,7 @@ function tick() {
 }
 
 /* ---- how hard: the skill's own step (src/ease.js). A placement test and a timed set ask at full difficulty, a checkpoint never does, a rush gives no first-step help ---- */
-function easeTimed() { return !!(sess && sess.applyKind === "timed"); }
+function easeTimed() { return !!(sess && /^(timed|mix|mock|sec)$/.test(sess.applyKind)); }   /* the sets asked at full difficulty */
 function easeAt(id) {
   if (cp && cp.placement || easeTimed()) return EASE_TOP;
   var lv = easeWant[id] || easeOf(skills[id]);
@@ -178,7 +178,7 @@ function submit(raw, selfGraded) {
   else { g = gradeAnswer(q, raw, q.lang); if (!g) return; }
   answered = true; cancelAnimationFrame(raf); q.graded = g;
   var ok = g.ok, cid = q.course, skId = q.skill, sk = skillOf(skId), wasDue = Date.now() >= sk.due;
-  if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) { sess.ok++; sess.pts = (sess.pts || 0) + (LG_STEP_WORTH[q.tier || 0] || 1); } }
+  if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) { sess.ok++; sess.pts = (sess.pts || 0) + (LG_STEP_WORTH[q.tier || 0] || 1); } nfAnswered(ok); }
   q.helped = !!q.asked;
   if (q.tier && !(cp && cp.placement)) { if (easeWant[skId]) easeSet(sk, easeWant[skId]); q.step = easeRecord(sk, ok, q.helped, q.tier); delete easeWant[skId]; }
   /* a right answer that took a hint counts as a slow one: it keeps the skill where it is */
@@ -288,8 +288,8 @@ function sessDue() { return srsDueList(sess.pool, skills, Date.now()); }
 function sessOver() { return sess.n >= sess.cap || (sess.limit && (CLOCK.s.sess || 0) >= sess.limit * 60) || (sess.kind === "due" && !sessDue().length); }
 function drawSess() {
   var bar = hostQ(".cpbar"); if (!bar || !sess) return; bar.hidden = false;
-  var left = sess.kind === "due" ? sessDue().length + " due left, about " + fmtMin(dueMinutes(sessDue())) : (sess.cap - sess.n) + " to go";
-  bar.innerHTML = '<span class="lab">' + (sess.kind === "due" ? "Reviews" : sess.kind === "rush" ? "Tactics rush" : sess.applyKind === "timed" ? "Timed set" : "Practice") + (sess.course ? " · " + esc(COURSES[sess.course].name) : " · all skills") + '</span><span class="grow">' + left + ' &nbsp;·&nbsp; ' + sess.n + ' answered' + (sess.n ? ', ' + Math.round(100 * sess.ok / sess.n) + '% right' : '') + '</span>';
+  var left = sess.kind === "due" ? sessDue().length + " due left, about " + fmtMin(dueMinutes(sessDue())) : (sess.cap - sess.n) + " to go" + (sess.applyKind === "mock" ? ", " + Math.max(0, Math.ceil(sess.limit - (CLOCK.s.sess || 0) / 60)) + " min left" : "");
+  bar.innerHTML = '<span class="lab">' + (sess.kind === "due" ? "Reviews" : sess.kind === "rush" ? "Tactics rush" : sess.applyKind === "timed" ? "Timed set" : sess.applyKind === "mock" ? "Practice exam" : "Practice") + (sess.course ? " · " + esc(COURSES[sess.course].name) : " · all skills") + '</span><span class="grow">' + left + ' &nbsp;·&nbsp; ' + sess.n + ' answered' + (sess.n ? ', ' + Math.round(100 * sess.ok / sess.n) + '% right' : '') + '</span>';
   bar.appendChild(btn("End", "ghost sm", endSession));
 }
 function endSession() {

@@ -40,7 +40,7 @@
   --sq-l:#DCE7F5; --sq-d:#6F8FC4;
   /* a colour for each track (--k-) and the text that sits on it (--o-) */
   --k-poker:#F5B21A; --o-poker:#0F1B3D; --k-chess:#0B8449; --o-chess:#fff; --k-sv:#0B6BC7; --o-sv:#fff; --k-he:#F47B2B; --o-he:#0F1B3D; --k-es:#D4283F; --o-es:#fff;
-  --k-quant:#B9D62F; --o-quant:#0F1B3D; --k-polymath:#12ABA4; --o-polymath:#0F1B3D; --k-math250:#6236E8; --o-math250:#fff; --k-stat455:#BE2389; --o-stat455:#fff; --k-math340:#6A4FB6; --o-math340:#fff; --k-school:#3D4B7D; --o-school:#fff; --k-life:#2340E0; --o-life:#fff;
+  --k-quant:#B9D62F; --o-quant:#0F1B3D; --k-polymath:#12ABA4; --o-polymath:#0F1B3D; --k-math250:#6236E8; --o-math250:#fff; --k-stat455:#BE2389; --o-stat455:#fff; --k-math340:#6A4FB6; --o-math340:#fff; --k-school:#3D4B7D; --o-school:#fff; --k-life:#2340E0; --o-life:#fff; --k-s63:#8C4A1C; --o-s63:#fff;
   /* the names the screens were written against */
   --bone:var(--ink); --dim:var(--ink2); --faint:var(--ink3); --line:var(--rule); --felt:var(--card); --raise:var(--paper2);
   --sans:"Archivo","SB Symbols",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
@@ -56,7 +56,7 @@
   --tint-accent:rgba(147,169,255,.15); --tint-green:rgba(62,203,136,.15); --tint-gold:rgba(245,185,58,.16); --tint-red:rgba(255,116,133,.15); --tint-blue:rgba(95,176,250,.15); --tint-purple:rgba(171,144,255,.16);
   --sq-l:#B9C9E8; --sq-d:#5A78B4;
   --k-poker:#FFC23D; --o-poker:#0A1130; --k-chess:#35C981; --o-chess:#0A1130; --k-sv:#52AAF8; --o-sv:#0A1130; --k-he:#FF8F47; --o-he:#0A1130; --k-es:#FF6C7E; --o-es:#0A1130;
-  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130;
+  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130; --k-s63:#DDA06B; --o-s63:#0A1130;
   }
 }
 :root[data-theme="dark"]{
@@ -66,7 +66,7 @@
   --tint-accent:rgba(147,169,255,.15); --tint-green:rgba(62,203,136,.15); --tint-gold:rgba(245,185,58,.16); --tint-red:rgba(255,116,133,.15); --tint-blue:rgba(95,176,250,.15); --tint-purple:rgba(171,144,255,.16);
   --sq-l:#B9C9E8; --sq-d:#5A78B4;
   --k-poker:#FFC23D; --o-poker:#0A1130; --k-chess:#35C981; --o-chess:#0A1130; --k-sv:#52AAF8; --o-sv:#0A1130; --k-he:#FF8F47; --o-he:#0A1130; --k-es:#FF6C7E; --o-es:#0A1130;
-  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130;
+  --k-quant:#C9E54A; --o-quant:#0A1130; --k-polymath:#2CCBC3; --o-polymath:#0A1130; --k-math250:#A286FF; --o-math250:#0A1130; --k-stat455:#F46FC3; --o-stat455:#0A1130; --k-math340:#B3A0F2; --o-math340:#0A1130; --k-school:#94A4DA; --o-school:#0A1130; --k-life:#93A9FF; --o-life:#0A1130; --k-s63:#DDA06B; --o-s63:#0A1130;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{height:100%; background:var(--paper)} body{min-height:100%}
@@ -757,6 +757,20 @@ a.wn{color:inherit; text-decoration:none; border-radius:14px; margin:-8px; paddi
 }
 @media (max-height:500px) and (orientation:landscape) and (max-width:760px){ .top{position:static} .rjump{top:0} .board{width:min(100%, 420px, calc(100dvh - 84px - env(safe-area-inset-bottom)))} .playgrid{grid-template-columns:minmax(0, min(420px, calc(100dvh - 84px - env(safe-area-inset-bottom)))) minmax(0, 1fr)} }
 @media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important} }
+/* Series 63: the exam plan (ui/46_s63.js) */
+.nfhead{display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 30px; align-items:center; padding:26px 30px; border-radius:26px; margin-bottom:16px; background:var(--tc); color:var(--on)}
+.nfbig b{display:block; font-size:78px; font-weight:850; font-stretch:115%; line-height:.95; font-variant-numeric:tabular-nums; letter-spacing:-.03em} .nfbig span{font-size:14px; display:block; max-width:190px; margin-top:6px}
+.nfwhat h2{font-size:28px; line-height:1.12; margin:0 0 6px; color:inherit} .nfwhat p{margin:0; font-size:15.5px; line-height:1.5; color:inherit; max-width:52ch}
+.nftrack{grid-column:1 / -1; position:relative; height:14px; border-radius:9px; background:color-mix(in srgb, var(--on) 24%, transparent); margin-top:20px} .nftrack i{position:absolute; top:0; height:100%}
+.nfdone{left:0; background:color-mix(in srgb, var(--on) 60%, transparent); border-radius:9px} .nfturn{width:3px; background:var(--on)} .nfme{width:26px; top:-6px !important; height:26px !important; margin-left:-13px; border-radius:50%; background:var(--on); border:6px solid var(--tc); animation:nfin .7s var(--pop)} @keyframes nfin{from{transform:scale(0)}}
+.nfends{grid-column:1 / -1; display:flex; justify-content:space-between; gap:16px; font-size:13px} .nfends span:last-child{text-align:right}
+.nfgrid{margin-bottom:16px; align-items:start} .nfgrid > .panel{margin:0; min-width:0} .nfsecs{margin-bottom:16px}
+.nfform{align-items:flex-end; gap:10px; margin-top:12px} .nfform input,.nfform select{width:100%} .nfcheck{display:inline-flex; gap:10px; align-items:center; min-height:44px; font-size:15px; cursor:pointer} .nfcheck input,.nfsec > input{width:22px; height:22px; accent-color:var(--tc); flex:none}
+.nfbars{display:flex; gap:8px; align-items:flex-end; height:130px; margin:6px 0 12px} .nfbars div{flex:0 1 52px; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; min-width:0} .nfbars b{font-size:12.5px; font-variant-numeric:tabular-nums} .nfbars i{width:100%; border-radius:8px 8px 3px 3px; flex:0 1 auto; min-height:4px}
+.nfbars i.hi,.nfbar i.hi{background:var(--green)} .nfbars i.mid,.nfbar i.mid{background:var(--gold)} .nfbars i.lo,.nfbar i.lo{background:var(--red)}
+.nfsec{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; align-items:center; padding:11px 0; border-top:1px solid var(--rule)} .nfsec label{cursor:pointer} .nfsec label b{display:block; font-size:16px} .nfsec small{color:var(--ink2); font-size:13px} .nfsec em{font-style:normal; font-weight:700; color:var(--red)} .nfbar{display:block; height:7px; border-radius:5px; background:var(--rule); overflow:hidden; margin-top:7px} .nfbar i{display:block; height:100%; border-radius:5px}
+@media(max-width:620px){ .nfhead{grid-template-columns:1fr; padding:20px} .nfbig{display:flex; align-items:flex-end; gap:12px} .nfbig b{font-size:60px} .nfwhat h2{font-size:23px} }
+@media(prefers-reduced-motion:reduce){ .nfme{animation:none} }
 </style>
 </head>
 <body>
