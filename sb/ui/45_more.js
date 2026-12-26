@@ -280,7 +280,7 @@ function drawPoker(box, parts) {
   var f = el("iframe", "pframe"); f.id = "pframe"; f.title = "PokerPro"; f.src = "poker/" + pokerHash(parts); f.setAttribute("scrolling", "no");
   box.appendChild(f); pokerFrame = f;
   /* activity inside the frame counts on the hub's study clock */
-  f.addEventListener("load", function () { try { ["pointerdown", "keydown"].forEach(function (e) { f.contentWindow.addEventListener(e, clockTouch, { capture: true, passive: true }); }); } catch (e) {} });
+  f.addEventListener("load", function () { try { ["pointerdown", "keydown"].forEach(function (e) { f.contentWindow.addEventListener(e, clockTouch, { capture: true, passive: true }); }); f.contentWindow.addEventListener("keydown", function (e) { if (e.key !== "/") fndKey(e); }); } catch (e) {} });
 }
 function pokerTheme() { if (pokerFrame && pokerFrame.isConnected) { try { pokerFrame.contentWindow.postMessage({ pokerproTheme: themeNow() }, location.origin); } catch (e) {} } }
 /* the frame tells the hub where it is and how tall it is; the hub's hash follows (replace, not push: the frame's own history has the entry) */

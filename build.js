@@ -33,7 +33,14 @@ console.log("built poker/index.html  " + (poker.length / 1024).toFixed(0) + "kb"
 
 /* ---- the hub ---- */
 const shared = ["srs.js", "ease.js", "ease_ui.js", "game.js", "level.js", "sync.js"].map(f => strip("src", f)).join("\n");
-const sb = ["lang.js", "pace.js", "core.js", "lang_ease.js", "ics.js", "planner.js", "week.js", "school.js", "method.js", "polymath.js", "polymath_seed.js", "life.js", "world.js", "hubsync.js", "quant.js", "chess.js", "chess_drills.js", "chess_bank.js", "chess_more.js", "chess_ease.js", "chess_course.js",
+/* PokerPro's lessons, terms and formulas as the hub's search lists them: names and one line each, not the lessons themselves */
+const pokerBox = {};
+require("vm").runInNewContext(strip("src", "library.js") + "\n" + pokerCourse, pokerBox);
+const pokerIndex = "var POKER_INDEX = " + JSON.stringify({
+  lessons: pokerBox.LESSONS.map(L => [L.id, L.title, L.sub || "", L.gist || "", pokerBox.LAYERS[L.layer].title]),
+  terms: pokerBox.GLOSSARY, cards: pokerBox.FORMULAS.map(f => [f.name, f.topic, f.note || "", f.lesson])
+}) + ";\n";
+const sb = pokerIndex + ["lang.js", "pace.js", "core.js", "lang_ease.js", "ics.js", "planner.js", "week.js", "school.js", "method.js", "polymath.js", "polymath_seed.js", "life.js", "world.js", "search.js", "hubsync.js", "quant.js", "chess.js", "chess_drills.js", "chess_bank.js", "chess_more.js", "chess_ease.js", "chess_course.js",
   "sv_data.js", "sv_more.js", "sv_course.js", "he_data.js", "he_data2.js", "he_words.js", "he_more.js", "he_course.js", "es_data.js", "es_words.js", "es_more.js", "es_course.js",
   "la_drills.js", "la_course1.js", "la_course2.js", "st_drills.js", "st_course.js"].map(f => strip("sb", f)).join("\n");
 /* a course app's stylesheet, scoped to the hub's container for it. Every selector is prefixed with the scope, so the

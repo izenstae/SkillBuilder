@@ -44,7 +44,7 @@ function route() {
   if (view !== "c" || parts[2] !== "apply") game = game && game.over ? null : game;
   schoolLeave();
   /* PokerPro is already on screen: steer it to the new page rather than reloading it */
-  if (view === "poker" && pokerSteer(parts.slice(1))) { clockTouch(); clockPoker(); drawNav(); drawGamePill(); drawCapture(); return; }
+  if (view === "poker" && pokerSteer(parts.slice(1))) { clockTouch(); clockPoker(); drawNav(); drawGamePill(); drawCapture(); fndButton(); fndGoal = null; return; }
   var main = $("main"), tk = trackOnScreen(parts); main.innerHTML = ""; main.className = "wrap v-" + view + (tk ? " tinted" : "");
   if (tk) paint(main, tk); else { main.style.removeProperty("--tc"); main.style.removeProperty("--on"); }
   try {
@@ -68,8 +68,9 @@ function route() {
   } catch (e) { main.innerHTML = '<div class="empty">Something went wrong drawing this page: ' + esc(e.message) + '. <a href="#/home">Back to Today</a></div>'; if (window.console) console.error(e); }
   main.querySelectorAll(".subnav [aria-current]").forEach(function (t) { var n = t.parentNode; if (n.scrollWidth > n.clientWidth) n.scrollLeft = t.offsetLeft - n.offsetLeft - (n.clientWidth - t.offsetWidth) / 2; });   /* a phone: the open tab in sight */
   typeset(main); clockTouch(); clockPoker();
-  drawNav(); drawGamePill(); drawCapture();
+  drawNav(); drawGamePill(); drawCapture(); fndButton();
   if (view !== "drill" || from !== "drill") window.scrollTo(0, 0);
+  fndLand(main);
   /* keyboard and screen-reader users land on the new view (main has tabindex=-1), unless the view already focused a control */
   if (!main.contains(document.activeElement)) { try { main.focus({ preventScroll: true }); } catch (e) { main.focus(); } }
 }
