@@ -174,7 +174,7 @@ function drawHome(box) {
   if (homeStill) box.classList.add("still");
   var live = plan.blocks.filter(function (b) { return !b.deferred; }), todo = live.filter(function (b) { return !b.done; }), down = windingDown(plan, now), fixed = dayFixed(now);
   drawQuote(box, hr < 5 ? "Late night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening", new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + (plan.why ? ", " + esc(plan.why) : "") + ". Study: <b>" + planLine(plan).replace(/ · /g, ", ") + "</b>");
-  var life = el("div", "hlife"); var ll = el("div", "hlr"); drawTasks(ll, plan); if (!down) drawHealthCard(ll); life.appendChild(ll); var lr = el("div", "hlr"); drawGoalCard(lr); drawTonight(lr); life.appendChild(lr); box.appendChild(life);
+  var life = el("div", "hlife"); var ll = el("div", "hlr"); drawTasks(ll, plan); if (!down) drawHealthCard(ll); life.appendChild(ll); var lr = el("div", "hlr"); drawGoalCard(lr); drawTonight(lr); drawFinCard(lr); life.appendChild(lr); box.appendChild(life);
   drawHomeMarkets(box); drawHomeEcon(box);
   var pick = drawDeck(box, plan, todo, live, down);
   var q = el("div", "quick"), due = dueIds(null);

@@ -31,6 +31,27 @@ function sampleSchwab() {
   return [row(["Positions for account Individual ...987 as of 04:10 PM ET, 2026/12/24"]), "", row(["Symbol", "Description", "Qty (Quantity)", "Price", "Mkt Val (Market Value)", "Cost Basis", "Security Type"]),
     r("MSFT", "MICROSOFT CORP", 8, 500, 3100, "Equity"), r("SCHB", "SCHWAB US BROAD MARKET ETF", 220, 27.5, 5200, "ETFs & Closed End Funds"), r("SWISX", "SCHWAB INTERNATIONAL INDEX", 70.25, 26.4, null, "Mutual Fund"), row(["Cash & Cash Investments", "--", "--", "--", "$640.18", "--", "Cash and Money Market"]), row(["Account Total", "--", "--", "--", "$" + (4000 + 6050 + 70.25 * 26.4 + 640.18).toFixed(2), "--", "--"])].join("\r\n");
 }
+/* five months of made-up money, saved the way the app saves it: pay every two weeks, rent, two cards, a loan and a budget */
+function sampleMoney(now) {
+  const { fnLines, fnGuess, fnAdd } = require("../sb/finance.js"), L = fnLines({}), t0 = day(now, 0), txns = {}, by = l => l.reduce((a, x) => { a[x.id] = Object.assign({ at: now }, x); return a; }, {}); let n = 0;
+  const put = (d, a, name, v, c) => { if (d > t0) return; const id = "f" + (n++).toString(36); txns[id] = { id, d, n: name, v: Math.round(v * 100) / 100, a, c: c === undefined ? fnGuess(name, "", v, a === "checking" ? "cash" : "card", {}, L) : c, src: "file", at: now }; };
+  for (let m = 4; m >= 0; m--) {
+    const d0 = new Date(now), k = (x => day(x, 0).slice(0, 8))(new Date(d0.getFullYear(), d0.getMonth() - m, 1, 12)), D = x => k + String(x).padStart(2, "0"), w = i => Math.sin(m * 2.3 + i * 1.7);
+    put(D(1), "checking", "OAK STREET APARTMENTS RENT", -640); put(D(3), "cash-card", "PLANET FITNESS", -24.99); put(D(6), "cash-card", "SPOTIFY USA", -11.99); put(D(9), "checking", "VERIZON WIRELESS AUTOPAY", -48); put(D(15), "checking", "STUDENT LN PMT", -85); put(D(20), "checking", "MONTHLY MAINTENANCE FEE", -5);
+    [2, 8, 14, 19, 25].forEach(i => put(D(i), "cash-card", i % 2 ? "TRADER JOE'S" : "FESTIVAL FOODS", -46 - 16 * w(i))); [4, 7, 11, 13, 18, 21, 23, 26].forEach(i => put(D(i), "bitcoin-card", ["BLUE CAFE", "PIZZA CORNER", "TACO HOUSE"][i % 3], -14 - 6 * w(i))); [5, 16, 24].forEach(i => put(D(i), "bitcoin-card", "KWIK TRIP", -31 - 7 * w(i)));
+    put(D(12), "bitcoin-card", "CITY CINEMA", -26 - 8 * w(1)); put(D(17), "cash-card", "AMAZON MARKETPLACE", -58 - 30 * w(2)); put(D(22), "bitcoin-card", "CAMPUS HOCKEY TICKETS", -18); put(D(10), "checking", "ONLINE CREDIT CARD BILL PAYMENT", -260); put(D(10), "cash-card", "PAYMENT - THANK YOU", 260); put(D(12), "checking", "CREDIT CARD PAYMENT", -210); put(D(12), "bitcoin-card", "PAYMENT THANK YOU", 210);
+    put(D(5), "checking", "SCHWAB BROKERAGE MONEYLINK", -100); put(D(28), "checking", "DIVIDEND SCHB", 21.4 + 3 * w(3)); put(D(28), "checking", "INTEREST EARNED", 1.12); if (m < 2) put(D(18), "checking", "ZELLE FROM RIVER", 35, ""); put(D(16), "bitcoin-card", "NORTHSIDE HOLDINGS", -22, "");
+  }
+  for (let i = 0; i < 11; i++) put(fnAdd(t0, -3 - 14 * i), "checking", "CAMPUS REC PAYROLL", 612);
+  return { txns, accts: by([{ id: "checking", n: "Everyday checking", k: "cash", bal: 2140.55, day: fnAdd(t0, -1), t: now }, { id: "savings", n: "Savings", k: "save", bal: 3200, day: fnAdd(t0, -1), t: now }, { id: "cash-card", n: "Cash rewards card", k: "card", bal: 312.4, day: fnAdd(t0, -1), t: now, dd: +fnAdd(t0, 5).slice(8) }, { id: "bitcoin-card", n: "Bitcoin card", k: "card", bal: 188.1, day: fnAdd(t0, -1), t: now, dd: +fnAdd(t0, 12).slice(8) }, { id: "loan", n: "Student loan", k: "loan", bal: 6400, day: fnAdd(t0, -1), t: now }]),
+    budget: by([["job", 1224], ["div", 20], ["rent", 640], ["groc", 220], ["trans", 100], ["util", 50], ["eat", 90], ["gym", 45], ["fun", 40], ["subs", 12], ["shop", 60], ["fees", 5]].map(x => ({ id: x[0], v: x[1] }))),
+    books: [5, 4, 3, 2, 1].reduce((a, i) => { const d = new Date(now), k = day(new Date(d.getFullYear(), d.getMonth() - i, 28, 12), 0); a[k.slice(0, 7)] = { day: k, cash: 5200 - 260 * i, inv: 15000 - 420 * i + 90 * (i % 2), own: 0, owed: 6900 - 30 * i, at: now }; return a; }, {}) };
+}
+/* a checking account's file as a large bank gives it: a summary first, then the entries */
+function sampleBank() {
+  return ["Description,,Summary Amt.", 'Beginning balance as of 12/01/2026,,"1,000.00"', 'Total credits,,"612.00"', 'Total debits,,"-735.40"', 'Ending balance as of 12/22/2026,,"876.60"', "", "Date,Description,Amount,Running Bal.", '12/01/2026,"Beginning balance as of 12/01/2026",,"1,000.00"', '12/01/2026,"OAK STREET APARTMENTS RENT","-640.00","360.00"',
+    '12/11/2026,"CAMPUS REC DES:PAYROLL ID:123456789 INDN:SAMPLE PERSON CO ID:987654321 PPD","612.00","972.00"', '12/14/2026,"KWIK TRIP 12/12 PURCHASE APPLETON WI","-31.40","940.60"', '12/20/2026,"NORTHSIDE HOLDINGS 12/19 PURCHASE","-24.00","916.60"', '12/22/2026,"Online Banking payment to CRD 1234 Confirmation# 5556667778","-40.00","876.60"'].join("\r\n");
+}
 /* four months of made-up mornings, the shape the WHOOP connector answers in. rough: a bad last week and a poor morning today */
 function sampleHealth(now, rough) {
   const days = [], workouts = [], r = (x, d) => Math.round(x * 10 ** d) / 10 ** d, wob = (i, a, b) => (Math.sin(i * a) + Math.cos(i * b)) / 2; let was = 10;
@@ -44,4 +65,4 @@ function sampleHealth(now, rough) {
   }
   return { v: 1, at: now, days, workouts, missing: [] };
 }
-module.exports = { sampleWorld, sampleLife, sampleSchwab, sampleHealth };
+module.exports = { sampleWorld, sampleLife, sampleSchwab, sampleMoney, sampleBank, sampleHealth };

@@ -33,7 +33,7 @@ console.log("built poker/index.html  " + (poker.length / 1024).toFixed(0) + "kb"
 
 /* ---- the hub ---- */
 const shared = ["srs.js", "ease.js", "ease_ui.js", "game.js", "level.js", "sync.js"].map(f => strip("src", f)).join("\n");
-const sb = ["lang.js", "pace.js", "core.js", "lang_ease.js", "ics.js", "feeds.js", "planner.js", "week.js", "school.js", "method.js", "polymath.js", "polymath_seed.js", "life.js", "grades.js", "folio.js", "health.js", "world.js", "remind.js", "s63.js", "hubsync.js", "quant.js", "chess.js", "chess_drills.js", "chess_bank.js", "chess_more.js", "chess_mid.js", "chess_ease.js", "chess_course.js",
+const sb = ["lang.js", "pace.js", "core.js", "lang_ease.js", "ics.js", "feeds.js", "planner.js", "week.js", "school.js", "method.js", "polymath.js", "polymath_seed.js", "life.js", "grades.js", "folio.js", "finance.js", "health.js", "world.js", "remind.js", "s63.js", "hubsync.js", "quant.js", "chess.js", "chess_drills.js", "chess_bank.js", "chess_more.js", "chess_mid.js", "chess_ease.js", "chess_course.js",
   "sv_data.js", "sv_read.js", "sv_more.js", "sv_course.js", "he_data.js", "he_data2.js", "he_words.js", "he_read.js", "he_more.js", "he_course.js", "es_data.js", "es_words.js", "es_read.js", "es_more.js", "es_course.js", "quant_drills.js", "quant_course.js", "s63_drills.js", "s63_course.js",
   "la_drills.js", "la_course1.js", "la_course2.js", "st_drills.js", "st_course.js"].map(f => strip("sb", f)).join("\n");
 /* PokerPro's lessons, terms and formulas as the hub's search lists them: names and one line each, not the lessons themselves */

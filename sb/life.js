@@ -14,13 +14,14 @@
                                                                  copy; on a device they are in the connectors' own settings
           classes, scores, extra,                        grades: see sb/grades.js
           holds: { id: holding } }                       your portfolio, described in sb/folio.js
+          txns, accts, lines, payees, budget, books      your finances: see sb/finance.js
    Every record carries `at`, the time it was last edited; the newer
    one wins in a merge, and a removed record stays as a marker.
    This store leaves the device only locked with the person's
    passphrase (sb/ui/43_goals.js), or in a backup file they ask for.
    Weeks run Sunday to Saturday, like the planner's.
    ============================================================ */
-var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds", "classes", "scores", "extra", "holds"], LIFE_DONE_KEEP = 300;
+var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds", "classes", "scores", "extra", "holds", "txns", "accts", "lines", "payees", "budget", "books"], LIFE_DONE_KEEP = 300;
 var LIFE_AREAS = [["learning", "Learning", "✶"], ["career", "Career", "↗"], ["body", "Body and hockey", "◐"], ["life", "Life", "☼"]];
 var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"], ["sleep", "Full nights of sleep (WHOOP)"], ["train", "Workouts (WHOOP)"]];
 /* a question kept from the news comes back after 2 days, then a week, a month and three months, like Polymath's */
@@ -28,7 +29,7 @@ var LIFE_GAPS = [2, 7, 30, 90];
 
 function lfObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
 function lfNum(x) { x = +x; return isFinite(x) ? x : 0; }
-function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {}, classes: {}, scores: {}, extra: {}, holds: {} }; }
+function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {}, classes: {}, scores: {}, extra: {}, holds: {}, txns: {}, accts: {}, lines: {}, payees: {}, budget: {}, books: {} }; }
 function lfCanon(x) {
   if (x === null || typeof x !== "object") return JSON.stringify(x);
   if (Array.isArray(x)) return "[" + x.map(lfCanon).join(",") + "]";

@@ -1,7 +1,7 @@
 /* ============================================================
-   UI 4f: the portfolio, at #/world/portfolio. The rules are in sb/folio.js.
+   UI 4f: the portfolio, at #/finances/portfolio. The rules are in sb/folio.js.
    Dollar amounts and share counts are left out of the page until they
-   are asked for, and go again on leaving it or switching away. Percentages
+   are asked for, and go again on leaving Finances or switching away. Percentages
    always show. The last prices are kept in FOLIO_KEY, in this browser only.
    Only tickers are sent anywhere, and only to your own connector. Without
    one, Bitcoin's price comes straight from Coinbase, which is asked for the
@@ -9,7 +9,7 @@
    ============================================================ */
 var FOLIO_KEY = "sb-folio-v1", FOLIO = { q: {}, btc: null, state: "" }, folioShow = false, folioFile = null, folioTried = 0, folioBusy = false, folioOpen = "";
 (function () { try { var x = JSON.parse(STORE.get(FOLIO_KEY) || "null"); if (lfObj(x)) FOLIO = { q: lfObj(x.q) ? x.q : {}, btc: lfObj(x.btc) ? x.btc : null, state: String(x.state || "") }; } catch (e) {} })();
-function folioOn() { return view === "world" && location.hash.indexOf("#/world/portfolio") === 0; }
+function folioOn() { return view === "finances" && location.hash.indexOf("#/finances/portfolio") === 0; }
 function folioBtc() { var W = newsCfg().url && WORLD.priv, q = W && W.quotes.filter(function (x) { return x.id === "btc"; })[0], c = FOLIO.btc; q = q && q.t ? { v: q.v, p: q.p, t: q.t } : null; return !q ? c : !c || q.t >= c.t ? q : c; }
 function folioView() { return foView(LIFE.holds, FOLIO.q, folioBtc(), function (t) { return dayKey(t) === todayKey(); }); }
 function folioQuote(q) { return lfObj(q) && q.v > 0 && isFinite(q.v) && q.t > 0 ? { v: +q.v, p: q.p > 0 ? +q.p : null, t: +q.t } : null; }
@@ -36,14 +36,14 @@ async function folioCoinbase(now) {
   try { var v = await ask(""), p = null; try { p = await ask("?date=" + new Date(now - 864e5).toISOString().slice(0, 10)); } catch (e) {} var q = folioQuote({ v: v, p: p, t: now }); if (q) FOLIO.btc = q; } catch (e) {}
 }
 setInterval(function () { if (folioOn()) folioFetch(); }, 60000);
-window.addEventListener("hashchange", function () { if (location.hash.indexOf("#/world/portfolio") !== 0) { folioShow = false; folioFile = null; folioOpen = ""; } });
-document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && folioShow) { folioShow = false; folioDraw(); } else if (folioOn()) folioFetch(); });
+window.addEventListener("hashchange", function () { if (location.hash.indexOf("#/finances") !== 0) folioShow = false; if (location.hash.indexOf("#/finances/portfolio") !== 0) { folioFile = null; folioOpen = ""; } });
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && folioShow) { folioShow = false; if (view === "finances" && !folioOn()) lifeRedraw(); else folioDraw(); } else if (folioOn()) folioFetch(); });
 
 function folioAmt(v, sign) { return folioShow ? foMoney(v, sign) : '<span class="fhid" role="img" aria-label="amount hidden">••••</span>'; }
 function folioDir(x) { return x > 0.0499 ? '<i class="fup" aria-hidden="true">▲</i> ' : x < -0.0499 ? '<i class="fdn" aria-hidden="true">▼</i> ' : ""; }
 function folioWhen(t) { return dayKey(t) === todayKey() ? worldTime(t) : worldDate(dayKey(t)); }
 /* on the front page, once there is something to show: the day's change, never an amount */
-function folioLine() { var V = folioView(); if (!V.rows.length) return ""; return '<a class="fline" href="#/world/portfolio"><b>Your portfolio</b><span>' + (V.day && V.day.pct != null ? folioDir(V.day.pct) + foPct(V.day.pct, true) + (V.day.today ? " today" : " on " + worldDate(dayKey(V.day.t))) : "Open") + "</span></a>"; }
+function folioLine() { var V = folioView(); if (!V.rows.length) return ""; return '<a class="fline" href="#/finances/portfolio"><b>Your portfolio</b><span>' + (V.day && V.day.pct != null ? folioDir(V.day.pct) + foPct(V.day.pct, true) + (V.day.today ? " today" : " on " + worldDate(dayKey(V.day.t))) : "Open") + "</span></a>"; }
 
 function drawFolio(box) {
   var body = el("div"), L = foList(LIFE.holds); body.id = "folio"; box.appendChild(body); folioDraw();

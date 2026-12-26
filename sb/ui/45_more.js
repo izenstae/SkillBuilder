@@ -49,7 +49,7 @@ function drawForecast(box) {
   p.appendChild(g);
   p.appendChild(el("p", "pnote", "Reviews are the floor of each day. A heavy day (outlined red) means a lot came due at once; the fix is to keep new lessons to the daily cap, not to skip the reviews. Overdue reviews roll forward and show on today."));
   box.appendChild(p);
-  box.appendChild(drawDeadlines(S));
+  finForecast(box); box.appendChild(drawDeadlines(S));
   /* school dates */
   var sd = el("div", "panel"); sd.style.marginTop = "16px"; sd.innerHTML = '<div class="ph"><h3>School dates</h3><a href="#/school">School ›</a></div>';
   var list = el("div", "dates"), any = false;
