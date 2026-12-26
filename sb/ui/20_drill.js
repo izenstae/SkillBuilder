@@ -18,8 +18,8 @@ function drillShell(host) {
   host.appendChild(el("div", "tape", ""));
   host.appendChild(el("div", "cpbar", ""));
   var t = el("div", "table");
-  t.innerHTML = '<div class="thead"><div class="eyebrow" id="eyebrow">ready</div><div class="clock" id="clock"><b>0.0</b>s</div></div><div class="decay"><i id="decay"></i></div>' +
-    '<div class="tbody"><div id="stage"></div><div class="ask" id="ask"></div><div class="row" id="controls"></div><div class="hint" id="hint"></div></div><div class="reveal" id="reveal" hidden></div>';
+  t.innerHTML = '<div class="thead"><div class="eyebrow" id="eyebrow">ready</div><div class="clock" id="clock"><b>0.0</b>s</div></div><div id="ease" hidden></div><div class="decay"><i id="decay"></i></div>' +
+    '<div class="tbody"><div id="stage"></div><div class="ask" id="ask"></div><div class="easehelp" id="help" hidden></div><div class="row" id="controls"></div><div class="hint" id="hint"></div></div><div class="reveal" id="reveal" hidden></div>';
   host.appendChild(t);
   host.appendChild(el("div", "cpdone", "")).hidden = true;
   host.querySelector(".cpbar").hidden = true;
@@ -35,9 +35,25 @@ function tick() {
   raf = requestAnimationFrame(tick);
 }
 
+/* ---- how hard: the skill's own step (src/ease.js). A placement test asks at full difficulty, a checkpoint never does, a rush gives no first-step help ---- */
+function easeAt(id) {
+  if (cp && cp.placement) return EASE_TOP;
+  var lv = easeWant[id] || easeOf(skills[id]);
+  return cp ? Math.min(3, lv) : sess && sess.kind === "rush" ? Math.max(2, lv) : lv;
+}
+var askAgain = null;              /* a skill to ask next, after its difficulty was changed by hand */
+function setEase(n) {
+  var id = q.skill, s = skills[id];
+  easeWant[id] = n; if (s) { easeSet(s, n); saveSoon(); }
+  askAgain = id;
+  if (answered) { if (!q.confPending) next(); else easeMove(hostQ(".table"), n); }
+  else next();
+}
+
 /* ---- which skill next ---- */
 function pickNext() {
   var now = Date.now();
+  if (askAgain && !cp) { var again = askAgain; askAgain = null; return { id: again }; }
   if (cp && cp.seq) return { id: cp.seq[Math.min(cp.marks.length, cp.seq.length - 1)] };
   if (cp) return { cp: true };
   if (sess && sess.seq) return { id: sess.seq[Math.min(sess.n, sess.seq.length - 1)] };
@@ -70,8 +86,9 @@ function next() {
   var pk = pickNext();
   if (!pk) { $("ask").textContent = "Nothing to drill here yet. Pass a lesson's checkpoint first."; $("controls").innerHTML = ""; return; }
   var cid, L;
-  if (pk.cp) { var c0 = COURSES[cp.course]; L = c0.lessonById[cp.id]; q = cpQuestion(c0, L, { caps: capsFor(c0.lang), box: 0, rnd: Math.random }, cp.asked); cid = c0.id; }
-  else { var info = skInfo(pk.id), sk = skills[pk.id]; q = skQuestion(pk.id, { caps: capsFor(COURSES[info.course].lang), box: sk ? sk.box : 0 }); cid = info.course; }
+  if (pk.cp) { var c0 = COURSES[cp.course]; L = c0.lessonById[cp.id]; q = cpQuestion(c0, L, { caps: capsFor(c0.lang), box: 0, rnd: Math.random, tierOf: easeAt }, cp.asked); cid = c0.id; }
+  else { var info = skInfo(pk.id), sk = skills[pk.id]; q = skQuestion(pk.id, { caps: capsFor(COURSES[info.course].lang), box: sk ? sk.box : 0, tierOf: easeAt }); cid = info.course; }
+  if (sess && sess.kind === "rush") q.open = 0;
   q.course = cid;
   var skId = q.skill, s = skills[skId];
   q.goal = srsGoal(q.target, s ? s.box : 0);
@@ -80,11 +97,14 @@ function next() {
   $("eyebrow").innerHTML = esc(COURSES[cid].name) + " · " + esc(info2 ? info2.name : "") + (s ? "<small>" + srsLevel(s) + ", box " + s.box + "</small>" : "<small>new</small>");
   $("reveal").hidden = true; $("decay").style.width = "0%"; $("decay").classList.remove("over");
   var stage = $("stage"); stage.innerHTML = "";
-  if (q.board) stage.appendChild(boardWidget(q.board.fen, { flip: q.board.flip, mark: q.board.mark, coords: q.board.coords !== false, size: "", interactive: q.kind === "square" || q.kind === "move", onSquare: q.kind === "square" ? function (sq) { submit(sq); } : null, onMove: q.kind === "move" ? function (m, S) { submit(chSan(S, m)); } : null }));
+  if (q.board) stage.appendChild(boardWidget(q.board.fen, { flip: q.board.flip, mark: (q.board.mark || []).concat(easeMarks(q)), coords: q.board.coords !== false, size: "", interactive: q.kind === "square" || q.kind === "move", onSquare: q.kind === "square" ? function (sq) { submit(sq); } : null, onMove: q.kind === "move" ? function (m, S) { submit(chSan(S, m)); } : null }));
   if (q.lines) { var facts = el("dl", "facts"); q.lines.forEach(function (p) { facts.innerHTML += "<div class='fact'><dt>" + esc(p[0]) + "</dt><dd>" + esc(p[1]) + "</dd></div>"; }); stage.appendChild(facts); }
   var ask = $("ask"); ask.className = "ask" + (q.rtl && q.kind !== "text" ? " rtl" : ""); ask.innerHTML = q.question || "";
   if (q.speak) { var sb = el("button", "speakbtn", "🔊"); sb.type = "button"; sb.title = "Play again"; sb.setAttribute("aria-label", "Listen again"); sb.onclick = function () { speak(q.speak.text, q.speak.lang); }; ask.appendChild(document.createTextNode(" ")); ask.appendChild(sb); setTimeout(function () { speak(q.speak.text, q.speak.lang); }, 150); }
   if (q.flash) { var f = el("span", "flashtext" + (q.rtl ? " rtl" : ""), esc(q.flash)); ask.appendChild(f); setTimeout(function () { f.textContent = "…"; }, Math.max(2500, 120 * q.flash.length)); }
+  var ez = $("ease"); ez.innerHTML = ""; ez.hidden = !q.tier || !!(cp && cp.placement);
+  if (!ez.hidden) ez.appendChild(easeControl(q.tier, !!cp || !!(sess && sess.kind === "rush"), setEase));
+  easeHelp($("help"), q, function (sqs) { var b = stage.querySelector(".board"); if (b) b.set(q.board.fen, { mark: (q.board.mark || []).concat(sqs) }); });
   buildControls(); typeset(drillHost);
   t0 = performance.now(); cancelAnimationFrame(raf); tick();
 }
@@ -158,7 +178,10 @@ function submit(raw, selfGraded) {
   answered = true; cancelAnimationFrame(raf); q.graded = g;
   var ok = g.ok, cid = q.course, skId = q.skill, sk = skillOf(skId), wasDue = Date.now() >= sk.due;
   if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) sess.ok++; }
-  q.res = srsRecord(sk, ok, secs, q.target, Date.now());
+  q.helped = !!q.asked;
+  if (q.tier && !(cp && cp.placement)) { if (easeWant[skId]) easeSet(sk, easeWant[skId]); q.step = easeRecord(sk, ok, q.helped, q.tier); delete easeWant[skId]; }
+  /* a right answer that took a hint counts as a slow one: it keeps the skill where it is */
+  q.res = srsRecord(sk, ok, q.helped ? Math.max(secs, q.goal + 1) : secs, q.target, Date.now());
   logDay(cid, Math.min(secs, q.target * 3 + 20), 1, ok ? 1 : 0);
   q.xp = cp ? 0 : gmAnswer(cid, skId, wasDue, ok, secs <= q.goal, q.kind === "recall", q.res.ev === "up" ? q.res.box : 0);
   doneAt = Date.now();
@@ -188,6 +211,7 @@ function srsLine() {
   var r = q.res, s = skills[q.skill], d = el("div", "srsline " + r.ev);
   if (r.ev === "up") d.innerHTML = "<b>Up to " + srsLevel(s) + ", box " + r.box + ".</b> Next review in " + r.days + (r.days === 1 ? " day." : " days.");
   else if (r.ev === "miss") d.innerHTML = "<b>" + (s.box || s.lapses ? "Down to box " + s.box : "Not yet") + ".</b> It comes back in two questions, while this is fresh.";
+  else if (r.ev === "slow" && q.helped) d.innerHTML = "Right, with a <b>hint</b>. Answers without one build the run toward the next box.";
   else if (r.ev === "slow") d.innerHTML = "Right, but over the <b>" + r.goal + "s</b> goal for this box. Only answers inside the goal build the run toward the next box.";
   else if (r.held) d.innerHTML = "Clean, <b>" + r.need + " in a row</b>. That is it for today; it comes back " + (s.due - Date.now() > 2 * SRS_DAY ? "in " + fmtIn(s.due - Date.now()) : "on its next day, " + new Date(s.due).toLocaleDateString(undefined, { weekday: "long" })) + ".";
   else if (Date.now() >= s.due) d.innerHTML = "Clean. <b>" + r.run + " of " + r.need + "</b> in a row toward the next box.";
@@ -209,6 +233,7 @@ function drawReveal(ok, said, secs, near) {
   if (G.slip) r.appendChild(el("div", "srsline", "<b>One typo forgiven:</b> you wrote <i>" + esc(G.slip.said) + "</i> for <b>" + esc(G.slip.right) + "</b>. In a sentence one slip passes; in a single word, spelling counts."));
   if (!ok && G.diff && G.diff.words.length) r.appendChild(el("div", "srsline miss", "Your words: " + G.diff.words.map(function (x) { return x.ok ? esc(x.w) : "<s>" + esc(x.w) + "</s>"; }).join(" ") + (G.diff.missing.length ? " &nbsp;·&nbsp; missing: <b>" + esc(G.diff.missing.join(" ")) + "</b>" : "")));
   if (!ok && G.why) r.appendChild(el("div", "srsline miss", "<b>Word order.</b> " + esc(G.why.msg) + (G.why.fix ? " &nbsp;→&nbsp; <b>" + esc(G.why.fix) + "</b>" : "")));
+  if (q.step && q.step.to !== q.step.from) { r.appendChild(el("div", "easeline" + (q.step.to > q.step.from ? " up" : ""), easeLine(q.step, cp ? 3 : 0))); if (!cp || q.step.to <= 3) easeMove(hostQ(".table"), q.step.to); }
   if (q.res) r.appendChild(srsLine());
   var ex = el("div", "expl" + (q.rtl ? " rtl" : "")); (q.explain || []).forEach(function (line) { ex.appendChild(el("p", null, line)); }); r.appendChild(ex);
   if (q.speakAfter) { var sb = btn("🔊 Hear it", "ghost sm", function () { speak(q.speakAfter.text, q.speakAfter.lang); }); sb.style.marginTop = "10px"; r.appendChild(sb); if (ok) setTimeout(function () { speak(q.speakAfter.text, q.speakAfter.lang); }, 120); }

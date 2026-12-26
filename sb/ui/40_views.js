@@ -250,10 +250,11 @@ function glossify(root, c, lessonId) {
 }
 function miniQ(box, c, L) {
   box.innerHTML = '<div class="ph"><h3>Try one</h3><span>free: it does not touch your schedule</span></div>';
-  var qq = cpQuestion(c, L, { caps: capsFor(c.lang), box: 2 });
+  var qq = cpQuestion(c, L, { caps: capsFor(c.lang), box: 2, tierOf: function (id) { return easeOf(skills[id]); } });
   var ask = el("div", "ask" + (qq.rtl && qq.kind !== "text" ? " rtl" : ""), qq.question); box.appendChild(ask);
   if (qq.speak) setTimeout(function () { speak(qq.speak.text, qq.speak.lang); }, 100);
-  if (qq.board) box.appendChild(boardWidget(qq.board.fen, { flip: qq.board.flip, mark: qq.board.mark, size: "sm", interactive: qq.kind === "square" || qq.kind === "move", onSquare: function (sq) { done(gradeAnswer(qq, sq).ok, sq); }, onMove: function (m, S) { done(gradeAnswer(qq, chSan(S, m)).ok, chSan(S, m)); } }));
+  if (qq.board) box.appendChild(boardWidget(qq.board.fen, { flip: qq.board.flip, mark: (qq.board.mark || []).concat(easeMarks(qq)), size: "sm", interactive: qq.kind === "square" || qq.kind === "move", onSquare: function (sq) { done(gradeAnswer(qq, sq).ok, sq); }, onMove: function (m, S) { done(gradeAnswer(qq, chSan(S, m)).ok, chSan(S, m)); } }));
+  if (qq.tier) { var help = el("div", "easehelp"); easeHelp(help, qq, function (sqs) { var b = box.querySelector(".board"); if (b) b.set(qq.board.fen, { mark: (qq.board.mark || []).concat(sqs) }); }); box.appendChild(help); }
   var ctl = el("div", "row"); box.appendChild(ctl);
   function done(ok, said) { ctl.innerHTML = ""; var v = el("div", "verdict"); v.appendChild(el("span", "badge " + (ok ? "ok" : "no"), ok ? "Correct" : "Off")); v.appendChild(el("span", "said", "Answer <b>" + esc(qq.answer) + "</b> · you said " + esc(said))); box.appendChild(v); var ex = el("div", "expl" + (qq.rtl ? " rtl" : "")); (qq.explain || []).forEach(function (l) { ex.appendChild(el("p", null, l)); }); box.appendChild(ex); if (qq.speakAfter) speak(qq.speakAfter.text, qq.speakAfter.lang); var again = btn("Another", "ghost sm", function () { miniQ(box, c, L); }); again.style.marginTop = "10px"; box.appendChild(again); typeset(box); }
   if (qq.kind === "choice") { var opts = el("div", "opts" + (qq.rtl ? " rtl" : "")); qq.options.forEach(function (o) { var ob = btn(esc(o), "", function () { done(o === qq.answer, o); }); if (qq.rtl) ob.dir = "auto"; opts.appendChild(ob); }); ctl.appendChild(opts); }

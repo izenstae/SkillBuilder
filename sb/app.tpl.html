@@ -575,6 +575,18 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 .badge{font-size:19px; font-weight:800; font-stretch:112%; padding:7px 16px; border-radius:12px} .badge.ok{animation:popin .45s var(--pop)} .badge.no{animation:shake .4s} @keyframes shake{20%,60%{transform:translateX(-7px)} 40%,80%{transform:translateX(7px)}}
 .srsline.up,.srsline.miss{border:0} .srsline{border:0; border-radius:12px; padding:11px 14px} .srsline.up{background:var(--tint-green)} .srsline.miss{background:var(--tint-red)} .expl{border:0; padding:0} .cpdone{border:0; border-radius:26px; padding:48px 24px; background:var(--card); animation:rise .4s var(--out)} .cpdone h3{font-size:46px; font-weight:850; font-stretch:118%} .recall{border:0; border-radius:16px; padding:18px 20px}
 .skrow.head{border-bottom-color:var(--rule)} .mbar{height:12px} .mbar i{border-radius:3px}
+/* how hard a drill asks (src/ease_ui.js) */
+.table,.tryq,.trycard,.panel{--ez:var(--tc); --ez-on:var(--on); --ez-ink:var(--ink); --ez-dim:var(--ink3); --ez-soft:color-mix(in srgb, var(--tc) 16%, var(--card))}
+.ease{display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:10px 26px 6px}
+.ease button{font:inherit; font-size:14px; font-weight:650; min-height:44px; padding:14px 4px 6px; border:0; background:none; color:var(--ez-dim); cursor:pointer; position:relative; transition:color .2s}
+.ease button:before{content:""; position:absolute; left:0; right:0; top:4px; height:8px; border-radius:4px; background:var(--ez-soft); transition:background-color .3s} .ease button.in:before{background:var(--ez)}
+.ease button.on{color:var(--ez-ink)} .ease button:hover:not(:disabled){color:var(--ez-ink)} .ease button:disabled{cursor:default} .ease button:focus-visible{outline:2px solid var(--ez); outline-offset:-2px; border-radius:8px}
+.ease button.pop:before{animation:easepop .6s cubic-bezier(.3,1.7,.5,1)} @keyframes easepop{0%{transform:scaleX(0); transform-origin:left} 60%{transform:scaleY(1.9)}}
+.easehelp{margin:0 0 18px; padding:12px 16px; border-radius:14px; background:var(--ez-soft); color:var(--ez-ink); font-size:16px; line-height:1.45; max-width:44em} .easehelp p{margin:0} .easehelp p+p{margin-top:6px}
+.easehint{font:inherit; font-weight:650; min-height:44px; padding:6px 14px; border:0; border-radius:10px; background:var(--ez); color:var(--ez-on); cursor:pointer} .easehelp p+.easehint{margin-top:10px} .easehelp:has(> .easehint:first-child){background:none; padding:0}
+.board + .easehelp{margin-top:16px} .easeline{margin:10px 0; padding:12px 16px; border-radius:14px; background:var(--ez-soft); color:var(--ez-ink)} .easeline.up{background:var(--ez); color:var(--ez-on); animation:easepopin .5s cubic-bezier(.3,1.7,.5,1)} @keyframes easepopin{from{transform:scale(.85); opacity:0}}
+@media(prefers-reduced-motion:reduce){ .ease button.pop:before,.easeline.up{animation:none} }
+@media(max-width:620px){ .ease{padding:8px 14px 4px} }
 /* levels */
 .lvhero{border:0; border-radius:26px; padding:30px 34px; background:var(--tc); color:var(--on); gap:8px 40px} .lvrate{font-size:92px; font-weight:850; font-stretch:115%} .lvrate small{letter-spacing:0; font-size:14px; font-stretch:100%} .lvname{font-size:34px; font-weight:800} .lvhero :is(small,.lvabout,.lvcap,.up,.down,a){color:inherit} .lvhero .lvbar{height:10px; border-radius:5px; background:color-mix(in srgb, var(--on) 25%, transparent)} .lvhero .lvbar span{border-radius:5px; background:var(--on); transform-origin:left; animation:wide .8s var(--out)} @keyframes wide{from{transform:scaleX(0)}}
 .ladder > div{border:0; border-radius:12px} .ladder > div.cur{border:0; background:var(--tc); color:var(--on)} .ladder > div.cur b{color:inherit}
