@@ -72,6 +72,25 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     return bad.join("; ");
   });
   ok(!gist, "sync never writes over a file it could not read, and keeps its token: " + gist);
+  /* a lost passphrase: a phone with nothing on it cannot quietly replace a fuller copy, and the way back works */
+  const lost = await page.evaluate(async () => {
+    const real = [hubReadGist, hubWriteGist, sync.token, sync.gist, sync.login, lifeLock, LIFE, STORE.get(LIFE_KEY)], bad = [], ck = (c, m) => { if (!c) bad.push(m); }, D = {}; let file = null, at = "";
+    hubReadGist = async () => hsNorm(JSON.parse(file || "{}")); hubWriteGist = async (t, g, st) => { file = JSON.stringify(st); }; sync.token = "t"; sync.gist = "g"; sync.login = "me";
+    const be = n => { if (at) D[at] = [lifeLock, LIFE, lifeOldDone, sync.remote]; at = n; [lifeLock, LIFE, lifeOldDone, sync.remote] = D[n] || [{ key: null, seen: null, over: 0 }, lfNew(), 0, null]; STORE.set(LIFE_KEY, JSON.stringify(LIFE)); lifeBox = null; };
+    const box = () => { const x = document.createElement("div"); document.body.appendChild(x); drawLock(x); x.b = r => [...x.querySelectorAll("button")].find(b => r.test(b.textContent)); return x; };
+    const say = async (x, w) => { const f = x.querySelector("form"); f.querySelector("input").value = w; await f.onsubmit({ preventDefault() {} }); }, enter = async w => { const x = box(); await say(x, w); x.remove(); }, n = () => lfList(LIFE, "txns").length, aside = () => !!JSON.parse(file).lifeOld;
+    const reset = async w => { await syncNow("test"); const x = box(); x.b(/I lost it/).click(); const t = x.textContent; x.b(/Start again/).click(); ck(lifeState() === "locked", "one press does nothing"); x.b(/far less/).click(); x.remove(); await enter(w); return t; };
+    be("mac"); for (let i = 0; i < 60; i++) LIFE.txns["t" + i] = { id: "t" + i, n: "Store", v: -i, d: "2026-01-02", at: 5 }; STORE.set(LIFE_KEY, JSON.stringify(LIFE)); await enter("first passphrase");
+    be("phone"); const t = await reset("second passphrase"); ck(/still shows your goals and finances/.test(t) && /holds much more/.test(t), "the warning"); ck(aside() && n() === 0, "the fuller copy is set aside");
+    be("mac"); await syncNow("test"); ck(lifeState() === "locked" && n() === 60, "the Mac keeps its own"); await enter("second passphrase"); await syncNow("test"); ck(!aside(), "and tidies up");
+    be("phone"); await syncNow("test"); ck(n() === 60, "the phone has it back");
+    be("mac"); const c = box(); c.b(/Change passphrase/).click(); await say(c, "third passphrase"); c.remove(); ck(lifeState() === "open" && !aside() && n() === 60, "a changed passphrase");
+    be("phone"); await syncNow("test"); ck(lifeState() === "locked", "asks for the new one"); await enter("third passphrase"); ck(lifeState() === "open" && n() === 60, "and opens with it");
+    be("new"); await reset("fourth passphrase"); be("new2"); await reset("fifth passphrase"); ck(aside(), "two resets keep the fuller copy"); await enter("not the old one"); ck(n() === 0 && aside(), "a wrong old passphrase"); await enter("third passphrase"); ck(n() === 60 && !aside() && lifeState() === "open", "the old passphrase brings it back");
+    hubReadGist = real[0]; hubWriteGist = real[1]; sync.token = real[2]; sync.gist = real[3]; sync.login = real[4]; lifeLock = real[5]; LIFE = real[6]; if (real[7]) STORE.set(LIFE_KEY, real[7]); else STORE.del(LIFE_KEY); STORE.del(LIFE_LOCK); lifeBox = null; lifeOldDone = 0; clearTimeout(sync.timer); sync.state = "off"; sync.remote = null; sync.held = null; sync.dirty = false; syncSaveCfg(); drawSyncPill();
+    return bad.join("; ");
+  });
+  ok(!lost, "a lost passphrase never costs the fuller copy: " + lost);
   /* two devices and a stand-in for the gist: locked in the file, opened by the passphrase only, merged both ways */
   ok(await page.evaluate(async () => {
     const files = { file: null }, real = [hubReadGist, hubWriteGist, sync.token, sync.gist, sync.login]; hubReadGist = async () => hsNorm(JSON.parse(files.file || "{}")); hubWriteGist = async (t, g, st) => { files.file = JSON.stringify(st); }; sync.token = "t"; sync.gist = "g"; sync.login = "me"; const why = [], ck = (c, m) => { if (!c) why.push(m); };
