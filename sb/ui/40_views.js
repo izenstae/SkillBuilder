@@ -228,6 +228,14 @@ function drawReader(box, c, L) {
 }
 function drawBlock(b, c) {
   if (b.t === "p") { var p = el("p", "prose" + (b.lang === "he" ? " rtl" : b.lang ? " l2" : ""), b.x); if (b.lang) { var sb = btn("🔊", "ghost sm", function () { speak(b.x, LG_LANG[b.lang].code, 0.85); }); sb.setAttribute("aria-label", "Listen"); sb.style.cssText = "margin-left:8px;min-height:28px;padding:2px 8px"; p.appendChild(sb); } return p; }
+  if (b.t === "hear") {   /* a text to hear first: a play button per part, the words closed until asked for (open when the device has no voice) */
+    var hb = el("div", "hearbox"), hr = el("div", "row"), canHear = capsFor(b.lang).tts;
+    b.parts.forEach(function (x, i) { hr.appendChild(btn("🔊 Part " + (i + 1), "ghost sm", function () { speak(x, LG_LANG[b.lang].code, 0.85); })); });
+    if (canHear) hb.appendChild(hr); else hb.appendChild(el("p", "pnote", "This device has no " + LG_LANG[b.lang].name + " voice, so read it instead."));
+    var hd = el("details", ""), hs = el("summary", "", "Show the text"); hd.open = !canHear; hd.appendChild(hs);
+    b.parts.forEach(function (x) { hd.appendChild(drawBlock({ t: "p", x: x, lang: b.lang }, c)); });
+    hb.appendChild(hd); return hb;
+  }
   if (b.t === "warn") return el("div", "warn", b.x);
   if (b.t === "key") { var k = el("div", "keybox"); k.innerHTML = "<b>Commit this</b><span>" + b.x + "</span>"; return k; }
   if (b.t === "proof") return proofBlock(b);

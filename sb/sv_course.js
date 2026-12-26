@@ -243,7 +243,7 @@
     ] });
 
   /* ---------------- stage 5: conversation ---------------- */
-  add({ id: "sv_conv", mode: "none", title: "Conversation practice", sub: "Six scripted scenarios with a partner", gist: "Dialogues where you must answer, graded on whether your reply does the job. Speaking is a skill of production: nothing else trains it.",
+  add({ id: "sv_conv", mode: "none", title: "Conversation practice", sub: "Ten scripted scenarios with a partner", gist: "Dialogues where you must answer, graded on whether your reply does the job. Speaking is a skill of production: nothing else trains it.",
     apply: "conv",
     blocks: [
       { t: "p", x: "Reading and listening build a passive store; speaking builds the retrieval paths that let you use it under time pressure. Swain's output hypothesis and the interaction research since (Long, Mackey) show that producing language and getting corrected is what turns knowledge into fluency. Without an immersion environment, the substitute is scripted conversation with feedback, which is what the Apply tab holds." },
@@ -261,11 +261,9 @@
 
   /* ---------------- stage 6: reading and listening ---------------- */
   SV_READINGS.forEach(function (R) {
-    add({ id: R.id, mode: "quiz", pass: Math.max(2, R.qs.length - 1), of: R.qs.length, title: R.title, sub: "Reader · " + R.level, gist: R.text[0].slice(0, 90) + "…", reading: R,
-      quiz: R.qs.map(function (q) { return { q: q.q, options: q.options, answer: q.answer }; }),
-      blocks: [{ t: "p", x: "Read it once for the gist without stopping. Read it again with the glossary. Then listen to it (the speaker button reads it aloud) with your eyes closed. Then answer the questions." }]
-        .concat(R.text.map(function (p) { return { t: "p", x: p, lang: "sv" }; }))
-        .concat([{ t: "tbl", head: ["Word", "Meaning"], rows: R.gloss }, { t: "key", x: "Extensive reading, lots of easy text, is the fastest route to vocabulary after the first thousand words (Nation, Krashen). Finish every reader here, then move to 8 Sidor and children's books." }]) });
+    add(lgReader(R, "sv",
+      "Read it once for the gist without stopping. Read it again with the glossary. Then listen to it (the speaker button reads it aloud) with your eyes closed. Then answer the questions.",
+      "Extensive reading, lots of easy text, is the fastest route to vocabulary after the first thousand words (Nation, Krashen). Finish every reader here, then move to 8 Sidor and children's books."));
   });
   add({ id: "sv_dict", mode: "svdict", pass: 6, of: 8, title: "Dictation", sub: "Hear it, write it", gist: "Sentences read aloud at natural speed; you type them. Dictation trains the ear, the spelling and the grammar at once.",
     blocks: [
@@ -300,10 +298,11 @@
     { title: "First words", sub: "The words in every sentence", blurb: "Pronouns, the core verbs, numbers, time, the first nouns, and the prepositions and little words in every sentence, each on its own schedule.", ids: ["sv_v1", "sv_verbs", "sv_num", "sv_v3", "sv_v4", "sv_v15", "sv_v16"] },
     { title: "Grammar core", sub: "Gender, forms, verb second", blurb: "The machinery: en/ett, noun forms, the four verb groups and the verbs that run sentences, verb-second order, questions, negation, adjectives and agreement, 'the red car', pronouns.", ids: ["sv_gender", "sv_nouns", "sv_pres", "sv_v17", "sv_v2", "sv_qn", "sv_v18", "sv_adj", "sv_defadj", "sv_pron"] },
     { title: "First conversations", sub: "Use it now", blurb: "Everything so far, put to work: the first reader, dictation, writing and conversation. The sentences stay at your level and get harder as you do.", ids: ["sv_conv", "sv_r1", "sv_dict", "sv_write", "sv_shadow"] },
-    { title: "Everyday life", sub: "Past five hundred words", blurb: "The core abstract nouns, adverbs and set phrases, food, daily life, the city, work and the body, with comparison, commands and the reflexive verbs.", ids: ["sv_v19", "sv_v20", "sv_comp", "sv_v21", "sv_v5", "sv_imp", "sv_v6", "sv_v7", "sv_refl", "sv_v8", "sv_v9"] },
-    { title: "Telling what happened", sub: "Past, future, BIFF", blurb: "The two pasts, the futures and modals, subordinate word order and particle verbs, with feelings, nature and two readers.", ids: ["sv_past", "sv_r2", "sv_v10", "sv_mod", "sv_v11", "sv_biff", "sv_r3", "sv_part"] },
-    { title: "Joining ideas", sub: "Passive, conditions, relatives", blurb: "The -s passive, 'if I had, I would', som, vars and där, connectors, idioms, society, and two readers.", ids: ["sv_v12", "sv_pass", "sv_v13", "sv_som", "sv_r4", "sv_cond", "sv_v14", "sv_r5"] },
-    { title: "Toward a thousand words", sub: "From 600 to over 1,100", blurb: "Sixteen more sets: colours and order, the strong verbs, describing people and things, the calendar, home, town, health, money, the news, nature, feelings and argument, then the B2 reader.", ids: ["sv_v22", "sv_v23", "sv_v24", "sv_v25", "sv_v26", "sv_v27", "sv_v28", "sv_v29", "sv_v30", "sv_v31", "sv_v32", "sv_v33", "sv_v34", "sv_v35", "sv_v36", "sv_v37", "sv_r6"] },
+    { title: "Everyday life", sub: "Past five hundred words", blurb: "The core abstract nouns, adverbs and set phrases, food, daily life, the city, work and the body, with comparison, commands and the reflexive verbs.", ids: ["sv_v19", "sv_v20", "sv_comp", "sv_v21", "sv_v5", "sv_imp", "sv_v6", "sv_v7", "sv_refl", "sv_v8", "sv_v9", "sv_r7"] },
+    { title: "Telling what happened", sub: "Past, future, BIFF", blurb: "The two pasts, the futures and modals, subordinate word order and particle verbs, with feelings, nature and three readers.", ids: ["sv_past", "sv_r2", "sv_v10", "sv_mod", "sv_v11", "sv_biff", "sv_r3", "sv_part", "sv_r8"] },
+    { title: "Joining ideas", sub: "Passive, conditions, relatives", blurb: "The -s passive, 'if I had, I would', som, vars and där, connectors, idioms, society, and three readers.", ids: ["sv_v12", "sv_pass", "sv_v13", "sv_som", "sv_r4", "sv_cond", "sv_v14", "sv_r5", "sv_r9"] },
+    { title: "Toward a thousand words", sub: "From 600 to over 1,100", blurb: "Sixteen more sets: colours and order, the strong verbs, describing people and things, the calendar, home, town, health, money, the news, nature, feelings and argument, then two B2 readers.", ids: ["sv_v22", "sv_v23", "sv_v24", "sv_v25", "sv_v26", "sv_v27", "sv_v28", "sv_v29", "sv_v30", "sv_v31", "sv_v32", "sv_v33", "sv_v34", "sv_v35", "sv_v36", "sv_v37", "sv_r6", "sv_r10"] },
+    { title: "Past B2", sub: "Whole texts, C1 and up", blurb: "Two essays, one to read and one to hear, and the opening of Nils Holgersson. With these, the debate in Apply.", ids: ["sv_r11", "sv_r12", "sv_r13"] },
     { title: "The pro path", sub: "B1 to native", blurb: "Hours, sources, tandem speaking, and how the level model tracks the part the drills cannot do.", ids: ["sv_pro"] }
   ];
 
@@ -566,6 +565,6 @@
     blurb: "Sounds first, then the thousand words that matter, then the grammar that holds them, then output under pressure: scripted conversations, dictation, translation, and a logged immersion programme to the C levels.",
     path: PATH, lessons: LESSONS, drills: DRILLS, vocab: V, formulas: FORMULAS, glossary: GLOSSARY, reading: READING, ranks: RANKS,
     dialogues: SV_DIALOGUES, readings: SV_READINGS, need: 700,
-    apply: [{ id: "conv", label: "Conversation", blurb: "Six scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Swedish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
+    apply: [{ id: "conv", label: "Conversation", blurb: "Ten scenarios, graded turn by turn", min: 12 }, { id: "listen", label: "Dictation", blurb: "Hear it, write it", min: 8 }, { id: "write", label: "Writing", blurb: "Translate into Swedish", min: 8 }, { id: "log", label: "Immersion log", blurb: "Log native input and output", min: 0 }]
   });
 })();
