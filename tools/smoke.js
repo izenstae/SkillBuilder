@@ -119,6 +119,12 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await go("#/c/chess/apply"); await page.click("text=Start the game"); await page.waitForTimeout(200);
   await page.evaluate(() => { const m = chLegal(game.s)[0]; heroPlays(m); }); await page.waitForTimeout(800);
   ok(await page.evaluate(() => game.moves.length >= 2 && game.moves[0].grade), "play: hero move graded and engine replied");
+  /* the squares a piece can go to are marked without moving or resizing them */
+  const hintSq = await page.evaluate(() => { const box = () => [...document.querySelectorAll("#applyHost .sq")].map(d => { const r = d.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }), before = box(); document.querySelector('#applyHost .sq[data-sq="' + chName(chLegal(game.s)[0].from) + '"]').click(); return { same: box().join("|") === before.join("|"), n: document.querySelectorAll("#applyHost .sq.hint").length }; });
+  ok(hintSq.n > 0 && hintSq.same, "play: marking a piece's moves leaves every square in place");
+  /* a redraw while the engine thinks must not let it move twice */
+  const plies = await page.evaluate(() => { const n = game.moves.length; heroPlays(chLegal(game.s)[0]); drawPlay($("applyHost")); return n; }); await page.waitForTimeout(1200);
+  ok(await page.evaluate(n => game.over || (game.moves.length === n + 2 && game.s.side === game.color), plies), "play: a redraw mid-think gets one engine reply");
   /* calendar settings: add a class and a hockey block, the plan respects them */
   await page.evaluate(() => { HUB.plan.week[new Date().getDay()] = [{ n: "Hockey", k: "hockey", f: "19:00", t: "21:00" }]; saveNow(); });
   await go("#/calendar/week"); ok((await text()).indexOf("Hockey") >= 0 && (await text()).indexOf("hockey day") >= 0, "calendar shows hockey and the lower cap");
