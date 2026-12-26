@@ -703,6 +703,13 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 .fform{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:4px 14px; align-items:end} .fform input,.facct input{font-size:16px; min-height:46px} .fform .act{margin-bottom:14px; min-height:46px} .facct{border-top:1px solid var(--rule); padding:14px 0 4px; margin-top:12px} #folioimport .steps{margin-left:20px; line-height:1.55} #folioimport h3:focus{outline:0} .wcols > .panel .help{margin-top:6px}
 .fline{display:flex; justify-content:space-between; gap:14px; margin-top:18px; padding:13px 18px; border-radius:15px; background:var(--k-poker); color:var(--o-poker); text-decoration:none; font-size:16px; font-variant-numeric:tabular-nums} .fline:hover b{text-decoration:underline}
 @media(max-width:760px){ .ftop{padding:22px 20px; gap:16px 30px} .ftop .act{margin-left:0; width:100%} .fhead{grid-template-columns:minmax(0,1fr) auto; gap:4px 12px} .fpart{grid-row:2; grid-column:1/-1} }
+/* where it is invested: a colour for each group in sb/where.js. There are too many to tell apart by colour alone, so each is also named */
+:root{--g-us:#0B6BC7; --g-intl:#F47B2B; --g-ind:#6236E8; --g-metal:#C08A00; --g-crypto:#BE2389; --g-bond:#0E8F9A; --g-re:#D4283F; --g-com:#4C8C1F; --g-mix:#8B57C9; --g-cash:#0B8449; --g-other:#5B6580} :root[data-theme="dark"]{--g-us:#2F8FE3; --g-intl:#E0752F; --g-ind:#8E6BF5; --g-metal:#B98A12; --g-crypto:#D9539F; --g-bond:#1FA3AE; --g-re:#E5566A; --g-com:#6FA83A; --g-mix:#A97BE0; --g-cash:#23A868; --g-other:#8B95B0} @media(prefers-color-scheme:dark){ :root:not([data-theme="light"]){--g-us:#2F8FE3; --g-intl:#E0752F; --g-ind:#8E6BF5; --g-metal:#B98A12; --g-crypto:#D9539F; --g-bond:#1FA3AE; --g-re:#E5566A; --g-com:#6FA83A; --g-mix:#A97BE0; --g-cash:#23A868; --g-other:#8B95B0} }
+.g-us{background:var(--g-us)} .g-intl{background:var(--g-intl)} .g-ind{background:var(--g-ind)} .g-metal{background:var(--g-metal)} .g-crypto{background:var(--g-crypto)} .g-bond{background:var(--g-bond)} .g-re{background:var(--g-re)} .g-com{background:var(--g-com)} .g-mix{background:var(--g-mix)} .g-cash{background:var(--g-cash)} .g-other{background:var(--g-other)} .g-new{background:repeating-linear-gradient(45deg, var(--g-other) 0 4px, transparent 4px 8px)}
+.fwhere .fomix{height:56px; margin-bottom:10px} .fwhere .fomix i{display:flex; align-items:center; justify-content:center; min-width:6px; overflow:hidden; cursor:pointer; transition:opacity .18s, transform .18s} .fwhere .fomix i:hover{transform:translateY(-3px)} .fwhere .fomix .dim{opacity:.35} .fwhere .fomix b{font-style:normal; font-size:15px; font-weight:800; padding:2px 7px; border-radius:8px; background:var(--card); color:var(--ink); font-variant-numeric:tabular-nums}
+.fgrp{border-top:1px solid var(--rule)} .fomix + .fgrp{border-top:0} .fghead{display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:14px; align-items:center; width:100%; min-height:62px; padding:10px 0; border:0; background:none; color:inherit; font:inherit; text-align:left} button.fghead{cursor:pointer} .fghead > i{width:16px; height:16px; border-radius:5px} .fghead b{display:block; font-size:18px; font-weight:750; line-height:1.25} .fghead small{display:block; font-size:13.5px} button.fghead:hover span:first-of-type b{text-decoration:underline; text-underline-offset:3px} .fgpart{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+.fgmore{padding:0 0 18px 30px} .fplace{padding:8px 0} .fplace > div:first-child{display:flex; justify-content:space-between; gap:14px; font-variant-numeric:tabular-nums} .fplace > div b{font-size:16px; font-weight:700} .fpbar{height:8px; margin:6px 0; border-radius:4px; background:var(--paper2); overflow:hidden} .fpbar u{display:block; height:100%; min-width:3px; border-radius:0 4px 4px 0} .fplace ul{list-style:none; display:flex; flex-wrap:wrap; gap:4px 18px; margin:0; padding:0; font-size:14.5px; color:var(--ink2); font-variant-numeric:tabular-nums} .fplace li b{color:var(--ink)} .fgnote{margin-top:12px}
+.fpick{max-width:440px; margin-top:12px} .fpick select{width:100%; min-height:46px; font-size:16px} .fpick label small{font-weight:500} .fpick .act{margin-top:8px} @media(max-width:760px){ .fgmore{padding-left:0} }
 /* ---- Finances: a company's statements. The colours are the portfolio's, one for each part of the statement ---- */
 .v-finances{--vc:var(--k-math250); --vo:var(--o-math250)} .feye{background:var(--vo); color:var(--vc); border-color:var(--vo)} .fink{background:var(--ink)} .fpan{margin-bottom:18px} .wside > .fpan{margin-bottom:0} .fpan > .act{margin-top:12px}
 .v-finances.still *{animation:none !important}
@@ -5010,6 +5017,7 @@ Old and young, we are all on our last cruise.
                                                                  copy; on a device they are in the connectors' own settings
           classes, scores, extra,                        grades: see sb/grades.js
           holds: { id: holding } }                       your portfolio, described in sb/folio.js
+          sorts: { ticker: { id, to, at, del } },        where you say a holding belongs: see sb/where.js
           txns, accts, lines, payees, budget, books      your finances: see sb/finance.js
    Every record carries `at`, the time it was last edited; the newer
    one wins in a merge, and a removed record stays as a marker.
@@ -5017,7 +5025,7 @@ Old and young, we are all on our last cruise.
    passphrase (sb/ui/43_goals.js), or in a backup file they ask for.
    Weeks run Sunday to Saturday, like the planner's.
    ============================================================ */
-var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds", "classes", "scores", "extra", "holds", "txns", "accts", "lines", "payees", "budget", "books"], LIFE_DONE_KEEP = 300;
+var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds", "classes", "scores", "extra", "holds", "txns", "accts", "lines", "payees", "budget", "books", "sorts"], LIFE_DONE_KEEP = 300;
 var LIFE_AREAS = [["learning", "Learning", "✶"], ["career", "Career", "↗"], ["body", "Body and hockey", "◐"], ["life", "Life", "☼"]];
 var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"], ["sleep", "Full nights of sleep (WHOOP)"], ["train", "Workouts (WHOOP)"]];
 /* a question kept from the news comes back after 2 days, then a week, a month and three months, like Polymath's */
@@ -5025,7 +5033,7 @@ var LIFE_GAPS = [2, 7, 30, 90];
 
 function lfObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
 function lfNum(x) { x = +x; return isFinite(x) ? x : 0; }
-function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {}, classes: {}, scores: {}, extra: {}, holds: {}, txns: {}, accts: {}, lines: {}, payees: {}, budget: {}, books: {} }; }
+function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {}, classes: {}, scores: {}, extra: {}, holds: {}, txns: {}, accts: {}, lines: {}, payees: {}, budget: {}, books: {}, sorts: {} }; }
 function lfCanon(x) {
   if (x === null || typeof x !== "object") return JSON.stringify(x);
   if (Array.isArray(x)) return "[" + x.map(lfCanon).join(",") + "]";
@@ -5421,6 +5429,136 @@ function foView(holds, quotes, btc, isToday) {
 function foMoney(v, sign) { var s = Math.abs(v).toFixed(2).split("."); s[0] = s[0].replace(/\B(?=(\d{3})+$)/g, ","); var z = +Math.abs(v).toFixed(2) === 0; return (v < 0 && !z ? "−" : sign && !z ? "+" : "") + "$" + s.join("."); }
 function foPct(x, sign) { var a = Math.abs(x), t = a.toFixed(1); if (sign && t === "0.0") return "0.0%"; return (sign ? x < 0 ? "−" : "+" : "") + (!sign && a > 0 && t === "0.0" ? "under 0.1" : t) + "%"; }
 function foQty(q) { var s = (+q.toFixed(8)).toString(); if (/e/.test(s)) s = q.toFixed(8).replace(/0+$/, ""); s = s.replace("-", "−").split("."); s[0] = s[0].replace(/\B(?=(\d{3})+$)/g, ","); return s.join("."); }
+
+/* ============================================================
+   WHERE YOU ARE INVESTED: what each holding is really in
+   "Fund" says nothing about where the money is, so every holding is sorted by what it owns: US stocks by size, stocks abroad,
+   one industry, precious metals, Bitcoin, bonds and so on. In order, the first that knows:
+     1. your own choice, kept in the store in sb/life.js as sorts: { ticker: { id, to, at, del } }
+     2. the ticker, for widely held funds (WH_KNOWN)
+     3. the words in the fund's name, as Schwab's file writes it (whWords)
+   and what none of them knows stays "Not sorted yet": it is never guessed into a group.
+   A fund that is in several places at once is split between them. The splits are typical index weights, not the fund's own
+   books, so whatever is counted that way is marked as an estimate (est). Nothing here asks the network anything.
+   ============================================================ */
+/* the groups, each with the places in it. A place's id is group.name */
+var WH_GROUPS = [
+  { id: "us", n: "US stocks", in: { large: "Large companies", growth: "Large companies, growth", value: "Large companies, value", div: "Dividend payers", mid: "Mid-size companies", small: "Small companies", co: "Companies you picked" } },
+  { id: "intl", n: "International stocks", in: { dev: "Developed markets", em: "Emerging markets", eu: "Europe", jp: "Japan", cn: "China", ind: "India", one: "Another country or region", co: "Companies you picked" } },
+  { id: "ind", n: "Industry funds", about: "Funds that stay in one part of the market, mostly US companies.", in: { tech: "Technology", health: "Health care", fin: "Financials", energy: "Energy", util: "Utilities", cons: "Consumer", indu: "Industrials and defense", comm: "Media and telecoms", mat: "Materials and mining", theme: "A theme" } },
+  { id: "metal", n: "Precious metals", in: { gold: "Gold", silver: "Silver", pt: "Platinum and palladium", mix: "Several metals", mine: "Mining companies" } },
+  { id: "crypto", n: "Bitcoin and crypto", in: { own: "Bitcoin you own", btc: "Bitcoin funds", eth: "Ether funds", mix: "Other crypto", co: "Crypto companies" } },
+  { id: "bond", n: "Bonds", in: { bill: "Treasury bills and very short", treas: "US Treasuries", broad: "Broad US bonds", corp: "Corporate", hy: "High yield and loans", muni: "Municipal", tips: "Protected from inflation", intl: "International" } },
+  { id: "re", n: "Real estate", in: { us: "US real estate", intl: "Real estate abroad" } },
+  { id: "com", n: "Commodities", in: { all: "Oil, crops and other raw materials" } },
+  { id: "mix", n: "Mixed funds", about: "Each holds stocks and bonds together, in shares its manager sets.", in: { date: "Target-date funds", bal: "Balanced funds" } },
+  { id: "cash", n: "Cash", in: { all: "Cash and money market" } },
+  { id: "other", n: "Other", in: { opt: "Options", lev: "Leveraged and inverse funds", all: "Something else" } },
+  { id: "new", n: "Not sorted yet", in: { all: "Not sorted yet" } }
+];
+/* funds that are in several places. US by size: the S&P 500 is about 84% of the market and the MidCap 400 about 6% (S&P, Dec 2019; the
+   same shares within the S&P 1500 held in 2026). The world: the US is 61% of VT (Oct 2026) and 65% of MSCI ACWI (Nov 2026).
+   Abroad: Taiwan, China and India alone are 20% of VXUS (Nov 2026); with the smaller ones, and Korea by MSCI's count, about 30% */
+var WH_US = { "us.large": .84, "us.mid": .06, "us.small": .1 }, WH_INTL = { "intl.dev": .7, "intl.em": .3 };
+function whBlend(parts) { var o = {}; parts.forEach(function (p) { Object.keys(p[1]).forEach(function (k) { o[k] = (o[k] || 0) + p[0] * p[1][k]; }); }); return o; }
+var WH_WORLD = whBlend([[.63, WH_US], [.37, WH_INTL]]), WH_BONDS = { "bond.broad": 1 };
+var WH_SPLITS = {
+  "all.us": { n: "US stocks of every size", to: WH_US }, "all.intl": { n: "Stocks abroad, developed and emerging", to: WH_INTL }, "all.world": { n: "The whole world's stocks", to: WH_WORLD },
+  "all.ext": { n: "US mid-size and small companies", to: { "us.mid": .375, "us.small": .625 } },
+  "all.w80": { n: "80% world stocks, 20% bonds", to: whBlend([[.8, WH_WORLD], [.2, WH_BONDS]]) }, "all.w60": { n: "60% world stocks, 40% bonds", to: whBlend([[.6, WH_WORLD], [.4, WH_BONDS]]) },
+  "all.w40": { n: "40% world stocks, 60% bonds", to: whBlend([[.4, WH_WORLD], [.6, WH_BONDS]]) }, "all.w30": { n: "30% world stocks, 70% bonds", to: whBlend([[.3, WH_WORLD], [.7, WH_BONDS]]) }, "all.w20": { n: "20% world stocks, 80% bonds", to: whBlend([[.2, WH_WORLD], [.8, WH_BONDS]]) },
+  "all.u60": { n: "60% US stocks, 40% bonds", to: whBlend([[.6, WH_US], [.4, WH_BONDS]]) },
+  "all.gs": { n: "Gold and silver", to: { "metal.gold": .5, "metal.silver": .5 } }
+};
+/* widely held tickers. Mostly for those typed in by hand, which come without a name, and for names that say too little */
+var WH_KNOWN = {};
+(function () {
+  var T = {
+    "us.large": "SPY VOO IVV SPLG SPYM SWPPX VFIAX FXAIX SCHX SCHK VV IWB VONE DIA RSP OEF MGC SNXFX FNILX VLCAX ESGV JEPI",
+    "us.growth": "QQQ QQQM VUG SCHG IWF VONG SPYG IVW MGK SWLGX VIGAX FSPGX ONEQ JEPQ QYLD", "us.value": "VTV SCHV IWD VONV SPYV IVE SWLVX VVIAX AVLV", "us.div": "SCHD VYM VIG DGRO HDV DVY SDY NOBL SPYD VHYAX VDIGX DGRW",
+    "us.mid": "VO IJH MDY SCHM IWR SPMD IVOO VIMAX FSMDX SWMCX XMHQ", "us.small": "VB IJR IWM SCHA VTWO SPSM VBR VBK AVUV IWN IWO VIOO VSMAX FSSNX SWSSX",
+    "intl.dev": "VEA IEFA EFA SCHF SPDW IDEV SWISX FSPSX VTMGX SCHY VYMI AVDV SCHC EFV EFG VIGI", "intl.em": "VWO IEMG EEM SCHE SPEM VEMAX FPADX AVEM EMXC DFEM", "intl.eu": "VGK IEUR EZU FEZ HEDJ", "intl.jp": "EWJ DXJ BBJP", "intl.cn": "MCHI FXI KWEB ASHR GXC", "intl.ind": "INDA EPI INDY", "intl.one": "EWY EWT EWZ EWC EWW EWG EWU EWA EWL VPL ILF AAXJ",
+    "ind.tech": "VGT XLK FTEC IYW SMH SOXX SOXQ IGV CIBR HACK IXN QTEC", "ind.health": "VHT XLV FHLC IBB XBI IHI", "ind.fin": "VFH XLF FNCL KRE KBE KBWB", "ind.energy": "VDE XLE FENY XOP OIH AMLP", "ind.util": "VPU XLU FUTY", "ind.cons": "VCR XLY VDC XLP FDIS FSTA XRT", "ind.indu": "VIS XLI FIDU ITA XAR PPA PAVE", "ind.comm": "VOX XLC FCOM", "ind.mat": "VAW XLB FMAT COPX URA URNM LIT REMX", "ind.theme": "ARKK ARKG ARKW ARKQ BOTZ ICLN TAN",
+    "metal.gold": "GLD IAU GLDM SGOL IAUM BAR AAAU PHYS OUNZ", "metal.silver": "SLV SIVR PSLV", "metal.pt": "PPLT PALL SPPP", "metal.mix": "GLTR CEF DBP", "metal.mine": "GDX GDXJ RING SIL SILJ SGDM NEM AEM WPM FNV PAAS KGC AU GFI HL CDE AGI",
+    "crypto.btc": "IBIT FBTC GBTC BTC BITB ARKB HODL BTCO EZBC BRRR BTCW BITO", "crypto.eth": "ETHA FETH ETHE ETH ETHW CETH ETHV EZET QETH", "crypto.co": "BLOK BITQ WGMI BKCH DAPP MSTR COIN MARA RIOT CLSK HUT CIFR",
+    "intl.co": "SHOP SPOT ASML ENB TD RY BNS BMO CNI CP CNQ SU MELI NU CPNG",
+    "bond.bill": "SGOV BIL SHV BILS TBIL USFR TFLO JPST MINT ICSH GBIL CLTL XHLF", "bond.treas": "GOVT IEF TLT SHY VGSH VGIT VGLT SCHO SCHR SCHQ EDV IEI TLH SPTL SPTI SPTS", "bond.broad": "BND AGG SCHZ VBTLX FXNAX SWAGX BSV BIV BLV SPAB IUSB FBND VCRB", "bond.corp": "LQD VCIT VCSH VCLT IGIB IGSB SPIB SCHI", "bond.hy": "HYG JNK USHY SPHY SHYG BKLN SRLN JAAA ANGL", "bond.muni": "MUB VTEB TFI SUB HYD SCMB", "bond.tips": "TIP VTIP SCHP STIP SWRSX VAIPX SPIP LTPZ", "bond.intl": "BNDX IAGG EMB VWOB EMLC",
+    "re.us": "VNQ SCHH IYR XLRE USRT FREL VGSLX", "re.intl": "VNQI RWX REET SWASX", "com.all": "DBC PDBC GSG USO BNO UNG DBA CPER BCI COMT FTGC", "mix.bal": "VWELX VWINX FBALX",
+    "all.us": "VTI ITOT SCHB SPTM IWV VTHR VTSAX FSKAX FZROX SWTSX DFAC AVUS", "all.ext": "VXF VEXAX FSMAX", "all.intl": "VXUS IXUS VEU ACWX CWI VTIAX FTIHX FZILX VFWAX", "all.world": "VT ACWI VTWAX SPGM AVGE DFAW",
+    "all.w80": "AOA VASGX", "all.w60": "AOR VSMGX", "all.w40": "AOM VSCGX", "all.w30": "AOK", "all.w20": "VASIX", "all.u60": "VBIAX VBINX",
+    "cash.all": "SWVXX SNSXX SNVXX SNOXX SWGXX SNAXX VMFXX SPAXX FDRXX FZFXX VUSXX SPRXX"
+  };
+  Object.keys(T).forEach(function (to) { T[to].split(" ").forEach(function (t) { WH_KNOWN[t] = to; }); });
+})();
+
+/* what a fund's name says it holds, or "". The order matters: a gold miners fund is not gold, and an international bond fund is bonds.
+   The name of the firm goes first, since some firms are called Global or Gold */
+function whWords(name) {
+  var s = " " + String(name || "").toUpperCase().replace(/U\.\s?S\.(A\.)?/g, "US").replace(/[^A-Z0-9&%]+/g, " ").replace(/\b(GLOBAL X|GOLDMAN SACHS|CREDIT SUISSE|FIRST TRUST|CAPITAL GROUP|PACIFIC FUNDS)\b/g, " ").replace(/\s+/g, " ") + " ", is = function (re) { return re.test(s); };
+  var bondy = is(/ (BONDS?|BD|BDS|TREASURY|TREASURIES|TREAS|TRSY|TIPS|FIXED INC(OME)?|MUNI(CIPALS?)?|MUN|TAX (FREE|EXEMPT)|AGGREGATE|AGG|MBS|MORTGAGE BACKED|CLO|LOANS?|DURATION|FLOATING|DEBT|CREDIT|CORP(ORATE)?|INFLATION (PROTECTED|INDEXED|LINKED)|T BILL|BILLS?|ULTRA ?SHORT (INCOME|TERM)|TOTAL RETURN) /) || is(/ HIGH (YIELD|YLD|INCOME) /) && !is(/ (DIV|DIVIDENDS?|EQUITY|STOCKS?) /);
+  if (is(/ (LEVERAGED|INVERSE|ULTRAPRO|BEAR|BULL|[23]X|DAILY (SHORT|LONG)) /) || is(/ (PROSHARES (ULTRA|SHORT)) /) && !is(/ BITCOIN STRATEGY /)) return "other.lev";
+  if (is(/ (MONEY (MARKET|MKT|FUND)|GOVERNMENT MONEY|PRIME ADVANTAGE|VALUE ADVANTAGE|CASH RESERVES?) /)) return "cash.all";
+  if (is(/ (BITCOIN|ETHER|ETHEREUM|CRYPTO|CRYPTOCURRENCY|BLOCKCHAIN|DIGITAL (ASSETS?|TRANSFORMATION)|SOLANA|XRP) /)) return is(/ (MINERS?|MINING|BLOCKCHAIN|COMPANIES|INDUSTRY|INNOVATORS|EQUITY|TRANSFORMATION) /) ? "crypto.co" : is(/ BITCOIN /) && !is(/ ETHER(EUM)? /) ? "crypto.btc" : is(/ ETHER(EUM)? /) && !is(/ BITCOIN /) ? "crypto.eth" : "crypto.mix";
+  if (is(/ (GOLD|SILVER|PLATINUM|PALLADIUM|PRECIOUS METALS?) /)) {
+    if (is(/ (MINERS?|MINING|MNRS|EXPLORERS|PRODUCERS|EQUITY|COMPANIES) /) || is(/ PRECIOUS METALS? /) && !is(/ (PHYSICAL|BASKET|TR|TRUST|SHARES) /)) return "metal.mine";
+    return is(/ GOLD /) && is(/ SILVER /) ? "all.gs" : is(/ PRECIOUS METALS? /) && !is(/ (GOLD|SILVER|PLATINUM|PALLADIUM) /) ? "metal.mix" : is(/ GOLD /) ? "metal.gold" : is(/ SILVER /) ? "metal.silver" : "metal.pt";
+  }
+  if (is(/ (BALANCED|ALLOCATION|LIFESTRATEGY|WELLINGTON|WELLESLEY|MULTI ASSET) /)) return "mix.bal";
+  if (is(/ (TARGET DATE|LIFEPATH|FREEDOM|(TARGET|RETIREMENT|RETIRE|TARGET RETIREMENT|TARGET INDEX)( INDEX| FUND)? 20[2-8]\d|20[2-8]\d (TARGET|RETIREMENT)) /) || is(/ TARGET /) && is(/ 20[2-8]\d /) && !bondy) return "mix.date";
+  if (bondy) {
+    if (is(/ (INTERNATIONAL|INTL|EMERGING|GLOBAL|WORLD|FOREIGN) /) || is(/ EX US(A)? /)) return "bond.intl";
+    if (is(/ (MUNI(CIPALS?)?|MUN|TAX (FREE|EXEMPT)) /)) return "bond.muni"; if (is(/ (TIPS|INFLATION) /)) return "bond.tips";
+    if (is(/ (BILLS?|ULTRA ?SHORT|0 ?1 YEAR|0 3 (MONTH|MNTH|MO)|1 3 (MONTH|MNTH|MO)|FLOATING RATE TREASURY|TREASURY FLOATING) /)) return "bond.bill";
+    if (is(/ (HIGH (YIELD|YLD|INCOME)|LOANS?|CLO|FALLEN ANGEL|SENIOR) /)) return "bond.hy"; if (is(/ (TREASURY|TREASURIES|TREAS|TRSY|GOVERNMENT|GOVT) /)) return "bond.treas"; if (is(/ (CORP(ORATE)?|CREDIT) /)) return "bond.corp"; return "bond.broad";
+  }
+  if (is(/ (REAL ESTATE|REITS?|REALTY) /)) return is(/ (INTERNATIONAL|INTL|GLOBAL|EX US|WORLD) /) ? "re.intl" : "re.us";
+  if (is(/ (COMMODIT(Y|IES)|CRUDE|BRENT|OIL FUND|NATURAL GAS FUND|AGRICULTURE FUND|COPPER INDEX) /)) return "com.all";
+  if (is(/ (SEMICONDUCTORS?|TECH|TECHNOLOGY|SOFTWARE|CYBERSECURITY|INTERNET|CLOUD) /) && !is(/ (CHINA|CSI) /)) return "ind.tech"; if (is(/ (HEALTH|HEALTHCARE|BIOTECH|BIOTECHNOLOGY|PHARMA|PHARMACEUTICALS?|MEDICAL|GENOMICS?) /)) return "ind.health";
+  if (is(/ (FINANCIALS?|BANKS?|BANKING|INSURANCE) /)) return "ind.fin"; if (is(/ (CLEAN ENERGY|SOLAR|ROBOTICS?|AI|ARTIFICIAL|INNOVATION|FINTECH|CANNABIS|WATER|GAMING|SPACE|AUTONOMOUS|DISRUPTIVE) /)) return "ind.theme";
+  if (is(/ (ENERGY|OIL|GAS|MLP|PIPELINE) /)) return "ind.energy"; if (is(/ UTILIT(Y|IES) /)) return "ind.util"; if (is(/ (CONSUMER|RETAIL|STAPLES|DISCRETIONARY) /)) return "ind.cons"; if (is(/ (INDUSTRIALS?|AEROSPACE|DEFENSE|INFRASTRUCTURE|TRANSPORTATION) /)) return "ind.indu";
+  if (is(/ (COMMUNICATIONS?|COMMUNICATION SERVICES|MEDIA|TELECOM) /)) return "ind.comm"; if (is(/ (MATERIALS|MINERS|MINING|URANIUM|LITHIUM|COPPER|RARE EARTH|STEEL) /)) return "ind.mat";
+  if (is(/ EMERGING /)) return "intl.em"; if (is(/ JAPAN /) && !is(/ EX JAPAN /)) return "intl.jp"; if (is(/ (CHINA|CSI) /) && !is(/ EX CHINA /)) return "intl.cn"; if (is(/ INDIA /)) return "intl.ind"; if (is(/ (EUROPE|EUROPEAN|EUROZONE|EURO) /)) return "intl.eu";
+  if (is(/ (KOREA|TAIWAN|BRAZIL|CANADA|MEXICO|GERMANY|UNITED KINGDOM|AUSTRALIA|SWITZERLAND|FRANCE|SPAIN|ITALY|VIETNAM|POLAND|ISRAEL|TURKEY|INDONESIA|SINGAPORE|HONG KONG|SOUTH AFRICA|ARGENTINA|CHILE|GREECE|LATIN AMERICA|PACIFIC|ASIA|AFRICA|FRONTIER) /)) return "intl.one";
+  var out = is(/ EX (USA?|UNITED STATES) /);
+  if (is(/ (DEVELOPED|EAFE) /) || is(/ WORLD EX /) && !is(/ ALL (COUNTRY )?WORLD /)) return "intl.dev";
+  if (out || is(/ TOTAL (INTERNATIONAL|INTL) /)) return "all.intl"; if (is(/ (INTERNATIONAL|INTL|FOREIGN|OVERSEAS) /)) return "intl.dev"; if (is(/ (WORLD|ACWI|GLOBAL) /)) return "all.world";
+  if (is(/ (SMALL ?CAPS?|SMALL|SM CAP|SMALLCAP|MICRO ?CAP|RUSSELL 2000|S&P 600) /)) return "us.small"; if (is(/ EXTENDED (MARKET|MKT) /)) return "all.ext"; if (is(/ (MID ?CAPS?|MIDCAP|S&P 400) /)) return "us.mid";
+  if (is(/ (TOTAL (US )?(STOCK|STK|EQUITY|MARKET|MKT)|BROAD (MARKET|MKT)|RUSSELL 3000|S&P 1500|US EQUITY MARKET) /)) return "all.us";
+  if (is(/ (DIVIDENDS?|DIV) /)) return "us.div"; if (is(/ (GROWTH|GRWTH|GR|NASDAQ|QQQ) /)) return "us.growth"; if (is(/ (VALUE|VAL) /)) return "us.value";
+  if (is(/ (S&P 500|LARGE ?CAPS?|LARGECAP|LRG CAP|LG CAP|MEGA ?CAP|DOW JONES|DJIA|500 INDEX|RUSSELL 1000|1000 INDEX|EQUITY PREMIUM INCOME) /)) return "us.large";
+  return "";
+}
+function whPlace(id) { var p = String(id).split("."), g = WH_GROUPS.filter(function (x) { return x.id === p[0]; })[0]; return g && Object.prototype.hasOwnProperty.call(g.in, p[1]) && p[1] ? { g: g, n: g.in[p[1]] } : null; }
+function whKnows(id) { return typeof id === "string" && id !== "new.all" && (Object.prototype.hasOwnProperty.call(WH_SPLITS, id) || !!whPlace(id)); }
+/* where one row of foView belongs: { to: a place or a split, by: "you" | "ticker" | "name" | "kind" | "" } */
+function whSort(r, sorts) {
+  var mine = (sorts || {})[r.sym], name = r.name || ""; if (r.kind === "btc") return { to: "crypto.own", by: "kind" };
+  if (mine && !mine.del && whKnows(mine.to)) return { to: mine.to, by: "you" }; if (r.kind === "cash") return { to: "cash.all", by: "kind" };
+  if (r.kind !== "other" && Object.prototype.hasOwnProperty.call(WH_KNOWN, r.sym)) return { to: WH_KNOWN[r.sym], by: "ticker" };
+  if (r.kind === "other") { if (/\d\d?\/\d\d?\/\d{2,4}.* [CP]$/.test(r.sym) || /^(CALL|PUT) /i.test(name)) return { to: "other.opt", by: "kind" }; var b = whWords(name); return /^bond/.test(b) ? { to: b, by: "name" } : { to: "new.all", by: "" }; }
+  if (r.kind === "stock" && !/\b(ETF|ETN|FUND|INDEX)\b/i.test(name)) return !name ? { to: "new.all", by: "" } : /\b(ADR|ADS|SPONSORED)\b/i.test(name) ? { to: "intl.co", by: "name" } : /\b(REIT|REALTY)\b/i.test(name) ? { to: "re.us", by: "name" } : /\b(GOLD|SILVER)\b.*\b(MIN|CORP|INC|LTD|PLC|RESOURCES)/i.test(name) ? { to: "metal.mine", by: "name" } : { to: "us.co", by: "kind" };
+  var w = whWords(name); return w ? { to: w, by: "name" } : { to: "new.all", by: "" };
+}
+function whName(to) { if (Object.prototype.hasOwnProperty.call(WH_SPLITS, to)) return WH_SPLITS[to].n; var p = whPlace(to); if (!p) return ""; return p.g.n === p.n || Object.keys(p.g.in).length === 1 ? p.g.n : p.g.n + ": " + p.n; }
+/* everything, by group: [{ id, n, about, part, v, places: [{ id, n, part, v, items: [{ row, part, v, est }] }] }], largest first with what is not
+   sorted at the end. rows: foView's, whose `part` is a share of all that is owned. est: the share that rests on a typical split */
+function whView(rows, sorts) {
+  var by = {}, est = 0, out = [];
+  rows.forEach(function (r) {
+    r.where = whSort(r, sorts); var sp = WH_SPLITS[r.where.to], to = sp ? sp.to : null; if (!to) { to = {}; to[r.where.to] = 1; }
+    var ids = Object.keys(to), top = ids.slice().sort(function (a, b) { return to[b] - to[a]; })[0]; r.group = top.split(".")[0];
+    if (!(r.v > 0)) return; if (sp) est += r.part;
+    ids.forEach(function (id) { (by[id] = by[id] || []).push({ row: r, part: r.part * to[id], v: r.v * to[id], est: !!sp }); });
+  });
+  var sum = function (L, k) { return L.reduce(function (a, x) { return a + x[k]; }, 0); }, big = function (a, b) { return b.part - a.part; };
+  WH_GROUPS.forEach(function (g) {
+    var P = Object.keys(g.in).filter(function (k) { return by[g.id + "." + k]; }).map(function (k) { var L = by[g.id + "." + k].sort(big); return { id: g.id + "." + k, n: g.in[k], part: sum(L, "part"), v: sum(L, "v"), items: L }; }).sort(big);
+    if (P.length) out.push({ id: g.id, n: g.n, about: g.about || "", part: sum(P, "part"), v: sum(P, "v"), places: P });
+  });
+  return { groups: out.sort(function (a, b) { return (a.id === "new") - (b.id === "new") || big(a, b); }), est: est };
+}
+/* for the picker: [label, [[id, name]]] */
+function whChoices() { return [["In several places", ["all.us", "all.ext", "all.intl", "all.world", "all.w80", "all.w60", "all.w40", "all.w20", "all.u60", "all.gs"].map(function (k) { return [k, WH_SPLITS[k].n]; })]].concat(WH_GROUPS.filter(function (g) { return g.id !== "new"; }).map(function (g) { return [g.n, Object.keys(g.in).filter(function (k) { return g.id + "." + k !== "crypto.own"; }).map(function (k) { return [g.id + "." + k, g.in[k]]; })]; })); }
 
 /* ============================================================
    FINANCES: your money, kept the way a company keeps its books
@@ -33230,7 +33368,7 @@ function finForecast(box) { finBills(); var P = finPays().filter(function (o) { 
    one, Bitcoin's price comes straight from Coinbase, which is asked for the
    price and told nothing else.
    ============================================================ */
-var FOLIO_KEY = "sb-folio-v1", FOLIO = { q: {}, btc: null, state: "" }, folioShow = false, folioFile = null, folioTried = 0, folioBusy = false, folioOpen = "";
+var FOLIO_KEY = "sb-folio-v1", FOLIO = { q: {}, btc: null, state: "" }, folioShow = false, folioFile = null, folioTried = 0, folioBusy = false, folioOpen = "", folioGroup = "";
 (function () { try { var x = JSON.parse(STORE.get(FOLIO_KEY) || "null"); if (lfObj(x)) FOLIO = { q: lfObj(x.q) ? x.q : {}, btc: lfObj(x.btc) ? x.btc : null, state: String(x.state || "") }; } catch (e) {} })();
 function folioOn() { return view === "finances" && location.hash.indexOf("#/finances/portfolio") === 0; }
 function folioBtc() { var W = newsCfg().url && WORLD.priv, q = W && W.quotes.filter(function (x) { return x.id === "btc"; })[0], c = FOLIO.btc; q = q && q.t ? { v: q.v, p: q.p, t: q.t } : null; return !q ? c : !c || q.t >= c.t ? q : c; }
@@ -33251,7 +33389,7 @@ async function folioFetch(force) {
     } else FOLIO.btc = null;
   } catch (e) {}
   folioBusy = false; if (JSON.stringify(FOLIO) !== was) try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {}
-  folioDraw();
+  var a = document.activeElement; if (!(a && a.tagName === "SELECT" && $("folio") && $("folio").contains(a))) folioDraw();   /* never under an open list */
 }
 /* the price now, and yesterday's for the change */
 async function folioCoinbase(now) {
@@ -33259,7 +33397,7 @@ async function folioCoinbase(now) {
   try { var v = await ask(""), p = null; try { p = await ask("?date=" + new Date(now - 864e5).toISOString().slice(0, 10)); } catch (e) {} var q = folioQuote({ v: v, p: p, t: now }); if (q) FOLIO.btc = q; } catch (e) {}
 }
 setInterval(function () { if (folioOn()) folioFetch(); }, 60000);
-window.addEventListener("hashchange", function () { if (location.hash.indexOf("#/finances") !== 0) folioShow = false; if (location.hash.indexOf("#/finances/portfolio") !== 0) { folioFile = null; folioOpen = ""; } });
+window.addEventListener("hashchange", function () { if (location.hash.indexOf("#/finances") !== 0) folioShow = false; if (location.hash.indexOf("#/finances/portfolio") !== 0) { folioFile = null; folioOpen = folioGroup = ""; } });
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && folioShow) { folioShow = false; if (view === "finances" && !folioOn()) lifeRedraw(); else folioDraw(); } else if (folioOn()) folioFetch(); });
 
 function folioAmt(v, sign) { return folioShow ? foMoney(v, sign) : '<span class="fhid" role="img" aria-label="amount hidden">••••</span>'; }
@@ -33281,15 +33419,16 @@ function folioDraw() {
   var b = btn(folioShow ? "Hide amounts" : "Show amounts", "", function () { folioShow = !folioShow; folioDraw(); }); b.id = "folioshow"; b.setAttribute("aria-pressed", folioShow); top.appendChild(b); body.appendChild(top);
   var say = []; if (V.bare) say.push(plural(V.bare, "holding") + " without a price " + (V.bare === 1 ? "is" : "are") + " not in the total."); if (V.old) say.push(plural(V.old, "holding") + " " + (V.old === 1 ? "is" : "are") + " at the price in your file.");
   if (say.length) body.appendChild(el("p", "pnote", say.join(" ") + (V.old && !newsCfg().url ? ' <a href="#/world/setup">Your news connector</a> keeps stocks and funds up to date.' : FOLIO.state === "path" ? " Your connector is an older version: update it in Cloudflare for these prices." : V.old && FOLIO.state && FOLIO.state !== "ok" ? " " + newsSay(FOLIO.state) : "")));
-  var mix = el("section", "panel fmix"); mix.innerHTML = '<div class="sech2"><h3>Your mix</h3></div><div class="fomix" aria-hidden="true">' + V.kinds.map(function (k) { return '<i class="f-' + k.id + '" style="flex-grow:' + k.part.toFixed(2) + '"></i>'; }).join("") + '</div><ul class="fkey">' + V.kinds.map(function (k) { return '<li><i class="f-' + k.id + '"></i>' + k.n + " <b>" + foPct(k.part) + "</b></li>"; }).join("") + "</ul>"; body.appendChild(mix);
+  folioWhere(body, V);
   var p = el("section", "panel"); p.style.marginTop = "18px"; p.innerHTML = '<div class="sech2"><h3>Holdings</h3><span>' + V.rows.length + "</span></div>";
   V.rows.forEach(function (r, i) {
     var row = el("div", "fhold" + (folioOpen === r.key ? " on" : "")), h = el("button", "fhead"); h.type = "button"; h.id = "fh" + i; h.setAttribute("aria-expanded", folioOpen === r.key);
-    h.innerHTML = "<span><b>" + esc(r.sym) + "</b><small>" + esc(r.name) + '</small></span><span class="fpart"><i><u class="f-' + r.kind + '" style="width:' + r.part.toFixed(1) + '%"></u></i><small>' + (r.v < 0 ? "sold short" : foPct(r.part)) + '</small></span><span class="fval"><b>' + (r.v == null ? "No price" : folioAmt(r.v)) + "</b><small>" + (r.pct != null ? folioDir(r.pct) + foPct(r.pct, true) + (dayKey(r.quote.t) === todayKey() ? " today" : ", " + worldDate(dayKey(r.quote.t))) : r.kind === "cash" ? "" : r.quote ? folioWhen(r.quote.t) : r.day ? "price from " + worldDate(r.day) : "") + "</small></span>";
+    h.innerHTML = "<span><b>" + esc(r.sym) + "</b><small>" + esc(r.name) + "</small>" + (r.kind === "cash" ? "" : '<small class="fin">' + esc(whName(r.where.to)) + "</small>") + '</span><span class="fpart"><i><u class="g-' + r.group + '" style="width:' + r.part.toFixed(1) + '%"></u></i><small>' + (r.v < 0 ? "sold short" : foPct(r.part)) + '</small></span><span class="fval"><b>' + (r.v == null ? "No price" : folioAmt(r.v)) + "</b><small>" + (r.pct != null ? folioDir(r.pct) + foPct(r.pct, true) + (dayKey(r.quote.t) === todayKey() ? " today" : ", " + worldDate(dayKey(r.quote.t))) : r.kind === "cash" ? "" : r.quote ? folioWhen(r.quote.t) : r.day ? "price from " + worldDate(r.day) : "") + "</small></span>";
     h.onclick = function () { folioOpen = folioOpen === r.key ? "" : r.key; folioDraw(); }; row.appendChild(h);
     if (folioOpen === r.key) {
       var d = el("div", "fmore"), S = r.kind === "cash" ? [] : [[r.kind === "btc" ? "Bitcoin" : "Shares", folioShow ? foQty(r.q) : folioAmt(0)], ["Price", r.quote ? foMoney(r.quote.v) : r.v != null && r.q ? foMoney(r.v / r.q) : "None yet"], ["Cost", r.cost == null || !r.cost ? "Not known" : folioAmt(r.cost)]]; if (r.gain != null) S.push([r.gain < 0 ? "Loss" : "Gain", foPct(100 * r.gain / r.cost, true)]);
       d.innerHTML = (S.length ? '<div class="stats">' + S.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("") + "</div>" : "") + '<p class="pnote">In ' + esc(r.accts.join(", ").replace(FOLIO_HAND, "what you added by hand")) + (r.quote ? ". Price from " + folioWhen(r.quote.t) : "") + ".</p>";
+      if (r.kind !== "cash" && r.kind !== "btc") d.appendChild(folioPick(r, "fw" + i));
       var hand = r.ids.filter(function (id) { return LIFE.holds[id].src === "hand"; });
       if (hand.length) { var x = btn("Remove what I added", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Sure? Click again"; return; } hand.forEach(function (id) { LIFE.holds[id] = Object.assign({}, LIFE.holds[id], { del: true, at: Date.now() }); }); lifeSave(); folioOpen = ""; lifeRedraw(); }); x.style.marginTop = "10px"; d.appendChild(x); }
       else if (r.ids.every(function (id) { return LIFE.holds[id].src === "live"; })) d.appendChild(el("p", "pnote", "It keeps itself up to date from Gemini."));
@@ -33299,6 +33438,38 @@ function folioDraw() {
     p.appendChild(row);
   });
   body.appendChild(p); if (at && $(at)) $(at).focus({ preventScroll: true });
+}
+
+/* ---- where it is all invested: the groups, what is in each, and the holdings behind it (sb/where.js) ---- */
+function folioWhere(body, V) {
+  var W = whView(V.rows, LIFE.sorts), p = el("section", "panel fwhere"), bar = el("div", "fomix"), pct = function (x) { return (x.items || []).some(function (i) { return i.est; }) || (x.places || []).some(function (q) { return q.items.some(function (i) { return i.est; }); }) ? "about " + foPct(x.part) : foPct(x.part); };
+  p.innerHTML = '<div class="sech2"><h3>Where you’re invested</h3></div>'; bar.setAttribute("aria-hidden", "true"); if (!W.groups.length) return;
+  var flip = function (id) { folioGroup = folioGroup === id ? "" : id; folioDraw(); };
+  W.groups.forEach(function (g) { var s = el("i", "g-" + g.id + (folioGroup && folioGroup !== g.id ? " dim" : ""), g.part >= 9 ? "<b>" + Math.round(g.part) + "%</b>" : ""); s.style.flexGrow = g.part.toFixed(2); s.title = g.n + ", " + foPct(g.part); s.onclick = function () { flip(g.id); }; bar.appendChild(s); }); p.appendChild(bar);
+  W.groups.forEach(function (g) {
+    var ask = g.id === "new", on = ask || folioGroup === g.id, row = el("div", "fgrp" + (on ? " on" : "")), h = el(ask ? "div" : "button", "fghead"); h.id = "fg-" + g.id; if (!ask) { h.type = "button"; h.setAttribute("aria-expanded", on); h.onclick = function () { flip(g.id); }; }
+    h.innerHTML = '<i class="g-' + g.id + '"></i><span><b>' + g.n + "</b><small>" + (ask ? "Say where these belong. It is remembered." : g.places.length > 1 || g.places[0].n !== g.n ? g.places.map(function (x) { return x.n; }).join(", ") : plural(g.places[0].items.length, "holding")) + '</small></span><span class="fgpart"><b>' + pct(g) + "</b>" + (folioShow ? "<small>" + foMoney(g.v) + "</small>" : "") + "</span>"; row.appendChild(h);
+    if (on) {
+      var d = el("div", "fgmore"); if (g.about) d.appendChild(el("p", "pnote", g.about));
+      g.places.forEach(function (x, n) {
+        if (ask) { x.items.forEach(function (it, m) { d.appendChild(folioPick(it.row, "fn" + m, true)); }); return; }
+        d.appendChild(el("div", "fplace", "<div><b>" + x.n + "</b><b>" + pct(x) + '</b></div><div class="fpbar"><u class="g-' + g.id + '" style="width:' + (100 * x.part / g.part).toFixed(1) + '%"></u></div><ul>' + x.items.map(function (it) { return "<li><b>" + esc(it.row.kind === "btc" ? "Bitcoin" : it.row.sym) + "</b> " + (it.est ? "about " : "") + foPct(it.part) + (folioShow ? ", " + foMoney(it.v) : "") + "</li>"; }).join("") + "</ul>"));
+      });
+      row.appendChild(d);
+    }
+    p.appendChild(row);
+  });
+  p.appendChild(el("p", "pnote fgnote", "Percentages are shares of everything here." + (W.est > .05 ? " " + (W.est > 99.95 ? "All of it" : foPct(W.est)) + " is in funds that own several of these at once. Those are split by how such funds are usually weighted, so “about” means close, not exact." : "") + " If something is in the wrong place, open it under Holdings and move it.")); body.appendChild(p);
+}
+/* where one holding belongs, to be changed. Kept by ticker, so the next file from Schwab does not undo it */
+function folioPick(r, id, bare) {
+  var mine = LIFE.sorts[r.sym], own = r.where.by === "you", s = el("select"), auto = whSort(r, {}), add = function (box, v, n) { var o = el("option", "", esc(n)); o.value = v; box.appendChild(o); };
+  if (r.where.to === "new.all") add(s, "", "Choose where it belongs"); whChoices().forEach(function (g) { var b = el("optgroup"); b.label = g[0]; g[1].forEach(function (x) { add(b, x[0], x[1]); }); s.appendChild(b); }); s.value = r.where.to === "new.all" ? "" : r.where.to;
+  s.onchange = function () { if (!s.value) return; var to = s.value; s.blur(); LIFE.sorts[r.sym] = { id: r.sym, to: to, at: Math.max(Date.now(), (mine && mine.at || 0) + 1) }; lifeSave(); toast("<b>" + esc(r.sym) + "</b> is now in " + esc(whName(to)) + ".", "goal"); folioDraw(); };
+  var w = lifeField(id, bare ? esc(r.sym) + (r.name ? " <small>" + esc(r.name) + "</small>" : "") : "Where it is invested", s); w.className = "field fpick"; if (bare) return w;
+  w.appendChild(el("p", "pnote", own ? "You chose this." : r.where.by === "ticker" ? "Known from its ticker." : r.where.by === "name" ? "Worked out from its name." : r.where.by === "kind" ? "A single company, taken to be a US one." : "Not known from its ticker or name."));
+  if (own && auto.to !== r.where.to) { var x = btn(auto.to === "new.all" ? "Undo my choice" : "Back to " + whName(auto.to), "ghost sm", function () { LIFE.sorts[r.sym] = { id: r.sym, at: Math.max(Date.now(), mine.at + 1), del: true }; lifeSave(); folioDraw(); }); w.appendChild(x); }
+  return w;
 }
 
 /* ---- the file: read here, looked over, then saved ---- */
@@ -33357,7 +33528,7 @@ function folioPut(kind, sym, name, q, cost) {
 function folioPrivacy(box, any) {
   var open = lifeState() === "open", p = el("section", "panel"); p.style.marginTop = "18px";
   p.innerHTML = '<div class="sech2"><h3>Who can see this</h3></div><p class="pnote">Only you. Your holdings are never part of the public site, and nothing here can sign in to Schwab, place a trade or move Bitcoin. Account numbers are dropped when the file is read. ' + (open ? (sync.token ? "Your other devices get them locked with your passphrase." : 'They stay on this device until you <a href="#/sync">turn on sync</a>, and then travel locked with your passphrase.') : 'They stay on this device. To have them on your others, <a href="#/sync">turn on sync and choose a passphrase</a>: they then travel locked.') + " A backup file you download holds them unlocked, so keep it private.</p>" + '<p class="pnote">Prices: Yahoo Finance through your connector, which can run some minutes behind, and Coinbase for Bitcoin. They are sent your tickers, never your amounts.</p>';
-  if (any) { var x = btn("Remove all holdings", "danger sm", async function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Remove them on every device? Click again"; return; } if (gemOn() && !await gemEnd()) return; var now = Date.now(); foList(LIFE.holds).forEach(function (h) { LIFE.holds[h.id] = { id: h.id, acct: h.acct, src: h.src, at: now, del: true }; }); lifeSave(); FOLIO = { q: {}, btc: null, state: "" }; try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {} lifeRedraw(); }); x.style.marginTop = "14px"; p.appendChild(x); }
+  if (any) { var x = btn("Remove all holdings", "danger sm", async function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Remove them on every device? Click again"; return; } if (gemOn() && !await gemEnd()) return; var now = Date.now(); foList(LIFE.holds).forEach(function (h) { LIFE.holds[h.id] = { id: h.id, acct: h.acct, src: h.src, at: now, del: true }; }); Object.keys(LIFE.sorts).forEach(function (k) { LIFE.sorts[k] = { id: k, at: now, del: true }; }); lifeSave(); FOLIO = { q: {}, btc: null, state: "" }; try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {} lifeRedraw(); }); x.style.marginTop = "14px"; p.appendChild(x); }
   box.appendChild(p);
 }
 
