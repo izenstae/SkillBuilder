@@ -52,7 +52,7 @@ The connector is a small private service in your own free Cloudflare account ([`
 
 ## Private things
 
-Goals, tasks, check-ins and grades stay on the device until you choose a passphrase. Then they are locked in the browser (AES-256-GCM, with a key made from the passphrase) before they go into the sync file, a secret GitHub gist. Nobody can recover a lost passphrase. A backup file, from Sync, backup and install, is readable, so keep it somewhere private.
+Goals, tasks, check-ins and grades stay on the device until you choose a passphrase. Then they are locked in the browser (AES-256-GCM, with a key made from the passphrase) before they go into the sync file, a secret GitHub gist. Nobody can recover a lost passphrase, but any device that is still unlocked can change it. Starting again from a locked device sets the old copy aside in the sync file, still locked. A backup file, from Sync, backup and install, is readable, so keep it somewhere private.
 
 Calendar links are kept with the goals: they sync only locked, and are left out of the backup file. The events stay in the browser that fetched them. The connector passes a calendar through and keeps nothing.
 

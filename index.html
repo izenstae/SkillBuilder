@@ -31034,6 +31034,17 @@ var STORE = (function () {
   var mem = {};
   return { kind: "none", get: function (k) { return mem[k] == null ? null : mem[k]; }, set: function (k, v) { mem[k] = v; }, del: function (k) { delete mem[k]; } };
 })();
+/* the sync token and the passphrase's key: without them this device is signed out the next time it opens. If the storage is full,
+   what can be fetched again makes room; if that is not enough, the bar under the masthead says so */
+var storeLost = false;
+function storeKeep(k, v) {
+  var was = storeLost;
+  try { STORE.set(k, v); storeLost = false; }
+  catch (e) { try { [WORLD_KEY, FEED_KEY, FOLIO_KEY].forEach(function (c) { STORE.del(c); }); STORE.set(k, v); storeLost = false; } catch (e2) { storeLost = true; } }
+  if (storeLost !== was) drawSaveTag();
+}
+/* ask the browser not to clear this site's storage by itself */
+function storeAsk() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {} }
 var HUB_KEY = "sb-hub-v1", SYNC_CFG_KEY = "sb-sync-v1";
 var POKER_KEYS = { course: "poker-course-v1", game: "poker-game-v1", sim: "poker-sim-v1" };
 
@@ -31104,11 +31115,11 @@ function saveSoon() {
 }
 window.addEventListener("pagehide", function () { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; saveNow(); } if (typeof syncFlush === "function") syncFlush(); });
 function drawSaveTag() {
-  var msg = saveHold ? "the saved copy on this device could not be read; nothing is being saved until you sync, restore or start fresh" : saveState === "error" ? "save failed" : saveState !== "on" ? "not saved in this window" : (typeof sync !== "undefined" && sync.token) ? (sync.state === "error" ? "saved here, sync failed" : "saved and synced") : "saved to this device";
+  var msg = storeLost ? "this device is out of storage, so it will forget your sync token or passphrase when it closes" : saveHold ? "the saved copy on this device could not be read; nothing is being saved until you sync, restore or start fresh" : saveState === "error" ? "save failed" : saveState !== "on" ? "not saved in this window" : (typeof sync !== "undefined" && sync.token) ? (sync.state === "error" ? "saved here, sync failed" : "saved and synced") : "saved to this device";
   var t = $("savetag"); if (t) t.innerHTML = "<i>" + esc(msg) + "</i>";
   /* the bar under the masthead shows on every screen, but only when something is wrong */
   var bar = $("saveBar"); if (!bar) return;
-  var bad = saveHold || saveState !== "on";
+  var bad = storeLost || saveHold || saveState !== "on";
   bar.hidden = !bad;
   if (bad) bar.innerHTML = esc(msg) + ' · <a href="#/sync">Sync, backup and install ›</a>';
 }
@@ -33750,12 +33761,12 @@ function gemReplace() {
    the key made from the passphrase by PBKDF2); without one it stays on
    this device. The key is kept in LIFE_LOCK, in this browser only.
    ============================================================ */
-var LIFE = null, lifeHold = false, lifeSkip = 0, LIFE_LOCK = "sb-life-lock-v1", lifeLock = { key: null, seen: null, over: 0 };   /* key: { s, raw }; seen: the lock on the synced copy; over: a lock to replace */
+var LIFE = null, lifeHold = false, lifeSkip = 0, LIFE_LOCK = "sb-life-lock-v1", lifeLock = { key: null, seen: null, over: 0 };   /* key: { s, raw }; seen: the lock on the synced copy; over: a lock to replace; own: this device could read what that lock holds; prev: the key before this one */
 function lifeLoad() {
   var raw = null; lifeHold = false;
   try { raw = STORE.get(LIFE_KEY); LIFE = raw ? lfNorm(JSON.parse(raw)) : lfNew(); LIFE.links = {}; }
   catch (e) { try { STORE.set(LIFE_KEY + ".corrupt", raw); } catch (e2) {} LIFE = lfNew(); lifeHold = true; }   /* never write over a copy that could not be read */
-  try { var p = JSON.parse(STORE.get(LIFE_LOCK) || "null"); if (p) lifeLock = { key: p.key || null, seen: p.seen || null, over: p.over || 0 }; } catch (e) {}
+  try { var p = JSON.parse(STORE.get(LIFE_LOCK) || "null"); if (p) lifeLock = { key: p.key || null, seen: p.seen || null, over: p.over || 0, own: !!p.own, prev: p.prev || null }; } catch (e) {}
 }
 /* links: with the connectors' addresses and keys, only for a copy that is about to be locked. A backup file gets none */
 function lifeSnapshot(links) { if (!LIFE || lifeHold) return null; var x = JSON.parse(JSON.stringify(LIFE)); x.links = links ? linksOut() : {}; return x; }
@@ -33767,7 +33778,7 @@ function lifeSave() {
   if (lifeLock.key) { lifeReady(); if (typeof syncSoon === "function") syncSoon(); }
   if (typeof remindSoon === "function") remindSoon();
 }
-function lifeLockSave() { try { STORE.set(LIFE_LOCK, JSON.stringify(lifeLock)); } catch (e) { saveState = "error"; drawSaveTag(); } }
+function lifeLockSave() { storeKeep(LIFE_LOCK, JSON.stringify(lifeLock)); }
 function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); linksTake(LIFE.links); LIFE.links = {}; lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
 lifeLoad();
 window.addEventListener("storage", function (e) {
@@ -34013,20 +34024,74 @@ function lifeState() { var k = lifeLock.key, s = lifeLock.seen; return s && s.at
 function drawLock(box) {
   var p = el("section", "panel"), st = lifeState(), f = el("form", "row lockf"), i = el("input"), note = el("p", "pnote"), there = st === "locked", b = btn(there ? "Unlock" : "Lock and sync", "go", null); p.id = "lifelock"; p.style.marginTop = "18px"; note.setAttribute("role", "status");
   p.innerHTML = '<div class="sech2"><h3>Private when it syncs</h3></div>'; box.appendChild(p);
-  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins, grades, finances, your portfolio and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
+  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins, grades, finances, your portfolio and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); lockOld(p); lockChange(p); return; }
   if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks, check-ins, grades, finances and your portfolio stay on this device.")); return; }
-  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins, grades, finances, portfolio and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks, check-ins, grades, finances and your portfolio stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
+  p.appendChild(el("p", "pnote", there ? (lifeLock.key ? "<b>The passphrase was changed on another device.</b> Everything on this device is still here. Enter the new passphrase, and the two are merged." : "Your goals, tasks, check-ins, grades, finances, portfolio and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device.") : "Goals, tasks, check-ins, grades, finances and your portfolio stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only changed on a device that is still unlocked."));
   i.type = "password"; i.autocomplete = there ? "current-password" : "new-password"; i.placeholder = "Passphrase"; i.setAttribute("aria-label", "Passphrase for goals and tasks"); b.type = "submit"; f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
-  if (there) { var o = btn("I lost it", "ghost sm", function () { if (!o.dataset.armed) { o.dataset.armed = "1"; o.textContent = "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }); p.appendChild(o); }
+  if (there) lockLost(p, f);
+  else if (lifeLock.over && lifeLock.seen) p.appendChild(btn("I found the old passphrase", "ghost sm", function () { lifeLock.over = 0; lifeLockSave(); lifeRedraw(); }));
   f.onsubmit = async function (e) {
     e.preventDefault(); if (!there && i.value.length < 10) { note.textContent = "Use at least 10 characters."; return; }
     b.disabled = true; note.textContent = "One moment.";
     try {
-      if (!there && sync.token) { await syncNow("before locking"); if (lifeState() === "locked") { lifeRedraw(); return; } }   /* another device may have locked it already */
+      if (!there && sync.token) { await syncNow("before locking"); if (lifeState() === "locked") { lifeRedraw(); return; }   /* another device may have locked it already */
+        if (sync.state === "error") { note.textContent = "Sync has to work first, to see if another device already chose one: " + sync.msg + "."; b.disabled = false; return; } }
       if (there ? await lifeUnlock(i.value) : await lifeLockNew(i.value)) { i.value = ""; i.blur(); if (sync.token) await syncNow("after the passphrase"); lifeRedraw(); return; } note.textContent = "That is not the passphrase.";
     } catch (x) { note.textContent = "This browser could not do it: " + x.message; }
     b.disabled = false;
   };
+}
+/* what this device holds, in words */
+function lifeHas() {
+  var out = [["goals", "goal"], ["todos", "task"], ["txns", "money entry", "money entries"], ["holds", "holding"], ["scores", "grade"], ["days", "check-in"]].map(function (x) { var n = lfList(LIFE, x[0]).length; return n ? plural(n, x[1], x[2]) : ""; }).filter(Boolean);
+  return out.length ? out.join(", ") : "none of your goals, finances, holdings or connections";
+}
+/* a lost passphrase. A device that is unlocked can change it with nothing lost, so that comes first; replacing the synced copy from here is the last resort */
+function lockLost(p, f) {
+  var o = btn("I lost it", "ghost sm", function () {
+    o.remove(); var d = el("div", "lost"), kb = function (n) { return Math.max(1, Math.round(n / 1024)) + " KB"; }, there = sync.held && sync.held.box ? sync.held.box.x.length * 3 / 4 : 0, here = JSON.stringify(LIFE).length, less = there && here < there / 2; d.setAttribute("role", "status"); d.style.marginTop = "12px";
+    d.appendChild(el("p", "warn", "<b>Use a device that still shows your goals and finances, such as your Mac.</b> Open Ascend there, go to its Sync page and press <b>Change passphrase</b>. Then enter the new one here. Nothing is lost that way."));
+    d.appendChild(el("p", "pnote", "If no device shows them any more, you can start again from this one. It has " + lifeHas() + "." + (less ? " <b>The synced copy holds much more: about " + kb(there) + ", against " + kb(here) + " here.</b>" : "") + " The locked copy is set aside, and only the old passphrase opens it."));
+    var x = btn("Start again from this device", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = less ? "This device has far less. Replace the synced copy anyway?" : "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.own = false; if (lifeLock.key) lifeLock.prev = lifeLock.key; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }), r = el("div", "row");
+    r.appendChild(x); r.appendChild(btn("Cancel", "ghost sm", function () { d.remove(); p.appendChild(o); f.querySelector("input").focus(); })); d.appendChild(r); p.appendChild(d);
+  });
+  p.appendChild(o);
+}
+/* on an unlocked device: a new passphrase over the same data. It syncs first, so what other devices sent is in it */
+function lockChange(p) {
+  var o = btn("Change passphrase", "ghost sm", function () {
+    o.remove(); var f = el("form", "row lockf"), i = el("input"), b = btn("Change it", "go", null), note = el("p", "pnote", "Your other devices keep what they have, and ask for the new passphrase once."); i.type = "password"; i.autocomplete = "new-password"; i.placeholder = "New passphrase"; i.setAttribute("aria-label", "New passphrase"); b.type = "submit"; note.setAttribute("role", "status");
+    f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note); i.focus();
+    f.onsubmit = async function (e) {
+      e.preventDefault(); if (i.value.length < 10) { note.textContent = "Use at least 10 characters."; return; } b.disabled = true; note.textContent = "One moment.";
+      try {
+        if (sync.token) { await syncNow("before a new passphrase"); if (sync.state === "error") { note.textContent = "Sync has to work first: " + sync.msg + "."; b.disabled = false; return; } if (lifeState() !== "open") { lifeRedraw(); return; } }
+        var was = lifeLock.key; await lifeLockNew(i.value); lifeLock.prev = was; lifeLock.over = was.s; lifeLock.own = true; lifeLockSave();
+        i.value = ""; i.blur(); if (sync.token) await syncNow("after the new passphrase"); toast("<b>Passphrase changed.</b> Enter it once on each other device.", "goal"); lifeRedraw(); return;
+      } catch (x) { note.textContent = "This browser could not do it: " + x.message; } b.disabled = false;
+    };
+  });
+  p.appendChild(o);
+}
+/* the copy set aside when a device started again without the passphrase: it rides in the sync file as lifeOld, still locked */
+var lifeOldDone = 0;
+function lockOld(p) {
+  var old = sync.token && sync.remote && sync.remote.lifeOld; if (!old || !old.lock || !old.box || old.lock.at === lifeOldDone) return;
+  var f = el("form", "row lockf"), i = el("input"), b = btn("Bring it back", "go", null), note = el("p", "pnote"); i.type = "password"; i.autocomplete = "off"; i.placeholder = "Old passphrase"; i.setAttribute("aria-label", "Old passphrase"); b.type = "submit"; note.setAttribute("role", "status");
+  p.appendChild(el("p", "pnote", "<b>An older copy is set aside.</b> It was locked with your earlier passphrase when a device started again. If you find that passphrase, enter it to add what the copy holds. A device that was unlocked with it does this by itself once it has the new one.")); f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
+  f.onsubmit = async function (e) {
+    e.preventDefault(); b.disabled = true; note.textContent = "One moment."; var x = null;
+    try { x = await lifeOpenOld(old, await lifeDerive(i.value, old.lock.salt)); } catch (y) {}
+    if (!x) { note.textContent = "That is not the old passphrase."; b.disabled = false; return; }
+    lifeApplySync(lfMerge(lifeSnapshot(true), x)); lifeOldDone = old.lock.at; i.value = ""; i.blur(); await lifeReady(); await syncNow("an older copy brought back"); toast("<b>Brought back.</b> It is merged with what was here.", "goal"); lifeRedraw();
+  };
+}
+async function lifeOpenOld(old, raw) { try { return lfNorm(JSON.parse(await lifeUnseal(raw, "life", old.box))); } catch (e) { return null; } }
+/* what the sync file sets aside after this merge. `boxed` is the copy that was there. Two resets in a row must not push out the fuller one */
+function lifeAside(boxed, old) {
+  if (old && old.lock && old.lock.at === lifeOldDone) old = null;
+  if (!boxed || !boxed.box || !boxed.lock || !lifeLock.key || lifeLock.own || lifeLock.over !== boxed.lock.at) return old || null;
+  return old && old.box && String(old.box.x).length > String(boxed.box.x).length ? old : boxed;
 }
 function b64(buf) { var s = ""; new Uint8Array(buf).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s); }
 function unb64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
@@ -34040,7 +34105,7 @@ async function lifeLockNew(pass) {
 }
 async function lifeUnlock(pass) {
   var L = lifeLock.seen, raw = await lifeDerive(pass, L.salt); try { if (await lifeUnseal(raw, "check", L.check) !== "ascend") return false; } catch (e) { return false; }
-  lifeLock.key = { s: L.at, raw: raw, lock: L }; lifeLock.over = 0; lifeLockSave(); return true;
+  if (lifeLock.key) lifeLock.prev = lifeLock.key; lifeLock.key = { s: L.at, raw: raw, lock: L }; lifeLock.over = 0; lifeLock.own = false; lifeLockSave(); return true;
 }
 /* what the sync file holds: { v, lock: { at, salt, check }, box: { iv, x } }. Kept ready, because a page that is closing cannot wait for the lock */
 var lifeBox = null;
@@ -36469,7 +36534,7 @@ function drawMethod(box, embedded) {
 /* ============================================================ SYNC, BACKUP, INSTALL, SETTINGS ============================================================ */
 var sync = { token: "", gist: "", login: "", auto: true, device: null, state: "off", msg: "", at: 0, busy: null, again: false, timer: 0, dirty: false, remote: null, log: [], last: "" };
 function syncLoadCfg() { try { var c = JSON.parse(STORE.get(SYNC_CFG_KEY) || "null"); if (c) Object.assign(sync, { token: c.token || "", gist: c.gist || "", login: c.login || "", auto: c.auto !== false, device: c.device || null, log: c.log || [], at: c.at || 0, last: c.last || "" }); } catch (e) {} if (!sync.device) sync.device = { id: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: guessDevice() }; if (sync.token) sync.state = "on"; }
-function syncSaveCfg() { try { STORE.set(SYNC_CFG_KEY, JSON.stringify({ token: sync.token, gist: sync.gist, login: sync.login, auto: sync.auto, device: sync.device, log: sync.log.slice(-40), at: sync.at, last: sync.last })); } catch (e) {} }
+function syncSaveCfg() { storeKeep(SYNC_CFG_KEY, JSON.stringify({ token: sync.token, gist: sync.gist, login: sync.login, auto: sync.auto, device: sync.device, log: sync.log.slice(-40), at: sync.at, last: sync.last })); }
 function guessDevice() { var u = navigator.userAgent || ""; return /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Android/.test(u) ? "Android" : /Macintosh/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows PC" : "Device"; }
 function syncLogAdd(kind, msg) { sync.log.push({ t: Date.now(), k: kind, m: msg }); if (sync.log.length > 40) sync.log.shift(); }
 function syncLocal() { var pr = pokerRaw(); var m3 = null; try { m3 = JSON.parse(STORE.get("math340-progress-v1") || "null"); } catch (e) {} return { v: 1, hub: hubSnapshot(), poker: pr.course, pokerGame: pr.game, pokerSim: pr.sim ? Object.assign({ at: 0 }, pr.sim) : null, math340: m3, polymath: pmSnapshot(), life: lifeSnapshot(), devices: {} }; }
@@ -36515,7 +36580,16 @@ async function hubFindGist(token, seed) {
   var g = await syncReq(token, "POST", "/gists", { description: "Ascend progress (synced between devices by the app)", public: false, files: files });
   return g.id;
 }
-async function hubReadGist(token, id) { var g = await syncReq(token, "GET", "/gists/" + id); var f = g.files && g.files[SYNC_FILE_HUB]; if (!f) return hsEmpty(); var text = f.content; if (f.truncated && f.raw_url) text = await (await fetch(f.raw_url, { cache: "no-store" })).text(); try { return hsNorm(JSON.parse(text)); } catch (e) { return hsEmpty(); } }
+/* A file that is there but cannot be read stops the sync. Taking it for empty would write this device's copy, which may hold
+   next to nothing, over everyone else's. GitHub sends a file above 1 MB from its own address, on a second request */
+async function hubReadGist(token, id) {
+  var g = await syncReq(token, "GET", "/gists/" + id), f = g.files && g.files[SYNC_FILE_HUB], text, x = null; if (!f) return hsEmpty();
+  text = f.content;
+  if (f.truncated) { var r = null; try { r = await fetch(f.raw_url, { cache: "no-store" }); text = r.ok ? await r.text() : ""; } catch (e) { r = null; } if (!r || !r.ok) throw syncErr("unread", "GitHub did not send the whole synced file, so nothing was changed. It will try again"); }
+  try { x = JSON.parse(text); } catch (e) {}
+  if (!hsIsObj(x)) throw syncErr("unread", "the synced file could not be read, so nothing was changed");
+  return hsNorm(x);
+}
 function hubWriteGist(token, id, st, keepalive) { var files = {}; files[SYNC_FILE_HUB] = { content: JSON.stringify(st) }; return syncReq(token, "PATCH", "/gists/" + id, { files: files }, keepalive); }
 function syncSoon() { if (!sync.token || !sync.auto) return; sync.dirty = true; clearTimeout(sync.timer); sync.timer = setTimeout(function () { syncNow("after practice"); }, 5000); }
 function syncNow(why) {
@@ -36527,7 +36601,11 @@ function syncNow(why) {
       if (!sync.login) { try { var w = await syncWho(sync.token); sync.login = w.login; } catch (e) { if (e.code === "auth" || e.code === "offline") throw e; } }
       if (!sync.gist) { sync.gist = await hubFindGist(sync.token, syncOut(false)); syncLogAdd("link", "Linked to private gist " + sync.gist.slice(0, 7)); }
       var remote = await hubReadGist(sync.token, sync.gist), boxed = remote.life, op = await lifeFrom(boxed), mine = syncOut(lifeLock.key && !op.held), now = Date.now();
-      remote.life = op.life || null; var merged = hsMergeAll(mine, remote);   /* goals and tasks: open here, locked in the file */
+      remote.life = op.life || null;
+      /* a copy set aside that this device's earlier passphrase opens goes back in by itself */
+      if (op.life && remote.lifeOld && remote.lifeOld.lock && lifeLock.prev && lifeLock.prev.s === remote.lifeOld.lock.at) { var older = await lifeOpenOld(remote.lifeOld, lifeLock.prev.raw); if (older) { remote.life = lfMerge(op.life, older); lifeOldDone = remote.lifeOld.lock.at; } }
+      var merged = hsMergeAll(mine, remote);   /* goals and tasks: open here, locked in the file */
+      var aside = lifeAside(boxed, remote.lifeOld); if (aside) merged.lifeOld = aside; else delete merged.lifeOld;
       merged.devices[sync.device.id] = { name: sync.device.name, seen: now, kind: guessDevice() };
       var changedHere = hsCanon(merged) !== hsCanon(mine), changedThere = hsCanon(merged) !== hsCanon(remote);
       if (changedHere) { syncApply(merged); if (view !== "drill" && !pmEditing() && !lifeEditing()) route(); }
@@ -36543,11 +36621,12 @@ function syncNow(why) {
   return sync.busy;
 }
 function syncFlush() { if (!sync.token || !sync.auto || !sync.gist || !sync.remote || !sync.dirty) return; try { var merged = hsMergeAll(syncOut(false), sync.remote); merged.life = sync.held || lifeBox && lifeBox.out || null; if (!merged.life && lifeLock.key) return; hubWriteGist(sync.token, sync.gist, merged, true); } catch (e) {} }
+function syncInstalled() { return navigator.standalone === true || !!window.matchMedia && window.matchMedia("(display-mode: standalone)").matches; }
 function drawSyncPill() { var p = $("syncPill"); if (!p) return; p.className = "spill " + (sync.token ? sync.state : "off"); p.innerHTML = "<i></i><span>" + (!sync.token ? "Sync off" : sync.state === "busy" ? "Syncing" : sync.state === "error" ? "Sync error" : "Synced " + (sync.at ? fmtAgo(sync.at) : "")) + "</span>"; p.title = !sync.token ? "Sync is off" : sync.state === "error" ? sync.msg : "Synced " + (sync.at ? fmtAgo(sync.at) : ""); }
 function drawSync(box) {
-  box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>One private GitHub gist carries the hub, PokerPro, Math 340, Polymath, goals, tasks and grades between your Mac, iPad and iPhone. Each device merges, never overwrites, so you can work offline on any of them and they converge when they reconnect.</p></div></div>';
+  box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>Everything in Ascend, on your Mac, iPad and iPhone. Work on any of them, offline too, and they catch up when they reconnect: devices add to each other\'s work instead of replacing it.</p></div></div>';
   var st = el("div", "sstat " + (sync.token ? sync.state : "off"));
-  st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
+  st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." + (syncInstalled() ? " An icon added to the Home Screen or Dock starts empty, even if you were connected in the browser or an older icon. Enter your token here, then your passphrase below, once." : "") : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
   box.appendChild(st); drawRemindCta(box);
   var g = el("div", "grid2");
   var tk = el("div", "panel"); tk.innerHTML = '<div class="ph"><h3>' + (sync.token ? "Token" : "Connect") + '</h3></div>';
@@ -36555,7 +36634,7 @@ function drawSync(box) {
     tk.innerHTML += '<p class="pnote">Create a GitHub token with only the <b>gist</b> permission, then paste it here on each device. The app finds or creates one secret gist and talks to GitHub directly; there is no server of its own. The token lives only in this browser\'s storage.</p><p class="pnote"><a href="https://github.com/settings/tokens/new?scopes=gist&description=Skill%20Builder%20sync" target="_blank" rel="noopener">Create a token ›</a> (classic, tick <b>gist</b>; or a fine-grained token with Gists: read and write)</p>';
     var f = el("div", "row"); var inp = el("input"); inp.type = "password"; inp.placeholder = "ghp_… or github_pat_…"; inp.autocomplete = "off"; inp.autocapitalize = "off"; inp.spellcheck = false; inp.setAttribute("aria-label", "GitHub token"); inp.style.flex = "1 1 240px"; f.appendChild(inp);
     var show = el("button", "chip", "Show"); show.type = "button"; show.setAttribute("aria-pressed", "false"); show.onclick = function () { var vis = inp.type === "password"; inp.type = vis ? "text" : "password"; show.textContent = vis ? "Hide" : "Show"; show.setAttribute("aria-pressed", vis ? "true" : "false"); inp.focus(); }; f.appendChild(show);
-    f.appendChild(btn("Connect", "go", function () { var t = inp.value.trim(); if (!t) return; sync.token = t; sync.state = "on"; syncSaveCfg(); syncNow("first connect"); route(); })); tk.appendChild(f);
+    f.appendChild(btn("Connect", "go", function () { var t = inp.value.trim(); if (!t) return; sync.token = t; sync.state = "on"; syncSaveCfg(); storeAsk(); syncNow("first connect"); route(); })); tk.appendChild(f);
   } else {
     tk.innerHTML += '<p class="pnote">Token ' + esc(sync.token.slice(0, 7)) + '…' + esc(sync.token.slice(-4)) + (sync.gist ? ' · gist <a href="https://gist.github.com/' + esc(sync.gist) + '" target="_blank" rel="noopener">' + esc(sync.gist.slice(0, 7)) + '</a>' : "") + '</p>';
     var r = el("div", "row"); r.appendChild(btn("Sync now", "go sm", function () { syncNow("by hand"); })); var auto = btn(sync.auto ? "Auto-sync: on" : "Auto-sync: off", "ghost sm", function () { sync.auto = !sync.auto; syncSaveCfg(); route(); }); r.appendChild(auto); r.appendChild(btn("Disconnect this device", "danger sm", function () { sync.token = ""; sync.gist = ""; sync.login = ""; sync.state = "off"; sync.remote = null; syncSaveCfg(); route(); })); tk.appendChild(r);
@@ -36563,7 +36642,8 @@ function drawSync(box) {
     if (sync.remote && sync.remote.devices) { var dv = el("div", "devs"); Object.keys(sync.remote.devices).forEach(function (k) { var d = sync.remote.devices[k]; dv.innerHTML += '<div><span>' + esc(d.name) + (k === sync.device.id ? " (this one)" : "") + '</span><small>' + fmtAgo(d.seen) + '</small></div>'; }); tk.appendChild(el("div", "ph", "<h3>Devices</h3>")); tk.appendChild(dv); }
   }
   g.appendChild(tk);
-  var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">A JSON file with everything: the hub, PokerPro\'s three saved keys, the Math 340 store, Polymath, and your goals, tasks, check-ins and grades in readable form, so keep the file somewhere private. Restoring merges rather than overwrites.</p>';
+  tk.insertAdjacentHTML("beforeend", '<details class="help"><summary>What syncs, and what stays here</summary><p class="pnote"><b>Syncs once the token is in:</b> your calendar plan and settings, everything you have learned in Skill Builder and your courses, and your reading. The file is unlisted, not locked.</p><p class="pnote"><b>Syncs only locked with your passphrase:</b> goals, tasks, check-ins, grades, finances, portfolio, linked calendars, and your news and WHOOP connections.</p><p class="pnote"><b>Never leaves this device through sync:</b> your token, your passphrase and your WHOOP data. Notifications are turned on separately on each device.</p></details><details class="help"><summary>Set up a new device</summary><ol class="steps"><li>Add Ascend to the Home Screen or Dock, and open that icon. It starts empty, even if you were connected in the browser.</li><li>On this page, paste your token and press Connect.</li><li>Under Private when it syncs, enter the passphrase you already use and press Unlock. News and WHOOP then connect by themselves.</li></ol></details>');
+  var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">One file with everything you have saved: your plan, learning, reading, goals, tasks, check-ins, grades, finances and portfolio. It is readable, so keep it somewhere private. Calendar links and connections are left out. Restoring adds to what is here instead of replacing it.</p>';
   var br = el("div", "row"); br.appendChild(btn("Download backup", "ghost sm", saveBackup));
   var fi = el("input"); fi.type = "file"; fi.accept = ".json,application/json"; fi.style.display = "none"; fi.onchange = function () { var f = fi.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { try { var st = JSON.parse(rd.result); syncApply(hsMergeAll(syncLocal(), hsNorm(st))); toast("<b>Restored.</b> Merged with what was here.", "goal"); route(); } catch (e) { toast("That file could not be read.", ""); } }; rd.readAsText(f); };
   br.appendChild(btn("Restore from file", "ghost sm", function () { fi.click(); })); br.appendChild(fi);
@@ -36575,7 +36655,7 @@ function drawSync(box) {
   var sh = el("div", "ph", "<h3>Settings</h3>"); sh.style.marginTop = "16px"; bk.appendChild(sh);
   var cf = el("div", "row"); cf.appendChild(btn("Confidence prompt: " + (HUB.gstate.conf !== false ? "on" : "off"), "ghost sm", function () { HUB.gstate.conf = HUB.gstate.conf === false; HUB.gstate.confAt = Date.now(); saveSoon(); route(); })); bk.appendChild(cf);
   bk.appendChild(el("p", "pnote", "The prompt after each answer (guessing / fairly sure / sure) builds a calibration score. Turn it off for speed."));
-  var wipe = btn("Clear all hub progress", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear all hub progress"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Hub progress cleared. PokerPro, Math 340, Polymath, goals, tasks and grades keep theirs.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);
+  var wipe = btn("Clear Skill Builder progress and plan", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear Skill Builder progress and plan"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Cleared. Poker, MATH 340, your reading, goals, tasks, grades and finances are untouched.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);
   if (saveHold) {
     bk.appendChild(el("p", "pnote", "<b>The saved copy on this device could not be read.</b> It is kept in this browser as <code>" + esc(HUB_KEY) + ".corrupt</code> and nothing is written over it until you choose: sync (merges what the gist has), restore a backup file, or start fresh."));
     var fresh = btn("Start fresh on this device", "danger sm", function () { saveRelease(); hubHydrate({ epoch: Date.now(), gstate: { primed: true, goalAt: Date.now() } }); saveNow(); syncSoon(); toast("Started fresh. The unreadable copy is still in this browser's storage.", ""); route(); });
@@ -36584,7 +36664,7 @@ function drawSync(box) {
   g.appendChild(bk); box.appendChild(g);
   drawLock(box);
   var inst = el("div", "panel"); inst.style.marginTop = "16px";
-  inst.innerHTML = '<div class="ph"><h3>Install on your Mac, iPad and iPhone</h3><span>works offline after the first visit</span></div><div class="install"><b>iPhone and iPad (Safari):</b> open this page, tap Share, then <b>Add to Home Screen</b>. It opens full-screen with its own icon, and everything, including PokerPro and the Math 340 tool, works offline.<br><b>Mac (Safari 17+):</b> File › <b>Add to Dock</b>. <b>Mac (Chrome/Edge):</b> the install icon in the address bar, or the menu › Install Ascend.<br><b>Offline:</b> a service worker caches all three apps on the first visit. Progress made offline is saved on the device and merged with the gist the next time you are online, on every device.</div>' +
+  inst.innerHTML = '<div class="ph"><h3>Install on your Mac, iPad and iPhone</h3><span>works offline after the first visit</span></div><div class="install"><b>iPhone and iPad (Safari):</b> open this page, tap Share, then <b>Add to Home Screen</b>. It opens full-screen with its own icon, and everything already on the device works offline.<br><b>Mac (Safari 17+):</b> File › <b>Add to Dock</b>. <b>Mac (Chrome/Edge):</b> the install icon in the address bar, or the menu › Install Ascend.<br><b>Offline:</b> the app is saved on the device at the first visit. What you do offline is kept here and synced the next time you are online.</div>' +
     '<p class="pnote">Status: ' + ("serviceWorker" in navigator ? (navigator.serviceWorker.controller ? "offline copy installed on this device." : "service worker registering; reload once to complete the offline copy.") : "this browser does not support offline installation.") + (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches ? " Running as an installed app." : "") + '</p>';
   box.appendChild(inst);
   var ic = el("div", "panel"); ic.style.marginTop = "16px"; ic.innerHTML = '<div class="ph"><h3>Get the new name, icon and address</h3></div><p class="pnote">An app installed as Skill Builder, or from the old address, keeps its old name, icon and address until you add it again. On Apple devices the installed app holds its own saved progress, so removing it first can lose what has not synced.</p><ol class="steps"><li>Open the installed app and check that sync is on, on this page. Press Sync now and wait for it to finish.</li><li>Also press Download backup and keep the file.</li><li>Leave the old app where it is. Open this page in Safari and add it again: Share, then Add to Home Screen on iPhone and iPad; File, then Add to Dock on Mac.</li><li>Open the new app, turn on sync with the same token, enter your passphrase if you chose one, and check your streak and goals are there. News and WHOOP connect by themselves once the passphrase is in.</li><li>Only then remove the old one. In Chrome or Edge on a Mac the icon usually changes by itself within a few days.</li></ol>'; box.appendChild(ic);
