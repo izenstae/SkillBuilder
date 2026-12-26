@@ -3,17 +3,18 @@
    and the course hub (path, reader, practice, level, library)
    ============================================================ */
 var view = "home", curHash = "", openLayer = {};
-var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "polymath", "library", "sync", "drill", "method", "goals", "world", "tasks", "progress", "recovery", "reminders"];
+var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "polymath", "library", "sync", "drill", "method", "goals", "world", "tasks", "progress", "recovery", "health", "reminders"];
 var ICON = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
   calendar: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   skills: '<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17.2c5-1 3-6.4 8-9.8"/><path d="M4 6h4M6 4v4"/></svg>',
   world: '<svg viewBox="0 0 24 24"><path d="M4 5h12v14H6a2 2 0 0 1-2-2z"/><path d="M16 9h4v8a2 2 0 0 1-2 2h-2M7 9h6M7 12.5h6M7 16h4"/></svg>',
   goals: '<svg viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></svg>',
+  health: '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/><path d="M7.5 12.5h2.6l1.4-2.6 1.8 4 1.2-1.4h2"/></svg>',
   school: '<svg viewBox="0 0 24 24"><path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5"/><path d="M21 9v6"/></svg>',
   library: '<svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5v14C9.5 18 6.5 18 4 19.5z"/><path d="M20 5.5C17.5 4 14.5 4 12 5.5v14c2.5-1.5 5.5-1.5 8 0z"/></svg>'
 };
-var NAV = [["home", "Today", "home"], ["calendar", "Calendar", "calendar"], ["skills", "Learn", "school"], ["world", "News", "world"], ["goals", "Goals", "goals"]];
+var NAV = [["home", "Today", "home"], ["calendar", "Calendar", "calendar"], ["skills", "Learn", "school"], ["health", "Health", "health"], ["goals", "Goals", "goals"], ["world", "News", "world"]];
 /* due: { skills, school }, reviews and school items waiting */
 function learnDue() { var sr = SCHOOL_COURSES.map(schoolRead); return { skills: dueIds(null).length - sr.reduce(function (a, R) { return a + (R.native ? R.due : 0); }, 0) + pokerRead().due, school: sr.reduce(function (a, R) { return a + R.due + R.misses; }, 0) }; }
 function drawNav() {
@@ -22,7 +23,7 @@ function drawNav() {
     n.dataset.built = "1";
     n.innerHTML = NAV.map(function (x) { return '<a class="navi" id="nav_' + x[0] + '" href="#/' + x[0] + '" aria-label="' + x[1] + '">' + ICON[x[2]] + '<span>' + x[1] + '</span><i class="nbadge" hidden></i></a>'; }).join("");
   }
-  var active = ["home", "calendar", "world", "goals"].indexOf(view) >= 0 ? view : ["tasks", "progress", "recovery", "sync", "method", "reminders"].indexOf(view) >= 0 ? "home" : "skills", due = learnDue(), all = due.skills + due.school;
+  var active = ["home", "calendar", "world", "goals", "health"].indexOf(view) >= 0 ? view : view === "recovery" ? "health" : ["tasks", "progress", "sync", "method", "reminders"].indexOf(view) >= 0 ? "home" : "skills", due = learnDue(), all = due.skills + due.school;
   NAV.forEach(function (x) { var a = $("nav_" + x[0]); if (active === x[0]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   var put = function (id, k, title) { var b = $("nav_" + id).querySelector(".nbadge"); b.hidden = !k; b.textContent = k; b.title = title; };
   put("skills", all, due.skills + " reviews and " + due.school + " school items due");
@@ -31,7 +32,7 @@ function drawNav() {
 /* Skill Builder: skills, school and the library share the Learn tab */
 function learnTabs(box, cur) {
   var d = learnDue(), n = el("nav", "subnav"); n.setAttribute("aria-label", "Learn");
-  n.innerHTML = [["skills", "Skills", d.skills], ["school", "School", d.school], ["library", "Library", 0]].map(function (t) { return '<a href="#/' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + (t[2] ? ' <span class="nbadge">' + t[2] + "</span>" : "") + "</a>"; }).join("");
+  n.innerHTML = [["skills", "Skills", d.skills], ["school", "School", d.school], ["school/grades", "Grades", 0], ["library", "Library", 0]].map(function (t) { return '<a href="#/' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + (t[2] ? ' <span class="nbadge">' + t[2] + "</span>" : "") + "</a>"; }).join("");
   var h = box.querySelector(".vhead"); box.insertBefore(n, h ? h.nextSibling : box.firstChild);
 }
 window.addEventListener("hashchange", function () { if (location.hash !== curHash) route(); });
@@ -44,7 +45,7 @@ function route() {
   if (view !== "c" || parts[2] !== "apply") game = game && game.over ? null : game;
   schoolLeave();
   /* PokerPro is already on screen: steer it to the new page rather than reloading it */
-  if (view === "poker" && pokerSteer(parts.slice(1))) { clockTouch(); clockPoker(); drawNav(); drawGamePill(); drawCapture(); return; }
+  if (view === "poker" && pokerSteer(parts.slice(1))) { clockTouch(); clockPoker(); drawNav(); drawGamePill(); drawCapture(); fndButton(); fndGoal = null; return; }
   var main = $("main"), tk = trackOnScreen(parts); main.innerHTML = ""; main.className = "wrap v-" + view + (tk ? " tinted" : "");
   if (tk) paint(main, tk); else { main.style.removeProperty("--tc"); main.style.removeProperty("--on"); }
   try {
@@ -53,7 +54,7 @@ function route() {
     else if (view === "skills") drawSkills(main);
     else if (view === "c") drawCourse(main, parts[1], parts[2] || (parts[1] === "s63" ? "exam" : "learn"), parts[3]);
     else if (view === "poker") drawPoker(main, parts.slice(1));
-    else if (view === "school") drawSchool(main, parts[1], parts[2]);
+    else if (view === "school") drawSchool(main, parts[1], parts[2], parts[3]);
     else if (view === "quant") drawQuant(main, parts[1]);
     else if (view === "polymath") drawPolymath(main, parts.slice(1));
     else if (view === "library") drawLibrary(main, parts[1] || "all");
@@ -63,14 +64,15 @@ function route() {
     else if (view === "world") drawWorld(main, parts[1], parts[2]);
     else if (view === "tasks") drawTaskPage(main);
     else if (view === "progress") drawProgress(main);
-    else if (view === "recovery") drawRecovery(main);
+    else if (view === "health" || view === "recovery") drawHealth(main, parts[1] || "", parts[2]);   /* recovery: the page before there was a Health section */
     else if (view === "reminders") drawReminders(main);
     else if (view === "drill") drawDrill(main);
   } catch (e) { main.innerHTML = '<div class="empty">Something went wrong drawing this page: ' + esc(e.message) + '. <a href="#/home">Back to Today</a></div>'; if (window.console) console.error(e); }
   main.querySelectorAll(".subnav [aria-current]").forEach(function (t) { var n = t.parentNode; if (n.scrollWidth > n.clientWidth) n.scrollLeft = t.offsetLeft - n.offsetLeft - (n.clientWidth - t.offsetWidth) / 2; });   /* a phone: the open tab in sight */
   typeset(main); clockTouch(); clockPoker();
-  drawNav(); drawGamePill(); drawCapture();
+  drawNav(); drawGamePill(); drawCapture(); fndButton();
   if (view !== "drill" || from !== "drill") window.scrollTo(0, 0);
+  fndLand(main);
   /* keyboard and screen-reader users land on the new view (main has tabindex=-1), unless the view already focused a control */
   if (!main.contains(document.activeElement)) { try { main.focus({ preventScroll: true }); } catch (e) { main.focus(); } }
 }
@@ -78,6 +80,7 @@ function route() {
 function trackOnScreen(parts) {
   if (view === "c") return parts[1];
   if (view === "poker" || view === "quant" || view === "polymath") return view;
+  if (view === "school" && parts[1] === "grades") return parts[2] && parts[2] !== "new" ? "school:" + parts[2] : null;
   if (view === "school") return parts[1] ? "school:" + parts[1] : null;
   return view === "drill" ? (cp || sess || freeSel).course || null : null;
 }

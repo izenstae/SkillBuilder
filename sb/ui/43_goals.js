@@ -30,10 +30,10 @@ lifeLoad();
 window.addEventListener("storage", function (e) {
   if (!e.newValue) return;
   try { if (e.key === LIFE_KEY) LIFE = lfMerge(JSON.parse(e.newValue), LIFE); else if (e.key === LIFE_LOCK) lifeLock = JSON.parse(e.newValue); else return; } catch (x) { return; }
-  if ((view === "home" || view === "goals" || view === "tasks") && !lifeEditing()) lifeRedraw();
+  if ((view === "home" || view === "goals" || view === "tasks" || gradesOpen()) && !lifeEditing()) lifeRedraw();
 });
 /* someone is typing: a sync that lands now must not redraw the form away */
-function lifeEditing() { var a = document.activeElement; return (view === "goals" || view === "home" || view === "world" || view === "tasks" || view === "sync" || view === "calendar") && !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox" && (view === "goals" || !!a.value); }
+function lifeEditing() { var a = document.activeElement; return (gradesOpen() || view === "goals" || view === "home" || view === "world" || view === "tasks" || view === "sync" || view === "calendar") && !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox" && (view === "goals" || gradesOpen() || !!a.value); }
 function lifeRedraw(focus) { if (view === "home") homeRedraw(); else { var y = window.scrollY; route(); window.scrollTo(0, y); } var f = focus && $(focus); if (f) f.focus({ preventScroll: true }); }
 function lifeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function lifePut(part, id, o) { LIFE[part][id] = Object.assign({ id: id }, LIFE[part][id], o, { at: Date.now() }); lifeSave(); return LIFE[part][id]; }
@@ -43,8 +43,9 @@ function lifeArea(id) { return LIFE_AREAS.filter(function (a) { return a[0] === 
 function lifeSlug(id) { var g = LIFE.goals[id] || {}; if (g.kind === "read") return "polymath"; if (g.ref && TRACKS.indexOf(g.ref) >= 0) return g.ref; return { learning: "sv", career: "poker", body: "he", life: "life" }[g.area] || "life"; }
 function lifeGlyph(id) { var g = LIFE.goals[id] || {}; return g.kind === "read" ? "✶" : g.ref && TRACKS.indexOf(g.ref) >= 0 ? trackGlyph(g.ref) : lifeArea(g.area)[2]; }
 function lifeFacts(sun) {
-  var days = lfWeekDays(sun), P = pokerRead().plog || {}, pages = pmPagesByDay(PM);
+  var days = lfWeekDays(sun), P = pokerRead().plog || {}, pages = pmPagesByDay(PM), body = hlWeek(healthAll(), days);
   return {
+    nights: body.full, workouts: body.workouts, body: body,
     lessons: function (cid) { return Object.keys(progress).filter(function (k) { return k.indexOf(cid + ":") === 0 && progress[k] > 1 && days.indexOf(dayKey(progress[k])) >= 0; }).length; },
     read: days.filter(function (k) { return (pages[k] || 0) >= Math.max(1, pmGoalOn(PM, k)); }).length,
     pages: days.reduce(function (a, k) { return a + (pages[k] || 0); }, 0),
@@ -170,7 +171,7 @@ function drawTonight(box) {
 /* ============================================================ GOALS ============================================================ */
 function drawGoals(box, parts) {
   var p = parts[0];
-  if (p === "new" || p === "edit" && LIFE.goals[parts[1]]) { drawGoalForm(box, p === "edit" ? LIFE.goals[parts[1]] : null); return; }
+  if (p === "new" || p === "edit" && LIFE.goals[parts[1]]) { drawGoalForm(box, p === "edit" ? LIFE.goals[parts[1]] : null, parts[1]); return; }
   if (p === "g" && LIFE.goals[parts[1]] && !LIFE.goals[parts[1]].del) { drawGoalPage(box, LIFE.goals[parts[1]]); return; }
   if (p === "checkin") { drawCheckin(box); return; }
   if (p === "review") { drawReset(box); return; }
@@ -200,20 +201,22 @@ function drawGoalPage(box, g) {
   for (var i = 7; i >= 0; i--) { var k = lfAdd(sun, -7 * i); if (g.on && lfAdd(k, 6) < g.on) continue; var x = i ? lfWeekOf(LIFE, g, k, lifeFacts(k)) : w; wk.push({ k: k, n: x.n, of: x.of, word: x.word }); }
   var mx = Math.max.apply(null, wk.map(function (x) { return Math.max(x.n, x.of, 1); })), grid = el("div", "wcols"), a = el("section", "panel"), b = el("section", "panel");
   a.innerHTML = '<div class="sech2"><h3>Week by week</h3><span>' + wk[wk.length - 1].word + '</span></div><div class="gweeks">' + wk.map(function (x) { return '<div title="Week of ' + worldDate(x.k) + ": " + x.n + (x.of ? " of " + x.of : "") + '"><b>' + x.n + '</b><span><i class="' + (x.of && x.n >= x.of ? "met" : "") + '" style="height:' + Math.round(100 * x.n / mx) + '%"></i></span><small>' + worldDate(x.k) + "</small></div>"; }).join("") + "</div>";
-  var src = g.kind === "course" ? trackHref(g.ref) : g.kind === "read" ? "#/polymath" : g.kind === "study" && g.ref ? trackHref(g.ref) : ""; if (src) { var go1 = el("a", "act go", "Open " + (g.kind === "read" ? "Polymath" : trackName(g.ref))); go1.href = src; go1.style.marginTop = "16px"; a.appendChild(go1); }
+  var src = g.kind === "course" ? trackHref(g.ref) : g.kind === "read" ? "#/polymath" : g.kind === "sleep" ? "#/health/sleep" : g.kind === "train" ? "#/health/training" : g.kind === "study" && g.ref ? trackHref(g.ref) : ""; if (src) { var go1 = el("a", "act go", "Open " + (g.kind === "read" ? "Polymath" : g.kind === "sleep" || g.kind === "train" ? "Health" : trackName(g.ref))); go1.href = src; go1.style.marginTop = "16px"; a.appendChild(go1); }
   b.innerHTML = '<div class="sech2"><h3>Steps</h3><span>' + (all.length ? all.filter(function (s) { return s.done; }).length + " of " + all.length + " done" : "") + "</span></div>";
   if (!g.done) b.appendChild(lifeStepForm(g)); all.filter(function (s) { return !s.done; }).concat(all.filter(function (s) { return s.done; }).reverse()).forEach(function (s) { b.appendChild(lifeStepRow(s)); });
   grid.appendChild(a); grid.appendChild(b); box.appendChild(grid);
   var r = el("div", "row"), e = el("a", "act ghost", "Change goal"); r.style.marginTop = "18px"; e.href = "#/goals/edit/" + g.id; r.appendChild(e); r.appendChild(btn(g.done ? "Open it again" : "Goal reached", "ghost", function () { lifePut("goals", g.id, { done: g.done ? "" : today }); lifeRedraw(); })); box.appendChild(r);
 }
-function drawGoalForm(box, g) {
+/* first: a kind to start from, on a new goal */
+function drawGoalForm(box, g, first) {
   lifeBack(box, g ? "Change goal" : "New goal", "");
-  var f = el("form", "panel lform"), title = lifeInput("What do you want to have done or become?", g && g.title, 90), area = lifeSelect(LIFE_AREAS, g ? g.area : "learning"), kind = lifeSelect(LIFE_KINDS, g ? g.kind : "steps");
+  var f = el("form", "panel lform"), title = lifeInput("What do you want to have done or become?", g && g.title, 90), area = lifeSelect(LIFE_AREAS, g ? g.area : "learning"), kind = lifeSelect(LIFE_KINDS, g ? g.kind : first || "steps");
+  if (!g && (kind.value === "sleep" || kind.value === "train")) { area.value = "body"; title.value = kind.value === "sleep" ? "Sleep enough to play and study well" : ""; }
   var course = lifeSelect(COURSE_ORDER.map(function (c) { return [c, COURSES[c].name]; }), g && g.kind === "course" ? g.ref : null), track = lifeSelect([["", "Everything"], ["poker", "Poker"]].concat(COURSE_ORDER.map(function (c) { return [c, COURSES[c].name]; })), g && g.kind === "study" ? g.ref : "");
   var n = el("input"); n.type = "number"; n.min = 1; n.max = 3000; n.value = g && g.n || 3;
   f.appendChild(lifeField("gtitle", "Goal", title)); var two = el("div", "grid2"); two.appendChild(lifeField("garea", "Part of life", area)); two.appendChild(lifeField("gkind", "How to count it", kind)); f.appendChild(two);
   var x = el("div", "grid2"), fc = lifeField("gcourse", "Course", course), ft = lifeField("gtrack", "Studying", track), fn = lifeField("gn", "", n); [fc, ft, fn].forEach(function (y) { x.appendChild(y); }); f.appendChild(x);
-  function show(first) { var k = kind.value; fc.hidden = k !== "course"; ft.hidden = k !== "study"; fn.hidden = k === "steps"; fn.querySelector("label").textContent = { course: "Lessons a week", read: "Days a week", study: "Minutes a week" }[k] || ""; n.max = k === "read" ? 7 : k === "course" ? 40 : 3000; if (!first) n.value = { course: 3, read: 5, study: 300 }[k] || 1; }
+  function show(first) { var k = kind.value; fc.hidden = k !== "course"; ft.hidden = k !== "study"; fn.hidden = k === "steps"; fn.querySelector("label").textContent = { course: "Lessons a week", read: "Days a week", study: "Minutes a week", sleep: "Nights a week", train: "Workouts a week" }[k] || ""; n.max = k === "read" || k === "sleep" ? 7 : k === "course" ? 40 : 3000; if (!first) n.value = { course: 3, read: 5, study: 300, sleep: 5, train: 4 }[k] || 1; }
   kind.onchange = function () { show(); }; show(!!g);
   var r = el("div", "row"), s = btn(g ? "Save" : "Add goal", "go", null); s.type = "submit"; r.appendChild(s); var c = el("a", "act ghost", "Cancel"); c.href = "#/goals"; r.appendChild(c);
   if (g) { var d = btn("Remove goal", "danger", function () { if (!d.dataset.armed) { d.dataset.armed = "1"; d.textContent = "Its steps go too. Click again"; return; } lifePut("goals", g.id, { del: true }); go("#/goals"); }); r.appendChild(d); }
@@ -260,9 +263,9 @@ function lifeState() { var k = lifeLock.key, s = lifeLock.seen; return s && s.at
 function drawLock(box) {
   var p = el("section", "panel"), st = lifeState(), f = el("form", "row lockf"), i = el("input"), note = el("p", "pnote"), there = st === "locked", b = btn(there ? "Unlock" : "Lock and sync", "go", null); p.id = "lifelock"; p.style.marginTop = "18px"; note.setAttribute("role", "status");
   p.innerHTML = '<div class="sech2"><h3>Private when it syncs</h3></div>'; box.appendChild(p);
-  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
-  if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks and check-ins stay on this device.")); return; }
-  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks and check-ins stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
+  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins, grades, your portfolio and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
+  if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks, check-ins, grades and your portfolio stay on this device.")); return; }
+  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins, grades, portfolio and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks, check-ins, grades and your portfolio stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
   i.type = "password"; i.autocomplete = there ? "current-password" : "new-password"; i.placeholder = "Passphrase"; i.setAttribute("aria-label", "Passphrase for goals and tasks"); b.type = "submit"; f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
   if (there) { var o = btn("I lost it", "ghost sm", function () { if (!o.dataset.armed) { o.dataset.armed = "1"; o.textContent = "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }); p.appendChild(o); }
   f.onsubmit = async function (e) {
@@ -340,6 +343,7 @@ function drawReset(box) {
   lifeBack(box, "Sunday reset", "About ten minutes. Look back at " + span(days[0]) + " to " + span(days[6]) + ", update your goals, and set the week ahead.");
   var less = Object.keys(progress).filter(function (k) { return progress[k] > 1 && days.indexOf(dayKey(progress[k])) >= 0; }).length, games = days.filter(function (k) { return plBusy(HUB.plan, plKeyDate(k).getDay(), k).some(function (b) { return b.k === "game"; }); }).length;
   var st = [[fmtMin(F.study("")), "studied"], [F.pages, "pages read"], [less, "lessons passed"], [lfSteps(LIFE).filter(function (s) { return s.done && days.indexOf(s.done) >= 0; }).length, "goal steps done"], [days.filter(function (k) { return LIFE.days[k]; }).length + " of 7", "check-ins"]]; if (games) st.push([games, games === 1 ? "game day" : "game days"]);
+  if (F.body.slept != null) st.push([hlH(F.body.slept), "slept a night"]); if (F.body.rec != null) st.push([Math.round(F.body.rec) + "%", "average recovery"]);
   if (!F.study("")) st[0][0] = "0 min";
   var p = el("div", "panel"); p.innerHTML = '<div class="sech2"><h3>1. Look back</h3></div><div class="stats">' + st.map(function (x) { return '<div class="stat"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("") + "</div>"; box.appendChild(p);
   box.appendChild(el("h3", "sech", "2. Update your goals"));

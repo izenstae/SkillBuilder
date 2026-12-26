@@ -436,7 +436,7 @@ function learnedOn(c, key) {
 }
 /* ---- what every track needs today, for the planner ---- */
 function buildDemand() {
-  projectWorked();
+  projectWorked(); gradesNeed();
   var D = {}, now = Date.now(), key = todayKey(), by = (plog[key] || {}).by || {};
   hubSkills().forEach(function (cid) {
     if (cid === "s63" && HUB.s63.set.passed) return;   /* passed: nothing more to plan */
@@ -464,6 +464,7 @@ function buildDemand() {
 function schoolBlocks(k, name, items, sat, examDone, native) {
   return items.map(function (it) {
     var b = { skill: k, kind: it.kind, min: it.min, label: name + ": " + it.label, href: it.href, why: it.why, id: it.id, school: true };
+    if (it.soft) { b.soft = true; if (extraTicked(k)) b.done = b.marked = true; }
     if (it.kind === "review" && it.total) {   /* one sitting a day, counting what is already done of it */
       var one = native ? schSit() : PL_SIT; if (sat && one - sat < 8) { b.done = true; b.min = sat; } else b.min = Math.max(3, Math.min(one - sat, it.total));
       b.total = it.total;
@@ -533,6 +534,7 @@ function dueWhen(d, today) {
 function planMarkKey(b) { return b.skill + ":" + b.kind + (b.again ? ":again" : "") + (b.school && b.id ? ":" + b.id : ""); }
 function planMark(b) {
   if (b.kind === "step") { lifeStepTick(b.id); return; }   /* a goal's step keeps its own tick */
+  if (b.soft) { extraTick(b.skill, !b.done); return; }   /* that a course gets extra practice says something about its grade, so its tick stays with the grades */
   var key = todayKey(), PD = HUB.gstate.planDone || (HUB.gstate.planDone = {}), m = PD[key] || (PD[key] = {});
   m[planMarkKey(b)] = !m[planMarkKey(b)];
   var L = (HUB.gstate.planLog || {})[key];   /* a block ticked by hand counts as its minutes done */

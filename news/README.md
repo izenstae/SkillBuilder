@@ -2,6 +2,8 @@
 
 Your own small service for Ascend. It collects headlines (WSJ markets, economy, world and technology; ESPN's NHL feed), prices, and the figures of the economic calendar, and hands them to your devices only.
 
+It also fetches the calendars you link under Calendar, Week & settings, since a web page cannot read those files itself. The app sends the private link with each request, and the connector stores neither the link nor the events.
+
 It exists for two reasons. The WSJ's feeds are copyrighted and meant for a reader, and Ascend is a public page, so it must not print them. And the free data services need a key, which a public page cannot hide. Each story opens on wsj.com, where you are signed in. The connector never has your WSJ password.
 
 The app shows these steps under News, Sources.
@@ -13,6 +15,8 @@ The app shows these steps under News, Sources.
 3. Paste the connector's address, which ends in `.workers.dev`, into the app.
 
 Your other devices connect by themselves once they have your sync token and passphrase (Sync page): the address and `APP_KEY` travel locked in the sync file. Without a passphrase, enter both by hand on each device. Never put a key in this repository.
+
+For the Portfolio page the app asks it for prices by ticker (`/holdings`). It is never sent how much you hold, and it stores neither the tickers nor the prices.
 
 ## Reminders on your phone
 

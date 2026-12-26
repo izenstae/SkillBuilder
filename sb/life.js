@@ -8,24 +8,27 @@
           cards: { id: { id, step, due, at, del } },     questions kept from the News page
           quotes:{ id: { id, text, by, at, del } },      lines of your own for the front page
           days:  { "YYYY-MM-DD": { at, ok, slip, next } },   an evening's check-in
+          feeds: { id: { id, url, k, on, at, del } },    linked calendars (sb/feeds.js). The url is a secret
           weeks: { "YYYY-MM-DD": { k, at } },            the Sunday reset, for the week starting that day
-          links: { news | whoop: { id, url, key, at, del } } }   where your connectors are. Only ever filled in the locked sync
+          links: { news | whoop: { id, url, key, at, del } },     where your connectors are. Only ever filled in the locked sync
                                                                  copy; on a device they are in the connectors' own settings
+          classes, scores, extra,                        grades: see sb/grades.js
+          holds: { id: holding } }                       your portfolio, described in sb/folio.js
    Every record carries `at`, the time it was last edited; the newer
    one wins in a merge, and a removed record stays as a marker.
    This store leaves the device only locked with the person's
    passphrase (sb/ui/43_goals.js), or in a backup file they ask for.
    Weeks run Sunday to Saturday, like the planner's.
    ============================================================ */
-var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links"], LIFE_DONE_KEEP = 300;
+var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds", "classes", "scores", "extra", "holds"], LIFE_DONE_KEEP = 300;
 var LIFE_AREAS = [["learning", "Learning", "✶"], ["career", "Career", "↗"], ["body", "Body and hockey", "◐"], ["life", "Life", "☼"]];
-var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"]];
+var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"], ["sleep", "Full nights of sleep (WHOOP)"], ["train", "Workouts (WHOOP)"]];
 /* a question kept from the news comes back after 2 days, then a week, a month and three months, like Polymath's */
 var LIFE_GAPS = [2, 7, 30, 90];
 
 function lfObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
 function lfNum(x) { x = +x; return isFinite(x) ? x : 0; }
-function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {} }; }
+function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {}, classes: {}, scores: {}, extra: {}, holds: {} }; }
 function lfCanon(x) {
   if (x === null || typeof x !== "object") return JSON.stringify(x);
   if (Array.isArray(x)) return "[" + x.map(lfCanon).join(",") + "]";
@@ -70,11 +73,13 @@ function lfStepsOn(L, key, today) {
     return key === today ? s.day <= today : s.day === key;
   });
 }
-/* where a goal stands in the week starting `sun`. facts: { lessons(ref), read, study(ref) } counted by the hub for that week.
+/* where a goal stands in the week starting `sun`. facts: { lessons(ref), read, study(ref), nights, workouts } counted by the hub for that week.
    { n: done, of: target, word } */
 function lfWeekOf(L, g, sun, facts) {
   if (g.kind === "course") return { n: facts.lessons(g.ref), of: Math.max(1, lfNum(g.n)), word: "lessons" };
   if (g.kind === "read") return { n: facts.read, of: Math.min(7, Math.max(1, lfNum(g.n))), word: "days" };
+  if (g.kind === "sleep") return { n: facts.nights, of: Math.min(7, Math.max(1, lfNum(g.n))), word: "nights" };
+  if (g.kind === "train") return { n: facts.workouts, of: Math.max(1, lfNum(g.n)), word: "workouts" };
   if (g.kind === "study") return { n: Math.round(facts.study(g.ref)), of: Math.max(1, lfNum(g.n)), word: "min" };
   var end = lfAdd(sun, 6), all = lfSteps(L, g.id).filter(function (s) { return s.done ? s.done >= sun && s.done <= end : s.day <= end; });
   return { n: all.filter(function (s) { return s.done; }).length, of: all.length, word: "steps" };

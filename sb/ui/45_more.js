@@ -7,6 +7,7 @@
 function drawCalendar(box, sub) {
   box.innerHTML = '<div class="vhead"><div><h1>Calendar</h1><p>Your week with classes and hockey, today\'s study blocks placed in the free windows, a forecast of what each day will ask, and the history of what you did.</p></div></div>';
   var nav = el("nav", "subnav"); nav.innerHTML = [["week", "This week"], ["forecast", "Forecast"], ["month", "History"], ["settings", "Week & settings"]].map(function (t) { return '<a href="#/calendar/' + t[0] + '"' + (sub === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join(""); box.appendChild(nav);
+  if (sub !== "settings") feedWarn(box);
   if (sub === "week") drawWeek(box); else if (sub === "forecast") drawForecast(box); else if (sub === "month") drawMonth(box); else drawCalSettings(box);
 }
 function drawWeek(box) {
@@ -80,13 +81,13 @@ function drawMonth(box) {
   var tot = 0, n = 0; Object.keys(plog).forEach(function (k) { if (k.indexOf(y + "-" + ("0" + (m + 1)).slice(-2)) === 0) { tot += plog[k].s; n++; } });
   box.appendChild(el("p", "pnote", "This month: " + fmtDur(tot) + " over " + plural(n, "day") + " in the hub" + (P.has ? ", plus PokerPro's own log" : "") + "."));
 }
-/* assignments and exams from the imported calendars: the estimate of each, how the planner spreads it, and finishing it */
+/* assignments and exams from the calendars: the estimate of each, how the planner spreads it, and finishing it */
 function drawDeadlines(S) {
   var p = el("div", "panel"); p.style.marginTop = "16px";
   p.innerHTML = '<div class="ph"><h3>Assignments and exams</h3><a href="#/calendar/settings">Calendars ›</a></div>';
   var today = todayKey(), all = plDeadlines(S, today, 22), plan = {}; plDueAll(S, today).forEach(function (d) { plan[d.id] = d; });
-  if (!(S.cals || []).length) { p.appendChild(el("p", "pnote", "Import your calendars in <a href='#/calendar/settings'>Week &amp; settings</a>: assignments, papers, quizzes and exams in them show up here, and the planner makes time for them before they are due.")); return p; }
-  if (!all.length) { p.appendChild(el("p", "pnote", "Nothing due in the next three weeks in your imported calendars. If your assignments are in a calendar of their own (a Canvas feed, say), set that calendar to Deadlines in Week &amp; settings.")); return p; }
+  if (!plCals(S).length) { p.appendChild(el("p", "pnote", "Link or import your calendars in <a href='#/calendar/settings'>Week &amp; settings</a>: assignments, papers, quizzes and exams in them show up here, and the planner makes time for them before they are due.")); return p; }
+  if (!all.length) { p.appendChild(el("p", "pnote", "Nothing due in the next three weeks in your calendars. If your assignments are in a calendar of their own (a Canvas feed, say), set that calendar to Deadlines in Week &amp; settings.")); return p; }
   var list = el("div", "busylist callist duelist");
   all.forEach(function (d) {
     var fin = !!(S.dueDone || {})[d.id], P = plan[d.id], est = (S.dueEst || {})[d.id] != null ? +S.dueEst[d.id] : d.est, row = el("div");
@@ -106,12 +107,12 @@ function drawDeadlines(S) {
 /* calendars imported from .ics files: their events are busy time on their own dates, on top of the week above */
 function drawImported(S) {
   var p = el("div", "panel"); p.style.marginTop = "16px";
-  p.innerHTML = '<div class="ph"><h3>Imported calendars</h3><span>.ics files from Apple, Google or Outlook</span></div><p class="pnote">Import one .ics file or several at once; a file holding several calendars becomes one entry per calendar. Their events block study time on the days they happen, repeating events included; all-day and free events do not. An event named hockey counts as hockey wherever it is, and in a calendar left as Busy each event is sorted by its name (a course code is a class, a shift is work). Assignments, papers, quizzes and exams are picked out by name and get time before they are due (see Forecast); set a calendar to Deadlines when every event in it is something due, like a Canvas feed. To refresh a calendar, import a newer export of it: one with the same name is replaced and keeps its settings.</p>';
-  var cals = S.cals || [];
+  p.innerHTML = '<div class="ph"><h3>Imported calendars</h3><span>.ics files from Apple, Google or Outlook</span></div><p class="pnote">Import one .ics file or several at once; a file holding several calendars becomes one entry per calendar. Their events block study time on the days they happen, repeating events included; all-day and free events do not. An event named hockey counts as hockey wherever it is, and in a calendar left as Busy each event is sorted by its name (a course code is a class, a shift is work). Assignments, papers, quizzes and exams are picked out by name and get time before they are due (see Forecast); set a calendar to Deadlines when every event in it is something due, like a Canvas feed. A file is a snapshot. To refresh one, import a newer export with the same name, or link the calendar above instead.</p>';
+  var cals = S.cals || [], twin = feedView(cals).twin;
   var list = el("div", "busylist callist");
   cals.forEach(function (c, i) {
     var rep = c.ev.filter(function (e) { return e.r; }).length, row = el("div");
-    row.innerHTML = '<span><span class="dot ' + (c.k === "class" ? "k-class" : /hockey|game/.test(c.k) ? "k-hockey" : c.k === "due" ? "k-school" : "k-other") + '"></span>' + esc(c.name) + ' <small>' + plural(c.ev.filter(function (e) { return !e.skip; }).length, "event") + (rep ? ", " + rep + " repeating" : "") + (c.on === false ? " · off" : "") + '</small></span>';
+    row.innerHTML = '<span><span class="dot ' + (c.k === "class" ? "k-class" : /hockey|game/.test(c.k) ? "k-hockey" : c.k === "due" ? "k-school" : "k-other") + '"></span>' + esc(c.name) + ' <small>' + plural(c.ev.filter(function (e) { return !e.skip; }).length, "event") + (rep ? ", " + rep + " repeating" : "") + (c.on === false ? " · off" : "") + (twin[i] ? " · not used while " + esc(twin[i]) + " is linked" : "") + '</small></span>';
     var kind = el("select"); kind.style.width = "auto"; ICS_KINDS.forEach(function (k) { var o = el("option", "", ICS_KIND_NAMES[k]); o.value = k; if ((c.k || "other") === k) o.selected = true; kind.appendChild(o); });
     kind.onchange = function () { c.k = kind.value; c.at = Date.now(); S.at = Date.now(); saveSoon(); route(); };
     row.appendChild(kind);
@@ -195,6 +196,7 @@ function drawCalSettings(box) {
   form.appendChild(btn("Add", "go sm", function () { if (!nm.value.trim() || !f.value || !t.value) return; var ds = { one: [curD], mwf: [1, 3, 5], tth: [2, 4], wk: [1, 2, 3, 4, 5], all: [0, 1, 2, 3, 4, 5, 6] }[days.value]; ds.forEach(function (d) { S.week[d] = S.week[d] || []; S.week[d].push({ n: nm.value.trim(), k: kind.value, f: f.value, t: t.value }); }); S.at = Date.now(); saveSoon(); route(); }));
   wk.appendChild(form);
   box.appendChild(wk);
+  box.appendChild(drawFeeds(S));
   box.appendChild(drawImported(S));
   box.appendChild(drawProjects(S));
   box.appendChild(drawWhoop());
@@ -282,7 +284,7 @@ function drawPoker(box, parts) {
   var f = el("iframe", "pframe"); f.id = "pframe"; f.title = "PokerPro"; f.src = "poker/" + pokerHash(parts); f.setAttribute("scrolling", "no");
   box.appendChild(f); pokerFrame = f;
   /* activity inside the frame counts on the hub's study clock */
-  f.addEventListener("load", function () { try { ["pointerdown", "keydown"].forEach(function (e) { f.contentWindow.addEventListener(e, clockTouch, { capture: true, passive: true }); }); } catch (e) {} });
+  f.addEventListener("load", function () { try { ["pointerdown", "keydown"].forEach(function (e) { f.contentWindow.addEventListener(e, clockTouch, { capture: true, passive: true }); }); f.contentWindow.addEventListener("keydown", function (e) { if (e.key !== "/") fndKey(e); }); } catch (e) {} });
 }
 function pokerTheme() { if (pokerFrame && pokerFrame.isConnected) { try { pokerFrame.contentWindow.postMessage({ pokerproTheme: themeNow() }, location.origin); } catch (e) {} } }
 /* the frame tells the hub where it is and how tall it is; the hub's hash follows (replace, not push: the frame's own history has the entry) */
@@ -308,13 +310,14 @@ function schoolLeave() { if (view === "school" && schoolPage) return; Object.key
 /* after a sync merge or a write from another tab, the inlined apps must read the store again or their next save would undo it */
 function schoolReload() { Object.keys(SCHOOL_APPS).forEach(function (id) { SCHOOL_APPS[id].reload(); }); }
 function schoolPages(sc) { var app = SCHOOL_APPS[sc.id]; return app ? app.pages : (sc.links || []).map(function (l) { return { id: l[1], title: l[0] }; }); }
-function drawSchool(box, id, page) {
+function drawSchool(box, id, page, sub) {
+  if (id === "grades") { drawGrades(box, page, sub); return; }
   var sc = id && SCHOOL_COURSES.concat(SCHOOL_PAST).filter(function (x) { return x.id === id; })[0];
   if (sc && sc.native) { location.replace(schLink(sc, page || "learn")); return; }
   if (sc) { drawSchoolCourse(box, sc, page); return; }
   box.innerHTML = '<div class="vhead"><div><h1>School</h1><p>Your courses come first on every day. Each has its lessons or flashcards, generated problems and timed rehearsals here; the hub reads what is due and the key dates and puts them at the front of the plan. Add a course as the term adds one.</p></div></div>';
   learnTabs(box, "school");
-  var now = Date.now(); projectWorked();
+  var now = Date.now(); projectWorked(); gradesNeed();
   schOrder(now).forEach(function (sc) {
     var R = schQuota(sc, schoolRead(sc), now), dm = schDemand(sc, R, now), nc = R.native && COURSES[sc.native];
     var p = el("div", "sch"); p.style.marginBottom = "16px";
@@ -326,7 +329,7 @@ function drawSchool(box, id, page) {
     p.appendChild(todayP);
     var dates = el("div", "panel tight"); dates.style.marginTop = "10px";
     var dl = (sc.keyDates || []).map(function (k) { var dd = schDaysUntil(k.date, now); return { k: k, dd: dd }; }).filter(function (x) { return x.dd >= -7; });
-    dates.innerHTML = '<div class="ph"><h3>Key dates</h3><span>' + (nc && !nc.classes ? "no syllabus yet" : "from the syllabus") + '</span></div><div class="dates">' + dl.map(function (x) { return '<div><span class="dd">' + x.k.date.slice(5) + '</span><span>' + esc(x.k.label) + ' <span class="tag">' + x.k.kind + '</span></span><span class="in' + (x.dd >= 0 && x.dd <= 3 ? " soon" : "") + '">' + (x.dd < 0 ? Math.abs(x.dd) + " days ago" : x.dd === 0 ? "today" : x.dd === 1 ? "tomorrow" : "in " + x.dd + " days") + '</span></div>'; }).join("") + (dm.quiz ? '<div><span class="dd">quiz</span><span>' + esc(schQuizName(sc, dm.quiz)) + ' <span class="tag">quiz</span></span><span class="in' + (dm.quiz.days <= 2 ? " soon" : "") + '">' + (dm.quiz.days === 0 ? "today" : dm.quiz.days === 1 ? "tomorrow" : "in " + dm.quiz.days + " days") + '</span></div>' : "") + '</div>' + (sc.gradeWeights ? '<p class="pnote">Grade: ' + sc.gradeWeights.map(function (w) { return esc(w[0]) + " " + w[1] + "%"; }).join(" · ") + '</p>' : "");
+    dates.innerHTML = '<div class="ph"><h3>Key dates</h3><span>' + (nc && !nc.classes ? "no syllabus yet" : "from the syllabus") + '</span></div><div class="dates">' + dl.map(function (x) { return '<div><span class="dd">' + x.k.date.slice(5) + '</span><span>' + esc(x.k.label) + ' <span class="tag">' + x.k.kind + '</span></span><span class="in' + (x.dd >= 0 && x.dd <= 3 ? " soon" : "") + '">' + (x.dd < 0 ? Math.abs(x.dd) + " days ago" : x.dd === 0 ? "today" : x.dd === 1 ? "tomorrow" : "in " + x.dd + " days") + '</span></div>'; }).join("") + (dm.quiz ? '<div><span class="dd">quiz</span><span>' + esc(schQuizName(sc, dm.quiz)) + ' <span class="tag">quiz</span></span><span class="in' + (dm.quiz.days <= 2 ? " soon" : "") + '">' + (dm.quiz.days === 0 ? "today" : dm.quiz.days === 1 ? "tomorrow" : "in " + dm.quiz.days + " days") + '</span></div>' : "") + '</div>' + '<p class="pnote">' + gradeLine(sc) + ' <a href="#/school/grades/' + sc.id + '">Grades</a></p>';
     p.appendChild(dates);
     if (R.weak && R.weak.length) { var wk = el("div", "panel tight"); wk.style.marginTop = "10px"; wk.innerHTML = '<div class="ph"><h3>Weakest topics</h3><span>first-try accuracy, recent answers weighted</span></div><div class="clist">' + R.weak.map(function (w) { var g = (typeof MATH340 !== "undefined") ? MATH340.units.flatMap(function (u) { return u.generators || []; }).filter(function (x) { return x.id === w.id; })[0] : null; return '<div><span>' + esc(g ? g.name : w.id) + '</span><b>' + w.correct + ' / ' + w.attempts + '</b></div>'; }).join("") + '</div>'; p.appendChild(wk); }
     var links = el("div", "links"); schoolPages(sc).forEach(function (pg) { var a = el("a", "", esc(pg.title)); a.href = schLink(sc, pg.id); links.appendChild(a); }); p.appendChild(links);
@@ -490,7 +493,9 @@ function syncLogAdd(kind, msg) { sync.log.push({ t: Date.now(), k: kind, m: msg 
 function syncLocal() { var pr = pokerRaw(); var m3 = null; try { m3 = JSON.parse(STORE.get("math340-progress-v1") || "null"); } catch (e) {} return { v: 1, hub: hubSnapshot(), poker: pr.course, pokerGame: pr.game, pokerSim: pr.sim ? Object.assign({ at: 0 }, pr.sim) : null, math340: m3, polymath: pmSnapshot(), life: lifeSnapshot(), devices: {} }; }
 /* for the sync file. Goals and tasks are left out here unless the caller locks them before they go (lifeTo) */
 function syncOut(life) { var x = syncLocal(); x.life = life ? lifeSnapshot(true) : null; return x; }
-function saveBackup() { var blob = new Blob([JSON.stringify(syncLocal(), null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ascend-backup-" + todayKey() + ".json"; a.click(); try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
+/* a calendar link is a secret, so the file gets none. Restoring merges, so the links on a device stay */
+function backupData() { var x = syncLocal(); if (x.life) x.life.feeds = {}; return x; }
+function saveBackup() { var blob = new Blob([JSON.stringify(backupData(), null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ascend-backup-" + todayKey() + ".json"; a.click(); try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
 function syncApply(merged) {
   var before = hsCanon(syncLocal());
   hubHydrate(merged.hub); saveRelease(); saveNow(); pmApplySync(merged.polymath); lifeApplySync(merged.life);
@@ -538,7 +543,7 @@ function syncNow(why) {
 function syncFlush() { if (!sync.token || !sync.auto || !sync.gist || !sync.remote || !sync.dirty) return; try { var merged = hsMergeAll(syncOut(false), sync.remote); merged.life = sync.held || lifeBox && lifeBox.out || null; if (!merged.life && lifeLock.key) return; hubWriteGist(sync.token, sync.gist, merged, true); } catch (e) {} }
 function drawSyncPill() { var p = $("syncPill"); if (!p) return; p.className = "spill " + (sync.token ? sync.state : "off"); p.innerHTML = "<i></i><span>" + (!sync.token ? "Sync off" : sync.state === "busy" ? "Syncing" : sync.state === "error" ? "Sync error" : "Synced " + (sync.at ? fmtAgo(sync.at) : "")) + "</span>"; p.title = !sync.token ? "Sync is off" : sync.state === "error" ? sync.msg : "Synced " + (sync.at ? fmtAgo(sync.at) : ""); }
 function drawSync(box) {
-  box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>One private GitHub gist carries the hub, PokerPro, Math 340, Polymath, goals and tasks between your Mac, iPad and iPhone. Each device merges, never overwrites, so you can work offline on any of them and they converge when they reconnect.</p></div></div>';
+  box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>One private GitHub gist carries the hub, PokerPro, Math 340, Polymath, goals, tasks and grades between your Mac, iPad and iPhone. Each device merges, never overwrites, so you can work offline on any of them and they converge when they reconnect.</p></div></div>';
   var st = el("div", "sstat " + (sync.token ? sync.state : "off"));
   st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
   box.appendChild(st);
@@ -556,14 +561,14 @@ function drawSync(box) {
     if (sync.remote && sync.remote.devices) { var dv = el("div", "devs"); Object.keys(sync.remote.devices).forEach(function (k) { var d = sync.remote.devices[k]; dv.innerHTML += '<div><span>' + esc(d.name) + (k === sync.device.id ? " (this one)" : "") + '</span><small>' + fmtAgo(d.seen) + '</small></div>'; }); tk.appendChild(el("div", "ph", "<h3>Devices</h3>")); tk.appendChild(dv); }
   }
   g.appendChild(tk);
-  var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">A JSON file with everything: the hub, PokerPro\'s three saved keys, the Math 340 store, Polymath, and your goals, tasks and check-ins in readable form, so keep the file somewhere private. Restoring merges rather than overwrites.</p>';
+  var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">A JSON file with everything: the hub, PokerPro\'s three saved keys, the Math 340 store, Polymath, and your goals, tasks, check-ins and grades in readable form, so keep the file somewhere private. Restoring merges rather than overwrites.</p>';
   var br = el("div", "row"); br.appendChild(btn("Download backup", "ghost sm", saveBackup));
   var fi = el("input"); fi.type = "file"; fi.accept = ".json,application/json"; fi.style.display = "none"; fi.onchange = function () { var f = fi.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { try { var st = JSON.parse(rd.result); syncApply(hsMergeAll(syncLocal(), hsNorm(st))); toast("<b>Restored.</b> Merged with what was here.", "goal"); route(); } catch (e) { toast("That file could not be read.", ""); } }; rd.readAsText(f); };
   br.appendChild(btn("Restore from file", "ghost sm", function () { fi.click(); })); br.appendChild(fi); bk.appendChild(br);
   bk.innerHTML += '<div class="ph" style="margin-top:16px"><h3>Settings</h3></div>';
   var cf = el("div", "row"); cf.appendChild(btn("Confidence prompt: " + (HUB.gstate.conf !== false ? "on" : "off"), "ghost sm", function () { HUB.gstate.conf = HUB.gstate.conf === false; HUB.gstate.confAt = Date.now(); saveSoon(); route(); })); bk.appendChild(cf);
   bk.appendChild(el("p", "pnote", "The prompt after each answer (guessing / fairly sure / sure) builds a calibration score. Turn it off for speed."));
-  var wipe = btn("Clear all hub progress", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear all hub progress"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Hub progress cleared. PokerPro, Math 340, Polymath, goals and tasks keep theirs.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);
+  var wipe = btn("Clear all hub progress", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear all hub progress"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Hub progress cleared. PokerPro, Math 340, Polymath, goals, tasks and grades keep theirs.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);
   if (saveHold) {
     bk.appendChild(el("p", "pnote", "<b>The saved copy on this device could not be read.</b> It is kept in this browser as <code>" + esc(HUB_KEY) + ".corrupt</code> and nothing is written over it until you choose: sync (merges what the gist has), restore a backup file, or start fresh."));
     var fresh = btn("Start fresh on this device", "danger sm", function () { saveRelease(); hubHydrate({ epoch: Date.now(), gstate: { primed: true, goalAt: Date.now() } }); saveNow(); syncSoon(); toast("Started fresh. The unreadable copy is still in this browser's storage.", ""); route(); });
@@ -603,11 +608,11 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.
   gmCheckTrophies(); drawSyncPill(); drawThemeBtn();
   route();
   if (sync.token && sync.auto) syncNow("on open");
-  whoopFetch(); worldFetch(); if (lifeLock.key) lifeReady();
-  setInterval(function () { worldFetch(); }, 60 * 1000);
+  whoopFetch(); healthFetch(); worldFetch(); feedFetch(); if (lifeLock.key) lifeReady();
+  setInterval(function () { worldFetch(); feedFetch(); }, 60 * 1000);
   setInterval(function () { if (sync.token && sync.auto && !sync.busy) syncNow("every 5 minutes"); }, 5 * 60 * 1000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); worldFetch(); } });
-  window.addEventListener("online", function () { whoopFetch(); worldFetch(true); if (sync.token && sync.auto) syncNow("back online"); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); healthFetch(); worldFetch(); feedFetch(); } });
+  window.addEventListener("online", function () { whoopFetch(); healthFetch(); worldFetch(true); feedFetch(); if (sync.token && sync.auto) syncNow("back online"); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sync.token && sync.auto) syncNow("back to the tab"); });
   /* another tab, or PokerPro in its frame, saved: the numbers on Today and School change; a course page mid-session is left alone (its store rereads first) */
   window.addEventListener("storage", function (e) {

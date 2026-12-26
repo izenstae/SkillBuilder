@@ -7,12 +7,16 @@
    GET /latest  (key) headlines, prices with a year behind them, and the economic calendar
    GET /live    (key) the prices of this moment, at most ten seconds old
    GET /day?id=spy  (key) one price through its last trading day
+   POST /calendar  (key) a linked calendar's file (calendar.js)
+   GET /holdings?s=AAPL,BRK.B  (key) prices for the Portfolio page
    /push...     (key) reminders on your phone, in push.js
 
    Two free keys of your own switch on the rest: FINNHUB_KEY for US prices in real time, FRED_KEY for the figures in the
    economic calendar. Without them, prices are Yahoo's, which can lag, and the calendar has dates only.
    One Durable Object keeps the last good copy. A source that fails keeps what it last gave, with its own older date. */
+import { calendar } from "./calendar.js";
 import { schedule, figures, shown, nyDay } from "./econ.js";
+import { holdings, tickers } from "./holdings.js";
 import { Push } from "./push.js";
 
 const DJ = "https://feeds.content.dowjones.io/public/rss/";
@@ -101,7 +105,7 @@ async function load(url) {
   return r.text();
 }
 export class Store {
-  constructor(ctx, env) { this.db = ctx.storage; this.env = env; this.run = this.ask = this.now = null; this.push = new Push(ctx.storage, env); }
+  constructor(ctx, env) { this.db = ctx.storage; this.env = env; this.run = this.ask = this.now = null; this.push = new Push(ctx.storage, env); this.held = new Map(); }
   alarm() { return this.push.tick(Date.now()); }
   async fetch(req) {
     const url = new URL(req.url), route = req.method + " " + url.pathname;
@@ -112,6 +116,7 @@ export class Store {
     const key = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
     if (!this.env.APP_KEY || this.env.APP_KEY.length < 20) return json({ error: "setup" }, 500);
     if (!(await same(key, this.env.APP_KEY))) return json({ error: "key" }, 401);
+    if (route === "POST /calendar") return calendar(req, head, json);
     if (/^\/push(\/|$)/.test(url.pathname)) return this.push.fetch(route, req, json);
     if (route === "GET /live") {
       if (!this.now || Date.now() - this.now.at >= LIVE) { this.ask = this.ask || live(this.now, load, Date.now(), this.env.FINNHUB_KEY).then(n => { this.now = n; }).finally(() => { this.ask = null; }); await this.ask; }
@@ -121,6 +126,7 @@ export class Store {
       const id = url.searchParams.get("id"); if (!Object.hasOwn(PRICES, id)) return json({ error: "path" }, 404);
       try { return json({ id, h: parseDay(JSON.parse(await load("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(PRICES[id]) + "?range=1d&interval=5m"))) }); } catch (e) { return json({ error: "sources" }, 502); }
     }
+    if (route === "GET /holdings") return json({ quotes: await holdings(tickers(url.searchParams.get("s")), this.held, load, Date.now(), parsePrice) });
     if (route !== "GET /latest") return json({ error: "path" }, 404);
     /* two devices asking at once share one round of fetches */
     this.run = this.run || this.latest().finally(() => { this.run = null; });

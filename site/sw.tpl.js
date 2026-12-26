@@ -36,8 +36,9 @@ self.addEventListener("fetch", function (e) {
   if (/\/world\/latest\.json$/.test(new URL(req.url).pathname)) return;   /* the day's numbers: always the network; the app keeps its own last copy */
   if (req.mode === "navigate" || /\.html$/.test(new URL(req.url).pathname) || /\/$/.test(new URL(req.url).pathname)) {
     e.respondWith(fetch(req).then(function (res) {
-      if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
-      return res;
+      if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); return res; }
+      /* an error page (the site is down, or its address moved): the saved copy opens instead, so the progress on this device stays in reach */
+      return caches.match(req).then(function (hit) { return hit || res; });
     }).catch(function () {
       /* caches.match resolves undefined on a miss, so the fallbacks have to be chained, not ||'d */
       return caches.match(req).then(function (hit) {
