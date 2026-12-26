@@ -20,7 +20,8 @@ Each section's title opens its own page.
 - **Health**: the morning's recovery, sleep and strain from WHOOP, with the one thing most worth doing about it. Its pages show each morning's numbers against your own usual, your nights, your training, and what your own days say works for you. A sleep or training goal counts itself. Health numbers stay in that browser.
 - **Markets**: live prices while the page is open. The Markets page has a graph and one plain sentence for every number.
 - **Economic calendar**: today's releases with their times, then their figures once they are out, each against the one before and with a graph of its past.
-- **Portfolio**: import the positions file you download from Schwab, and add your Bitcoin. It shows what it is worth, the day's change and your mix. Amounts stay hidden until you ask, the file is read on your device, and there is no link to your Schwab login.
+- **Finances**: your money in a company's statements: an income statement by line (your job, dividends, rent, gym, groceries), a balance sheet, a cash flow, a budget and the ratios a lender looks at. Every line opens to who it was and each entry. Bring in the CSV your bank or card gives you, or type entries in. It shows the cash you can really use after cards and bills, and makes each card's due day a deadline. Files are read on your device, and nothing signs in to your bank.
+- **Portfolio**, inside Finances: import the positions file you download from Schwab, and add your Bitcoin. It shows what it is worth, the day's change and your mix. Amounts stay hidden until you ask, the file is read on your device, and there is no link to your Schwab login.
 - **News**: headlines from The Wall Street Journal and ESPN. Stories open on their own sites.
 - **Study**: what to do next, the day to scale, and Skill Builder's tracks.
 

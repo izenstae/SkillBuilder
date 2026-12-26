@@ -28,7 +28,7 @@ async function worldFetch(force) {
   }
   worldBusy = false; if (typeof remindSoon === "function") remindSoon();
   if (JSON.stringify(WORLD) !== was) worldSaveNow();
-  if ((view === "home" || view === "world") && !lifeEditing() && (force || JSON.stringify(WORLD) !== was)) lifeRedraw();
+  if ((view === "home" || view === "world" || folioOn()) && !lifeEditing() && (force || JSON.stringify(WORLD) !== was)) lifeRedraw();
   worldLive();
 }
 async function newsGet(path) {
@@ -62,7 +62,7 @@ function worldAge(W) { return wdLate(W, Date.now()) ? "Saved copy from " + fmtAg
 /* ---- on the front page ---- */
 function drawHomeMarkets(box) {
   var W = worldNow(); if (!W) return; var s = el("section", "mband"); s.setAttribute("aria-label", "Markets");
-  s.innerHTML = '<div class="sech2"><h3><a href="#/world/markets">Markets</a></h3><span>' + worldAge(W) + '</span></div><div class="wnums">' + worldNums(W, 6).map(function (q) { return worldNum(q); }).join("") + "</div>" + folioLine(); box.appendChild(s);
+  s.innerHTML = '<div class="sech2"><h3><a href="#/world/markets">Markets</a></h3><span>' + worldAge(W) + '</span></div><div class="wnums">' + worldNums(W, 6).map(function (q) { return worldNum(q); }).join("") + "</div>"; box.appendChild(s);
 }
 /* the economic calendar: today's releases, each with its hour and then its figures; on a day without any, the next one */
 function worldEvents(W, from, to) { return W ? W.cal.filter(function (e) { var k = dayKey(e.at); return k >= from && k <= to; }) : []; }
@@ -164,10 +164,9 @@ function drawWorld(box, sub, id) {
   var W = worldNow(), c = newsCfg(), mk = sub === "markets";
   if (sub === "n" && WORLD_SERIES[id]) { drawNumber(box, W, id); worldFetch(); return; }
   if (sub === "e" && WORLD_EVENTS[id]) { drawEvent(box, W, id); worldFetch(); return; }
-  var ec = sub === "calendar", pf = sub === "portfolio", at = mk ? "/markets" : ec ? "/calendar" : pf ? "/portfolio" : "";
-  box.innerHTML = '<div class="vhead"><div><h1>' + (mk ? "Markets" : ec ? "Economic calendar" : pf ? "Portfolio" : "News") + "</h1><p>" + (pf ? "What you hold, at the latest prices. Amounts stay hidden until you ask for them." : W ? worldAge(W) + ". " + (mk ? "Open a number for its past and what it means." : ec ? "Each release changes from its hour to its figures once they are out." : "Stories open on their own site.") : "") + "</p></div></div>";
-  var nav = el("nav", "subnav"); nav.setAttribute("aria-label", "News and markets"); nav.innerHTML = [["", "News"], ["/markets", "Markets"], ["/portfolio", "Portfolio"], ["/calendar", "Economic calendar"], ["/setup", "Sources"]].map(function (t) { return '<a href="#/world' + t[0] + '"' + (t[0] === at ? ' aria-current="page"' : "") + ">" + t[1] + "</a>"; }).join(""); box.appendChild(nav);
-  if (pf) { drawFolio(box); worldFetch(); return; }
+  var ec = sub === "calendar", at = mk ? "/markets" : ec ? "/calendar" : "";
+  box.innerHTML = '<div class="vhead"><div><h1>' + (mk ? "Markets" : ec ? "Economic calendar" : "News") + "</h1><p>" + (W ? worldAge(W) + ". " + (mk ? "Open a number for its past and what it means." : ec ? "Each release changes from its hour to its figures once they are out." : "Stories open on their own site.") : "") + "</p></div></div>";
+  var nav = el("nav", "subnav"); nav.setAttribute("aria-label", "News and markets"); nav.innerHTML = [["", "News"], ["/markets", "Markets"], ["/calendar", "Economic calendar"], ["/setup", "Sources"]].map(function (t) { return '<a href="#/world' + t[0] + '"' + (t[0] === at ? ' aria-current="page"' : "") + ">" + t[1] + "</a>"; }).join(""); box.appendChild(nav);
   if (!W) box.appendChild(el("div", "empty", "Nothing has arrived on this device yet. It loads the next time you are online, and stays here for when you are not."));
   else if (ec) drawEcon(box, W);
   else if (mk) {
