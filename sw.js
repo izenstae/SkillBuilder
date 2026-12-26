@@ -1,7 +1,7 @@
 /* Ascend service worker: the hub, PokerPro and the Math 340 tool all work offline after one visit.
    Pages: network first (the newest version when online), falling back to the cache. Everything else: cache first.
    The cache name carries a hash of the build, so a new build replaces the old cache on the next load. */
-var CACHE = "skillbuilder-4215309ec8";
+var CACHE = "skillbuilder-7306be6159";
 var CORE = [
  "./",
  "./index.html",
