@@ -18,8 +18,8 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;   /* sync and fonts go straight to the network */
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then(function (res) {
-      if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put("./index.html", copy); }); }
-      return res;
+      if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put("./index.html", copy); }); return res; }
+      return caches.match("./index.html").then(function (hit) { return hit || res; });   /* an error page: the saved copy opens instead */
     }).catch(function () { return caches.match("./index.html"); }));
     return;
   }

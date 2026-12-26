@@ -1,7 +1,7 @@
 /* Ascend service worker: the hub, PokerPro and the Math 340 tool all work offline after one visit.
    Pages: network first (the newest version when online), falling back to the cache. Everything else: cache first.
    The cache name carries a hash of the build, so a new build replaces the old cache on the next load. */
-var CACHE = "skillbuilder-00398450b9";
+var CACHE = "skillbuilder-dc8eab8c80";
 var CORE = [
  "./",
  "./index.html",
@@ -128,8 +128,9 @@ self.addEventListener("fetch", function (e) {
   if (/\/world\/latest\.json$/.test(new URL(req.url).pathname)) return;   /* the day's numbers: always the network; the app keeps its own last copy */
   if (req.mode === "navigate" || /\.html$/.test(new URL(req.url).pathname) || /\/$/.test(new URL(req.url).pathname)) {
     e.respondWith(fetch(req).then(function (res) {
-      if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
-      return res;
+      if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); return res; }
+      /* an error page (the site is down, or its address moved): the saved copy opens instead, so the progress on this device stays in reach */
+      return caches.match(req).then(function (hit) { return hit || res; });
     }).catch(function () {
       /* caches.match resolves undefined on a miss, so the fallbacks have to be chained, not ||'d */
       return caches.match(req).then(function (hit) {
