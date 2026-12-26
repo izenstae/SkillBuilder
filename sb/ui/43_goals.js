@@ -21,6 +21,7 @@ function lifeSave() {
   try { var raw = STORE.get(LIFE_KEY); if (raw) LIFE = lfMerge(JSON.parse(raw), LIFE); } catch (e) {}
   try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; drawSaveTag(); return; }
   if (lifeLock.key) { lifeReady(); if (typeof syncSoon === "function") syncSoon(); }
+  if (typeof remindSoon === "function") remindSoon();
 }
 function lifeLockSave() { try { STORE.set(LIFE_LOCK, JSON.stringify(lifeLock)); } catch (e) { saveState = "error"; drawSaveTag(); } }
 function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
@@ -130,7 +131,7 @@ function lifeTodoRow(t) {
 function drawTaskPage(box) {
   var today = todayKey(), all = lfList(LIFE, "todos"), ideas = all.filter(function (t) { return t.idea; }), open = all.filter(function (t) { return !t.done && !t.idea; }), steps = lfSteps(LIFE).filter(function (s) { return !LIFE.goals[s.g].done; });
   var due = plDueAll(HUB.plan, today).filter(function (d) { return d.key <= lfAdd(today, 14); });
-  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Tasks</div><div class="vhead"><div><h1>Tasks</h1><p>' + (open.length ? plural(open.length, "task") + " open." : "Nothing open.") + " Goal steps and what your calendar says is due are here too.</p></div></div>";
+  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Tasks</div><div class="vhead"><div><h1>Tasks</h1><p>' + (open.length ? plural(open.length, "task") + " open." : "Nothing open.") + " Goal steps and what your calendar says is due are here too. <a href=\"#/reminders\">Get deadlines on your phone</a>.</p></div></div>";
   var add = el("section", "panel"); add.appendChild(lifeAddTask()); add.firstChild.style.marginBottom = 0; box.appendChild(add);
   var g = el("div", "tcols");
   function sec(name, pick) {
@@ -258,9 +259,9 @@ function lifeState() { var k = lifeLock.key, s = lifeLock.seen; return s && s.at
 function drawLock(box) {
   var p = el("section", "panel"), st = lifeState(), f = el("form", "row lockf"), i = el("input"), note = el("p", "pnote"), there = st === "locked", b = btn(there ? "Unlock" : "Lock and sync", "go", null); p.id = "lifelock"; p.style.marginTop = "18px"; note.setAttribute("role", "status");
   p.innerHTML = '<div class="sech2"><h3>Private when it syncs</h3></div>'; box.appendChild(p);
-  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks and check-ins are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
-  if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks and check-ins stay on this device.")); return; }
-  p.appendChild(el("p", "pnote", there ? "Your goals, tasks and check-ins from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks and check-ins stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
+  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins and your portfolio are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
+  if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks, check-ins and your portfolio stay on this device.")); return; }
+  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins and portfolio from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks, check-ins and your portfolio stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
   i.type = "password"; i.autocomplete = there ? "current-password" : "new-password"; i.placeholder = "Passphrase"; i.setAttribute("aria-label", "Passphrase for goals and tasks"); b.type = "submit"; f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
   if (there) { var o = btn("I lost it", "ghost sm", function () { if (!o.dataset.armed) { o.dataset.armed = "1"; o.textContent = "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }); p.appendChild(o); }
   f.onsubmit = async function (e) {
