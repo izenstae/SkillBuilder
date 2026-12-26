@@ -31,7 +31,7 @@ function drawNav() {
 /* Skill Builder: skills, school and the library share the Learn tab */
 function learnTabs(box, cur) {
   var d = learnDue(), n = el("nav", "subnav"); n.setAttribute("aria-label", "Learn");
-  n.innerHTML = [["skills", "Skills", d.skills], ["school", "School", d.school], ["library", "Library", 0]].map(function (t) { return '<a href="#/' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + (t[2] ? ' <span class="nbadge">' + t[2] + "</span>" : "") + "</a>"; }).join("");
+  n.innerHTML = [["skills", "Skills", d.skills], ["school", "School", d.school], ["school/grades", "Grades", 0], ["library", "Library", 0]].map(function (t) { return '<a href="#/' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + (t[2] ? ' <span class="nbadge">' + t[2] + "</span>" : "") + "</a>"; }).join("");
   var h = box.querySelector(".vhead"); box.insertBefore(n, h ? h.nextSibling : box.firstChild);
 }
 window.addEventListener("hashchange", function () { if (location.hash !== curHash) route(); });
@@ -53,7 +53,7 @@ function route() {
     else if (view === "skills") drawSkills(main);
     else if (view === "c") drawCourse(main, parts[1], parts[2] || "learn", parts[3]);
     else if (view === "poker") drawPoker(main, parts.slice(1));
-    else if (view === "school") drawSchool(main, parts[1], parts[2]);
+    else if (view === "school") drawSchool(main, parts[1], parts[2], parts[3]);
     else if (view === "quant") drawQuant(main, parts[1]);
     else if (view === "polymath") drawPolymath(main, parts.slice(1));
     else if (view === "library") drawLibrary(main, parts[1] || "all");
@@ -77,6 +77,7 @@ function route() {
 function trackOnScreen(parts) {
   if (view === "c") return parts[1];
   if (view === "poker" || view === "quant" || view === "polymath") return view;
+  if (view === "school" && parts[1] === "grades") return parts[2] && parts[2] !== "new" ? "school:" + parts[2] : null;
   if (view === "school") return parts[1] ? "school:" + parts[1] : null;
   return view === "drill" ? (cp || sess || freeSel).course || null : null;
 }

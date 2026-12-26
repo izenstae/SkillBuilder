@@ -323,7 +323,7 @@ function plPlace(S, wins, blocks, from) {
                         field: { left (minutes), by: [skills whose study counts toward it], label, href } } }
    done: { skillId: minutes already studied today }  (they come off the budget)
    dayKey: "2026-10-06" (for the rotation memory in S.lastNew / S.lastApply, and that date's imported events)
-   opts: { fixed: blocks that are on the day whatever the budget says (school, assignments), spent: minutes of school work done today,
+   opts: { fixed: blocks that are on the day whatever the budget says (school, assignments; one marked soft only takes room that is left), spent: minutes of school work done today,
            from: minutes into the day it is now, marked: function (block), today: the real today when dayKey is a later day,
            fits: { ok(skill), take(skill) } whether the weeks ahead can hold the reviews its next lesson brings (sb/week.js) } */
 var PL_SIT = 25;   /* minutes of reviews in one skill in one day; the rest of a backlog waits */
@@ -344,6 +344,14 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   function live(b) { return !b.deferred && !b.done; }
   function sum(list) { return list.reduce(function (a, b) { return a + b.min; }, 0); }
   var B = plBudget(S, wd, dayKey, opts.today, sum(fixed.filter(function (b) { return (b.kind === "homework" || b.kind === "step") && !b.done; }))), budget = B.minutes, small = S.minBlock || 8;
+  /* extra practice in a course below its grade (soft): half of what school and today's study leave of the limit at most, none on a game or travel day */
+  var firm = (opts.spent || 0) + sum(fixed.filter(function (b) { return !plOutside(b) && (b.marked || live(b) && !b.soft); })) + Object.keys(done).reduce(function (a, id) { return a + (demand[id] && plPriority(S, id) > 0 ? done[id] || 0 : 0); }, 0);
+  fixed = fixed.filter(function (b) { return !b.soft; }).concat(fixed.filter(function (b) { return b.soft; }));
+  fixed.forEach(function (b) {
+    if (!b.soft || !live(b)) return;
+    var m = Math.min(b.min, Math.floor((budget - firm) / 2));
+    if (B.light || m < small) { b.deferred = true; b.why = B.light ? "Not on a light day." : "The day is full without it."; } else { b.min = m; firm += m; }
+  });
   /* a block ticked by hand still took its time; one finished in the app is already in the minutes done */
   var taken = (opts.spent || 0) + sum(fixed.filter(function (b) { return !plOutside(b) && (live(b) || b.marked); }));
   var pr = function (id) { return plPriority(S, id); };   /* a track missing from the map is normal (2), not paused */
@@ -495,7 +503,7 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   plPlace(S, plFree(S, wd, dayKey), blocks, opts.from);
   blocks.forEach(function (b) {
     if (!live(b) || b.at) return;
-    if (fixed.indexOf(b) >= 0) { b.nofit = true; return; }
+    if (fixed.indexOf(b) >= 0 && !b.soft) { b.nofit = true; return; }
     b.deferred = true; b.why = "No free window left today holds it.";
   });
   blocks.forEach(function (b) { if (b.kind === "review" && b.total && !b.done) waiting += b.deferred ? b.total : b.total - b.min; if (b.again && live(b)) waiting = Math.max(0, waiting - b.min); delete b.n; delete b.shrink; });
