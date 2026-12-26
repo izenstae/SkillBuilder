@@ -2,7 +2,7 @@
 var vm = require("vm"), fs = require("fs"), path = require("path");
 var ctx = { console: console };
 vm.createContext(ctx);
-["src/ease.js", "sb/lang.js", "sb/core.js", "sb/lang_ease.js", "sb/sv_data.js", "sb/sv_more.js", "sb/sv_course.js", "sb/he_data.js", "sb/he_data2.js", "sb/he_words.js", "sb/he_more.js", "sb/he_course.js", "sb/es_data.js", "sb/es_words.js", "sb/es_more.js", "sb/es_course.js"].forEach(function (f) {
+["src/ease.js", "sb/lang.js", "sb/core.js", "sb/lang_ease.js", "sb/sv_data.js", "sb/sv_read.js", "sb/sv_more.js", "sb/sv_course.js", "sb/he_data.js", "sb/he_data2.js", "sb/he_words.js", "sb/he_read.js", "sb/he_more.js", "sb/he_course.js", "sb/es_data.js", "sb/es_words.js", "sb/es_read.js", "sb/es_more.js", "sb/es_course.js"].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f });
 });
 var n = 0, fails = 0;

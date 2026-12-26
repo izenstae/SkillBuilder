@@ -33,7 +33,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.goto(base + "#/home", { waitUntil: "load" });
   await page.waitForTimeout(300);
   ok((await text()).indexOf("Today") >= 0 || (await text()).indexOf("plan") >= 0, "home draws");
-  const routes = ["#/calendar/week", "#/calendar/forecast", "#/calendar/month", "#/calendar/settings", "#/skills", "#/school", "#/quant",
+  const routes = ["#/calendar/week", "#/calendar/forecast", "#/calendar/month", "#/calendar/settings", "#/skills", "#/school", "#/quant", "#/c/quant", "#/c/quant/practice", "#/c/quant/level", "#/c/quant/library", "#/c/quant/learn/qf_bayes",
     "#/school/math340", "#/school/math340/flashcards", "#/school/math340/practice", "#/school/math340/exam", "#/school/math340/reference", "#/school/math340/schedule", "#/school/math340/progress", "#/library/all", "#/library/glossary", "#/library/reading", "#/library/method", "#/sync", "#/method",
     "#/c/chess", "#/c/chess/practice", "#/c/chess/apply", "#/c/chess/apply/rush", "#/c/chess/level", "#/c/chess/library", "#/c/chess/library/glossary", "#/c/chess/library/reading",
     "#/c/sv", "#/c/sv/practice", "#/c/sv/apply", "#/c/sv/apply/listen", "#/c/sv/apply/write", "#/c/sv/apply/log", "#/c/sv/level", "#/c/sv/library",
@@ -188,7 +188,10 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   for (let i = 0; i < 14; i++) { const st = await page.evaluate(() => ({ cp: !!cp, answered, done: !document.querySelector(".cpdone").hidden })); if (st.done || !st.cp) break; if (st.answered) { await page.evaluate(() => advance()); await page.waitForTimeout(60); continue; } await page.evaluate(() => submit(q.answer)); await page.waitForTimeout(60); if (await page.evaluate(() => !!(q && q.confPending))) await page.evaluate(() => pickConfidence("s")); }
   ok(await page.evaluate(() => !!progress["es:es_sounds"] && !!progress["es:es_stress"]), "placement passed stage 0 of Spanish");
   /* the quant game runs: Zetamac takes a right answer as it is typed, no Enter */
-  await go("#/quant/sprint"); await page.click("text=Start");
+  await go("#/c/quant/apply"); ok((await text()).indexOf("Guided") >= 0, "a game never played starts at the Guided step");
+  await go("#/quant/sprint"); await page.click("text=Start"); await page.waitForTimeout(100);
+  ok(await page.evaluate(() => qrun.step === 1 && document.getElementById("qtip").textContent.length > 5), "the Guided step shows the method");
+  await page.evaluate(() => { qrun = null; qstep.sprint = 4; qstep.optiver = 4; route(); }); await page.click("text=Start");
   await page.waitForTimeout(100);
   await page.evaluate(() => { for (let i = 0; i < 5; i++) { const inp = document.getElementById("qinp"); inp.value = String(qrun.q.a); inp.dispatchEvent(new Event("input")); } qrun.end = Date.now() - 1; });
   await page.waitForTimeout(300);

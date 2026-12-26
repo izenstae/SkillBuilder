@@ -42,5 +42,28 @@ ok(Q.qtPlayedToday(S, "k", function () { return "k"; }), "played today");
 /* runs from the old, easier tier ladder stay stored but never count */
 var S2 = Q.qtNew(); S2.runs.push({ t: 1, g: "sprint", tier: 0, score: 90, n: 90 }); S2.best["sprint:0"] = 90;
 ok(Q.qtHistory(S2, "sprint").length === 0 && Q.qtBest(S2, "sprint") === 0 && Q.qtLevel(S2).score === 0, "old-ladder runs are left out of history, best and level");
+/* the steps: every lower step gives checkable questions with its own record, and Full is the game as it was */
+Q.QT_GAMES.forEach(function (G) {
+  ok(Q.QT_STEPS[G.id].length === 3, G.id + " has three steps below Full");
+  ok(Q.qtAt(G.id, 4).ver === G.ver && Q.qtAt(G.id, 4).target === G.target && Q.qtAt(G.id, 4).set === G.set, G.id + " Full is unchanged");
+  [1, 2, 3].forEach(function (st) {
+    var A = Q.qtAt(G.id, st);
+    ok(A.ver === 100 + st && A.target > 0 && A.about !== G.about, G.id + " step " + st + " has its own record and target");
+    for (var k = 0; k < 300; k++) {
+      var q = Q.qtQuestion(G.id, { rnd: rnd, step: st });
+      ok(isFinite(q.a) && q.expl && !/undefined|NaN/.test(q.q + q.expl), G.id + " step " + st + " well formed: " + JSON.stringify(q));
+      if (q.choices) ok(new Set(q.choices).size === 4 && q.choices[q.ci] === q.show, G.id + " step " + st + " four options with the answer: " + q.choices.join(" | "));
+      else ok(Q.qtCheck(q, String(q.a)), G.id + " step " + st + " accepts its answer: " + q.q);
+      if (st === 1) ok(Q.QT_TIPS[q.kind], G.id + " Guided has a method for " + q.kind);
+    }
+  });
+});
+var S3 = Q.qtNew(); ok(Q.qtStepFor(S3, "sprint") === 1, "a game never played starts at Guided");
+[25, 26, 27].forEach(function (v, i) { Q.qtRecord(S3, "sprint", v, v, i + 1, 1); });
+ok(Q.qtStepFor(S3, "sprint") === 2, "three runs at the target move up a step");
+ok(Q.qtBest(S3, "sprint") === 0 && Q.qtBest(S3, "sprint", 1) === 27 && Q.qtHistory(S3, "sprint").length === 0, "a Guided run never counts as the real game");
+var l3 = Q.qtLevel(S3).score; ok(l3 > 4 && l3 < 4.2, "Guided at the target is worth a quarter of one game: " + l3);
+Q.qtRecord(S3, "sprint", 6, 6, 10); ok(Q.qtLevel(S3).score === l3 && Q.qtStepFor(S3, "sprint") === 4, "a poor run at Full never lowers the level, and Full is where the player now is");
+ok(Q.qtStepFor(S, "sprint") === 4, "runs saved before there were steps stay at Full");
 console.log("quant: " + (n - fails) + "/" + n + " passed");
 if (fails) process.exit(1);
