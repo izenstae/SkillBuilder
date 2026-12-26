@@ -2,21 +2,49 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PokerPro &middot; Learn poker like a trader</title>
-<meta name="theme-color" content="#141A24">
+<meta name="theme-color" content="#0F1B3D">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<script>
+/* the theme before the first paint: the hub's when this page is its frame, else the one picked in the hub, else the system's */
+(function(){
+  var r = document.documentElement, t = null;
+  try{ if(window.parent !== window && typeof window.parent.themeNow === "function") t = window.parent.themeNow(); }catch(e){}
+  try{ t = t || localStorage.getItem("sb-theme"); }catch(e){}
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function set(x){ r.classList.toggle("light", x === "light"); r.style.colorScheme = x === "light" ? "light" : "dark"; }
+  if(t === "light" || t === "dark") set(t);
+  else { set(mq && mq.matches ? "dark" : "light"); if(mq && mq.addEventListener) mq.addEventListener("change", function(){ if(!r.classList.contains("embedded")) set(mq.matches ? "dark" : "light"); }); }
+})();
+</script>
 <style>
+/* the hub's palette: midnight by default, ice when the page is .light (set before the first paint, below).
+   The names are this page's own: --ink is the page, --felt a card, --raise a well in it, --bone the text. */
+@font-face{font-family:"Archivo"; src:url("../fonts/archivo.woff2") format("woff2"); font-weight:100 900; font-stretch:62% 125%; font-display:swap}
 :root{
-  --ink:#141A24; --felt:#1C2431; --raise:#222C3B; --line:#2E3849;
-  --bone:#E9E5DB; --dim:#7E8AA0; --faint:#4E5A6E;
-  --green:#34A96F; --red:#D14B41; --gold:#D4A03C; --blue:#5B8CC4;
-  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ink:#0A1130; --felt:#161F4B; --raise:#24316B; --line:#28346C; --line2:#43528F;
+  --bone:#EEF2FF; --dim:#B3BEE2; --faint:#95A2CD;
+  --green:#3ECB88; --red:#FF7485; --gold:#F5B93A; --blue:#5FB0FA; --accent:#93A9FF; --onb:#0A1130;
+  --tgold:rgba(245,185,58,.16); --tgreen:rgba(62,203,136,.15); --tred:rgba(255,116,133,.15);
+  --tc:#FFC23D; --on:#0A1130;                     /* the poker track's colour, and what sits on it */
+  --table:#1B2867; --table2:#28387F; --inv:#EEF2FF; --oninv:#0A1130; --oninv2:#435077;
+  --rail:#060B22; --rail2:#A5B2DA; --railon:#22307A;
+  --sans:"Archivo",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif; --mono:var(--sans);
+  --pop:cubic-bezier(.2,1.3,.4,1); --out:cubic-bezier(.2,.8,.2,1);
+}
+:root.light{
+  --ink:#E9EFF7; --felt:#FFFFFF; --raise:#DDE6F1; --line:#D0DAE8; --line2:#A9B7CF;
+  --bone:#0F1B3D; --dim:#435077; --faint:#5A668B;
+  --green:#0B7A45; --red:#C81F36; --gold:#875800; --blue:#0A62B5; --accent:#2340E0; --onb:#fff;
+  --tgold:rgba(214,150,10,.17); --tgreen:rgba(11,122,69,.11); --tred:rgba(200,31,54,.09);
+  --tc:#F5B21A; --on:#0F1B3D;
+  --table:#0F1B3D; --table2:#26387A; --inv:#0F1B3D; --oninv:#fff; --oninv2:#C3CDE8;
+  --rail:#0F1B3D; --rail2:#AEBBE0; --railon:#26387A;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{height:100%} body{min-height:100%}
@@ -33,7 +61,7 @@ body{
 /* ---- mode chips ---- */
 .modes{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px}
 .chip{
-  font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  font-family:var(--mono); font-size:12px;
   background:transparent; color:var(--faint); border:1px solid var(--line);
   border-radius:3px; padding:6px 10px; cursor:pointer; transition:.12s;
 }
@@ -44,11 +72,11 @@ body{
 /* ---- table ---- */
 .table{background:var(--felt); border:1px solid var(--line); border-radius:5px; overflow:hidden}
 .head{display:flex; align-items:center; justify-content:space-between; padding:10px 16px; border-bottom:1px solid var(--line)}
-.eyebrow{font-size:10px; letter-spacing:.24em; text-transform:uppercase; color:var(--gold)}
+.eyebrow{font-size:12px; color:var(--gold)}
 .clock{font-size:12px; color:var(--dim); font-variant-numeric:tabular-nums}
 .clock b{color:var(--bone)}
 .decay{height:2px; background:var(--line)}
-.decay i{display:block; height:100%; width:0%; background:var(--gold); transition:background .2s}
+.decay i{display:block; height:100%; width:0%; background:var(--tc); transition:background .2s}
 .decay i.over{background:var(--red)}
 
 .body{padding:22px 16px 18px}
@@ -57,7 +85,7 @@ body{
 .facts{display:flex; flex-wrap:wrap; gap:0; border:1px solid var(--line); border-radius:4px; margin-bottom:18px}
 .fact{flex:1 1 120px; padding:10px 14px; border-right:1px solid var(--line)}
 .fact:last-child{border-right:0}
-.fact dt{font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin-bottom:3px}
+.fact dt{font-size:12px; color:var(--dim); margin-bottom:3px}
 .fact dd{font-size:17px; font-variant-numeric:tabular-nums}
 
 .lvcover{display:flex; flex-direction:column; gap:3px; padding:12px 16px; border:1px solid var(--line); border-radius:10px; margin:-6px 0 18px; font-size:13px; color:var(--dim)}
@@ -73,7 +101,7 @@ a.chip{text-decoration:none; display:inline-block}
 .calrow{display:flex; flex-direction:column; gap:8px; margin-top:6px}
 .calrow > div{display:grid; grid-template-columns:110px 1fr 48px 90px; gap:12px; align-items:center; font-size:13px; color:var(--dim)}
 .calrow i{display:block; height:8px; border-radius:4px; background:var(--line); overflow:hidden} .calrow i span{display:block; height:100%; background:var(--red)}
-.calrow i span.mid{background:var(--gold)} .calrow i span.hi{background:var(--green)}
+.calrow i span.mid{background:var(--tc)} .calrow i span.hi{background:var(--green)}
 .calrow b{color:var(--bone); text-align:right; font-variant-numeric:tabular-nums} .calrow small{color:var(--faint)}
 @media(max-width:560px){ .calrow > div{grid-template-columns:90px 1fr 44px} .calrow small{display:none} }
 .placebox{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:14px 16px; border:1px dashed var(--line); border-radius:10px; margin-bottom:16px; font-size:13.5px; color:var(--dim)}
@@ -102,7 +130,7 @@ a.chip{text-decoration:none; display:inline-block}
 /* ---- replay ---- */
 .rpspot{border:1px solid var(--line); border-radius:12px; background:var(--felt); padding:16px; margin-bottom:16px}
 .rpsh{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px} .rpb{display:flex; gap:3px; margin-left:10px}
-.ppos2{font-weight:700; font-size:13px; letter-spacing:.06em; color:var(--gold); margin-right:4px}
+.ppos2{font-weight:700; font-size:13px; color:var(--gold); margin-right:4px}
 .rpopps{display:flex; flex-direction:column; gap:4px; font-size:13px; margin-bottom:14px}
 a.act{text-decoration:none; display:inline-flex; align-items:center; justify-content:center}
 @media(max-width:1240px){ .gpill .gx{display:none} .navi{padding:8px 10px} }
@@ -115,11 +143,11 @@ button.pconcept.drill{cursor:pointer; font:inherit; font-size:12px; background:n
 button.pconcept.drill:hover{border-color:var(--gold); color:var(--bone)}
 .fxdrill{margin-top:10px}
 .rrec{display:flex; flex-direction:column; gap:4px; padding:14px 16px; border:1px solid var(--line); border-radius:10px; background:var(--felt); font-size:13.5px; color:var(--dim); margin-top:12px}
-.rrec > b{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin-bottom:2px}
+.rrec > b{font-size:12px; color:var(--faint); margin-bottom:2px}
 .rrec span b{color:var(--bone)} .rrec span b.due{color:var(--gold)}
 .rrec .row{margin-top:8px}
 .duechip.weak{background:var(--red); color:#fff}
-.sktbl{font-size:11px; color:var(--gold); text-decoration:none; margin-left:6px; white-space:nowrap}
+.sktbl{font-size:12px; color:var(--gold); text-decoration:none; margin-left:6px; white-space:nowrap}
 a.tro,a.gt{text-decoration:none} a.tro:hover{border-color:var(--gold)} a.gt:hover b{color:var(--gold)}
 .lvsk a{color:var(--bone); text-decoration:none} .lvsk a:hover{color:var(--gold)}
 
@@ -145,16 +173,16 @@ a.tro,a.gt{text-decoration:none} a.tro:hover{border-color:var(--gold)} a.gt:hove
 .gcol span{display:block; font-size:12.5px; color:var(--dim)}
 .gcol .lvbar{margin-top:7px; width:100%}
 .grank > div:last-child{flex:1}
-.gcol .gfz{font-size:11.5px; color:var(--faint); margin-top:2px}
-.ggoal{display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--faint); margin-top:6px}
+.gcol .gfz{font-size:12px; color:var(--faint); margin-top:2px}
+.ggoal{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--faint); margin-top:6px}
 .ggoal select{background:var(--ink); color:var(--bone); border:1px solid var(--line); border-radius:6px; font:12px var(--sans); padding:3px 4px; max-width:190px}
 .gflame{font-size:38px; filter:grayscale(1); opacity:.45; line-height:1} .gflame.lit{filter:none; opacity:1}
 .gbadge2{width:48px; height:48px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:20px; color:#1a1406; background:radial-gradient(circle at 35% 30%, #f3d48a, var(--gold) 60%, #8a6420)}
 .gtro{grid-column:1 / -1; border-top:1px solid var(--line); padding-top:12px}
 .gt{display:grid; grid-template-columns:1fr 120px 44px; gap:12px; align-items:center; padding:6px 0; font-size:13px; color:var(--dim)}
 .gt b{color:var(--bone); font-weight:600; margin-right:4px}
-.gt i,.tro i{display:block; height:6px; border-radius:3px; background:var(--line); overflow:hidden} .gt i span,.tro i span{display:block; height:100%; background:var(--gold)}
-.gt em,.tro em{font-style:normal; font-size:11.5px; color:var(--faint); text-align:right; font-variant-numeric:tabular-nums}
+.gt i,.tro i{display:block; height:6px; border-radius:3px; background:var(--line); overflow:hidden} .gt i span,.tro i span{display:block; height:100%; background:var(--tc)}
+.gt em,.tro em{font-style:normal; font-size:12px; color:var(--faint); text-align:right; font-variant-numeric:tabular-nums}
 @media(max-width:560px){ .gt{grid-template-columns:1fr 60px} .gt em{display:none} }
 .trogrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px}
 .tro{display:flex; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--ink); font-size:12.5px; color:var(--faint)}
@@ -166,11 +194,11 @@ a.tro,a.gt{text-decoration:none} a.tro:hover{border-color:var(--gold)} a.gt:hove
 /* ---- level ---- */
 .lvhero{display:grid; grid-template-columns:auto 1fr; gap:6px 28px; align-items:center; padding:22px; border:1px solid var(--line); border-radius:12px; background:var(--felt); margin-bottom:18px}
 .lvrate{font-size:56px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums}
-.lvrate small{display:block; font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin-top:6px}
+.lvrate small{display:block; font-size:12px; font-weight:500; color:var(--dim); margin-top:6px}
 .lvname{font-size:24px; font-weight:600}
 .lvname .up,.hlevel .up{color:var(--green); font-size:14px; margin-left:8px} .lvname .down,.hlevel .down{color:var(--red); font-size:14px; margin-left:8px}
 .lvabout{color:var(--dim); font-size:14px; margin:4px 0 10px}
-.lvbar{height:8px; border-radius:4px; background:var(--line); overflow:hidden} .lvbar span{display:block; height:100%; background:var(--gold); border-radius:4px}
+.lvbar{height:8px; border-radius:4px; background:var(--line); overflow:hidden} .lvbar span{display:block; height:100%; background:var(--tc); border-radius:4px}
 .lvcap{font-size:12px; color:var(--dim); margin-top:6px}
 @media(max-width:620px){ .lvhero{grid-template-columns:1fr} .lvrate{font-size:44px} }
 .lvgrid{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px}
@@ -181,26 +209,26 @@ a.tro,a.gt{text-decoration:none} a.tro:hover{border-color:var(--gold)} a.gt:hove
 .lvchart .grid text{fill:var(--faint); font:10px var(--sans)}
 .lvchart .ln{fill:none; stroke:var(--gold); stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
 .lvchart .dot{fill:var(--gold); stroke:var(--felt); stroke-width:2}
-.lvchart .hx{stroke:var(--dim); stroke-width:1; stroke-dasharray:3 3}
+.lvchart .hx[x1="-9"]{display:none} .lvchart .hx{stroke:var(--dim); stroke-width:1; stroke-dasharray:3 3}
 .lvtip{position:absolute; pointer-events:none; background:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px 9px; font-size:12px; white-space:nowrap; transform:translate(-50%, -110%)}
 .lvtip b{font-variant-numeric:tabular-nums}
 .lvsk{display:grid; grid-template-columns:minmax(120px, 1.3fr) 2fr 54px 54px auto; align-items:center; gap:8px 12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px}
-.lvsk.head{font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); padding-top:0}
+.lvsk.head{font-size:12px; color:var(--faint); padding-top:0}
 .lvsk .nb{text-align:right; font-variant-numeric:tabular-nums; color:var(--dim)}
 .lvsk .nb.up{color:var(--green)} .lvsk .nb.down{color:var(--red)}
-.lvsk small{display:block; color:var(--faint); font-size:11.5px}
+.lvsk small{display:block; color:var(--faint); font-size:12px}
 .lvsk .sbar{position:relative; height:10px; border-radius:3px; background:var(--line)}
 .lvsk .sbar span{position:absolute; left:0; top:0; bottom:0; border-radius:3px; background:var(--green)}
-.lvsk .sbar span.mid{background:var(--gold)} .lvsk .sbar span.lo{background:var(--red)}
+.lvsk .sbar span.mid{background:var(--tc)} .lvsk .sbar span.lo{background:var(--red)}
 .lvsk .sbar i{position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--bone); opacity:.6}
 .lvsk .sbar em{position:absolute; right:-2px; top:-2px; transform:translateX(100%); font-style:normal; font-size:12px; font-variant-numeric:tabular-nums; padding-left:6px}
 .lvsk.off{color:var(--faint)}
-.lvtag{font-style:normal; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--gold); margin-left:4px}
+.lvtag{font-style:normal; font-size:12px; font-weight:700; color:var(--gold); margin-left:4px}
 .lvsk button{font-size:12px; padding:5px 10px}
 @media(max-width:620px){ .lvsk{grid-template-columns:1fr 1.4fr auto} .lvsk .nb{display:none} }
 .lvweak{border-color:rgba(209,75,65,.5)}
 .lvm{border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; background:var(--felt)}
-details.lvm summary{display:flex; flex-wrap:wrap; align-items:center; gap:8px; cursor:pointer; list-style:none; font-size:13.5px; letter-spacing:0; text-transform:none; color:var(--bone)}
+details.lvm summary{display:flex; flex-wrap:wrap; align-items:center; gap:8px; cursor:pointer; list-style:none; font-size:13.5px; color:var(--bone)}
 details.lvm summary:before{content:none}
 #levelView .pnote a,#fromTable .pnote a{color:var(--gold)}
 details.lvm summary .pmuted{margin-left:auto}
@@ -217,23 +245,23 @@ details.lvm summary .pmuted{margin-left:auto}
 .tb-felt{fill:#1F4A36; stroke:#2C6B4D; stroke-width:3}
 .tb-arrow{fill:none; stroke:rgba(233,229,219,.45); stroke-width:2}
 .tb-head{fill:rgba(233,229,219,.5)}
-.tb-note{fill:rgba(233,229,219,.6); font:10px var(--sans); letter-spacing:.1em; text-anchor:middle; text-transform:uppercase}
+.tb-note{fill:rgba(233,229,219,.6); font:10px var(--sans); text-anchor:middle;}
 .tb-seat rect{fill:var(--raise); stroke:var(--line); stroke-dasharray:3 3}
 .tb-seat text{fill:var(--faint); font:600 13px var(--sans); text-anchor:middle}
 .tb-seat.on rect{fill:var(--bone); stroke:var(--bone); stroke-dasharray:none}
 .tb-seat.on text{fill:#111}
 .tb-seat.me rect{stroke:var(--gold); stroke-width:3}
-.tb-you{fill:var(--gold); font:700 10px var(--sans); letter-spacing:.14em; text-anchor:middle}
+.tb-you{fill:var(--gold); font:700 10px var(--sans); text-anchor:middle}
 .tb-dealer{fill:#fff; stroke:#999}
 .tb-d{fill:#111; font:700 11px var(--sans); text-anchor:middle}
 .tb-blind{fill:var(--gold); stroke:#8a6420}
 .tablekey{font-size:12px; color:var(--dim); margin-top:4px}
 .tablekey .k-d{display:inline-block; width:16px; height:16px; line-height:16px; border-radius:50%; background:#fff; color:#111; font-weight:700; font-size:10px; text-align:center}
-.tablekey .k-b{display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--gold); vertical-align:middle}
+.tablekey .k-b{display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--tc); vertical-align:middle}
 
 /* ---- cards ---- */
 .seats{display:flex; flex-wrap:wrap; gap:22px; align-items:flex-end; margin-bottom:18px}
-.seat dt{font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin-bottom:6px}
+.seat dt{font-size:12px; color:var(--dim); margin-bottom:6px}
 .hand{display:flex; gap:5px}
 .card{
   width:38px; height:52px; background:var(--bone); color:#111; border-radius:4px;
@@ -257,41 +285,39 @@ details.lvm summary .pmuted{margin-left:auto}
 .entry .u{color:var(--dim); font-size:20px; padding-left:4px}
 .entry .pre{color:var(--dim); font-size:20px; padding-right:2px}
 button.act{
-  font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+  font-family:var(--mono); font-size:12px;
   background:var(--bone); color:var(--ink); border:0; border-radius:4px; padding:12px 20px; min-height:44px; min-width:56px;
   font-weight:600; cursor:pointer; transition:background .12s, color .12s, border-color .12s, transform .06s;
 }
-button.act:hover{background:#fff}
 button.act:active{transform:translateY(1px)}
-button.act.go{background:var(--gold); color:#150f02}
-button.act.go:hover{background:#E5B455}
+button.act.go{background:var(--tc); color:var(--on)}
 button.act.ghost{background:transparent; color:var(--dim); border:1px solid var(--line)}
 button.act.ghost:hover{color:var(--bone); border-color:var(--bone)}
-button.act.call{background:var(--green); color:#08130D; padding:14px 28px; font-size:14px}
-button.act.fold{background:var(--red); color:#150605; padding:14px 28px; font-size:14px}
+button.act.call{background:var(--green); color:var(--onb); padding:14px 28px; font-size:14px}
+button.act.fold{background:var(--red); color:var(--onb); padding:14px 28px; font-size:14px}
 button:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
-.hint{font-size:11px; color:var(--faint); margin-top:10px; letter-spacing:.04em}
+.hint{font-size:12px; color:var(--faint); margin-top:10px;}
 
 /* ---- verdict ---- */
 .reveal{border-top:1px solid var(--line); padding:16px; background:var(--raise)}
 .verdict{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:14px}
-.badge{font-size:11px; letter-spacing:.16em; text-transform:uppercase; padding:3px 9px; border-radius:3px; font-weight:600}
-.badge.ok{background:var(--green); color:#08130D}
-.badge.no{background:var(--red); color:#150605}
+.badge{font-size:12px; padding:3px 9px; border-radius:3px; font-weight:600}
+.badge.ok{background:var(--green); color:var(--onb)}
+.badge.no{background:var(--red); color:var(--onb)}
 .said{font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums}
 .said b{color:var(--bone)}
-.pace{font-size:11px; letter-spacing:.1em; text-transform:uppercase; margin-left:auto}
+.pace{font-size:12px; margin-left:auto}
 .pace.fast{color:var(--gold)} .pace.slow{color:var(--faint)}
 
 /* ---- signature: the equity bar ---- */
 .gauge{margin:4px 0 16px}
 .track{position:relative; height:26px; background:var(--ink); border:1px solid var(--line); border-radius:3px; overflow:hidden}
 .fill{position:absolute; inset:0 auto 0 0; width:0; background:var(--green); transition:width .5s cubic-bezier(.2,.8,.2,1)}
-.fill.thr{background:var(--gold)}
+.fill.thr{background:var(--tc)}
 .fill.miss{background:var(--red)}
 .tick{position:absolute; top:-1px; bottom:-1px; width:2px; background:var(--bone); box-shadow:0 0 0 1px var(--ink)}
-.scale{display:flex; justify-content:space-between; font-size:10px; color:var(--faint); padding-top:4px; letter-spacing:.1em}
-.keys{display:flex; gap:16px; font-size:11px; color:var(--dim); padding-top:6px; flex-wrap:wrap}
+.scale{display:flex; justify-content:space-between; font-size:12px; color:var(--faint); padding-top:4px;}
+.keys{display:flex; gap:16px; font-size:12px; color:var(--dim); padding-top:6px; flex-wrap:wrap}
 .keys i{display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; vertical-align:baseline}
 
 /* ---- math ---- */
@@ -301,15 +327,15 @@ button:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
 
 /* ---- footer ---- */
 .split{margin-top:18px; display:flex; gap:14px; flex-wrap:wrap; justify-content:space-between; align-items:flex-start}
-.bymode{display:flex; flex-wrap:wrap; gap:14px; font-size:11px; color:var(--faint); font-variant-numeric:tabular-nums; letter-spacing:.06em}
+.bymode{display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--faint); font-variant-numeric:tabular-nums;}
 .bymode span b{color:var(--dim); font-weight:400}
 details{margin-top:22px; border-top:1px solid var(--line); padding-top:14px}
-summary{font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); cursor:pointer; list-style:none}
+summary{font-size:12px; color:var(--dim); cursor:pointer; list-style:none}
 summary::-webkit-details-marker{display:none}
 summary:before{content:"+ "; color:var(--gold)}
 details[open] summary:before{content:"- "}
 .sheet{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:18px; margin-top:16px}
-.sheet h4{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin-bottom:7px; font-weight:600}
+.sheet h4{font-size:12px; color:var(--gold); margin-bottom:7px; font-weight:600}
 .sheet p{font-size:12px; color:var(--dim); margin-bottom:3px; font-variant-numeric:tabular-nums}
 .sheet p b{color:var(--bone); font-weight:400}
 
@@ -333,17 +359,17 @@ details[open] summary:before{content:"- "}
 .lrow:focus-visible{outline:2px solid var(--gold); outline-offset:-2px}
 .lnum{
   flex:0 0 26px; height:26px; border:1px solid var(--line); border-radius:50%;
-  display:grid; place-items:center; font-size:11px; color:var(--dim);
+  display:grid; place-items:center; font-size:12px; color:var(--dim);
 }
 .lrow.done .lnum{background:var(--green); border-color:var(--green); color:var(--ink)}
 .lmain{flex:1; min-width:0}
 .lmain b{display:block; font-size:14px; font-weight:600; color:var(--bone); margin-bottom:2px}
-.lmain span{display:block; font-size:11px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.lgo{font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint)}
+.lmain span{display:block; font-size:12px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lgo{font-size:12px; color:var(--faint)}
 .lrow.done .lgo{color:var(--green)}
 .courseTop{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px}
-.courseTop h2{font-size:13px; letter-spacing:.16em; text-transform:uppercase; font-weight:600}
-.courseTop p{font-size:11px; color:var(--dim)}
+.courseTop h2{font-size:13px; font-weight:600}
+.courseTop p{font-size:12px; color:var(--dim)}
 
 /* ---- reader ---- */
 .reader{border:1px solid var(--line); border-radius:5px; background:var(--felt); overflow:hidden}
@@ -354,7 +380,7 @@ details[open] summary:before{content:"- "}
 .rbody{padding:20px}
 .rbody > *{margin-bottom:16px}
 .rbody > *:last-child{margin-bottom:0}
-.prose{font-family:var(--sans); font-size:15px; line-height:1.62; color:#CFD6E2}
+.prose{font-family:var(--sans); font-size:15px; line-height:1.62; color:var(--bone)}
 .rule{
   border-left:2px solid var(--gold); background:var(--raise); padding:12px 16px; border-radius:0 4px 4px 0;
 }
@@ -362,16 +388,16 @@ details[open] summary:before{content:"- "}
 .rule small{display:block; margin-top:8px; font-family:var(--sans); font-size:12.5px; color:var(--dim); line-height:1.55}
 .warn{
   border-left:2px solid var(--red); background:rgba(209,75,65,.07); padding:12px 16px; border-radius:0 4px 4px 0;
-  font-family:var(--sans); font-size:13.5px; line-height:1.55; color:#D9C4C2;
+  font-family:var(--sans); font-size:13.5px; line-height:1.55; color:var(--bone);
 }
 .keybox{
   border:1px dashed var(--gold); border-radius:4px; padding:12px 16px; background:rgba(212,160,60,.05);
 }
-.keybox b{display:block; font-size:9px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); margin-bottom:6px}
+.keybox b{display:block; font-size:12px; color:var(--gold); margin-bottom:6px}
 .keybox span{font-family:var(--sans); font-size:14px; line-height:1.55; color:var(--bone)}
 table.tbl{width:100%; border-collapse:collapse; font-size:13px}
 table.tbl th{
-  text-align:left; font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim);
+  text-align:left; font-size:12px; color:var(--dim);
   font-weight:400; padding:0 10px 7px; border-bottom:1px solid var(--line);
 }
 table.tbl td{padding:7px 10px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums}
@@ -381,7 +407,7 @@ table.tbl td:first-child{color:var(--dim)}
 .cap{font-family:var(--sans); font-size:12.5px; color:var(--dim); line-height:1.55; margin-top:8px}
 .ex{border:1px solid var(--line); border-radius:4px; overflow:hidden}
 .ex > h4{
-  font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--blue); font-weight:400;
+  font-size:12px; color:var(--blue); font-weight:400;
   padding:9px 14px; background:var(--raise); border-bottom:1px solid var(--line);
 }
 .exb{padding:14px}
@@ -389,11 +415,11 @@ table.tbl td:first-child{color:var(--dim)}
 .steps{list-style:none; counter-reset:s; margin-bottom:14px}
 .steps li{
   counter-increment:s; position:relative; padding:4px 0 4px 26px; font-size:13px;
-  font-variant-numeric:tabular-nums; color:#C6CEDC;
+  font-variant-numeric:tabular-nums; color:var(--bone);
 }
 .steps li:before{
   content:counter(s); position:absolute; left:0; top:4px; width:16px; height:16px; border-radius:50%;
-  background:var(--line); color:var(--dim); font-size:9px; display:grid; place-items:center;
+  background:var(--line); color:var(--dim); font-size:12px; display:grid; place-items:center;
 }
 .punch{
   font-family:var(--sans); font-size:13.5px; line-height:1.6; color:var(--bone);
@@ -406,7 +432,7 @@ table.tbl td:first-child{color:var(--dim)}
   border-radius:0 4px 4px 0; background:rgba(52,169,111,.05); overflow:hidden;
 }
 .how h4{
-  font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--green);
+  font-size:12px; color:var(--green);
   font-weight:600; padding:11px 16px 0;
 }
 .how h4 span{color:var(--dim); font-weight:400}
@@ -417,11 +443,11 @@ table.tbl td:first-child{color:var(--dim)}
 .howsteps{list-style:none; counter-reset:h; padding:6px 16px 6px; margin:0}
 .howsteps li{
   counter-increment:h; position:relative; padding:5px 0 5px 28px;
-  font-family:var(--sans); font-size:13.5px; line-height:1.55; color:#C6CEDC;
+  font-family:var(--sans); font-size:13.5px; line-height:1.55; color:var(--bone);
 }
 .howsteps li:before{
   content:counter(h); position:absolute; left:0; top:5px; width:17px; height:17px; border-radius:50%;
-  background:var(--green); color:var(--ink); font-family:var(--mono); font-size:9px; font-weight:600;
+  background:var(--green); color:var(--ink); font-family:var(--mono); font-size:12px; font-weight:600;
   display:grid; place-items:center;
 }
 .how .tip{
@@ -429,12 +455,12 @@ table.tbl td:first-child{color:var(--dim)}
   padding:10px 16px 12px; border-top:1px solid var(--line); margin-top:4px;
 }
 .how .tip b{
-  color:var(--green); font-weight:600; letter-spacing:.08em; text-transform:uppercase;
-  font-size:9.5px; margin-right:4px;
+  color:var(--green); font-weight:600;
+  font-size:12px; margin-right:4px;
 }
 
 .rfoot{padding:16px 20px; border-top:1px solid var(--line); background:var(--raise); display:flex; gap:10px; flex-wrap:wrap; align-items:center}
-.rfoot .grow{flex:1; font-size:11px; color:var(--dim)}
+.rfoot .grow{flex:1; font-size:12px; color:var(--dim)}
 .act.ghost{background:none; color:var(--dim); border:1px solid var(--line)}
 .act.ghost:hover{color:var(--bone); border-color:var(--dim)}
 
@@ -444,7 +470,7 @@ table.tbl td:first-child{color:var(--dim)}
   border:1px solid var(--gold); border-radius:4px; padding:10px 14px; margin-bottom:14px;
   background:rgba(212,160,60,.06);
 }
-.cpbar .lab{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); border:0; background:none; padding:0; margin:0}
+.cpbar .lab{font-size:12px; color:var(--gold); border:0; background:none; padding:0; margin:0}
 .cpbar .grow{flex:1; font-size:12px; color:var(--dim)}
 .pips{display:flex; gap:5px}
 .pip{width:9px; height:9px; border-radius:50%; border:1px solid var(--line)}
@@ -473,32 +499,32 @@ table.tbl td:first-child{color:var(--dim)}
 .lhead:focus-visible{outline:2px solid var(--gold); outline-offset:-2px}
 .lbadge{
   flex:0 0 24px; height:24px; border-radius:3px; background:var(--line); color:var(--dim);
-  display:grid; place-items:center; font-size:11px; font-weight:600;
+  display:grid; place-items:center; font-size:12px; font-weight:600;
 }
 .lhead.done .lbadge{background:var(--green); color:var(--ink)}
-.lstat{font-size:11px; color:var(--dim); font-variant-numeric:tabular-nums}
+.lstat{font-size:12px; color:var(--dim); font-variant-numeric:tabular-nums}
 .lcar{font-size:14px; color:var(--faint); width:12px; text-align:center}
 .llist{background:var(--ink); border-top:1px solid var(--line)}
 .llist .lrow{padding-left:32px}
-.llist .lnum{font-size:9px}
+.llist .lnum{font-size:12px}
 
 /* ---- reading ---- */
 .rgroup{
-  font-size:9px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold);
+  font-size:12px; color:var(--gold);
   padding:14px 16px 8px; border-bottom:1px solid var(--line); background:var(--raise);
 }
 .ritem{padding:12px 16px; border-bottom:1px solid var(--line)}
 .ritem:last-child{border-bottom:0}
 .ritem b{display:block; font-size:13px; margin-bottom:3px}
 .ritem span{display:block; font-family:var(--sans); font-size:12.5px; color:var(--dim); line-height:1.5}
-.ritem .rlink{display:inline-block; margin-top:7px; font-size:11px; letter-spacing:.04em; color:var(--gold); text-decoration:none; border-bottom:1px solid transparent}
+.ritem .rlink{display:inline-block; margin-top:7px; font-size:12px; color:var(--gold); text-decoration:none; border-bottom:1px solid transparent}
 .ritem .rlink:hover{border-bottom-color:var(--gold)}
 .ritem .rlink:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
 
 /* ---- drill chips by layer ---- */
 .modeRow{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px}
 .layerTag{
-  font-family:var(--mono); font-size:10px; letter-spacing:.1em; width:30px; flex:0 0 30px;
+  font-family:var(--mono); font-size:12px; width:30px; flex:0 0 30px;
   background:transparent; color:var(--faint); border:1px solid var(--line);
   border-radius:3px; padding:6px 0; cursor:pointer;
 }
@@ -510,14 +536,14 @@ table.tbl td:first-child{color:var(--dim)}
 .labTop{display:flex; flex-wrap:wrap; gap:0; border:1px solid var(--line); border-radius:4px; margin-bottom:12px; background:var(--felt)}
 .labStat{flex:1 1 110px; padding:10px 14px; border-right:1px solid var(--line)}
 .labStat:last-child{border-right:0}
-.labStat dt{font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); margin-bottom:3px}
+.labStat dt{font-size:12px; color:var(--dim); margin-bottom:3px}
 .labStat dd{font-size:18px; font-variant-numeric:tabular-nums; color:var(--bone)}
-.labStat small{display:block; font-size:10px; color:var(--faint); margin-top:2px}
+.labStat small{display:block; font-size:12px; color:var(--faint); margin-top:2px}
 .spark{margin-bottom:12px}
 .spark svg{width:100%; height:60px; display:block; background:var(--felt); border:1px solid var(--line); border-radius:3px}
-.sparkAx{display:flex; justify-content:space-between; font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); padding-top:4px}
+.sparkAx{display:flex; justify-content:space-between; font-size:12px; color:var(--faint); padding-top:4px}
 .labBtns{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
-.labBtns .act{padding:9px 14px; font-size:11px}
+.labBtns .act{padding:9px 14px; font-size:12px}
 table.labTbl{background:var(--felt); border:1px solid var(--line); border-radius:4px}
 table.labTbl th{padding:8px 10px}
 table.labTbl td{text-align:right; color:var(--bone); font-weight:400}
@@ -530,78 +556,77 @@ table.labTbl td:first-child{text-align:left; color:var(--gold); font-weight:600}
   .labStat{flex:1 1 90px}
 }
 
-.labCap{font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); margin:14px 0 6px}
+.labCap{font-size:12px; color:var(--dim); margin:14px 0 6px}
 table.labTbl tr.pair td{color:var(--gold)}
-table.labTbl td i{font-style:normal; font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--gold); opacity:.7}
+table.labTbl td i{font-style:normal; font-size:12px; color:var(--gold); opacity:.7}
 
 /* ---- the river subgame lab ---- */
 .rvForm{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px}
 .rvField{display:flex; flex-direction:column; gap:4px}
 .rvField.wide{grid-column:1 / -1}
-.rvField label{font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim)}
+.rvField label{font-size:12px; color:var(--dim)}
 .rvField input{font-family:var(--mono, monospace); font-size:12.5px; color:var(--bone); background:var(--felt);
   border:1px solid var(--line); border-radius:3px; padding:8px 10px}
 .rvField input:focus{outline:none; border-color:var(--gold)}
 .rvErr{font-family:var(--sans); font-size:12px; color:var(--loss, #d47); margin:-4px 0 10px}
-.rvBadge{font-size:10px; letter-spacing:.1em; color:var(--faint)}
+.rvBadge{font-size:12px; color:var(--faint)}
 table.labTbl tr.bluff td:first-child{color:var(--bone); opacity:.85}
 @media(max-width:560px){ .rvForm{grid-template-columns:1fr} }
 
 /* segmented engine / abstraction controls */
 .labCtl{display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center; margin-bottom:12px}
 .labCtl .ctl{display:flex; flex-direction:column; gap:5px}
-.labCtl .ctlLab{font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim)}
+.labCtl .ctlLab{font-size:12px; color:var(--dim)}
 .seg{display:inline-flex; border:1px solid var(--line); border-radius:4px; overflow:hidden; background:var(--felt)}
-.seg button{font-family:var(--sans); font-size:11px; letter-spacing:.02em; color:var(--dim); background:transparent;
+.seg button{font-family:var(--sans); font-size:12px; color:var(--dim); background:transparent;
   border:0; border-right:1px solid var(--line); padding:7px 12px; cursor:pointer}
 .seg button:last-child{border-right:0}
 .seg button:hover{color:var(--bone)}
-.seg button[aria-pressed="true"]{background:var(--gold); color:#150f02; font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--tc); color:var(--on); font-weight:600}
 .rvProg{height:5px; border-radius:3px; background:var(--line); overflow:hidden; margin-bottom:8px}
-.rvProg span{display:block; height:100%; width:0; background:var(--gold); transition:width .12s linear}
+.rvProg span{display:block; height:100%; width:0; background:var(--tc); transition:width .12s linear}
 
 /* ---- train: the daily schedule ---- */
 .tstats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px}
 .tstat{background:var(--felt); border:1px solid var(--line); border-radius:5px; padding:12px 14px}
 .tstat b{display:block; font-size:20px; font-family:var(--sans); font-weight:600; color:var(--bone); font-variant-numeric:tabular-nums}
-.tstat span{font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim)}
+.tstat span{font-size:12px; color:var(--dim)}
 @media(max-width:560px){ .tstats{grid-template-columns:repeat(2,1fr)} }
 .tspark{display:flex; align-items:flex-end; gap:3px; height:38px; margin-bottom:4px}
 .tspark i{flex:1; background:var(--line); border-radius:2px 2px 0 0; min-height:2px}
-.tspark i.on{background:var(--gold)}
+.tspark i.on{background:var(--tc)}
 .tspark i.now{background:var(--bone)}
 .tspark i.now:not(.on){background:var(--faint)}
-.tsparkcap{font-size:10px; color:var(--faint); letter-spacing:.08em; margin-bottom:16px; display:flex; justify-content:space-between}
+.tsparkcap{font-size:12px; color:var(--faint); margin-bottom:16px; display:flex; justify-content:space-between}
 .today{background:linear-gradient(180deg, rgba(212,160,60,.07), rgba(212,160,60,0) 70%), var(--felt); border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:5px; padding:20px; margin-bottom:24px}
-.today .kick{font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); margin-bottom:6px}
+.today .kick{font-size:12px; color:var(--gold); margin-bottom:6px}
 .today h3{font-family:var(--sans); font-size:17px; font-weight:600; margin-bottom:6px}
 .today p{font-family:var(--sans); font-size:13px; color:var(--dim); line-height:1.55; margin-bottom:14px}
 .today .row{display:flex; gap:10px; flex-wrap:wrap}
 .mbar{height:5px; border-radius:3px; background:var(--line); overflow:hidden; margin:2px 0 14px}
 .mbar span{display:block; height:100%; background:var(--green)}
-.sklayer{font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--faint); margin:14px 0 6px}
+.sklayer{font-size:12px; color:var(--faint); margin:14px 0 6px}
 .skrow{display:grid; grid-template-columns:minmax(0,1.6fr) auto minmax(0,.9fr) 48px 48px 64px; gap:10px; align-items:center;
-  padding:7px 10px; border-bottom:1px solid var(--line); font-size:11.5px; font-variant-numeric:tabular-nums}
+  padding:7px 10px; border-bottom:1px solid var(--line); font-size:12px; font-variant-numeric:tabular-nums}
 .skrow .nm{color:var(--bone); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.skrow .lv{color:var(--dim); font-size:10px; letter-spacing:.1em; text-transform:uppercase}
+.skrow .lv{color:var(--dim); font-size:12px;}
 .skrow .nb{color:var(--dim); text-align:right}
 .skrow .du{text-align:right; color:var(--faint)}
 .skrow .du.due{color:var(--gold)}
 .skrow:hover{background:var(--felt)}
 .skrow.locked{opacity:.5}
-.skrow.locked .lv{grid-column:3 / -1; text-transform:none; letter-spacing:0; font-size:11px; color:var(--faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.skrow.locked .lv{grid-column:3 / -1; font-size:12px; color:var(--faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .boxes{display:flex; gap:3px}
 .boxes i{width:9px; height:9px; border-radius:2px; border:1px solid var(--line)}
 .boxes i.on{background:var(--green); border-color:var(--green)}
-.boxes i.top{background:var(--gold); border-color:var(--gold)}
 @media(max-width:560px){ .skrow{grid-template-columns:minmax(0,1fr) auto 44px; } .skrow .lv,.skrow .nb{display:none} }
 .howsrs{margin-top:22px; font-family:var(--sans); font-size:13px; color:var(--dim); line-height:1.6}
-.howsrs summary{cursor:pointer; font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim)}
+.howsrs summary{cursor:pointer; font-family:var(--mono); font-size:12px; color:var(--dim)}
 .howsrs ol{margin:10px 0 0 18px} .howsrs li{margin-bottom:8px} .howsrs b{color:var(--bone)}
 .srsline{font-family:var(--sans); font-size:12.5px; color:var(--dim); margin:-4px 0 12px}
 .srsline b{color:var(--bone)} .srsline.up b{color:var(--green)} .srsline.miss b{color:var(--red)}
 /* ---- how hard a drill asks (ease_ui.js) ---- */
-.table,.tryq{--ez:var(--gold); --ez-on:#150f02; --ez-ink:var(--bone); --ez-dim:var(--faint); --ez-soft:var(--raise)}
+.table,.tryq{--ez:var(--gold); --ez-on:var(--on); --ez-ink:var(--bone); --ez-dim:var(--faint); --ez-soft:var(--raise)}
 .ease{display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:8px 16px 2px}
 .ease button{font-family:var(--sans); font-size:14px; font-weight:650; min-height:44px; padding:14px 4px 6px; border:0; background:none; color:var(--ez-dim); cursor:pointer; position:relative; transition:color .2s}
 .ease button:before{content:""; position:absolute; left:0; right:0; top:4px; height:8px; border-radius:4px; background:var(--ez-soft); transition:background-color .3s} .ease button.in:before{background:var(--ez)}
@@ -613,19 +638,19 @@ table.labTbl tr.bluff td:first-child{color:var(--bone); opacity:.85}
 @media(prefers-reduced-motion:reduce){ .ease button.pop:before,.easeline.up{animation:none} }
 .recall{font-family:var(--sans); font-size:15px; line-height:1.6; color:var(--bone); border-left:3px solid var(--gold); padding:10px 14px; margin-top:12px; background:var(--raise); border-radius:0 4px 4px 0}
 
-.savetag{font-size:11px; color:var(--dim)}
+.savetag{font-size:12px; color:var(--dim)}
 .savetag i{font-style:normal; color:var(--faint)}
 .savetag.on i{color:var(--green)}
 .savetag.error i{color:var(--red)}
 .mastr{display:flex; align-items:center; gap:16px; flex-wrap:wrap}
-.spill{display:inline-flex; align-items:center; gap:7px; font-family:var(--mono); font-size:10.5px; letter-spacing:.08em;
+.spill{display:inline-flex; align-items:center; gap:7px; font-family:var(--mono); font-size:12px;
   color:var(--dim); background:var(--felt); border:1px solid var(--line); border-radius:12px; padding:4px 11px; cursor:pointer; white-space:nowrap}
 .spill:hover{color:var(--bone); border-color:var(--dim)}
 .spill i,.sdot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--faint)}
 .spill.on i,.sdot.on{background:var(--green)}
 .spill.busy i,.sdot.busy{background:var(--blue); animation:spulse 1s ease-in-out infinite}
 .spill.error i,.sdot.error{background:var(--red)}
-.spill.warn i,.sdot.warn{background:var(--gold)}
+.spill.warn i,.sdot.warn{background:var(--tc)}
 .spill.error{color:var(--red); border-color:rgba(209,75,65,.5)}
 .tab i.sdot{margin-left:7px; vertical-align:1px}
 @keyframes spulse{50%{opacity:.35}}
@@ -636,7 +661,7 @@ table.labTbl tr.bluff td:first-child{color:var(--bone); opacity:.85}
   border-left:3px solid var(--faint); border-radius:5px; padding:20px; margin-bottom:16px}
 .shero.on{border-left-color:var(--green)} .shero.busy{border-left-color:var(--blue)}
 .shero.error{border-left-color:var(--red)} .shero.warn{border-left-color:var(--gold)} .shero.off{border-left-color:var(--gold)}
-.shero .kick{font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); margin-bottom:6px}
+.shero .kick{font-family:var(--mono); font-size:12px; color:var(--gold); margin-bottom:6px}
 .shero.on .kick{color:var(--green)} .shero.error .kick{color:var(--red)} .shero.busy .kick{color:var(--blue)}
 .shero h3{font-size:17px; font-weight:600; margin-bottom:6px; color:var(--bone)}
 .shero p{font-size:13px; color:var(--dim); line-height:1.6; margin-bottom:14px}
@@ -645,10 +670,10 @@ table.labTbl tr.bluff td:first-child{color:var(--bone); opacity:.85}
 .shero .row,.syncv .row{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
 .syncv .courseTop{margin-top:28px; gap:12px; flex-wrap:wrap}
 .syncv .tstat b{font-size:17px}
-.syncv .tstat b .ago{font-size:inherit; letter-spacing:0; text-transform:none; color:inherit}
+.syncv .tstat b .ago{font-size:inherit; color:inherit}
 @media(max-width:560px){ .sfield .row input{flex:1 1 100%} .sfield .row .act{flex:1} }
 .syncv a{color:var(--gold)}
-.syncv code{font-family:var(--mono); font-size:11.5px; color:var(--bone); background:var(--raise); padding:1px 5px; border-radius:3px}
+.syncv code{font-family:var(--mono); font-size:12px; color:var(--bone); background:var(--raise); padding:1px 5px; border-radius:3px}
 .ssteps{margin:0 0 0 20px; font-size:13.5px; line-height:1.65; color:var(--dim)}
 .ssteps > li{margin-bottom:18px; padding-left:4px}
 .ssteps > li::marker{color:var(--gold); font-family:var(--mono); font-weight:700}
@@ -659,21 +684,21 @@ table.labTbl tr.bluff td:first-child{color:var(--bone); opacity:.85}
 .syncv a.sopt:hover{border-color:var(--gold)}
 .sopt span{display:block; font-size:12px; color:var(--dim); margin-top:4px; line-height:1.5}
 .stips{margin:8px 0 0 18px; font-size:12.5px} .stips li{margin-bottom:4px}
-.sfield{margin:12px 0 4px} .sfield label{display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); margin-bottom:6px}
+.sfield{margin:12px 0 4px} .sfield label{display:block; font-family:var(--mono); font-size:12px; color:var(--dim); margin-bottom:6px}
 .sfield input,.syncv input#syncName{flex:1; min-width:0; font-family:var(--mono); font-size:13px; color:var(--bone); background:var(--felt);
   border:1px solid var(--line); border-radius:4px; padding:9px 11px}
 .sfield input:focus{outline:none; border-color:var(--gold)}
-.shint{font-size:11.5px; color:var(--faint); margin-top:6px; line-height:1.5} .shint.bad{color:var(--gold)}
+.shint{font-size:12px; color:var(--faint); margin-top:6px; line-height:1.5} .shint.bad{color:var(--gold)}
 .shint.inl{display:inline; margin-left:10px}
 .sfix{margin-top:10px; font-size:12.5px; line-height:1.55; color:var(--dim); border:1px solid rgba(209,75,65,.45); background:rgba(209,75,65,.08); border-radius:4px; padding:10px 12px}
 .sfix b{color:var(--red)}
 .stbl{width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums}
 .stbl th,.stbl td{text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:middle}
-.stbl thead th{font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); font-weight:500}
+.stbl thead th{font-family:var(--mono); font-size:12px; color:var(--faint); font-weight:500}
 .stbl tbody th{color:var(--dim); font-weight:500}
 .stbl td{color:var(--bone)}
 .scmp td:nth-child(2),.scmp td:nth-child(3),.scmp thead th:nth-child(2),.scmp thead th:nth-child(3){text-align:right}
-.cmp{font-size:11px; white-space:nowrap} .cmp.eq{color:var(--green)} .cmp.up{color:var(--gold)} .cmp.dn{color:var(--blue)} .cmp.na{color:var(--faint)}
+.cmp{font-size:12px; white-space:nowrap} .cmp.eq{color:var(--green)} .cmp.up{color:var(--gold)} .cmp.dn{color:var(--blue)} .cmp.na{color:var(--faint)}
 @media(max-width:560px){ .scmp td:nth-child(4),.scmp thead th:nth-child(4){display:none} .stbl th,.stbl td{padding:7px 6px} }
 .snote{font-size:12px; color:var(--faint); line-height:1.55; margin:10px 0 0}
 .snote b{color:var(--dim)}
@@ -683,14 +708,14 @@ table.labTbl tr.bluff td:first-child{color:var(--bone); opacity:.85}
 .sdevic{font-size:18px; color:var(--dim); width:18px; text-align:center}
 .sdevnm{flex:1; min-width:0; font-size:13px}
 .sdevnm b{color:var(--bone); font-weight:600}
-.sdevnm em{font-style:normal; font-family:var(--mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--green); border:1px solid var(--green); border-radius:3px; padding:0 4px; margin-left:6px}
+.sdevnm em{font-style:normal; font-family:var(--mono); font-size:12px; color:var(--green); border:1px solid var(--green); border-radius:3px; padding:0 4px; margin-left:6px}
 .sdevnm em.old{color:var(--faint); border-color:var(--line)}
-.sdevnm span{display:block; font-size:11px; color:var(--faint); margin-top:2px}
-.sdevt{font-size:11.5px; color:var(--dim); white-space:nowrap}
+.sdevnm span{display:block; font-size:12px; color:var(--faint); margin-top:2px}
+.sdevt{font-size:12px; color:var(--dim); white-space:nowrap}
 .slog td{font-size:12px} .slog .lt{color:var(--faint); white-space:nowrap; width:1%}
 .slog .li{width:1%; text-align:center; font-family:var(--mono); color:var(--dim)}
 .slog tr.pull .li{color:var(--blue)} .slog tr.push .li{color:var(--gold)} .slog tr.same .li{color:var(--green)} .slog tr.error .li,.slog tr.error td{color:var(--red)}
-.slog .lw{font-family:var(--mono); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin-left:6px; white-space:nowrap}
+.slog .lw{font-family:var(--mono); font-size:12px; color:var(--faint); margin-left:6px; white-space:nowrap}
 .sempty{font-size:12.5px; color:var(--faint)}
 .sbtns{margin-top:12px}
 .skv th{width:32%} .skv td{word-break:break-word}
@@ -708,25 +733,9 @@ body{display:block; padding:0; font-family:var(--sans)}
 /* ---- header ---- */
 .top{position:sticky; top:0; z-index:30; background:rgba(20,26,36,.92); backdrop-filter:saturate(1.4) blur(10px); -webkit-backdrop-filter:saturate(1.4) blur(10px); border-bottom:1px solid var(--line)}
 .topin{max-width:960px; margin:0 auto; padding:0 20px; height:58px; display:flex; align-items:center; gap:20px}
-.brand{display:flex; align-items:center; gap:9px; text-decoration:none; color:var(--dim); font-size:17px; letter-spacing:.01em; flex:0 0 auto}
+.brand{display:flex; align-items:center; gap:9px; text-decoration:none; color:var(--dim); font-size:17px; flex:0 0 auto}
 /* inside the Skill Builder hub (a frame): the hub's header, tabs and theme replace this page's own, and the palette is the hub's, paper or lamp-lit */
 .embedded .top{display:none} .embedded .wrap{max-width:none; padding:0 0 8px} .embedded body{background:transparent}
-@font-face{font-family:"Archivo"; src:url("../fonts/archivo.woff2") format("woff2"); font-weight:100 900; font-stretch:62% 125%; font-display:swap}
-.embedded{--sans:"Archivo",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.embedded.light{
-  --ink:#E9EFF7; --felt:#FFFFFF; --raise:#DDE6F1; --line:#D0DAE8;
-  --bone:#0F1B3D; --dim:#435077; --faint:#5A668B;
-  --green:#0B7A45; --red:#C81F36; --gold:#875800; --blue:#0A62B5;
-}
-.embedded:not(.light){
-  --ink:#0A1130; --felt:#161F4B; --raise:#24316B; --line:#28346C;
-  --bone:#EEF2FF; --dim:#B3BEE2; --faint:#95A2CD;
-  --green:#3ECB88; --red:#FF7485; --gold:#F5B93A; --blue:#5FB0FA;
-}
-.embedded button.act.go,.embedded button.act.go:hover,.embedded a.act.go,.embedded .nbadge,.embedded .duechip,.embedded .seg button[aria-pressed="true"]{background:#F5B21A; border-color:#F5B21A; color:#0F1B3D}
-.embedded .hero{border-left-width:1px; border-left-color:var(--line); border-radius:22px} .embedded .panel{border-radius:22px}
-.embedded :is(h1,h2){font-weight:800; font-stretch:114%; letter-spacing:-.02em}
-.embedded.light .gltip{color:var(--bone)}
 .hub{flex:0 0 auto; font-size:12px; color:var(--faint); text-decoration:none; border:1px solid var(--line); border-radius:6px; padding:4px 8px; margin-right:-6px} .hub:hover{color:var(--bone); border-color:var(--dim)}
 .brand .suit{color:var(--gold); font-size:18px}
 .brand b{color:var(--bone); font-weight:700}
@@ -737,9 +746,9 @@ body{display:block; padding:0; font-family:var(--sans)}
 .navi[aria-current="page"]{color:var(--bone); background:var(--raise)}
 .navi[aria-current="page"] svg{stroke:var(--gold)}
 .navi:focus-visible{outline:2px solid var(--gold); outline-offset:1px}
-.nbadge{font-style:normal; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--gold); color:#150f02; font-size:10.5px; font-weight:700; display:inline-grid; place-items:center; font-family:var(--sans)}
+.nbadge{font-style:normal; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--tc); color:var(--on); font-size:12px; font-weight:700; display:inline-grid; place-items:center; font-family:var(--sans)}
 .topr{flex:0 0 auto; display:flex; align-items:center; margin-left:auto}
-.readbar{position:absolute; left:0; bottom:-1px; height:2px; width:0; background:var(--gold); transition:width .08s linear}
+.readbar{position:absolute; left:0; bottom:-1px; height:2px; width:0; background:var(--tc); transition:width .08s linear}
 
 @media(max-width:760px){
   /* a backdrop filter would make the header the containing block of the fixed bottom nav */
@@ -748,19 +757,19 @@ body{display:block; padding:0; font-family:var(--sans)}
   .nav{position:fixed; left:0; right:0; bottom:0; z-index:30; justify-content:space-around; gap:0;
     background:rgba(20,26,36,.97); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-top:1px solid var(--line);
     padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-  .navi{flex-direction:column; gap:3px; padding:5px 10px; font-size:11px; border-radius:8px; flex:1; max-width:110px}
+  .navi{flex-direction:column; gap:3px; padding:5px 10px; font-size:12px; border-radius:8px; flex:1; max-width:110px}
   .navi[aria-current="page"]{background:none}
   .navi[aria-current="page"] span{color:var(--gold)}
-  .navi .nbadge{position:absolute; top:1px; left:calc(50% + 6px); height:16px; min-width:16px; font-size:9.5px}
+  .navi .nbadge{position:absolute; top:1px; left:calc(50% + 6px); height:16px; min-width:16px; font-size:12px}
   .wrap{padding:18px 16px calc(96px + env(safe-area-inset-bottom))}
-  .spill{font-size:10px; padding:3px 9px}
+  .spill{font-size:12px; padding:3px 9px}
 }
 
 /* ---- shared ---- */
-.sech{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); font-weight:600; margin-bottom:12px}
+.sech{font-size:12px; color:var(--dim); font-weight:600; margin-bottom:12px}
 .panel{background:var(--felt); border:1px solid var(--line); border-radius:10px; padding:18px}
 .ph{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:12px}
-.ph h3{font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); font-weight:600}
+.ph h3{font-size:13px; color:var(--dim); font-weight:600}
 .ph a,.ph span{font-size:12.5px; color:var(--faint)}
 .ph a{color:var(--gold); text-decoration:none}
 .ph a:hover{text-decoration:underline}
@@ -772,9 +781,9 @@ body{display:block; padding:0; font-family:var(--sans)}
 .clist span{color:var(--bone)} .clist b{font-weight:500; color:var(--dim); white-space:nowrap} .clist b.due{color:var(--gold)}
 .hfoot{margin-top:28px; font-size:12px; color:var(--faint); text-align:center}
 .hfoot a{color:var(--dim)}
-button.act{font-family:var(--sans); letter-spacing:.02em; text-transform:none; font-size:14px; border-radius:8px}
+button.act{font-family:var(--sans); font-size:14px; border-radius:8px}
 button.act.call,button.act.fold{font-size:15px}
-.chip{font-family:var(--sans); letter-spacing:.02em; text-transform:none; font-size:12.5px; border-radius:6px}
+.chip{font-family:var(--sans); font-size:12.5px; border-radius:6px}
 .subnav{display:inline-flex; gap:2px; background:var(--felt); border:1px solid var(--line); border-radius:9px; padding:3px; margin-bottom:20px}
 .subnav a{padding:7px 14px; border-radius:7px; color:var(--dim); text-decoration:none; font-size:13.5px; font-weight:500}
 .subnav a:hover{color:var(--bone)}
@@ -788,14 +797,14 @@ button.act.call,button.act.fold{font-size:15px}
 .hgreet h1{font-size:28px; font-weight:650; letter-spacing:-.015em}
 .hgreet p{color:var(--dim); font-size:14px; margin-top:2px}
 .hero{background:linear-gradient(135deg, rgba(212,160,60,.13), rgba(212,160,60,0) 60%), var(--felt); border:1px solid var(--line); border-left:4px solid var(--gold); border-radius:10px; padding:24px; margin-bottom:16px}
-.hero .kick{font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); font-weight:600; margin-bottom:8px}
+.hero .kick{font-size:12px; color:var(--gold); font-weight:600; margin-bottom:8px}
 .hero h2{font-size:23px; font-weight:650; letter-spacing:-.01em; margin-bottom:8px}
 .hero p{font-size:15px; color:var(--dim); line-height:1.6; margin-bottom:18px; max-width:62ch}
 .hero .hmeta{color:var(--faint)}
 .tstats.h5{grid-template-columns:repeat(5,1fr); margin-bottom:16px}
 .tstat{border-radius:10px}
 .tstat b{font-family:var(--sans)}
-.tstat span{font-family:var(--sans); letter-spacing:.08em}
+.tstat span{font-family:var(--sans);}
 @media(max-width:760px){ .tstats.h5{grid-template-columns:repeat(3,1fr)} .tstats.h5 .tstat:nth-child(n+4){grid-column:span 1} }
 @media(max-width:420px){ .tstats.h5{grid-template-columns:repeat(2,1fr)} }
 .hgrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px}
@@ -808,7 +817,7 @@ button.act.call,button.act.fold{font-size:15px}
 .plist{display:flex; flex-direction:column; gap:2px}
 .pl{display:flex; align-items:center; gap:10px; padding:7px 8px; border-radius:6px; color:var(--dim); text-decoration:none; font-size:14px}
 .pl:hover{background:var(--raise); color:var(--bone)}
-.pl i{font-style:normal; width:20px; height:20px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; font-size:10px; flex:0 0 20px}
+.pl i{font-style:normal; width:20px; height:20px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; font-size:12px; flex:0 0 20px}
 .pl.done{color:var(--bone)} .pl.done i{background:var(--green); border-color:var(--green); color:var(--ink)}
 .pl.next{color:var(--bone); background:rgba(212,160,60,.08)} .pl.next i{border-color:var(--gold); color:var(--gold)}
 .pl.lab i{color:var(--blue); border-color:var(--blue)}
@@ -821,7 +830,7 @@ button.act.call,button.act.fold{font-size:15px}
 .pathprog b{font-size:26px; font-weight:650} .pathprog b span{font-size:15px; color:var(--faint); font-weight:500}
 .pathprog small{display:block; font-size:12px; color:var(--dim); margin:0 0 8px}
 .pathnext{display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:var(--felt); border:1px solid var(--gold); border-radius:10px; padding:14px 18px; margin-bottom:22px}
-.pathnext span{font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); font-weight:600}
+.pathnext span{font-size:12px; color:var(--gold); font-weight:600}
 .pathnext b{font-size:16px} .pathnext em{font-style:normal; color:var(--faint); font-size:13px; flex:1}
 .stages{list-style:none; position:relative}
 .stages:before{content:""; position:absolute; left:33px; top:26px; bottom:26px; width:2px; background:var(--line)}
@@ -839,22 +848,22 @@ button.act.call,button.act.fold{font-size:15px}
 .sside{flex:0 0 130px; text-align:right}
 .sprog{display:block; height:5px; border-radius:3px; background:var(--line); overflow:hidden; margin-bottom:5px}
 .sprog i{display:block; height:100%; background:var(--green)}
-.sside small{font-size:11.5px; color:var(--faint)}
+.sside small{font-size:12px; color:var(--faint)}
 .lcar{font-size:18px; color:var(--faint); width:14px; text-align:center}
 .slessons{border-top:1px solid var(--line); background:rgba(0,0,0,.12)}
 .lrow2{display:flex; align-items:center; gap:14px; padding:13px 18px 13px 22px; border-bottom:1px solid var(--line); text-decoration:none; color:inherit}
 .lrow2:last-child{border-bottom:0}
 .lrow2:hover{background:var(--raise)}
-.lic{flex:0 0 26px; height:26px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; font-size:10.5px; color:var(--dim); font-variant-numeric:tabular-nums}
+.lic{flex:0 0 26px; height:26px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; font-size:12px; color:var(--dim); font-variant-numeric:tabular-nums}
 .lrow2.done .lic{background:var(--green); border-color:var(--green); color:var(--ink)}
 .lrow2.next{background:rgba(212,160,60,.07)} .lrow2.next .lic{border-color:var(--gold); color:var(--gold)}
 .lrow2.lab .lic{border-color:var(--blue); color:var(--blue)}
 .lrow2 .lmain b{font-size:15px}
 .lrow2 .lmain span{font-size:13px; white-space:normal}
 .lmeta{font-size:12.5px; color:var(--dim); text-align:right; white-space:nowrap}
-.lmeta small{font-size:11px; color:var(--faint)}
+.lmeta small{font-size:12px; color:var(--faint)}
 .lrow2.done .lmeta small{color:var(--green)} .lrow2.next .lmeta small{color:var(--gold)}
-.duechip{font-style:normal; font-size:10.5px; font-weight:600; color:#150f02; background:var(--gold); border-radius:4px; padding:1px 6px; margin-left:6px; vertical-align:2px}
+.duechip{font-style:normal; font-size:12px; font-weight:600; color:var(--on); background:var(--tc); border-radius:4px; padding:1px 6px; margin-left:6px; vertical-align:2px}
 @media(max-width:560px){
   .stages:before{left:31px}
   .shead{padding:14px; gap:12px}
@@ -881,19 +890,19 @@ button.act.call,button.act.fold{font-size:15px}
 @media(max-width:760px){ .rjump{top:52px} .rhead h1{font-size:26px} .rgist{font-size:16px} }
 .rbody{padding:10px 0 0}
 .rbody > *{margin-bottom:20px}
-.prose{font-size:16.5px; line-height:1.7; color:#D3D9E3; max-width:66ch}
+.prose{font-size:16.5px; line-height:1.7; color:var(--bone); max-width:66ch}
 .rule{border-left:3px solid var(--gold); border-radius:0 8px 8px 0; padding:14px 18px}
-.rule:before{content:"Formula"; display:block; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); font-weight:600; margin-bottom:6px}
+.rule:before{content:"Formula"; display:block; font-size:12px; color:var(--gold); font-weight:600; margin-bottom:6px}
 .rule pre{font-size:15px}
 .rule small{font-size:14px}
 .warn{border-radius:0 8px 8px 0; font-size:15px; padding:14px 18px}
 .keybox{border-radius:8px; padding:16px 18px}
-.keybox b{font-size:10.5px}
+.keybox b{font-size:12px}
 .keybox span{font-size:16px}
 .ex{border-radius:8px; background:var(--felt)}
-.ex > h4{font-size:11px; letter-spacing:.14em; font-weight:600}
+.ex > h4{font-size:12px; font-weight:600}
 .steps li{font-family:var(--sans); font-size:14.5px; line-height:1.55; padding:6px 0 6px 30px}
-.steps li:before{top:7px; width:19px; height:19px; font-size:10px; font-family:var(--mono)}
+.steps li:before{top:7px; width:19px; height:19px; font-size:12px; font-family:var(--mono)}
 .punch{font-size:15px}
 .how{border-radius:0 8px 8px 0}
 .howsteps li{font-size:15px}
@@ -906,7 +915,7 @@ table.tbl{font-size:14px}
 .rpn{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
 .rpn a{display:block; background:var(--felt); border:1px solid var(--line); border-radius:10px; padding:12px 16px; color:var(--bone); text-decoration:none; font-size:14.5px; font-weight:500}
 .rpn a:hover{border-color:var(--dim)}
-.rpn a small{display:block; font-size:11.5px; color:var(--faint); font-weight:400; margin-bottom:2px}
+.rpn a small{display:block; font-size:12px; color:var(--faint); font-weight:400; margin-bottom:2px}
 .rpn a.nx{text-align:right}
 
 /* ---- formulas ---- */
@@ -944,17 +953,17 @@ table.tbl{font-size:14px}
 /* ---- glossary terms ---- */
 .gl{border-bottom:1px dotted var(--gold); cursor:help; color:inherit}
 .gl:focus-visible{outline:2px solid var(--gold); outline-offset:2px; border-radius:2px}
-.gltip{position:fixed; z-index:50; max-width:290px; background:var(--raise); border:1px solid var(--dim); border-radius:8px; padding:10px 12px; font-size:13.5px; line-height:1.5; color:#CFD6E2; box-shadow:0 8px 28px rgba(0,0,0,.45); pointer-events:none}
-.gltip b{display:block; color:var(--gold); font-size:12px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:3px}
-.gltip small{display:block; color:var(--faint); font-size:11.5px; margin-top:5px}
+.gltip{position:fixed; z-index:50; max-width:290px; background:var(--raise); border:1px solid var(--dim); border-radius:8px; padding:10px 12px; font-size:13.5px; line-height:1.5; color:var(--bone); box-shadow:0 8px 28px rgba(0,0,0,.45); pointer-events:none}
+.gltip b{display:block; color:var(--gold); font-size:12px; margin-bottom:3px}
+.gltip small{display:block; color:var(--faint); font-size:12px; margin-top:5px}
 
 /* ---- practice ---- */
 .today{border-radius:10px}
 .today h3{font-size:19px}
 .today p{font-size:14.5px}
-.today .kick{font-family:var(--sans); letter-spacing:.12em}
+.today .kick{font-family:var(--sans);}
 #weak{margin-bottom:24px}
-.skrow.skhead{font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); border-bottom:1px solid var(--line)}
+.skrow.skhead{font-size:12px; color:var(--faint); border-bottom:1px solid var(--line)}
 .skrow.skhead:hover{background:none}
 .skrow .nm{font-family:var(--sans); font-size:13.5px}
 .skrow .lv a{color:var(--gold)}
@@ -968,7 +977,7 @@ table.tbl{font-size:14px}
 .libsearch input{flex:1; min-width:0; font-family:var(--sans); font-size:15px; color:var(--bone); background:var(--felt); border:1px solid var(--line); border-radius:8px; padding:11px 14px}
 .libsearch input:focus{outline:none; border-color:var(--gold)}
 .libsearch span{font-size:12.5px; color:var(--faint); white-space:nowrap}
-.libh{font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); font-weight:600; margin:22px 0 10px}
+.libh{font-size:13px; color:var(--dim); font-weight:600; margin:22px 0 10px}
 .libh:first-child{margin-top:0}
 .fxgrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px}
 .fxgrid .fx{margin:0}
@@ -990,9 +999,9 @@ table.tbl{font-size:14px}
 .pabout{margin:-4px 0 14px} .pabout ol li{margin-bottom:10px} .pabout a{color:var(--gold)}
 .hplay{margin-top:16px}
 .pctl{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:flex-end; margin-bottom:16px}
-.pctl label{display:flex; flex-direction:column; gap:4px; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim)}
-.pctl select{font-family:var(--sans); font-size:14px; color:var(--bone); background:var(--felt); border:1px solid var(--line); border-radius:7px; padding:7px 10px; text-transform:none; letter-spacing:0}
-.pctl label.pchk{flex-direction:row; align-items:center; gap:7px; text-transform:none; letter-spacing:0; font-size:13.5px; color:var(--dim); padding-bottom:7px}
+.pctl label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--dim)}
+.pctl select{font-family:var(--sans); font-size:14px; color:var(--bone); background:var(--felt); border:1px solid var(--line); border-radius:7px; padding:7px 10px;}
+.pctl label.pchk{flex-direction:row; align-items:center; gap:7px; font-size:13.5px; color:var(--dim); padding-bottom:7px}
 .pctl input[type=checkbox]{accent-color:var(--gold); width:16px; height:16px}
 .playgrid{display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:18px; align-items:start}
 @media(max-width:980px){ .playgrid{grid-template-columns:1fr} }
@@ -1009,12 +1018,12 @@ table.tbl{font-size:14px}
 .pname{display:flex; align-items:center; justify-content:center; gap:5px; font-size:13px; white-space:nowrap}
 .pname b{font-weight:600; overflow:hidden; text-overflow:ellipsis; max-width:66px}
 .pseat.me .pname b{max-width:none; overflow:visible}
-.ppos{font-size:10px; font-weight:700; letter-spacing:.04em; color:var(--dim); background:var(--raise); border-radius:4px; padding:0 4px}
+.ppos{font-size:12px; font-weight:700; color:var(--dim); background:var(--raise); border-radius:4px; padding:0 4px}
 .pdealer{font-size:10px; font-weight:800; color:#1a1a1a; background:#f3efe4; border-radius:50%; width:16px; height:16px; display:inline-grid; place-items:center}
 .pstack{font-size:12.5px; color:var(--bone); font-variant-numeric:tabular-nums}
-.pstack em{font-style:normal; color:var(--red); font-weight:600; font-size:11px}
-.phud{margin-left:5px; font-size:10.5px; color:var(--faint)}
-.pstyle{font-size:10.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase}
+.pstack em{font-style:normal; color:var(--red); font-weight:600; font-size:12px}
+.phud{margin-left:5px; font-size:12px; color:var(--faint)}
+.pstyle{font-size:12px; font-weight:600;}
 .pcards{display:flex; gap:3px; margin-bottom:-6px; min-height:44px; position:relative; z-index:1}
 .pc{display:inline-flex; flex-direction:column; align-items:center; justify-content:center; width:32px; height:44px; background:#f4f1ea; color:#15171c; border-radius:5px; box-shadow:0 2px 4px rgba(0,0,0,.35); line-height:1; font-family:var(--sans)}
 .pc b{font-size:15px; font-weight:700} .pc i{font-style:normal; font-size:13px}
@@ -1025,27 +1034,27 @@ table.tbl{font-size:14px}
 .pc.slot{width:40px; height:56px}
 .pc.sm{width:22px; height:30px; border-radius:3px} .pc.sm b{font-size:11px} .pc.sm i{font-size:9.5px}
 .pbet{margin-top:5px; font-size:12px; font-weight:700; color:#15171c; background:#e9c46a; border-radius:10px; padding:1px 8px; font-variant-numeric:tabular-nums}
-.pact{margin-top:4px; font-size:11.5px; color:#eae6da; background:rgba(0,0,0,.45); border-radius:6px; padding:1px 7px; white-space:nowrap}
+.pact{margin-top:4px; font-size:12px; color:#eae6da; background:rgba(0,0,0,.45); border-radius:6px; padding:1px 7px; white-space:nowrap}
 .pwon{margin-top:4px; font-size:12px; font-weight:700; color:#bff0d3}
 .pcenter{position:absolute; left:50%; top:45%; transform:translate(-50%,-50%); text-align:center}
 .pboard{display:flex; gap:5px; justify-content:center}
 .ppot{margin-top:8px; font-size:14px; color:#e3eee8} .ppot b{font-variant-numeric:tabular-nums} .ppot span{color:#a9c7b8; font-size:12.5px}
-.phandno{font-size:11px; color:#8fb3a2; margin-top:2px}
+.phandno{font-size:12px; color:#8fb3a2; margin-top:2px}
 @media(max-width:620px){
   .pseat{width:96px}
-  .pname{font-size:11.5px} .pname b{max-width:46px}
+  .pname{font-size:12px} .pname b{max-width:46px}
   .pc{width:24px; height:34px} .pc b{font-size:12px} .pc i{font-size:10px}
   .pcards{min-height:34px}
   .pc.bd,.pc.slot{width:30px; height:42px} .pc.bd b{font-size:14px} .pc.bd i{font-size:12px}
   .pboard{gap:3px}
-  .pstack{font-size:11.5px} .phud{display:none}
+  .pstack{font-size:12px} .phud{display:none}
   .pcenter{top:47%}
 }
 #actbar{margin-bottom:10px}
 #actbar .row{gap:8px; margin-bottom:8px}
 #actbar button.act{min-width:92px}
 #actbar button.act.fold{padding:12px 22px} #actbar button.act.call{padding:12px 22px}
-kbd{font-family:var(--mono); font-size:10px; border:1px solid currentColor; border-radius:3px; padding:0 4px; margin-left:6px; opacity:.6}
+kbd{font-family:var(--mono); font-size:12px; border:1px solid currentColor; border-radius:3px; padding:0 4px; margin-left:6px; opacity:.6}
 .psizes button.act{background:var(--raise); color:var(--bone); border:1px solid var(--line); font-size:13.5px; padding:10px 14px}
 .psizes button.act:hover{border-color:var(--gold); background:var(--raise)}
 .pcustom{display:flex; gap:6px}
@@ -1065,46 +1074,46 @@ kbd{font-family:var(--mono); font-size:10px; border:1px solid currentColor; bord
 .pfull span.best{background:rgba(52,169,111,.2); color:#bff0d3}
 .pmuted{color:var(--faint)}
 .playside{display:flex; flex-direction:column; gap:14px}
-.gbadge{display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; border-radius:5px; padding:2px 8px; color:#0d1117}
-.gbadge.sm{font-size:9.5px; padding:1px 5px}
+.gbadge{display:inline-block; font-size:12px; font-weight:700; border-radius:5px; padding:2px 8px; color:#0d1117}
+.gbadge.sm{font-size:12px; padding:1px 5px}
 .g-best{background:#34A96F} .g-good{background:#8fce6a} .g-inacc{background:#e5c04c} .g-mist{background:#e8894a} .g-blun{background:#D14B41; color:#fff}
 .pgrade{display:flex; align-items:center; gap:10px; font-size:14px; margin-bottom:8px}
 .pyou{font-size:13.5px; color:var(--dim); margin-bottom:8px} .pyou b{color:var(--bone)}
-.plines{margin:0 0 8px 18px; font-size:13.5px; line-height:1.55; color:#cfd6e2} .plines li{margin-bottom:4px}
+.plines{margin:0 0 8px 18px; font-size:13.5px; line-height:1.55; color:var(--bone)} .plines li{margin-bottom:4px}
 .pconcepts{display:flex; flex-wrap:wrap; gap:6px}
 .pconcept{font-size:12.5px; color:var(--gold); text-decoration:none; border:1px solid rgba(212,160,60,.45); border-radius:14px; padding:2px 10px}
 .pconcept:hover{background:rgba(212,160,60,.1)}
 .pscore{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px}
 .pscore div{text-align:center} .pscore b{display:block; font-size:22px; font-weight:650; font-variant-numeric:tabular-nums}
-.pscore span{font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint)}
+.pscore span{font-size:12px; color:var(--faint)}
 .pscore b.hi,.ptrend i.hi{color:var(--green)} .pscore b.mid{color:var(--gold)} .pscore b.lo{color:var(--red)}
 .ptrend{display:flex; align-items:flex-end; gap:2px; height:34px; margin-bottom:8px}
-.ptrend i{flex:1; border-radius:2px 2px 0 0; background:var(--green)} .ptrend i.mid{background:var(--gold)} .ptrend i.lo{background:var(--red)}
+.ptrend i{flex:1; border-radius:2px 2px 0 0; background:var(--green)} .ptrend i.mid{background:var(--tc)} .ptrend i.lo{background:var(--red)}
 .pgbar{display:flex; height:8px; border-radius:4px; overflow:hidden; background:var(--line)}
-.pglegend{display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11.5px; color:var(--dim); margin:6px 0 4px}
+.pglegend{display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; color:var(--dim); margin:6px 0 4px}
 .pglegend i{display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px}
-.clist small{color:var(--faint); font-size:11.5px; margin-left:4px}
+.clist small{color:var(--faint); font-size:12px; margin-left:4px}
 .clist a{color:var(--bone); text-decoration:none} .clist a:hover{color:var(--gold)}
 .phist{display:flex; flex-direction:column}
 .phist button{display:grid; grid-template-columns:34px 52px 34px 1fr auto; align-items:center; gap:6px; width:100%; background:none; border:0; border-bottom:1px solid var(--line); color:var(--bone); font-family:var(--sans); font-size:13px; padding:7px 2px; cursor:pointer; text-align:left}
 .phist button:hover,.phist button[aria-pressed="true"]{background:var(--raise)}
-.phn{color:var(--faint); font-size:11.5px} .php{font-size:11px; color:var(--dim)} .phist b{font-variant-numeric:tabular-nums; font-size:12.5px}
+.phn{color:var(--faint); font-size:12px} .php{font-size:12px; color:var(--dim)} .phist b{font-variant-numeric:tabular-nums; font-size:12.5px}
 .phc{display:flex; gap:2px}
 #pReview{margin-top:20px}
 .prevtop{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; font-size:14px}
 .prevtop b{margin-left:auto; font-size:16px} .prevb{display:flex; gap:3px; margin-left:8px}
 .prevlog{border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:16px; font-size:13px; display:flex; flex-direction:column; gap:6px}
 .prevlog div{display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center}
-.prevlog em{font-style:normal; font-weight:600; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); width:74px}
+.prevlog em{font-style:normal; font-weight:600; font-size:12px; color:var(--gold); width:74px}
 .prevlog span{color:var(--dim); display:inline-flex; align-items:center; gap:3px} .prevlog span.me{color:var(--bone); font-weight:600}
 .pdec{border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; background:var(--felt)}
 .pdech{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; font-size:14px}
 .pdech span{display:inline-flex; gap:3px}
 table.pevt{width:100%; border-collapse:collapse; font-size:13px; margin-bottom:10px}
-.pevt th{text-align:left; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); font-weight:500; padding:4px 6px; border-bottom:1px solid var(--line)}
+.pevt th{text-align:left; font-size:12px; color:var(--faint); font-weight:500; padding:4px 6px; border-bottom:1px solid var(--line)}
 .pevt td{padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:middle}
 .pevt tr.best td{background:rgba(52,169,111,.08)} .pevt tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
-.pevt em{font-style:normal; font-size:10px; font-weight:700; text-transform:uppercase; color:var(--gold); margin-left:4px} .pevt em.b{color:var(--green)}
+.pevt em{font-style:normal; font-size:12px; font-weight:700; color:var(--gold); margin-left:4px} .pevt em.b{color:var(--green)}
 .pevt td.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
 .pevt td.barc{position:relative; width:22%; min-width:70px}
 .pevt td.barc i{position:absolute; left:50%; top:4px; bottom:4px; width:1px; background:var(--dim)}
@@ -1114,11 +1123,210 @@ table.pevt{width:100%; border-collapse:collapse; font-size:13px; margin-bottom:1
 .popps{display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; margin-bottom:10px}
 .popp{background:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px; font-size:13px}
 .pmk{display:flex; height:10px; border-radius:3px; overflow:hidden; margin:8px 0 5px}
-.pmkl{display:flex; flex-wrap:wrap; gap:3px 9px; font-size:11px; color:var(--dim)}
+.pmkl{display:flex; flex-wrap:wrap; gap:3px 9px; font-size:12px; color:var(--dim)}
 .pmkl i{display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:3px}
-.ptop{font-size:11.5px; color:var(--faint); margin-top:6px}
+.ptop{font-size:12px; color:var(--faint); margin-top:6px}
 .mk-straightflush,.mk-fourofakind{background:#b388eb} .mk-fullhouse{background:#9b72d8} .mk-flush{background:#5b8cc4} .mk-straight{background:#4fb3c9}
 .mk-threeofakind{background:#34A96F} .mk-twopair{background:#8fce6a} .mk-onepair{background:#e5c04c} .mk-draw{background:#e8894a} .mk-highcard{background:#6b7280}
+
+/* ============================================================
+   PAINT: the hub's look, worn by every page here. Gold (--tc, with
+   --on for what sits on it) floods whatever is in play, navy holds
+   the table, everything else sits on plain white (or midnight) cards.
+   ============================================================ */
+body{font-size:15px; background:var(--ink)}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+a{text-underline-offset:2px}
+h1,h2,h3{text-wrap:balance}
+.wrap{max-width:1240px; padding:30px 32px 90px}
+@media(max-width:760px){ .wrap{padding:16px 14px calc(96px + env(safe-area-inset-bottom))} }
+
+/* ---- on its own: the same rail as the hub, a bottom bar on a phone ---- */
+body{padding-left:92px}
+.top{position:fixed; left:0; top:0; bottom:0; width:92px; background:var(--rail); border:0; backdrop-filter:none; -webkit-backdrop-filter:none; color:#fff}
+.topin{height:100%; max-width:none; margin:0; padding:14px 0 16px; flex-direction:column; gap:10px; overflow-y:auto; scrollbar-width:none} .topin::-webkit-scrollbar{display:none}
+.hub{margin:0; border:0; border-radius:10px; padding:8px 10px; font-size:13px; font-weight:650; color:var(--rail2)} .hub:hover{color:#fff}
+.brand{margin-bottom:8px} .brand span{display:none} .brand .suit{display:grid; place-items:center; width:46px; height:46px; border-radius:14px; background:var(--tc); color:var(--on); font-size:28px; line-height:1; transition:transform .3s var(--pop)} .brand:hover .suit{transform:rotate(-10deg) scale(1.06)}
+.nav{flex-direction:column; justify-content:flex-start; width:100%; padding:0 9px}
+.navi{flex-direction:column; justify-content:center; gap:4px; min-height:56px; padding:0; border-radius:14px; font-size:12px; font-weight:600; color:var(--rail2); flex:0 0 auto} .navi svg{width:22px; height:22px; transition:transform .3s var(--pop)}
+.navi:hover{color:#fff; background:none} .navi:hover svg{transform:translateY(-2px) scale(1.06)} .navi[aria-current="page"]{color:#fff; background:var(--railon)} .navi[aria-current="page"] svg{stroke:currentColor}
+.nbadge{background:var(--tc); color:var(--on); font-size:12px; min-width:19px; height:19px; border-radius:10px; font-variant-numeric:tabular-nums} .navi .nbadge{position:absolute; top:4px; left:calc(50% + 6px)}
+.topr{flex-direction:column; gap:8px; margin:0} .gpill{flex-direction:column; gap:3px; margin:0; padding:0; border:0; color:#fff; font-weight:600} .gpill:hover{color:#fff} .gpill .gx{display:none} .gpill .gring{width:34px; height:34px} .gpill .gring .bg{stroke:var(--railon)}
+.spill{background:none; border:0; color:var(--rail2); font-size:12px; font-weight:600; padding:6px 4px; max-width:88px; white-space:normal} .spill:hover{color:#fff}
+.top :focus-visible{outline-color:var(--tc)}
+.readbar{position:fixed; left:92px; right:auto; top:0; bottom:auto; height:4px; background:var(--tc)}
+@media(max-width:760px){
+  body{padding-left:0} .top{position:sticky; width:auto; bottom:auto; right:0; background:var(--rail)} .topin{height:52px; flex-direction:row; padding:0 12px; gap:8px; overflow:visible}
+  .brand{margin:0} .brand span{display:inline; color:#fff; font-size:17px; font-weight:750; font-stretch:112%} .brand b{color:#fff} .brand .suit{display:grid; width:30px; height:30px; border-radius:9px; font-size:19px; color:var(--on)}
+  .nav{flex-direction:row; gap:0; background:var(--rail); border:0; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); backdrop-filter:none; -webkit-backdrop-filter:none} .navi{flex:1; min-height:48px; gap:3px; border-radius:12px; min-width:0} .navi[aria-current="page"]{background:var(--railon)} .navi[aria-current="page"] span{color:#fff} .navi .nbadge{top:0; height:17px; min-width:17px; font-size:12px}
+  .topr{flex-direction:row; margin-left:auto} .gpill{flex-direction:row} .gpill .gring{width:24px; height:24px} .spill{max-width:none; white-space:nowrap; min-height:40px}
+  .readbar{top:52px; left:0}
+}
+.embedded body{padding-left:0; background:transparent} .embedded .wrap{max-width:none; padding:0 0 8px}
+
+/* ---- shared pieces ---- */
+.flood,.vhead{--accent:var(--on); position:relative; overflow:hidden; isolation:isolate; background:var(--tc); color:var(--on); border-radius:28px; padding:28px 34px; margin-bottom:18px}
+.flood:after,.vhead:after,.pathhead:after{content:"\2660"; position:absolute; z-index:-1; right:3%; top:50%; font-size:240px; line-height:1; opacity:.16; transform:translateY(-54%); pointer-events:none}
+.vhead h1,.pathhead h1{font-size:clamp(34px,5vw,58px); font-weight:850; font-stretch:122%; letter-spacing:-.035em; line-height:1} .vhead p,.pathhead p{color:inherit; font-size:15px; margin-top:10px; max-width:62ch}
+/* the hub's own banner and tabs already say which page this is */
+.embedded :is(.vhead:not(.keep),.hgreet,.pathhead){display:none}
+.panel,.hero,.today{background:var(--felt); border:0; border-radius:22px; padding:22px 24px} .panel{min-width:0}
+.ph{flex-wrap:wrap; gap:4px 14px; margin-bottom:14px} .ph h3{font-size:18px; font-weight:750; font-stretch:112%; letter-spacing:-.01em; color:var(--bone)} .ph a,.ph span{font-size:13px} .ph span{color:var(--dim)} .ph a{color:var(--accent); font-weight:600}
+.pnote{font-size:14px; color:var(--dim); line-height:1.6} .pnote b{color:var(--bone)} :is(.pnote,.lvabout,.lvcover,.rlinks,.fxh,.gitem,.rgcap,.syncv,#levelView .pnote,#fromTable .pnote,#pFeedback .pnote,.pabout) a:not(.act):not(.chip){color:var(--accent)}
+.kick,.today .kick{font-size:14px; font-weight:650; color:var(--dim)} .pnote + .row{margin-top:14px}
+.pbar{height:9px; border-radius:5px; background:var(--raise)} .pbar span{background:var(--tc); border-radius:5px}
+.clist > div{border:0; padding:8px 0; font-size:14.5px; align-items:center} .clist b.due{color:var(--red)}
+.sech,.libh,.sklayer{font-size:20px; font-weight:750; font-stretch:112%; letter-spacing:-.01em; color:var(--bone)} .libh{margin:30px 0 12px}
+button.act,a.act{font-size:14px; font-weight:650; background:var(--bone); color:var(--felt); border:0; border-radius:12px; padding:11px 18px; min-height:46px; transition:transform .25s var(--pop), background .15s, color .15s}
+button.act:hover,a.act:hover{background:var(--bone); transform:translateY(-2px)} button.act:active{transform:translateY(1px)} button.act:disabled{opacity:.5; transform:none; cursor:default}
+button.act.go,button.act.go:hover,a.act.go{background:var(--tc); color:var(--on); font-weight:750}
+button.act.ghost,a.act.ghost{background:transparent; color:var(--bone); box-shadow:inset 0 0 0 2px var(--line2)} button.act.ghost:hover,a.act.ghost:hover{background:var(--raise); box-shadow:inset 0 0 0 2px var(--bone)}
+.chip{font-size:13.5px; font-weight:600; color:var(--dim); border:0; background:var(--raise); border-radius:999px; padding:7px 14px; transition:transform .2s var(--pop), background .15s, color .15s} .chip:hover{color:var(--bone); transform:translateY(-1px)} .chip[aria-pressed="true"],.rpseats .chip.on{background:var(--bone); color:var(--felt)} .rpseats .chip.on small{color:inherit}
+.subnav{display:flex; width:fit-content; max-width:100%; overflow-x:auto; scrollbar-width:none; gap:4px; padding:5px; border:0; border-radius:16px; margin-bottom:18px} .subnav::-webkit-scrollbar{display:none} .subnav a{display:inline-flex; align-items:center; min-height:40px; padding:8px 16px; border-radius:12px; font-size:14px; font-weight:650; white-space:nowrap} .subnav a:hover{background:var(--raise)} .subnav a[aria-current="page"]{background:var(--bone); color:var(--felt); box-shadow:none}
+.duechip{display:inline-block; white-space:nowrap; border-radius:8px; padding:2px 8px; font-size:12px; font-weight:650; background:var(--tc); color:var(--on)} .duechip.weak{background:var(--red); color:var(--onb)}
+.xpchip{color:var(--gold); border:0; background:var(--tgold); font-size:13px; padding:3px 10px}
+kbd{font-family:var(--sans); font-size:12px; border-radius:6px; padding:0 5px} /* iOS zooms the page into a focused field smaller than 16px */
+@media(pointer:coarse){ input:not(.entry input),select,textarea{font-size:16px !important} kbd{display:none} .chip{min-height:40px} }
+summary{font-size:14px; font-weight:650; color:var(--dim)} summary:before{color:var(--accent)} details{border:0; padding-top:0} .howsrs{font-size:14px; background:var(--felt); border-radius:22px; padding:18px 24px; margin-top:16px} .panel .howsrs,.syncv .howsrs{padding:0; background:none}
+.lvbar{height:10px; border-radius:5px; background:var(--raise)} .lvbar span{background:var(--tc); border-radius:5px}
+.toast{background:var(--inv); color:var(--oninv2); border:0; border-radius:14px; padding:13px 18px; font-size:14px} .toast b{color:var(--oninv)} .toast.rank,.toast.trophy{background:var(--tc); color:var(--on)} :is(.toast.rank,.toast.trophy) :is(b,.ttro){color:inherit}
+.gltip{background:var(--inv); color:var(--oninv2); border:0; border-radius:12px} .gltip b{color:var(--oninv); font-size:13px} .gltip small{color:inherit} .gl{border-bottom-color:var(--accent)}
+.facts{border:0; gap:10px; margin-bottom:22px} .fact{border:0; background:var(--raise); border-radius:16px; padding:13px 18px} .fact dt{font-size:13px} .fact dd{font-size:26px; font-weight:750; font-stretch:112%; letter-spacing:-.02em; line-height:1.2}
+.gring .bg{stroke:var(--raise)} .gring .fg{stroke:var(--tc)}
+input,select{accent-color:var(--tc)}
+
+/* ---- playing cards, drawn the same way everywhere ---- */
+.card{--cw:62px; width:var(--cw); height:calc(var(--cw)*1.4); border-radius:calc(var(--cw)*.15); background:#fff; color:#0F1B3D; box-shadow:inset 0 0 0 1px rgba(15,27,61,.16), 0 3px 0 rgba(15,27,61,.13); font-family:var(--sans); font-weight:800; animation:deal .42s var(--out) both} .card .r{font-size:calc(var(--cw)*.5); font-stretch:92%} .card .s{font-size:calc(var(--cw)*.4); margin-top:3px} .card.red{color:#C81F36}
+.card.dim{background:none; box-shadow:none; border:2px dashed var(--line2); animation:none}
+.hand{gap:7px} .hand .card:nth-child(2){animation-delay:.06s} .hand .card:nth-child(3){animation-delay:.12s} .hand .card:nth-child(4){animation-delay:.18s} .hand .card:nth-child(5){animation-delay:.24s}
+@keyframes deal{from{opacity:0; transform:translate(30px,-34px) rotate(14deg)}}
+.seats{gap:22px 34px} .seat dt{font-size:14px; font-weight:650} .exb .card,.tryq .card{--cw:50px}
+@media(max-width:620px){ .card{--cw:52px} }
+
+/* ---- home: today's hand ---- */
+.hgreet{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 24px} .hgreet h1{font-size:28px; font-weight:750; font-stretch:112%} .hgreet p{font-size:15px}
+.hdeck{position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:20px; min-height:340px; border-radius:28px; background:var(--table); color:#fff; padding:30px 34px; --accent:var(--tc)}
+.hdt{display:flex; flex-direction:column; align-items:flex-start} .hdt .kick{color:var(--tc); font-size:16px; margin:0} .hdt h2{font-size:clamp(32px,4.6vw,58px); font-weight:850; font-stretch:122%; letter-spacing:-.035em; line-height:1; margin:12px 0 14px; overflow-wrap:break-word} .hdt.long h2{font-size:clamp(28px,3.5vw,44px)} .hdt p{font-size:16px; line-height:1.5; color:#C3CDE8; max-width:50ch; margin-bottom:22px} .hdt .row{margin-top:auto; gap:10px}
+.hdt button.act{min-height:52px; padding:12px 24px; font-size:16px; border-radius:16px} .hdt button.act.ghost{color:#fff; box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)} .hdt button.act.ghost:hover{background:#fff; color:#0F1B3D}
+.hdt.in > *{animation:slip .4s var(--out) both} .hdt.in p{animation-delay:.05s} @keyframes slip{from{opacity:0; transform:translateX(26px)}}
+.fan{position:relative; align-self:center; height:270px} .fan button{position:absolute; left:50%; top:22px; width:148px; height:208px; margin-left:-74px; padding:13px 14px; border:0; border-radius:20px; background:#fff; color:#0F1B3D; font-family:var(--sans); text-align:left; cursor:pointer; box-shadow:0 0 0 1px rgba(15,27,61,.18), 0 10px 24px rgba(0,0,0,.25); transform:translateX(var(--x)) translateY(var(--y)) rotate(var(--r)); transform-origin:50% 120%; transition:transform .4s var(--pop), background .25s; animation:fan .55s var(--out) backwards; animation-delay:calc(var(--i)*80ms)}
+@keyframes fan{from{opacity:0; transform:translateX(160px) translateY(-160px) rotate(40deg)}}
+.fan button:hover{transform:translateX(var(--x)) translateY(calc(var(--y) - 14px)) rotate(var(--r))} .fan button[aria-pressed="true"]{background:var(--tc); transform:translateX(var(--x)) translateY(calc(var(--y) - 26px)) rotate(var(--r))} .fan button.red{color:#C81F36} .fan button.red[aria-pressed="true"]{color:#0F1B3D}
+.fan b{display:block; font-size:36px; font-weight:850; font-stretch:105%; letter-spacing:-.03em; line-height:1} .fan i{display:block; font-style:normal; font-size:30px; line-height:1; margin-top:3px} .fan span{position:absolute; left:14px; bottom:13px; font-size:14px; font-weight:750; color:#0F1B3D}
+.still .fan button,.still .hdt > *{animation:none}
+.hcols{display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:18px; margin-top:18px; align-items:start} .hcols > div{display:grid; gap:18px; min-width:0}
+.strip{display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:6px; margin-bottom:18px} .strip a{position:relative; display:grid; place-items:center; height:58px; border-radius:14px; background:linear-gradient(to top, var(--tc) var(--h), var(--raise) var(--h)); color:var(--bone); font-size:19px; font-weight:800; font-stretch:112%; text-decoration:none; transition:transform .25s var(--pop)} .strip a:hover{transform:translateY(-4px)} .strip a.full{color:var(--on)} .strip a.cur{box-shadow:inset 0 0 0 3px var(--bone)}
+.pstage b{font-size:22px; font-weight:750; font-stretch:112%; letter-spacing:-.01em} .pstage div span{font-size:14px} .pcap{font-size:13px; color:var(--dim)}
+.week7{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px} .week7 > div{text-align:center; font-size:13px; color:var(--dim)} .week7 .col{height:118px; display:flex; flex-direction:column; justify-content:flex-end} .week7 .col b{color:var(--bone); font-size:17px; font-weight:750; font-variant-numeric:tabular-nums} .week7 .col i{display:block; border-radius:8px; background:var(--tc); height:var(--h); min-height:4px; margin:4px 0 6px; transform-origin:bottom; animation:grow .5s var(--out) both} .week7 .col i.none{background:var(--raise)} .week7 .now{color:var(--bone); font-weight:750} @keyframes grow{from{transform:scaleY(0)}} .still .week7 i,.still .tspark i{animation:none}
+.goal{display:grid; grid-template-columns:128px minmax(0,1fr); gap:18px; align-items:center} .goalr{position:relative} .goalr .gring{display:block; width:128px; height:128px} .goalr div{position:absolute; inset:0; display:grid; place-content:center; text-align:center; font-size:13px; color:var(--dim)} .goalr b{font-size:34px; font-weight:850; font-stretch:115%; letter-spacing:-.03em; line-height:1; color:var(--bone)}
+.goal h3{font-size:19px; font-weight:750; font-stretch:112%; line-height:1.15} .goal p{font-size:13.5px; color:var(--dim); line-height:1.4; margin-top:3px} .goal .wk{display:flex; gap:5px; margin-top:12px} .goal .wk i{flex:1; font-style:normal; font-size:12px; text-align:center; color:var(--dim)} .goal .wk i:before{content:""; display:block; height:22px; border-radius:7px; margin-bottom:3px; background:linear-gradient(to top, var(--tc) var(--h), var(--raise) var(--h))} .goal .wk i.met:before{background:var(--green)} .goal .wk i.now{color:var(--bone); font-weight:750}
+.ggoal{margin-top:16px; font-size:13px; color:var(--dim)} .ggoal select{flex:1; min-width:0; max-width:none; font-size:14px; min-height:44px; border:0; border-radius:12px; padding:8px 10px; background:var(--raise)}
+.rankb{display:flex; align-items:center; gap:16px} .rankb > div{flex:1; min-width:0} .rankb b{font-size:22px; font-weight:750; font-stretch:112%} .rankb span{font-size:13.5px; color:var(--dim)} .rankb > .gbadge2{flex:none} .gbadge2{width:58px; height:58px; border-radius:16px; background:var(--tc); color:var(--on); font-size:28px; font-weight:850}
+.gt{grid-template-columns:minmax(0,1fr) auto; gap:5px 12px; padding:9px 0; font-size:13.5px} .gt i{grid-column:1 / -1; grid-row:2; height:8px; border-radius:4px; background:var(--raise)} .gt i span{background:var(--tc); border-radius:4px} .gt b{display:block; font-size:15px} .gt em{display:block; align-self:end; font-size:13px; color:var(--dim)}
+.hrow{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+.tspark{height:104px; gap:4px} .tspark i{background:var(--raise); border-radius:4px; animation:grow .5s var(--out) both; transform-origin:bottom} .tspark i.on{background:var(--tc)} .tspark i.now{background:var(--bone)} .tsparkcap{font-size:13px; color:var(--dim); margin-bottom:8px}
+.pscore{gap:8px; margin:4px 0 14px} .pscore div{text-align:left} .pscore b{font-size:32px; font-weight:850; font-stretch:112%; letter-spacing:-.03em; line-height:1.1} .pscore span{display:block; font-size:12.5px; color:var(--dim); line-height:1.25}
+.hfoot{font-size:13px; color:var(--dim)} .hfoot a{color:var(--dim)}
+@media(max-width:980px){ .hdeck{grid-template-columns:minmax(0,1fr) 300px} .fan button{width:118px; height:168px; margin-left:-59px} .fan{height:225px} .hcols{grid-template-columns:minmax(0,1fr)} .hcols .hside{grid-template-columns:1fr 1fr} }
+@media(max-width:680px){
+  .hdeck{grid-template-columns:minmax(0,1fr); padding:18px 20px 20px; gap:14px; border-radius:24px; min-height:0} .fan{order:-1; height:158px; width:100%} .fan button{width:88px; height:122px; margin-left:-44px; top:24px; border-radius:14px; padding:9px 10px; transform:translateX(calc(var(--x)*.78)) translateY(var(--y)) rotate(var(--r))} .fan button[aria-pressed="true"],.fan button:hover{transform:translateX(calc(var(--x)*.78)) translateY(calc(var(--y) - 14px)) rotate(var(--r))} .fan b{font-size:24px} .fan i{font-size:20px} .fan span{left:10px; bottom:9px; font-size:12px}
+  .hdt{min-height:250px} .hdt h2{font-size:36px} .hdt.long h2{font-size:29px} .hdt p{font-size:15px} .hdt .row{width:100%} .hdt button.act{flex:1 1 auto; padding:12px 14px}
+  .hcols .hside,.hrow{grid-template-columns:minmax(0,1fr)} .strip{gap:4px} .strip a{height:46px; border-radius:10px; font-size:16px} .panel,.today{padding:18px 16px} .goal{grid-template-columns:112px minmax(0,1fr); gap:14px} .goalr .gring{width:112px; height:112px} .pscore b{font-size:25px}
+  .flood,.vhead,.pathhead{padding:22px 20px !important; border-radius:24px} .flood:after,.vhead:after,.pathhead:after{font-size:170px}
+}
+
+/* ---- the path ---- */
+.pathhead{position:relative; overflow:hidden; isolation:isolate; background:var(--tc); color:var(--on); border-radius:28px; padding:28px 34px} @media(min-width:681px){ .pathhead:after{right:24%} } #levelView .vhead:not(.keep){background:none; color:var(--bone); padding:0 4px} #levelView .vhead:not(.keep):after{content:none} .pathprog b,.pathprog b span,.pathprog small{color:inherit} .pathprog b{font-size:38px; font-weight:850; font-stretch:115%} .pathprog .pbar{background:color-mix(in srgb, var(--on) 25%, transparent)} .pathprog .pbar span{background:var(--on)}
+.pathnext{padding:20px 24px; border:0; border-radius:22px; gap:6px 16px; margin-bottom:14px} .pathnext span{flex:1 1 100%; font-size:14px; font-weight:650; color:var(--dim)} .pathnext b{font-size:27px; font-weight:800; font-stretch:112%; letter-spacing:-.02em; line-height:1.1} .pathnext em{font-size:14px; color:var(--dim)} .pathnext .act{min-height:48px; padding:12px 22px; font-size:15px}
+.placebox{border:0; padding:6px 24px 14px; margin-bottom:14px; font-size:14px} .placebox b{font-size:17px; font-weight:750; font-stretch:112%}
+.stages{display:grid; gap:10px} .stages:before{content:none} .stage,.stage.cur{margin:0; border:0; border-radius:22px} .shead{padding:16px 22px 16px 16px; gap:18px} .shead:hover{background:none}
+.snum,.stage .snum{flex:0 0 56px; height:56px; border:0; border-radius:16px; font-size:26px; font-weight:750; font-stretch:112%; background:var(--raise); color:var(--dim); transition:transform .3s var(--pop)} .shead:hover .snum{transform:rotate(-6deg) scale(1.05)} .stage.done .snum{background:var(--green); color:var(--onb)} .stage.cur .snum,.pstage .snum{background:var(--tc); color:var(--on)}
+.smain b{font-size:20px; font-weight:750; font-stretch:112%; letter-spacing:-.01em} .sside{flex-basis:180px} .sprog{height:9px; border-radius:5px; background:var(--raise)} .sprog i{background:var(--tc); border-radius:5px} .stage.done .sprog i{background:var(--green)} .sside small{font-size:12.5px; color:var(--dim)} .lcar{font-size:24px; font-weight:500; color:var(--dim)}
+.slessons{border:0; background:none; padding:0 12px 12px} .stage.open .slessons{animation:rise .3s var(--out)}
+.lrow2{position:relative; border:0; border-radius:14px; padding:11px 14px 11px 13px; gap:17px} .lic{position:relative; z-index:1; flex:0 0 38px; height:38px; border:0; font-size:13px; font-weight:750; background:var(--raise); color:var(--dim)} .lrow2:not(:last-child):before{content:""; position:absolute; left:30px; top:50%; height:100%; width:4px; background:var(--raise)} .lrow2.done:not(:last-child):before{background:var(--tc)}
+.lrow2.done .lic{background:var(--tc); color:var(--on)} .lrow2.next{background:var(--raise)} .lrow2.next .lic{background:var(--bone); color:var(--felt); animation:halo 2.2s ease-out infinite} @keyframes halo{from{box-shadow:0 0 0 0 var(--faint)} to{box-shadow:0 0 0 14px transparent}} .lrow2.lab .lic{color:var(--blue)} .lrow2 .lmain b{font-size:15.5px} .lmeta small{font-size:12px; color:var(--dim)} .lrow2.next .lmeta small{color:var(--bone); font-weight:700}
+@media(max-width:560px){ .shead{padding:12px 14px 12px 12px; gap:13px} .snum,.stage .snum{flex-basis:46px; height:46px; border-radius:13px; font-size:21px} .slessons{padding:0 4px 8px} .lrow2{padding:10px} .lrow2:not(:last-child):before{left:27px} .pathnext{padding:18px} .placebox{padding:4px 6px 10px} }
+
+/* ---- a lesson ---- */
+.rhead.flood{border:0; padding:26px 32px 28px; margin-bottom:12px} .rhead h1{font-size:clamp(34px,4.6vw,54px); font-weight:850; font-stretch:120%; letter-spacing:-.03em; line-height:1; margin:10px 0} .rhead :is(.crumbs,.crumbs a,.rsub,.rgist,.rmeta span,.rmeta span.ok){color:inherit} .crumbs a:hover{text-decoration:underline} .rhead .rgist{border:0; padding:0; font-size:19px; line-height:1.45} .rhead .rsub{font-size:18px} .rmeta{gap:4px 18px} .rmeta span{border:0; background:none; padding:0; font-size:14px; font-weight:600}
+.rjump{top:0; background:var(--ink); flex-wrap:wrap; overflow:visible} .rjump a{border:0; background:var(--felt); font-size:13px; font-weight:600; padding:8px 14px} .rjump a:hover{background:var(--bone); color:var(--felt)} .embedded .rjump{background:none}
+.rbody > *{scroll-margin-top:80px} .prose{font-size:17.5px; color:var(--bone)}
+.rule,.warn,.keybox,.how,.ex,.fx,.rcp,.rrec,.tryq,.rpn a{border:0; border-radius:20px; background:var(--felt)} .rule{padding:20px 24px} .rule:before{font-size:14px; font-weight:750; color:var(--dim)} .rule pre{font-family:var(--sans); font-size:20px; font-weight:650; line-height:1.55; letter-spacing:-.01em}
+.warn{background:var(--tred); color:var(--bone); font-size:15.5px; padding:18px 22px} .keybox{background:var(--tc); color:var(--on); padding:20px 24px} .keybox b,.ex > h4,.how h4{font-size:14px; font-weight:750} .keybox b{color:inherit} .keybox span{color:inherit; font-size:18px; font-weight:650; line-height:1.45} .keybox .gl{border-color:currentColor}
+.ex > h4{background:none; border:0; padding:18px 22px 0; color:var(--blue)} .exb{padding:14px 22px 20px} .steps li{font-size:15.5px; color:var(--bone); padding-left:36px} .steps li:before{width:24px; height:24px; font-size:13px; font-weight:750; background:var(--raise); color:var(--bone)} .punch{border:0; padding-top:0; font-size:15.5px; font-weight:600}
+.how{background:var(--tgreen)} .how h4{padding:18px 22px 0; color:var(--green)} .howask{font-size:17px; font-style:normal; font-weight:650; padding:8px 22px 2px} .howsteps{padding:6px 22px 10px} .howsteps li{color:var(--bone); padding-left:34px} .how .tip{border:0; background:none; padding:4px 22px 18px; font-size:14px; color:var(--dim)}
+.howsteps li:before{width:22px; height:22px; font-size:12.5px; font-weight:750; background:var(--green); color:var(--onb); border:0}
+.trycard,.fxsec{border:0; padding-top:10px} .tryq{padding:24px} .rcp{padding:24px} .rcp b{font-size:24px; font-weight:800; font-stretch:112%; letter-spacing:-.01em; line-height:1.15} .rcp span{font-size:14px} .rrec{padding:18px 24px; font-size:14px} .rrec > b{font-size:16px; color:var(--bone)} .rpn a{padding:16px 20px; font-weight:650; font-size:15.5px; transition:transform .25s var(--pop)} .rpn a:hover{transform:translateX(-4px)} .rpn a.nx:hover{transform:translateX(4px)} .rpn a small{font-size:13px; color:var(--dim)}
+table.tbl{font-size:15px} table.tbl th{font-size:13px; font-weight:650; color:var(--dim)} table.tbl td:first-child{color:var(--bone)} .cap{font-size:14px}
+.gauge{margin:6px 0 20px} .track{height:34px; border:0; border-radius:10px; background:var(--raise)} .fill{border-radius:10px 0 0 10px} .fill.thr{background:var(--tc)} .tick{width:4px; box-shadow:none} .scale{color:var(--dim)} .keys{font-size:13.5px} .keys i{width:11px; height:11px; border-radius:4px; vertical-align:-1px}
+.fx{padding:20px 22px} .fxh b{font-size:17px; font-weight:750; font-stretch:112%} .fxm{font-family:var(--sans); border:0; border-radius:14px; background:var(--raise); padding:16px 18px} .hside .fxm{font-size:16px} .fxv dt{font-family:var(--sans); font-weight:650; color:var(--accent)} .fxv{font-size:14px} .fxa span{font-size:13px} .fxnote{font-size:14px}
+.pconcept,button.pconcept.drill{border:0; background:var(--raise); color:var(--bone); font-size:13px; font-weight:600; border-radius:999px; padding:6px 13px} .pconcept:hover,button.pconcept.drill:hover{background:var(--bone); color:var(--felt)} button.pconcept.drill:before{content:"\25B6"; font-size:9px; margin-right:7px; vertical-align:1px}
+.lab{border:0; border-radius:22px; background:var(--felt); padding:22px} .labTop{border:0; gap:8px; background:none} .labStat{border:0; border-radius:14px; background:var(--raise); padding:12px 16px} .labStat dd{font-size:22px; font-weight:750} .spark svg{border:0; border-radius:14px; background:var(--raise); height:84px} .labStat dt,.labCap,.rvField label,.labCtl .ctlLab{font-size:13px; font-weight:600; color:var(--dim)} .labStat small,.sparkAx,.labNote{font-size:13px; color:var(--dim)} table.labTbl{border:0; background:none} table.labTbl td:first-child{color:var(--bone)} .rvField input{border:0; border-radius:12px; background:var(--raise); font-size:15px; padding:11px 13px} .seg{border:0; border-radius:12px; padding:4px; background:var(--raise)} .seg button{border:0; border-radius:9px; font-size:13.5px; font-weight:600; min-height:36px} .seg button[aria-pressed="true"]{background:var(--bone); color:var(--felt)}
+.lab{overflow-x:auto}
+
+/* ---- practice ---- */
+.today{padding:28px 30px; margin-bottom:18px} .today h3{font-size:clamp(32px,4.4vw,52px); font-weight:850; font-stretch:120%; letter-spacing:-.03em; line-height:1.02; margin:6px 0 10px} .today p{font-size:15.5px; max-width:64ch; margin-bottom:16px}
+.duewall{display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:8px; margin:20px 0 0} .duewall div{border-radius:14px; background:var(--raise); padding:11px 14px; font-size:14.5px; font-weight:650; line-height:1.25; display:flex; flex-direction:column; justify-content:space-between; gap:9px; animation:rise .35s var(--out) both; animation-delay:calc(var(--i)*25ms)} .duewall .more{color:var(--dim); justify-content:center}
+.duewall .boxes{gap:3px} .duewall .boxes i{width:12px; height:12px} .boxes{gap:4px} .boxes i{width:13px; height:13px; border:0; border-radius:4px; background:var(--raise)} .duewall .boxes i{background:var(--felt)} .boxes i.on{background:var(--tc)} .boxes i.max{background:var(--green)} .duewall .boxes i.max{background:var(--green)} .duewall .boxes i.on{background:var(--tc)}
+#weak,#fromTable{margin-bottom:18px}
+@media(max-width:680px){ .today{padding:20px 18px} }
+.skg{margin-bottom:14px} .skg .ph{margin-bottom:6px} .skrow{border:0; border-radius:12px; padding:9px 10px; font-size:14px; grid-template-columns:minmax(0,1.6fr) auto minmax(0,.8fr) 52px 56px 64px} .skrow .nm{font-size:14.5px; font-weight:600} .skrow:hover{background:var(--raise)} .skrow:hover .boxes i:not(.on):not(.max){background:var(--felt)} .skrow .lv,.skrow.locked .lv{font-size:13px} .skrow .lv a{color:var(--accent)} .skrow .du{color:var(--dim)} .skrow .du.due{color:var(--red); font-weight:750} .skrow.skhead{font-size:12.5px; border:0; color:var(--dim); font-weight:600; padding-bottom:0} .skrow.skhead .nm{font-size:inherit} .sktbl{color:var(--accent); font-size:12.5px} .skrow.locked{opacity:.72}
+@media(max-width:560px){ .skrow{grid-template-columns:minmax(0,1fr) auto 40px; padding:9px 4px} .boxes{gap:2px} .boxes i{width:9px; height:11px; border-radius:3px} .skrow.skhead{display:none} .skrow.locked .boxes{display:none} .skrow.locked .lv{display:block; grid-column:2 / -1} }
+.mbar{height:14px; border-radius:7px; background:var(--felt)} .mbar span{background:var(--tc); border-radius:7px} .mbarcap{font-size:14px; color:var(--dim)} .calrow > div{font-size:14px} .calrow i{height:12px; border-radius:6px; background:var(--raise)} .calrow i span.mid{background:var(--tc)} .pchk{display:flex; align-items:center; gap:7px; font-size:13.5px; color:var(--dim)}
+.rgrid{max-width:620px; gap:3px} .rgrid i{border:0; border-radius:6px; background:var(--felt); color:var(--dim); font-size:12.5px; transition:background .12s, transform .15s var(--pop)} .panel .rgrid i,.reveal .rgrid i,.popp .rgrid i{background:var(--raise)} .rgrid.paint i:hover{transform:scale(1.12)} .rgrid i.in{background:var(--tc); color:var(--on)} .rgrid i.miss{border:2px solid var(--bone); color:var(--bone); background:transparent} .rgrid i.extra{background:var(--red); color:var(--onb)} .rgrid i.mark{outline:3px solid var(--bone)} .rgrid i.heat,.popp .rgrid i.heat{background:color-mix(in srgb, var(--tc) calc(var(--a)*100%), var(--raise)); color:var(--bone)} .rgrid.sm{gap:2px; max-width:240px} .rgrid.sm i{border-radius:3px; font-size:0}
+@media(max-width:560px){ .rgrid{gap:2px} .rgrid i{font-size:9px; border-radius:4px} }
+.rprow .act{white-space:nowrap; min-width:max-content} .rprow{align-items:center} .rpkey i.in{background:var(--tc)} .rpkey i.miss{border-color:var(--bone)} .rpkey{font-size:13.5px} .rphead h3{font-size:26px; font-weight:800; font-stretch:114%; letter-spacing:-.02em} .rpres{border:0; border-radius:18px; background:var(--tred); font-size:14.5px; color:var(--bone); padding:16px 20px} .rpres.ok{background:var(--tgreen)} .rpres b{font-size:34px; font-weight:850; font-stretch:114%; line-height:1.1}
+
+/* ---- the drill ---- */
+.tape{gap:6px 20px; font-size:13.5px} .cpbar{border:0; border-radius:16px; background:var(--felt); padding:12px 16px} .cpbar .lab{font-size:14px; font-weight:750; color:var(--bone); overflow:visible} .cpbar .grow{font-size:14px; min-width:0} @media(max-width:680px){ .cpbar{flex-wrap:wrap; gap:8px 12px} .cpbar .grow{flex:1 1 100%; order:1} } .pip{width:12px; height:12px; border:2px solid var(--line2)} .pip.hit,.pip.miss{animation:popin .35s var(--pop)} @keyframes popin{from{transform:scale(0)}}
+.table{border:0; border-radius:26px} .table > .head{background:var(--tc); color:var(--on); border:0; padding:15px 26px} .eyebrow{font-size:15px; font-weight:750; color:inherit} .clock,.clock b,.clock span{color:inherit !important} .clock{font-size:14px} .clock b{font-size:22px; font-weight:800}
+.decay{height:7px; background:var(--raise)} .decay i{background:var(--bone); border-radius:0 4px 4px 0} .body{padding:30px 30px 24px} .ask{font-size:clamp(22px,2.7vw,30px); font-weight:650; line-height:1.25; letter-spacing:-.018em; max-width:32em; margin-bottom:20px; text-wrap:pretty}
+.table,.tryq{--ez:var(--tc); --ez-on:var(--on); --ez-ink:var(--bone); --ez-dim:var(--faint); --ez-soft:color-mix(in srgb, var(--tc) 18%, var(--felt))} .ease{padding:10px 26px 6px} .easehelp,.easeline{border-radius:14px; font-size:16px} .easeline{font-size:15px}
+.opts{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:10px; width:100%; max-width:860px} .opts button.act{min-height:64px; justify-content:flex-start; display:flex; align-items:center; text-align:left; padding:12px 18px; border-radius:16px; font-size:18px; background:var(--raise); color:var(--bone)} .opts button.act kbd{margin-left:auto} .opts button.act:hover:not(:disabled){transform:translateY(-3px); background:var(--bone); color:var(--felt)}
+.opts button.act.call,.opts button.act.call:hover:not(:disabled){background:var(--green); color:var(--onb)} .opts button.act.fold,.opts button.act.fold:hover:not(:disabled){background:var(--red); color:var(--onb)}
+.entry{flex:0 1 260px; border:0; border-radius:16px; background:var(--raise); padding:0 18px} .entry:focus-within{box-shadow:inset 0 0 0 3px var(--tc)} .entry input{font-family:var(--sans); font-size:34px; font-weight:750; font-stretch:110%; padding:10px 0} .entry .u,.entry .pre{font-size:26px; font-weight:650} #controls > button.act,.tryq .row > button.act{min-height:64px; border-radius:16px; font-size:17px; padding:12px 26px} .hint{font-size:13px; color:var(--dim)}
+.reveal{border:0; background:none; padding:4px 30px 30px; animation:rise .35s var(--out)} @keyframes rise{from{opacity:0; transform:translateY(14px)}} .badge{font-size:19px; font-weight:800; font-stretch:112%; padding:7px 16px; border-radius:12px} .badge.ok{color:var(--onb); animation:popin .45s var(--pop)} .badge.no{color:var(--onb); animation:shake .4s} @keyframes shake{20%,60%{transform:translateX(-7px)} 40%,80%{transform:translateX(7px)}}
+.verdict{align-items:center} .said{font-size:15px} .pace{font-size:13.5px} .pace.fast{color:var(--green); font-weight:650} .pace.slow{color:var(--dim)} .srsline{font-size:14.5px; margin:10px 0 14px; padding:11px 14px; border-radius:12px; background:var(--raise)} .srsline.up{background:var(--tgreen)} .srsline.miss{background:var(--tred)} .srsline b,.srsline.up b,.srsline.miss b{color:var(--bone)}
+.math{border:0; padding:0; gap:7px} .math p{font-size:15px} .math p:first-child{font-size:18px; font-weight:650} .rlinks{font-size:14px} .confq > span{font-size:18px; font-weight:650; color:var(--bone); flex:1 1 100%} .recall{border:0; border-radius:16px; background:var(--tc); color:var(--on); padding:18px 22px; font-size:19px; font-weight:650}
+.cpdone{border:0; border-radius:26px; padding:48px 24px; animation:rise .4s var(--out)} .cpdone h3{font-size:clamp(30px,4.6vw,46px); font-weight:850; font-stretch:118%; letter-spacing:-.03em; line-height:1.05} .cpdone h3.fail{color:var(--bone)} .cpdone p{font-size:15px; max-width:62ch; margin:0 auto 22px}
+.picker{margin:16px 0 0; background:var(--felt); border-radius:22px; padding:20px 24px} .picker:has(#modes[hidden]){display:none} .picker h3{font-size:18px; font-weight:750; font-stretch:112%} .modes{margin:14px 0 0; display:grid; gap:12px} .modeRow{display:grid; grid-template-columns:190px minmax(0,1fr); gap:6px 16px; align-items:start; margin:0} .modeRow > div{display:flex; flex-wrap:wrap; gap:6px} .layerTag{width:auto; border:0; background:none; padding:7px 0; font-size:14px; font-weight:650; text-align:left; color:var(--dim)} .layerTag:hover{color:var(--bone); text-decoration:underline} .layerTag[aria-pressed="true"]{color:var(--bone)}
+.tablepic{max-width:500px} .tb-felt{fill:var(--table); stroke:var(--tc); stroke-width:5} .tb-seat rect{fill:var(--raise); stroke:none} .tb-seat text{fill:var(--dim)} .tb-seat.on rect{fill:var(--bone); stroke:none} .tb-seat.on text{fill:var(--felt)} .tb-seat.me rect{fill:var(--tc)} .tb-seat.me text{fill:var(--on)} .tb-you{fill:var(--bone); font-size:12px} .tb-blind{fill:var(--tc); stroke:var(--on)} .tablekey{font-size:13.5px}
+@media(max-width:620px){ .body{padding:22px 16px 18px} .ease{padding:8px 14px 4px} .reveal{padding:4px 16px 22px} .table > .head{padding:12px 16px} .fact{flex:1 1 40%; border:0} .fact dd{font-size:21px} .entry{flex:1 1 100%} .modeRow{grid-template-columns:minmax(0,1fr)} .picker{padding:18px 16px} .tryq,.rcp{padding:18px} .rhead.flood{padding:20px} .opts:has(.fold){grid-template-columns:1fr 1fr} }
+
+/* ---- the table ---- */
+.playgrid{grid-template-columns:minmax(0,1fr) 340px; gap:18px} @media(max-width:980px){ .playgrid{grid-template-columns:minmax(0,1fr)} }
+#felt{margin-top:34px} .tset{margin:0 0 14px; background:var(--felt); border-radius:18px} .tset summary{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; min-height:52px; padding:8px 18px; color:var(--dim); font-weight:600} .tset summary:before,.tset[open] summary:before{content:none} .tset summary b{color:var(--bone); font-weight:750} .tset summary u{margin-left:auto; color:var(--accent); text-decoration:none; font-weight:650} .pctl{margin:0; padding:6px 18px 18px; gap:12px} .pctl label{font-size:13px; font-weight:600; flex:1 1 170px} .pctl label.pchk{flex:1 1 230px; padding:0; min-height:44px} .pctl select{border:0; border-radius:12px; background:var(--raise); min-height:44px; font-size:14.5px}
+.felt{aspect-ratio:16/9; margin:0 0 16px; border:12px solid var(--tc); border-radius:240px; background:var(--table); box-shadow:inset 0 0 0 7px var(--table2)} .felt:before{content:"\2660"; position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); font-size:min(300px,34vw); line-height:1; color:#fff; opacity:.05; pointer-events:none}
+.pseat{width:134px} .pbox{background:#fff; color:#0F1B3D; border:0; border-radius:14px; padding:7px 10px; box-shadow:0 3px 0 rgba(0,0,0,.25)} .pname{font-size:14px} .pname b{font-weight:750} .ppos{background:#DDE6F1; color:#435077; font-size:12px; border-radius:6px; padding:0 5px} .pstack{color:#0F1B3D; font-size:13px; font-weight:600} .phud{color:#5A668B; font-size:12px; font-weight:500} .pstyle{font-size:12px; color:#435077 !important; font-weight:650} .pstyle i{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px} .pstack em{font-size:12px; color:#C81F36}
+.pseat.me .pbox{background:var(--tc)} .pseat.me .ppos{background:#0F1B3D; color:#fff} .pdealer{background:#0F1B3D; color:#fff; width:18px; height:18px; font-size:12px} .pseat.acting .pbox{box-shadow:0 0 0 4px #fff; animation:turn 1.3s ease-in-out infinite alternate} @keyframes turn{to{box-shadow:0 0 0 9px rgba(255,255,255,.35)}} .pseat.winner .pbox{box-shadow:0 0 0 4px #3ECB88} .pseat.out{opacity:.5}
+.pc{width:42px; height:58px; border-radius:8px; background:#fff; color:#0F1B3D; box-shadow:0 0 0 1px rgba(15,27,61,.2)} .pc b{font-size:20px; font-weight:800; font-stretch:92%} .pc i{font-size:16px} .pc.red{color:#C81F36} .pc.back{border:3px solid #fff; background:#2340E0} .pc.bd,.pc.slot{width:56px; height:78px; border-radius:10px} .pc.bd b{font-size:27px} .pc.bd i{font-size:22px} .pc.slot{background:none; border:2px dashed rgba(255,255,255,.2)} .pc.sm{width:26px; height:36px; border-radius:5px} .pc.sm b{font-size:14px} .pc.sm i{font-size:11px} .pcards{min-height:58px; margin-bottom:-10px; z-index:0} .pbox{position:relative; z-index:1} .pseat.me .pc{width:54px; height:76px} .pseat.me .pc b{font-size:27px} .pseat.me .pc i{font-size:21px} .pc.new{animation:deal .42s var(--out) both}
+.pbet{background:var(--tc); color:var(--on); font-size:13px; font-weight:750; padding:2px 10px} .pact{background:var(--table2); color:#fff; font-size:12.5px; font-weight:600; padding:2px 9px; border-radius:8px} .pwon{color:#0A1130; background:#3ECB88; border-radius:8px; padding:2px 9px; font-size:13px} .ppot{color:#fff; font-size:17px} .ppot b{font-weight:800} .ppot span,.phandno{color:#C3CDE8; font-size:13px} .pboard{gap:7px} .pcenter{top:44%}
+#actbar button.act{min-height:60px; min-width:0; font-size:17px; padding:12px 24px; border-radius:16px} #actbar .pact-row button.act{flex:1 1 150px} #actbar button.act.fold{background:var(--red); color:var(--onb)} #actbar button.act.call{background:var(--green); color:var(--onb)} #actbar .psizes button.act{min-height:52px; font-size:15px; background:var(--felt); border:0; padding:10px 18px} #actbar .psizes button.act:hover{background:var(--tc); color:var(--on)} .pcustom{gap:8px} .pcustom input{width:128px; border:0; border-radius:16px; font-size:17px; padding:10px 14px}
+#pHint{border:0; border-radius:18px; padding:16px 20px; font-size:14.5px} .pfacts{gap:6px 22px} .pfacts b{font-size:17px; font-weight:750} .pranges{font-size:14px} .pfull span{font-size:14px; font-weight:600; padding:6px 12px; border-radius:10px} .pfull span.best{background:var(--green); color:var(--onb)} .pwait{font-size:18px; font-weight:650; min-height:60px} .presult b{font-size:30px; font-weight:850; font-stretch:114%; letter-spacing:-.02em; line-height:1.1} .presult span{font-size:14.5px}
+.gbadge{font-size:14px; font-weight:750; padding:4px 11px; border-radius:9px} .gbadge.sm{font-size:12px; padding:2px 7px; border-radius:6px} .pgrade{font-size:14.5px} .pyou{font-size:14.5px} .plines{font-size:14.5px; color:var(--bone)} .pmuted{color:var(--dim)} .pgbar{height:14px; border-radius:7px; background:var(--raise); gap:2px} .ptrend{height:52px; gap:3px} .ptrend i{border-radius:3px} .ptrend i.mid{background:var(--tc)} .pglegend{font-size:12.5px} .pglegend i{border-radius:3px; width:10px; height:10px} .plevel{border-radius:14px; padding:12px 14px; margin:0 0 14px; font-size:14px} .plevel span{color:var(--accent); font-size:13px; font-weight:600} .plevel:hover{outline:0; background:var(--line)}
+#playView .pscore{grid-template-columns:1fr 1fr; gap:12px} .phist button{grid-template-columns:34px 58px 36px 1fr auto; border:0; border-radius:12px; padding:7px 8px; font-size:14px} .phn,.php{font-size:12.5px; color:var(--dim)} .phist b{font-size:14px}
+.pdec{border:0; border-radius:18px; background:var(--raise); padding:18px} .popp{border:0; border-radius:14px; background:var(--felt); padding:14px; font-size:14px} .popp .rgrid i{background:var(--raise)} .pmk{height:14px; border-radius:7px} .pmkl,.ptop{font-size:12.5px; color:var(--dim)} .prevlog{border:0; border-radius:16px; background:var(--raise); font-size:14px; padding:14px 18px} .prevlog em{font-size:13px; font-weight:750; color:var(--bone)} .pevt,table.pevt{font-size:14.5px} .pevt th{font-size:13px; color:var(--dim); font-weight:600} .pevt tr.best td{background:var(--tgreen)} .pevt em{font-size:12px; color:var(--bone)} .evbar{top:11px; height:14px; border-radius:4px} .pevt tr.mine td:first-child{box-shadow:inset 4px 0 0 var(--tc)}
+@media(max-width:620px){
+  .felt{aspect-ratio:10/13; border-width:8px; border-radius:130px; box-shadow:inset 0 0 0 5px var(--table2)} .pseat{width:90px} .pbox{padding:5px 4px; border-radius:11px} .pname{font-size:12.5px; gap:3px} .pname b{max-width:44px} .ppos{padding:0 3px} .pc{width:32px; height:44px; border-radius:6px} .pc b{font-size:16px} .pc i{font-size:12px} .pcards{min-height:44px} .pc.bd,.pc.slot{width:40px; height:56px; border-radius:8px} .pc.bd b{font-size:20px} .pc.bd i{font-size:16px} .pboard{gap:4px} .pseat.me .pc{width:42px; height:58px} .pseat.me .pc b{font-size:21px} .pseat.me .pc i{font-size:16px}
+  #actbar .psizes button.act{flex:1 1 30%; padding:10px} .pcustom{flex:1 1 100%} .pcustom input{flex:1}
+}
+
+/* ---- level ---- */
+.lvhero{border:0; border-radius:26px; padding:30px 34px; background:var(--tc); color:var(--on); gap:8px 40px; margin-bottom:14px; --accent:var(--on)} .lvrate{font-size:92px; font-weight:850; font-stretch:115%; letter-spacing:-.04em} .lvrate small{font-size:14px; font-weight:600; font-stretch:100%; letter-spacing:0} .lvname{font-size:34px; font-weight:800; font-stretch:114%; letter-spacing:-.02em} .lvhero :is(small,.lvabout,.lvabout a,.lvcap,.up,.down){color:inherit} .lvabout{font-size:15.5px} .lvcap{font-size:14px} .lvhero .lvbar{background:color-mix(in srgb, var(--on) 22%, transparent)} .lvhero .lvbar span{background:var(--on); transform-origin:left; animation:wide .8s var(--out)} @keyframes wide{from{transform:scaleX(0)}}
+.ladder{display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; align-items:end; margin-bottom:14px} .ladder div{border-radius:14px; background:var(--felt); padding:10px 12px; min-height:calc(56px + var(--i)*9px); display:flex; flex-direction:column; justify-content:space-between; font-size:13px; color:var(--dim); transition:transform .25s var(--pop)} .ladder div:hover{transform:translateY(-4px)} .ladder b{font-size:14px; font-weight:750; line-height:1.15; color:var(--bone)} .ladder .past{background:color-mix(in srgb, var(--tc) 30%, var(--felt))} .ladder .cur{background:var(--bone)} .ladder .cur,.ladder .cur b{color:var(--felt)}
+@media(max-width:760px){ .ladder{grid-template-columns:repeat(4,minmax(0,1fr))} .ladder div{min-height:62px; padding:9px 10px} .ladder b{font-size:12.5px} .lvhero{padding:22px 20px} .lvrate{font-size:66px} }
+.lvcover{border:0; border-radius:22px; background:var(--felt); margin:0 0 18px; padding:18px 24px; font-size:14px; line-height:1.6} .lvcover b{font-size:16px} .lvcbar i{height:12px; border-radius:4px; background:var(--raise)} .lvcbar i.on{background:var(--tc)}
+.lvchart .ln{stroke:var(--bone); stroke-width:3} .lvchart .ar{fill:var(--tc); opacity:.35} .lvchart .dot{fill:var(--tc); stroke:var(--bone); stroke-width:3} .lvchart .grid text{font-size:12px; fill:var(--dim)} .lvtip{background:var(--inv); color:var(--oninv); border:0; border-radius:10px; font-size:13px; padding:8px 12px}
+.lvsk{border:0; border-radius:12px; padding:9px 8px; font-size:14.5px} .lvsk:not(.head):hover{background:var(--raise)} .lvsk.head{font-size:13px; font-weight:600; color:var(--dim)} .lvsk small{font-size:12.5px; color:var(--dim)} .lvsk .sbar{height:16px; border-radius:5px; background:var(--raise)} .lvsk:hover .sbar{background:var(--felt)} .lvsk .sbar span{border-radius:5px} .lvsk .sbar span.mid{background:var(--tc)} .lvsk .sbar i{width:3px; opacity:1} .lvsk a{font-weight:600} .lvsk a.chip,.lvsk .chip{font-size:13px; padding:6px 12px} .lvsk a.chip:hover{color:var(--bone)} .lvtag{font-size:12px; color:var(--red)} .lvtag.nl,.lvsk.off,.lvnl{color:var(--dim)}
+.lvm{border:0; border-radius:16px; background:var(--raise); padding:0; margin-bottom:8px} details.lvm summary{padding:12px 16px; min-height:60px; font-size:14.5px} .lvm > :not(summary){margin-left:16px; margin-right:16px} .lvm > .plines{margin-left:34px} .lvm > .row{padding-bottom:16px} .lvm .pconcept,.pdec .pconcept,.pdec button.pconcept.drill{background:var(--felt)} .lvm .lvdid{font-size:14.5px}
+.rpspot{border:0; border-radius:26px; padding:28px 30px} .rpsh .pc:not(.sm){width:62px; height:86px; border-radius:10px} .rpsh .pc:not(.sm) b{font-size:31px} .rpsh .pc:not(.sm) i{font-size:24px} .rpsh .pc.sm{width:46px; height:64px; border-radius:8px} .rpsh .pc.sm b{font-size:22px} .rpsh .pc.sm i{font-size:18px} .rpb{margin-left:18px; gap:5px} .ppos2{font-size:15px; background:var(--tc); color:var(--on); padding:5px 11px; border-radius:9px; margin-right:8px} .rpopps{font-size:14.5px}
+.trogrid{gap:8px; grid-template-columns:repeat(auto-fill,minmax(210px,1fr))} .tro{border:0; border-radius:16px; padding:14px 16px; background:var(--raise); font-size:13px; color:var(--dim); transition:transform .3s var(--pop)} .tro:hover{transform:translateY(-4px) rotate(-.8deg)} .tro > div:last-child{flex:1; min-width:0} .tro b{font-size:15px; font-weight:750; color:var(--bone)} .tro i{height:8px; border-radius:4px; background:var(--felt)} .tro i span{background:var(--tc)} .tro em{color:var(--dim); font-size:12.5px} .tro.got{background:var(--tc); color:var(--on)} .tro.got :is(b,em,.troic){color:inherit} .troic{font-size:26px}
+
+/* ---- library and sync ---- */
+.libsearch input{border:0; border-radius:16px; padding:15px 20px; font-size:17px} .libsearch input:focus{box-shadow:0 0 0 3px var(--tc)} .libsearch span{font-size:13.5px; color:var(--dim)} #gllist{columns:2; column-gap:14px} .gletter{border:0; width:46px; height:46px; display:grid; place-items:center; border-radius:13px; background:var(--tc); color:var(--on); font-size:22px; font-weight:850; padding:0; margin:14px 0 8px; break-after:avoid} .gletter:first-child{margin-top:0} .gitem{display:block; border:0; border-radius:16px; background:var(--felt); padding:14px 18px; margin-bottom:8px; break-inside:avoid} .gitem b{font-size:16px; font-weight:750} .gitem b small{font-size:13px; color:var(--dim)} .gitem span{display:block; font-size:14.5px; margin:3px 0} .gitem a{font-size:13.5px} @media(max-width:760px){ #gllist{columns:1} }
+#readingView .course{border:0; background:none; border-radius:0; overflow:visible} .rgroup{border:0; background:none; padding:22px 0 10px; font-size:20px; font-weight:750; font-stretch:112%; color:var(--bone)} .rgroup:first-child{padding-top:0} .ritem{border:0; border-radius:16px; background:var(--felt); margin-bottom:8px; padding:16px 20px} .ritem b{font-size:16px; font-weight:700} .ritem span{font-size:14.5px} .ritem .rlink{font-size:14px; font-weight:600; color:var(--accent)}
+.shero{border:0; border-radius:26px; padding:28px 30px; background:var(--felt)} .shero.on{background:var(--tgreen)} .shero.error{background:var(--tred)} .shero h3{font-size:30px; font-weight:800; font-stretch:114%; letter-spacing:-.02em; line-height:1.1} .shero p{font-size:15px} .shero .kick{font-size:14px} .syncv .courseTop h2{font-size:20px; font-weight:750; font-stretch:112%} .courseTop p,.shint,.snote,.sempty{font-size:13.5px; color:var(--dim)} .tstat,.sdevs,.sdev{border:0} .tstat{border-radius:18px; padding:16px 18px} .tstat span{font-size:13px} .sdevs{border-radius:18px} .sdev{padding:14px 18px} .sdevnm,.ssteps,.stbl{font-size:14.5px} .sdevnm span,.sdevt{font-size:13px; color:var(--dim)} .syncv a.sopt{border:0; border-radius:16px; padding:16px 18px} .sopt span{font-size:14px} .stbl{background:var(--felt); border-radius:18px; overflow:hidden} .stbl thead th{font-size:13px; font-weight:600; color:var(--dim)} .sfield label{font-size:13.5px; font-weight:600} .sfield input,.syncv input#syncName{border:0; border-radius:12px; font-size:16px; padding:11px 14px; min-height:46px; min-width:0} .slog td{font-size:14px}
+@media(prefers-reduced-motion:reduce){ *,*:before,*:after{animation:none !important; transition:none !important} }
 </style>
 </head>
 <body>
@@ -1161,7 +1369,7 @@ table.pevt{width:100%; border-collapse:collapse; font-size:13px; margin-bottom:1
       </ol>
     </details>
     </div>
-    <div id="pracRanges" hidden></div>
+    <div class="panel" id="pracRanges" hidden></div>
     <div id="pracSkills" hidden>
       <div class="panel" id="calib" style="margin-bottom:18px"></div>
       <div class="mbar" id="mbar"></div>
@@ -1171,7 +1379,6 @@ table.pevt{width:100%; border-collapse:collapse; font-size:13px; margin-bottom:1
   <div id="drillView">
   <div class="tape" id="tape"></div>
   <div class="cpbar" id="cpbar" hidden></div>
-  <div class="modes" id="modes"></div>
 
   <div class="table">
     <div class="head">
@@ -1191,6 +1398,8 @@ table.pevt{width:100%; border-collapse:collapse; font-size:13px; margin-bottom:1
 
     <div class="reveal" id="reveal" hidden></div>
   </div>
+
+  <div class="picker"><h3>What to drill</h3><p class="pnote">Tap a drill to switch it on or off, or a stage to switch all of it. Your weak and due skills come up more often.</p><div class="modes" id="modes"></div></div>
 
   <div class="split">
     <div class="bymode" id="bymode"></div>
@@ -1236,6 +1445,7 @@ table.pevt{width:100%; border-collapse:collapse; font-size:13px; margin-bottom:1
       </aside>
     </div>
     <div class="panel" id="pReview" hidden></div>
+    <div id="playHow"></div>
   </section>
 
   <section id="levelView" hidden></section>
@@ -1405,6 +1615,8 @@ function gmCheckTrophies(){
 }
 
 function toast(html, cls){
+  /* inside the hub this page is as tall as its content, so its own corner is usually off screen: the hub shows it */
+  if(EMBEDDED){ try{ if(typeof window.parent.toast === "function"){ window.parent.toast(html, cls); return; } }catch(e){} }
   var box = $("toasts"); if(!box) return;
   var t = el("div", "toast " + (cls || ""), html);
   box.appendChild(t);
@@ -1428,26 +1640,32 @@ function drawGamePill(){
   p.title = "Today " + x + " of " + gstate.goal + " XP. Streak " + st.days + (st.days === 1 ? " day" : " days") + (st.freezes ? ", " + st.freezes + " freeze" + (st.freezes > 1 ? "s" : "") + " banked" : "") + ".";
 }
 
-/* the Home card: today's goal, the streak, the rank, and the trophies closest to unlocking */
-function gameCard(){
-  var now = Date.now(), total = gmTotal(plog), R = gmRank(total), st = gmStreak(plog, now);
-  var d = plog[srsDayKey(now)] || {}, x = d.x || 0;
-  var T = gmAllTrophies();
-  var near = T.filter(function(t){ return !t.got && t.cur > 0; }).sort(function(a, b){ return b.cur / b.max - a.cur / a.max; }).slice(0, 3);
-  if(near.length < 3) near = near.concat(T.filter(function(t){ return !t.got && !t.cur; }).slice(0, 3 - near.length));
-  var c = el("div", "gcard");
-  c.innerHTML =
-    '<div class="gcol gday">' + gmRing(x / gstate.goal, 76) + '<div><b>' + x + '<small> / ' + gstate.goal + ' XP</small></b><span>' + (d.g ? "Goal hit today" : (gstate.goal - x) + " XP to today&rsquo;s goal") + '</span>' +
-      '<label class="ggoal">Goal <select id="gGoal">' + GM_GOALS.map(function(g){ return '<option value="' + g.xp + '"' + (g.xp === gstate.goal ? " selected" : "") + '>' + g.name + ': ' + g.xp + ' XP, ' + g.about + '</option>'; }).join("") + '</select></label></div></div>' +
-    '<div class="gcol gstreak"><div class="gflame' + (st.todayMet ? " lit" : "") + '">&#128293;</div><div><b>' + st.days + '<small>' + (st.days === 1 ? " day" : " days") + '</small></b><span>' + (st.todayMet ? "Streak safe today" : st.days ? "Hit today&rsquo;s goal to keep it" : "Hit your goal to start one") + '</span>' +
-      '<span class="gfz">' + (st.freezes ? "&#10052; " + st.freezes + " freeze" + (st.freezes > 1 ? "s" : "") + " banked" : "A freeze every " + GM_FREEZE_EVERY + " goal days") + ' &middot; best ' + st.best + '</span></div></div>' +
-    '<div class="gcol grank"><div class="gbadge2">' + (R.index + 1) + '</div><div><b>' + R.name + '</b><span>' + total.toLocaleString() + ' XP' + (R.next ? ' &middot; ' + R.need.toLocaleString() + ' to ' + R.next.name : "") + '</span>' +
-      '<div class="lvbar"><span style="width:' + (100 * R.toNext).toFixed(0) + '%"></span></div></div></div>' +
-    '<div class="gtro"><div class="ph"><h3>Next trophies</h3><a href="#/level">All ' + T.filter(function(t){ return t.got; }).length + ' / ' + T.length + ' &rsaquo;</a></div>' +
-      near.map(function(t){ return '<a class="gt" href="' + trophyHref(t.id) + '"><span><b>' + t.name + '</b> ' + t.about + '</span><i><span style="width:' + (100 * t.cur / t.max).toFixed(0) + '%"></span></i><em>' + t.cur + '/' + t.max + '</em></a>'; }).join("") + '</div>';
+/* Home's side cards: today's goal with the week behind it, the rank, and the trophies closest to unlocking */
+function goalCard(now){
+  var st = gmStreak(plog, now), d = plog[srsDayKey(now)] || {}, x = d.x || 0, wk = "";
+  for(var i = 6; i >= 0; i--){
+    var t = new Date(now); t.setDate(t.getDate() - i);
+    var p = plog[srsDayKey(t.getTime())] || {};
+    wk += '<i class="' + (p.g ? "met" : "") + (i ? "" : " now") + '" style="--h:' + Math.round(100 * Math.min(1, (p.x || 0) / gstate.goal)) + '%" title="' + (p.x || 0) + ' XP">' + "SMTWTFS"[t.getDay()] + '</i>';
+  }
+  var c = el("div", "panel",
+    '<div class="goal"><div class="goalr">' + gmRing(x / gstate.goal, 76) + '<div><b>' + x + '</b>of ' + gstate.goal + ' XP</div></div><div>' +
+      '<h3>' + (st.days ? st.days + "-day streak" : "Start a streak") + '</h3><p>' + (d.g ? "Goal hit today." : (gstate.goal - x) + " XP " + (st.days ? "keeps it going." : "to today&rsquo;s goal.")) +
+      (st.freezes ? " " + st.freezes + (st.freezes > 1 ? " freezes" : " freeze") + " banked." : "") + ' Best ' + st.best + '.</p><div class="wk">' + wk + '</div></div></div>' +
+    '<label class="ggoal">Goal <select id="gGoal">' + GM_GOALS.map(function(g){ return '<option value="' + g.xp + '"' + (g.xp === gstate.goal ? " selected" : "") + '>' + g.name + ': ' + g.xp + ' XP, ' + g.about + '</option>'; }).join("") + '</select></label>');
   var sel = c.querySelector("#gGoal");
   sel.onchange = function(){ gstate.goal = +sel.value; gstate.goalAt = Date.now(); gameSave(); gmGoalCheck(); saveSoon(); drawGamePill(); drawHome(); };
   return c;
+}
+function rankCard(){
+  var total = gmTotal(plog), R = gmRank(total), T = gmAllTrophies();
+  var near = T.filter(function(t){ return !t.got && t.cur > 0; }).sort(function(a, b){ return b.cur / b.max - a.cur / a.max; }).slice(0, 3);
+  if(near.length < 3) near = near.concat(T.filter(function(t){ return !t.got && !t.cur; }).slice(0, 3 - near.length));
+  return el("div", "panel",
+    '<div class="rankb"><div class="gbadge2">' + (R.index + 1) + '</div><div><b>' + R.name + '</b><br><span>' + total.toLocaleString() + ' XP' + (R.next ? ', ' + R.need.toLocaleString() + ' to ' + R.next.name : "") + '</span>' +
+      '<div class="lvbar" style="margin-top:8px"><span style="width:' + (100 * R.toNext).toFixed(0) + '%"></span></div></div></div>' +
+    '<div class="ph" style="margin:22px 0 4px"><h3>Next trophies</h3><a href="#/level">All ' + T.filter(function(t){ return t.got; }).length + ' of ' + T.length + ' &rsaquo;</a></div>' +
+      near.map(function(t){ return '<a class="gt" href="' + trophyHref(t.id) + '"><span><b>' + t.name + '</b> ' + t.about + '</span><i><span style="width:' + (100 * t.cur / t.max).toFixed(0) + '%"></span></i><em>' + t.cur + '/' + t.max + '</em></a>'; }).join(""));
 }
 
 /* where each trophy is earned */
@@ -1498,8 +1716,8 @@ function drawModes(){
     var L = S.n;
     var mine = ORDER.filter(function(m){ return MODE_LAYER[m] === L; });
     if(!mine.length) return;
-    var row = el("div","modeRow");
-    var tag = el("button","layerTag","S" + L);
+    var row = el("div","modeRow"), chips = el("div");
+    var tag = el("button","layerTag",S.title);
     tag.type = "button";
     tag.title = "Stage " + L + ", " + S.title + ": toggle every drill in it";
     var allOn = mine.every(function(m){ return active[m]; });
@@ -1522,8 +1740,9 @@ function drawModes(){
         drawModes();
         if(!active[q && q.mode] || answered) next();
       };
-      row.appendChild(b);
+      chips.appendChild(b);
     });
+    row.appendChild(chips);
     box.appendChild(row);
   });
 }
@@ -1531,7 +1750,7 @@ function drawModes(){
 /* ---- clock ---- */
 function tick(){
   var s = (performance.now() - t0) / 1000;
-  $("clock").innerHTML = "<b>" + s.toFixed(1) + "</b>s &nbsp;<span style='color:var(--faint)'>/ " + q.goal + "s</span>";
+  $("clock").innerHTML = "<b>" + s.toFixed(1) + "</b>s &nbsp;<span>/ " + q.goal + "s</span>";
   var d = $("decay");
   d.style.width = Math.min(100, 100 * s / q.goal) + "%";
   d.classList.toggle("over", s > q.goal);
@@ -1635,11 +1854,12 @@ function buildControls(){
   }
   if(q.kind === "choice"){
     var opts = q.options || ["CALL","FOLD"];
+    var grid = el("div","opts"), cf = opts.length === 2 && opts[0] === "CALL"; c.appendChild(grid);
     opts.forEach(function(v, i){
-      var b = el("button","act " + v.toLowerCase().replace(/[^a-z]/g,""), v);
+      var b = el("button","act " + v.toLowerCase().replace(/[^a-z]/g,""), (cf ? v.charAt(0) + v.slice(1).toLowerCase() : v) + " <kbd>" + (cf ? v.charAt(0) : i + 1) + "</kbd>");
       b.type = "button";
       b.onclick = function(){ submit(v); };
-      c.appendChild(b);
+      grid.appendChild(b);
     });
     $("hint").textContent = opts.length === 2 && opts[0] === "CALL"
       ? "Press C to call, F to fold."
@@ -1809,7 +2029,7 @@ function gauge(bar, isThr){
   sc.appendChild(el("span", null, "100%"));
   g.appendChild(sc);
   var keys = el("div","keys");
-  var col = isThr ? "gold" : (bar.tick != null && bar.fill < bar.tick ? "red" : "green");
+  var col = isThr ? "tc" : (bar.tick != null && bar.fill < bar.tick ? "red" : "green");
   keys.appendChild(el("span", null, "<i style='background:var(--" + col + ")'></i>" + bar.fillLabel));
   if(bar.tickLabel) keys.appendChild(el("span", null, "<i style='background:var(--bone)'></i>" + bar.tickLabel));
   g.appendChild(keys);
@@ -3614,8 +3834,65 @@ function btnEl(label, cls, fn){ var b = el("button", "act" + (cls ? " " + cls : 
 /* ============================================================
    HOME: one clear next step, then the numbers that matter
    ============================================================ */
+/* today's hand: everything worth doing now, one card each, most important first */
+function homeHand(now, ids, due, nx, passed){
+  var hand = [], spots = replayDue();
+  if(due.length){
+    var est = due.reduce(function(a, id){
+      var s = skills[id];
+      return a + (RULES[id] ? 25 : (4 + s.box) * (s.n ? s.secs / s.n + 6 : 20));
+    }, 0);
+    hand.push({ suit:"♥", rank:due.length, tag:"Reviews", kick:"Reviews, about " + Math.max(1, Math.round(est / 60)) + " min",
+      h:due.length + (due.length === 1 ? " skill is due" : " skills are due"),
+      p:due.slice(0, 4).map(skillName).join(", ") + (due.length > 4 ? " and " + (due.length - 4) + " more" : "") + ". Reviews come first: they are what makes a skill permanent.",
+      go:["Start reviews", function(){ startSession("due"); }], alt:["See them all", function(){ location.hash = "#/practice/review"; }] });
+  }
+  if(nx) hand.push({ suit:"♠", rank:nx.layer + "." + (nx.idx + 1), tag:"Lesson", kick:"Stage " + nx.layer + ", " + stageOf(nx).title,
+    h:nx.title, p:nx.gist + " " + lessonMinutes(nx) + " min read, then a " + nx.of + "-question checkpoint.",
+    go:[passed ? "Open the lesson" : "Start the first lesson", function(){ goLesson(nx.id); }],
+    alt:passed ? null : ["Take the placement test", function(){ startPlacement(0); }] });
+  if(spots.length) hand.push({ suit:"♦", rank:spots.length, tag:"Replays", kick:"Your own mistakes",
+    h:"Replay " + spots.length + (spots.length === 1 ? " spot" : " spots"), p:"Hands you got wrong at the table, dealt again. Decide before you see the answer; right four times, spaced out, and it is mastered.",
+    go:["Replay them", function(){ startReplay(spots.map(function(m){ return m.id; })); }] });
+  hand.push({ suit:"♣", rank:"A", tag:"Play", kick:"Six-handed, 100 bb",
+    h:pcareer && pcareer.decisions ? "Play more hands" : "Sit down and play", p:"Every decision is priced against what your opponents really hold, then graded, with a link to the lesson behind it.",
+    go:["Take a seat", function(){ location.hash = "#/play"; }] });
+  if(ids.length && !due.length) hand.push({ suit:"♥", rank:"K", tag:"Warm up", kick:"Nothing is due",
+    h:"Practise your weakest", p:"Extra practice keeps skills warm and fixes weak spots. Only a review on its due day moves a skill up.",
+    go:["Start", function(){ startSession("extra"); }] });
+  return hand;
+}
+var homeCard = 0, homeDealt = false;
+function homeDeck(hand){
+  var deck = el("div", "hdeck"), txt = el("div", "hdt"), fan = el("div", "fan"), n = hand.length;
+  fan.setAttribute("role", "group"); fan.setAttribute("aria-label", "Today's hand");
+  if(homeCard >= n) homeCard = 0;
+  function show(i, flip){
+    homeCard = i;
+    var c = hand[i], row = el("div", "row");
+    txt.className = "hdt" + (c.h.length > 22 ? " long" : "");
+    txt.innerHTML = '<div class="kick">' + c.kick + '</div><h2>' + c.h + '</h2><p>' + c.p + '</p>';
+    row.appendChild(btnEl(c.go[0], "go", c.go[1]));
+    if(c.alt) row.appendChild(btnEl(c.alt[0], "ghost", c.alt[1]));
+    txt.appendChild(row);
+    if(flip){ deck.classList.remove("still"); void txt.offsetWidth; txt.classList.add("in"); }
+    [].forEach.call(fan.children, function(b, j){ b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+  }
+  hand.forEach(function(c, i){
+    var off = i - (n - 1) / 2, b = el("button", c.suit === "♥" || c.suit === "♦" ? "red" : "", '<b>' + c.rank + '</b><i aria-hidden="true">' + c.suit + '&#xFE0E;</i><span>' + c.tag + '</span>');
+    b.type = "button";
+    b.style.cssText = "--i:" + i + ";--x:" + (off * 68 - 8) + "px;--y:" + (off * off * 7) + "px;--r:" + (off * 8) + "deg";
+    b.onclick = function(){ if(i !== homeCard) show(i, true); };
+    fan.appendChild(b);
+  });
+  deck.appendChild(txt); deck.appendChild(fan);
+  show(homeCard, false);
+  return deck;
+}
+
 function drawHome(){
   var box = $("homeView"); box.innerHTML = "";
+  box.className = homeDealt ? "still" : ""; homeDealt = true;      /* the deal plays once a visit, not on every redraw */
   var now = Date.now();
   var ids = Object.keys(skills).filter(isSkill);
   var due = srsDueList(ids, skills, now);
@@ -3627,111 +3904,73 @@ function drawHome(){
   box.appendChild(el("div", "hgreet",
     '<h1>' + (hr < 5 ? "Late night" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + '</h1>' +
     '<p>' + new Date(now).toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" }) + '</p>'));
+  box.appendChild(homeDeck(homeHand(now, ids, due, nx, passed)));
 
-  /* the hero: exactly one thing to do next */
-  var hero = el("div", "hero"), row = el("div", "row");
-  if(due.length){
-    var est = due.reduce(function(a, id){
-      var s = skills[id];
-      return a + (RULES[id] ? 25 : (4 + s.box) * (s.n ? s.secs / s.n + 6 : 20));
-    }, 0);
-    hero.innerHTML = '<div class="kick">Today &middot; reviews</div><h2>' + due.length + (due.length === 1 ? " skill is" : " skills are") + ' due for review</h2>' +
-      '<p>' + due.slice(0, 5).map(skillName).join(", ") + (due.length > 5 ? " and " + (due.length - 5) + " more" : "") +
-      '. About ' + Math.max(1, Math.round(est / 60)) + ' minutes. Reviews come first: they are what makes a skill permanent.</p>';
-    row.appendChild(btnEl("Start reviews", "go", function(){ startSession("due"); }));
-    if(nx) row.appendChild(btnEl("Then: " + nx.title, "ghost", function(){ goLesson(nx.id); }));
-  } else if(nx){
-    var S = stageOf(nx);
-    hero.innerHTML = '<div class="kick">Continue &middot; Stage ' + S.n + ', ' + S.title + '</div><h2>' + nx.title + '</h2>' +
-      '<p>' + nx.gist + ' <span class="hmeta">' + lessonMinutes(nx) + ' min read, then a ' + nx.of + '-question checkpoint.</span></p>';
-    row.appendChild(btnEl(passed ? "Open the lesson" : "Start the first lesson", "go", function(){ goLesson(nx.id); }));
-    if(!passed) row.appendChild(btnEl("Already play? Take the placement test", "ghost", function(){ startPlacement(0); }));
-    if(ids.length) row.appendChild(btnEl("Practise weakest", "ghost", function(){ startSession("extra"); }));
-  } else {
-    hero.innerHTML = '<div class="kick">The whole path</div><h2>Every lesson passed</h2><p>Keep the reviews up so none of it fades, and put it to work in practice.</p>';
-    row.appendChild(btnEl("Practise weakest", "go", function(){ startSession("extra"); }));
-  }
-  hero.appendChild(row);
-  box.appendChild(hero);
-  box.appendChild(gameCard());
-
-  /* the numbers */
-  var tot = 0; Object.keys(plog).forEach(function(k){ tot += plog[k].s; });
-  var tk = plog[srsDayKey(now)];
-  var auto = ORDER.filter(function(m){ return skills[m] && skills[m].box >= 6; }).length;
-  var streak = gmStreak(plog, now).days;
-  box.appendChild(el("div", "tstats h5", [
-    [gmTotal(plog).toLocaleString(), "XP"],
-    [fmtDur(tk ? tk.s : 0), "today"],
-    [fmtDur(tot), "all time"],
-    [passed + "/" + total, "lessons passed"],
-    [auto + "/" + ORDER.length, "skills automatic"]
-  ].map(function(x){ return '<div class="tstat"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join("")));
-
-  var grid = el("div", "hgrid");
+  var cols = el("div", "hcols"), main = el("div"), side = el("div", "hside");
+  cols.appendChild(main); cols.appendChild(side); box.appendChild(cols);
 
   /* where you are on the path */
-  var cur = nx ? stageOf(nx) : LAYERS[LAYERS.length - 1];
-  var pc = el("div", "panel");
-  var dn = stageDone(cur), ct = stageCount(cur);
-  pc.innerHTML = '<div class="ph"><h3>Your path</h3><a href="#/learn">Full path &rsaquo;</a></div>' +
+  var cur = nx ? stageOf(nx) : LAYERS[LAYERS.length - 1], dn = stageDone(cur), ct = stageCount(cur);
+  var pc = el("div", "panel",
+    '<div class="ph"><h3>Your path</h3><a href="#/learn">' + passed + ' of ' + total + ' lessons &rsaquo;</a></div>' +
+    '<div class="strip">' + LAYERS.map(function(S){
+      var d = stageDone(S), c = stageCount(S);
+      return '<a href="#/learn" data-stage="' + S.n + '" class="' + (d === c ? "full" : "") + (S === cur ? " cur" : "") + '" style="--h:' + Math.round(100 * d / c) + '%" title="' + S.title + ': ' + d + ' of ' + c + '">' + S.n + '</a>';
+    }).join("") + '</div>' +
     '<div class="pstage"><span class="snum">' + cur.n + '</span><div><b>' + cur.title + '</b><span>' + cur.blurb + '</span></div></div>' +
-    '<div class="pbar"><span style="width:' + (100 * dn / ct).toFixed(1) + '%"></span></div><div class="pcap">' + dn + ' of ' + ct + ' lessons in this stage &middot; ' + passed + ' of ' + total + ' overall</div>' +
-    '<div class="plist">' + cur.lessons.map(function(L){
+    '<div class="slessons" style="padding:0">' + cur.lessons.map(function(L, i){
       var st = progress[L.id] ? "done" : nx && L.id === nx.id ? "next" : !passable(L) ? "lab" : "";
-      return '<a class="pl ' + st + '" href="#/learn/' + L.id + '"><i>' + (st === "done" ? "✓" : st === "lab" ? "◇" : st === "next" ? "▶" : "") + '</i>' + L.title + '</a>';
-    }).join("") + '</div>';
-  grid.appendChild(pc);
+      return '<a class="lrow2 ' + st + '" href="#/learn/' + L.id + '"><span class="lic">' + (st === "done" ? "✓" : st === "lab" ? "◇" : cur.n + "." + (i + 1)) + '</span><span class="lmain"><b>' + L.title + '</b></span><span class="lmeta">' + lessonMinutes(L) + ' min</span></a>';
+    }).join("") + '</div>');
+  pc.querySelectorAll("[data-stage]").forEach(function(a){ a.onclick = function(){ openLayer = +a.dataset.stage; }; });
+  main.appendChild(pc);
+
+  /* the reviews on their way, day by day */
+  if(ids.length){
+    var by = [0, 0, 0, 0, 0, 0, 0], today0 = new Date(now); today0.setHours(0, 0, 0, 0);
+    ids.forEach(function(id){
+      var t = new Date(skills[id].due); t.setHours(0, 0, 0, 0);
+      var k = Math.max(0, Math.round((t - today0) / SRS_DAY));
+      if(k < 7) by[k]++;
+    });
+    var top = Math.max.apply(null, by.concat([1]));
+    main.appendChild(el("div", "panel", '<div class="ph"><h3>Reviews this week</h3><a href="#/practice/skills">All skills &rsaquo;</a></div><div class="week7">' + by.map(function(n, i){
+      var d = new Date(now); d.setDate(d.getDate() + i);
+      return '<div' + (i ? "" : ' class="now"') + '><div class="col"><b>' + (n || "") + '</b><i class="' + (n ? "" : "none") + '" style="--h:' + Math.round(68 * n / top) + '%"></i></div>' + (i ? d.toLocaleDateString(undefined, { weekday:"short" }) : "Today") + '</div>';
+    }).join("") + '</div>'));
+  }
+
+  /* the table: decision quality over every hand played */
+  var row = el("div", "hrow"); main.appendChild(row);
+  var C = pcareer, lk = C ? playLeaks(C, 5)[0] : null, LS = lvSummary(plevel);
+  row.appendChild(el("div", "panel", '<div class="ph"><h3>At the table</h3><a href="#/level">Your level &rsaquo;</a></div>' +
+    (LS.placed ? '<p class="hlevel"><b>' + LS.level.name + '</b>, rating ' + Math.round(LS.rating) + (LS.delta != null && Math.abs(LS.delta) >= 1 ? ' <span class="' + (LS.delta > 0 ? "up" : "down") + '">' + (LS.delta > 0 ? "&#9650; " : "&#9660; ") + Math.abs(Math.round(LS.delta)) + '</span>' : "") + '</p>' : "") +
+    (C && C.decisions
+    ? '<div class="pscore" style="grid-template-columns:repeat(3,1fr)"><div><b class="' + (C.quality >= 0.8 ? "hi" : C.quality >= 0.55 ? "mid" : "lo") + '">' + Math.round(100 * C.quality) + '</b><span>decision score</span></div><div><b>' + C.hands + '</b><span>hands</span></div><div><b>' + (C.lost / C.hands).toFixed(2) + '</b><span>EV lost a hand</span></div></div>' +
+      (lk ? '<p class="pnote">Biggest leak: <a href="#/learn/' + lk.id + '">' + ((lessonById(lk.id) || {}).title || lk.id) + '</a>, ' + lk.lost.toFixed(1) + ' bb given up over ' + lk.n + ' decisions.</p>' : "")
+    : '<p class="pnote">Nothing yet. Play a few hands and your decision score, level and biggest leak show up here.</p>') +
+    (!LS.placed && LS.n ? '<p class="pnote">' + LS.left + ' more rated decisions until your first level.</p>' : "")));
 
   /* activity */
-  var days = [], mx = 0;
+  var days = [], mx = 0, tot = 0;
+  Object.keys(plog).forEach(function(k){ tot += plog[k].s; });
   for(var i = 20; i >= 0; i--){
-    var d = plog[srsDayKey(now - i * SRS_DAY)];
-    var m = d ? d.s / 60 : 0;
+    var d = plog[srsDayKey(now - i * SRS_DAY)], m = d ? d.s / 60 : 0;
     days.push(m); if(m > mx) mx = m;
   }
-  var ac = el("div", "panel");
-  ac.innerHTML = '<div class="ph"><h3>Last 3 weeks</h3><span>' + (mx ? "best day " + Math.round(mx) + " min" : "minutes trained") + '</span></div>' +
+  row.appendChild(el("div", "panel", '<div class="ph"><h3>Last 3 weeks</h3><span>' + fmtDur(tot) + ' all time</span></div>' +
     '<div class="tspark">' + days.map(function(m, i){
       return '<i class="' + (m > 0 ? "on" : "") + (i === 20 ? " now" : "") + '" style="height:' + (mx ? Math.max(4, 100 * m / mx) : 4) + '%" title="' + Math.round(m) + ' min"></i>';
-    }).join("") + '</div><div class="tsparkcap"><span>3 weeks ago</span><span>today</span></div>' +
-    '<p class="pnote">' + (streak >= 2 ? "A " + streak + "-day streak. " : "") + 'Fifteen minutes a day beats three hours on a Sunday: spacing is what makes it stick.</p>';
-  grid.appendChild(ac);
+    }).join("") + '</div><div class="tsparkcap"><span>3 weeks ago</span><span>today, ' + Math.round(days[20]) + ' min</span></div>' +
+    '<p class="pnote">' + ORDER.filter(function(m){ return skills[m] && skills[m].box >= 6; }).length + ' of ' + ORDER.length + ' skills are automatic.</p>'));
 
-  /* coming up on the schedule */
-  var up = ids.filter(function(id){ return skills[id].due > now; }).sort(function(a, b){ return skills[a].due - skills[b].due; }).slice(0, 5);
-  var cu = el("div", "panel");
-  cu.innerHTML = '<div class="ph"><h3>Coming up</h3><a href="#/practice/skills">All skills &rsaquo;</a></div>' +
-    (up.length || due.length
-      ? '<div class="clist">' + due.slice(0, 3).map(function(id){ return '<div><span>' + skillName(id) + '</span><b class="due">due now</b></div>'; }).join("") +
-        up.map(function(id){ return '<div><span>' + skillName(id) + '</span><b>in ' + fmtIn(skills[id].due - now) + '</b></div>'; }).join("") + '</div>'
-      : '<p class="pnote">Nothing scheduled yet. Pass a lesson&rsquo;s checkpoint and its skill appears here with its first review tomorrow.</p>');
-  grid.appendChild(cu);
+  side.appendChild(goalCard(now));
+  side.appendChild(rankCard());
 
   /* a formula to keep warm: rotates daily, from lessons you have reached */
   var pool = FORMULAS.filter(function(f){ return progress[f.lesson]; });
   if(!pool.length) pool = FORMULAS.slice(0, 3);
-  var fod = pool[Math.floor(now / SRS_DAY) % pool.length];
-  var fc = el("div", "panel");
-  fc.innerHTML = '<div class="ph"><h3>Formula of the day</h3><a href="#/library/formulas">Library &rsaquo;</a></div>' + fxCard(fod, true);
-  grid.appendChild(fc);
-
-  box.appendChild(grid);
-
-  /* the table: decision quality over every hand played */
-  var pt = el("div", "panel hplay");
-  var C = pcareer;
-  var lk = C ? playLeaks(C, 5)[0] : null;
-  var LS = lvSummary(plevel);
-  pt.innerHTML = '<div class="ph"><h3>At the table</h3><a href="#/level">Your level &rsaquo;</a></div>' +
-    (LS.placed ? '<p class="hlevel"><b>' + LS.level.name + '</b> &middot; rating ' + Math.round(LS.rating) + (LS.delta != null && Math.abs(LS.delta) >= 1 ? ' <span class="' + (LS.delta > 0 ? "up" : "down") + '">' + (LS.delta > 0 ? "&#9650; " : "&#9660; ") + Math.abs(Math.round(LS.delta)) + '</span>' : "") + '</p>'
-      : LS.n ? '<p class="pnote">Level placement: ' + LS.left + ' more decisions at the table.</p>' : "") +
-    (C && C.decisions
-    ? '<div class="pscore"><div><b class="' + (C.quality >= 0.8 ? "hi" : C.quality >= 0.55 ? "mid" : "lo") + '">' + Math.round(100 * C.quality) + '</b><span>decision score</span></div><div><b>' + C.hands + '</b><span>hands</span></div><div><b>' + C.decisions + '</b><span>decisions</span></div><div><b>' + (C.lost / C.hands).toFixed(2) + '</b><span>EV lost / hand</span></div></div>' +
-      (lk ? '<p class="pnote">Biggest leak so far: <a href="#/learn/' + lk.id + '">' + ((lessonById(lk.id) || {}).title || lk.id) + '</a>, ' + lk.lost.toFixed(1) + ' bb given up over ' + lk.n + ' decisions.</p>' : "")
-    : '<p class="pnote">Put the lessons to work at a six-handed table. Every decision is priced against what your opponents really hold and graded, with links back to the lesson behind it.</p>');
-  pt.appendChild(btnEl(C && C.decisions ? "Play more hands" : "Sit down and play", "ghost", function(){ location.hash = "#/play"; }));
-  box.appendChild(pt);
+  side.appendChild(el("div", "panel", '<div class="ph"><h3>Formula of the day</h3><a href="#/library/formulas">Library &rsaquo;</a></div>' + fxCard(pool[Math.floor(now / SRS_DAY) % pool.length], true)));
 
   var foot = el("p", "hfoot");
   foot.innerHTML = '<span id="savetag" class="savetag"></span> &middot; <a href="#/sync">Sync &amp; backup</a>';
@@ -3755,16 +3994,16 @@ function drawPath(){
   head.innerHTML = '<div><h1>The path</h1><p>From the rules of the game to the maths the best players use. Each lesson ends with a short checkpoint; pass it and the skill joins your review schedule.</p></div>' +
     '<div class="pathprog"><b>' + passed + '<span>/' + total + '</span></b><small>lessons passed</small><div class="pbar"><span style="width:' + (100 * passed / total).toFixed(1) + '%"></span></div></div>';
   box.appendChild(head);
-  if(passed < total - 3){
-    var pl = el("div", "placebox", '<b>Already play?</b><span>Take the placement test: a few questions per stage, untimed in effect, and every stage you know is marked passed and put on your review schedule. Stop whenever you like.</span>');
-    pl.appendChild(btnEl("Take the placement test", "ghost", function(){ var first = LAYERS.filter(function(S){ return S.lessons.some(function(L){ return passable(L) && !progress[L.id]; }); })[0]; startPlacement(first ? first.n : 0); }));
-    box.appendChild(pl);
-  }
   if(nx){
     var cont = el("div", "pathnext");
     cont.innerHTML = '<span>Next up</span><b>' + nx.title + '</b><em>Stage ' + nx.layer + ' &middot; ' + lessonMinutes(nx) + ' min</em>';
     cont.appendChild(btnEl("Continue", "go", function(){ goLesson(nx.id); }));
     box.appendChild(cont);
+  }
+  if(passed < total - 3){
+    var pl = el("div", "placebox", '<b>Already play?</b><span>Take the placement test: a few questions per stage, untimed in effect, and every stage you know is marked passed and put on your review schedule. Stop whenever you like.</span>');
+    pl.appendChild(btnEl("Take the placement test", "ghost", function(){ var first = LAYERS.filter(function(S){ return S.lessons.some(function(L){ return passable(L) && !progress[L.id]; }); })[0]; startPlacement(first ? first.n : 0); }));
+    box.appendChild(pl);
   }
 
   var list = el("ol", "stages");
@@ -3817,9 +4056,9 @@ function openLesson(id){
   var r = $("reader"); r.innerHTML = "";
   var fxs = formulasForLesson(id);
 
-  var h = el("div","rhead");
+  var h = el("div","rhead flood");
   h.innerHTML =
-    '<nav class="crumbs"><a href="#/learn">Path</a><span>&rsaquo;</span><a href="#/learn" data-stage="' + S.n + '">Stage ' + S.n + ' &middot; ' + S.title + '</a><span>&rsaquo;</span>Lesson ' + (L.idx + 1) + ' of ' + L.of_n + '</nav>' +
+    '<nav class="crumbs"><a href="#/learn">Poker</a><span>&rsaquo;</span><a href="#/learn" data-stage="' + S.n + '">Stage ' + S.n + ' &middot; ' + S.title + '</a><span>&rsaquo;</span>Lesson ' + (L.idx + 1) + ' of ' + L.of_n + '</nav>' +
     '<h1>' + L.title + '</h1><p class="rsub">' + L.sub + '</p>' +
     '<p class="rgist">' + L.gist + '</p>' +
     '<div class="rmeta"><span>' + lessonMinutes(L) + ' min read</span>' +
@@ -3861,7 +4100,8 @@ function openLesson(id){
     if(!a) return;
     e.preventDefault();
     var t = $("sec-" + a.dataset.k);
-    if(t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 76, behavior: "smooth" });
+    /* scrollIntoView, not window.scrollTo: inside the hub it is the hub's page that scrolls */
+    if(t) t.scrollIntoView({ block: "start", behavior: window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   if(secs.length > 1) r.insertBefore(jump, body);
 
@@ -4021,7 +4261,8 @@ function miniQ(box, mode){
     out.appendChild(again);
   }
   if(qq.kind === "choice"){
-    qq.options.forEach(function(o){ ctl.appendChild(btnEl(o, o.toLowerCase().replace(/[^a-z]/g,""), function(){ done(o === qq.answer, o); })); });
+    var og = el("div", "opts"); ctl.appendChild(og);
+    qq.options.forEach(function(o){ og.appendChild(btnEl(o, o.toLowerCase().replace(/[^a-z]/g,""), function(){ done(o === qq.answer, o); })); });
   } else {
     var entry = el("div","entry");
     if(qq.unit === "$") entry.appendChild(el("span","pre","$"));
@@ -4063,6 +4304,12 @@ function drawPractice(){
   if(s === "drill"){ $("modes").hidden = run; if(!q) next(); }
 }
 
+/* how far up the schedule a skill is: one square a box */
+function boxMeter(s){
+  var h = "";
+  for(var j = 1; j <= SRS_TOP; j++) h += '<i class="' + (s && s.box >= j ? (s.box >= 6 ? "max" : "on") : "") + '"></i>';
+  return '<span class="boxes" title="box ' + (s ? s.box : 0) + ' of ' + SRS_TOP + '">' + h + '</span>';
+}
 function drawToday(){
   var box = $("today"); if(!box) return;
   box.innerHTML = "";
@@ -4084,8 +4331,7 @@ function drawToday(){
       return a + (RULES[id] ? 25 : (4 + s.box) * (s.n ? s.secs / s.n + 6 : 20));
     }, 0);
     box.appendChild(el("h3", null, due.length + (due.length === 1 ? " review" : " reviews") + " due"));
-    box.appendChild(el("p", null, due.slice(0, 7).map(skillName).join(", ") + (due.length > 7 ? " and " + (due.length - 7) + " more" : "") +
-      ". About " + Math.max(1, Math.round(est / 60)) + " minutes, mixed together, with a little from your other skills woven in."));
+    box.appendChild(el("p", null, "About " + Math.max(1, Math.round(est / 60)) + " minutes, mixed together, with a little from your other skills woven in."));
     row.appendChild(btnEl("Start today's session", "go", function(){ startSession("due"); }));
     row.appendChild(btnEl("Practise weakest", "ghost", function(){ startSession("extra"); }));
   } else {
@@ -4098,6 +4344,11 @@ function drawToday(){
     if(nx) row.appendChild(btnEl("Next lesson: " + nx.title, "ghost", function(){ goLesson(nx.id); }));
   }
   box.appendChild(row);
+  if(due.length){
+    var show = due.length > 12 ? 11 : due.length;
+    box.appendChild(el("div", "duewall", due.slice(0, show).map(function(id, i){ return '<div style="--i:' + i + '">' + skillName(id) + boxMeter(skills[id]) + '</div>'; }).join("") +
+      (due.length > show ? '<div class="more" style="--i:' + show + '">' + (due.length - show) + ' more</div>' : "")));
+  }
 
   /* weakest three, by recent accuracy */
   var weak = ids.filter(function(id){ return MODE_META[id] && srsRecent(skills[id], 20).n >= 3; })
@@ -4155,20 +4406,24 @@ function drawSkills(){
   $("mbarcap").textContent = Math.round(pct) + "% of the way to every skill automatic";
 
   var list = $("skills"); list.innerHTML = "";
-  list.appendChild(el("div","skrow skhead", '<span class="nm">Skill</span><span>Box</span><span class="lv">Level</span><span class="nb">Acc.</span><span class="nb">Pace</span><span class="du">Next</span>'));
+  function group(title, note){
+    var p = el("section", "panel skg", '<div class="ph"><h3>' + title + '</h3><span>' + note + '</span></div>');
+    p.appendChild(el("div", "skrow skhead", '<span class="nm">Skill</span><span>Box</span><span class="lv">Level</span><span class="nb">Acc.</span><span class="nb">Pace</span><span class="du">Next</span>'));
+    list.appendChild(p);
+    return p;
+  }
   function srow(id, name){
     var s = skills[id], r = el("div","skrow" + (s ? "" : " locked"));
-    var bx = "";
-    for(var j = 1; j <= SRS_TOP; j++) bx += '<i class="' + (s && s.box >= j ? (s.box >= 6 ? "top" : "on") : "") + '"></i>';
+    var bx = boxMeter(s);
     if(!s){
       var L = LESSON_OF[id];
-      r.innerHTML = '<span class="nm">' + name + '</span><span class="boxes">' + bx + '</span>' +
+      r.innerHTML = '<span class="nm">' + name + '</span>' + bx +
         '<span class="lv">' + (L ? 'unlocks with <a href="#/learn/' + L.id + '">' + L.title + '</a>' : "not started") + '</span>';
       return r;
     }
     var rc = srsRecent(s, 20), goalX = srsGoal(1, s.box);
     var tk = lvSkills(plevel, lvLearned()).filter(function(k){ return k.drill === id && k.recent; })[0];
-    r.innerHTML = '<span class="nm">' + name + (tk ? ' <a class="sktbl" href="#/level" title="' + tk.name + ' at the Play table">table ' + Math.round(tk.rating) + '</a>' : "") + '</span><span class="boxes">' + bx + '</span>' +
+    r.innerHTML = '<span class="nm">' + name + (tk ? ' <a class="sktbl" href="#/level" title="' + tk.name + ' at the Play table">table ' + Math.round(tk.rating) + '</a>' : "") + '</span>' + bx +
       '<span class="lv">' + srsLevel(s) + '</span>' +
       '<span class="nb" title="accuracy, last ' + rc.n + '">' + (rc.n ? Math.round(100 * rc.acc) + "%" : "&ndash;") + '</span>' +
       '<span class="nb" title="median time as a multiple of this box&rsquo;s goal; under 1 is inside it">' + (rc.n && rc.pace ? (rc.pace / goalX).toFixed(1) + "&times;" : "&ndash;") + '</span>' +
@@ -4178,12 +4433,12 @@ function drawSkills(){
   LAYERS.forEach(function(S){
     var mine = ORDER.filter(function(m){ return MODE_LAYER[m] === S.n; });
     if(!mine.length) return;
-    list.appendChild(el("div","sklayer", "Stage " + S.n + " &middot; " + S.title));
-    mine.forEach(function(m){ list.appendChild(srow(m, MODE_META[m])); });
+    var g = group(S.title, mine.filter(function(m){ return skills[m]; }).length + " of " + mine.length + " started");
+    mine.forEach(function(m){ g.appendChild(srow(m, MODE_META[m])); });
   });
   var rules = Object.keys(RULES).filter(function(id){ return skills[id]; });
-  list.appendChild(el("div","sklayer", "Rules to recall &middot; " + rules.length + " of " + Object.keys(RULES).length + " unlocked"));
-  rules.forEach(function(id){ list.appendChild(srow(id, skillName(id))); });
+  var gr = group("Rules to recall", rules.length + " of " + Object.keys(RULES).length + " unlocked");
+  rules.forEach(function(id){ gr.appendChild(srow(id, RULES[id].lesson.title)); });
 }
 
 /* ============================================================
@@ -4314,13 +4569,19 @@ function drawPlay(){
   playLoop();
 }
 
+/* the table's settings in one line; opening it shows the controls */
+function drawSetLine(){
+  var spot = pset.spot === "weak" ? "my weakest skill" : (PLAY_SPOTS[pset.spot] || PLAY_SPOTS.any).name.toLowerCase();
+  $("pSetLine").innerHTML = '<b>' + PLAY_LINEUPS[pset.lineup].name + '</b><span>' + pset.stack + ' bb</span><span>' + (pset.spot === "any" ? "every hand" : spot) + '</span><span>coach: ' +
+    ({ off: "after I act", numbers: "numbers first", full: "everything" })[pset.coach] + '</span><u>Table settings</u>';
+}
 function drawPlayTop(){
   var box = $("playTop");
-  if(box.dataset.built) { box.querySelectorAll("select").forEach(function(s){ s.value = pset[s.dataset.k] + ""; }); $("pLabels").checked = pset.labels; $("pAuto").checked = pset.auto; return; }
+  if(box.dataset.built) { box.querySelectorAll("select").forEach(function(s){ s.value = pset[s.dataset.k] + ""; }); $("pLabels").checked = pset.labels; $("pAuto").checked = pset.auto; drawSetLine(); return; }
   box.dataset.built = "1";
   box.innerHTML =
     '<div class="vhead"><div><h1>Play</h1><p>Six-handed no-limit hold&rsquo;em, 100 big blinds. Every decision you make is priced against what your opponents actually hold and how they actually play, then graded.</p></div></div>' +
-    '<div class="pctl">' +
+    '<details class="tset"><summary id="pSetLine"></summary><div class="pctl">' +
       '<label>Table<select data-k="lineup">' + Object.keys(PLAY_LINEUPS).map(function(k){ return '<option value="' + k + '">' + PLAY_LINEUPS[k].name + '</option>'; }).join("") + '</select></label>' +
       '<label>Coach<select data-k="coach"><option value="off">After I act</option><option value="numbers">Numbers before I act</option><option value="full">Everything (training wheels)</option></select></label>' +
       '<label>Stacks<select data-k="stack"><option value="100">100 bb (cash)</option><option value="40">40 bb</option><option value="20">20 bb</option><option value="12">12 bb (push or fold)</option></select></label>' +
@@ -4328,7 +4589,8 @@ function drawPlayTop(){
       '<label>Speed<select data-k="speed"><option value="900">Slow</option><option value="500">Normal</option><option value="150">Fast</option><option value="0">Instant</option></select></label>' +
       '<label class="pchk"><input type="checkbox" id="pLabels"> Show opponent styles</label>' +
       '<label class="pchk"><input type="checkbox" id="pAuto"> Deal the next hand automatically</label>' +
-    '</div>' +
+    '</div></details>';
+  $("playHow").innerHTML =
     '<details class="howsrs pabout"><summary>How the table works</summary><ol>' +
       '<li><b>The opponents</b> each play one of four styles, built from this course&rsquo;s maths so you can exploit them the way the lessons say. ' + Object.keys(BOT_STYLES).map(function(k){ var S = BOT_STYLES[k]; return '<b style="color:' + S.color + '">' + S.name + '</b> (' + S.tag.toLowerCase() + '): ' + S.about; }).join(" ") + '</li>' +
       '<li><b>Their ranges are tracked exactly.</b> Every action they take narrows their range by Bayes&rsquo; rule, from the strategy that style plays, the idea in <a href="#/learn/update">Updating on reads</a>. The small numbers on a seat are that player&rsquo;s VPIP / PFR so far.</li>' +
@@ -4337,11 +4599,13 @@ function drawPlayTop(){
       '<li><b>Scores.</b> The decision score is a running average of your grades out of 100. Winnings swing with the cards over any short session; EV lost is the part you control. Leaks show which lessons your lost EV comes from.</li>' +
       '<li><b>Limits.</b> The pricing looks one street ahead, with realisation standing in for later streets. An opponent&rsquo;s re-raise is priced from the hands they would re-raise with, and you answer it with the better of folding or calling; it does not model a raise war beyond that. Treat differences of a few tenths of a big blind as ties.</li>' +
     '</ol></details>';
+  drawSetLine();
   box.querySelectorAll("select").forEach(function(s){
     s.value = pset[s.dataset.k] + "";
     s.onchange = function(){
       var k = s.dataset.k;
       pset[k] = k === "speed" || k === "stack" ? +s.value : s.value;
+      drawSetLine();
       playSave();
       if(k === "lineup" || k === "stack"){ clearTimeout(pTimer); pg = playNew(pset.lineup, null, +pset.stack || 100); pReview = null; pFeedback = null; playNextHand(); }
       else if(k === "spot"){ clearTimeout(pTimer); pReview = null; playNextHand(); }
@@ -4414,10 +4678,13 @@ function heroAct(a){
 }
 
 /* ---- the felt ---- */
+var feltSeen = { no: 0, board: 0 };   /* what was on the felt at the last draw, so only new cards are dealt in */
 var SEAT_XY = [[50, 86], [11, 68], [11, 20], [50, 6], [89, 20], [89, 68]];
 function drawFelt(){
   var t = pg.t, h = t.hand, box = $("felt");
   if(!h) return;
+  var fresh = feltSeen.no !== h.no, had = fresh ? 0 : feltSeen.board;
+  feltSeen = { no: h.no, board: h.board.length };
   var html = "";
   var lastBy = {};
   h.log.forEach(function(e){ if(e.street === h.street || h.over) lastBy[e.seat] = e; });
@@ -4432,18 +4699,18 @@ function drawFelt(){
     var hud = !me && H.hands >= 3 ? '<span class="phud" title="VPIP / PFR over ' + H.hands + ' hands">' + Math.round(100 * H.vpip / H.hands) + '/' + Math.round(100 * H.pfr / H.hands) + '</span>' : "";
     var won = h.over && h.result.won[i] > 0 ? '<span class="pwon">+' + pBB(h.result.won[i]) + '</span>' : "";
     html += '<div class="pseat' + (me ? " me" : "") + (p.folded ? " out" : "") + (acting ? " acting" : "") + (h.over && h.result.won[i] > 0 ? " winner" : "") + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' +
-      '<div class="pcards">' + (p.cards.length ? (showCards ? pCard(p.cards[0]) + pCard(p.cards[1]) : p.folded ? "" : pCard(null) + pCard(null)) : "") + '</div>' +
-      '<div class="pbox"' + (st && pset.labels ? ' style="border-color:' + st.color + '"' : "") + '>' +
+      '<div class="pcards">' + (p.cards.length ? (showCards ? pCard(p.cards[0], fresh ? "new" : "") + pCard(p.cards[1], fresh ? "new" : "") : p.folded ? "" : pCard(null) + pCard(null)) : "") + '</div>' +
+      '<div class="pbox">' +
         '<div class="pname"><b>' + p.name + '</b><span class="ppos">' + hPos(t, i) + '</span>' + (t.button === i ? '<span class="pdealer">D</span>' : "") + '</div>' +
         '<div class="pstack">' + pBB(p.stack) + ' bb' + (p.allIn ? ' <em>all in</em>' : "") + hud + '</div>' +
-        (st && pset.labels ? '<div class="pstyle" style="color:' + st.color + '">' + st.name + '</div>' : "") +
+        (st && pset.labels ? '<div class="pstyle"><i style="background:' + st.color + '"></i>' + st.name + '</div>' : "") +
       '</div>' +
       (p.bet > 0 && !h.over ? '<div class="pbet">' + pBB(p.bet) + '</div>' : "") +
       (act ? '<div class="pact">' + act + '</div>' : "") + won +
     '</div>';
   });
   var board = "";
-  for(var b = 0; b < 5; b++) board += b < h.board.length ? pCard(h.board[b], "bd") : '<span class="pc slot"></span>';
+  for(var b = 0; b < 5; b++) board += b < h.board.length ? pCard(h.board[b], "bd" + (b >= had ? " new" : "")) : '<span class="pc slot"></span>';
   var potNow = hPot(t);
   html += '<div class="pcenter"><div class="pboard">' + board + '</div><div class="ppot">Pot <b>' + pBB(potNow) + ' bb</b>' +
     (h.over ? "" : ' <span>&middot; ' + ["preflop","flop","turn","river"][Math.min(3, h.street)] + '</span>') + '</div>' +
@@ -4733,7 +5000,7 @@ function drawReplay(box){
   var R = lvReplay, m = (plevel.m || []).filter(function(x){ return x.id === R.ids[R.i]; })[0];
   if(!m){ R.i++; if(R.i >= R.ids.length){ lvReplay = null; drawLevel(); } else drawReplay(box); return; }
   var streets = ["Preflop", "Flop", "Turn", "River"];
-  var html = '<div class="vhead"><div><h1>Replay your mistakes</h1><p>Spot ' + (R.i + 1) + ' of ' + R.ids.length + '. The same cards, board and opponents as when you got it wrong. Decide before you look: recalling the answer yourself is what makes it stick.</p></div></div>' +
+  var html = '<div class="vhead keep"><div><h1>Replay your mistakes</h1><p>Spot ' + (R.i + 1) + ' of ' + R.ids.length + '. The same cards, board and opponents as when you got it wrong. Decide before you look: recalling the answer yourself is what makes it stick.</p></div></div>' +
     '<div class="rpspot"><div class="rpsh"><span class="ppos2">' + m.pos + '</span>' + pCard(m.cards[0]) + pCard(m.cards[1]) +
       '<span class="rpb">' + (m.board.length ? m.board.map(function(c){ return pCard(c, "sm"); }).join("") : '<span class="pmuted">' + streets[m.street_i || 0] + '</span>') + '</span></div>' +
     '<div class="facts"><div class="fact"><dt>Street</dt><dd>' + streets[m.street_i || 0] + '</dd></div><div class="fact"><dt>Pot</dt><dd>' + pBB(m.pot) + ' bb</dd></div>' +
@@ -4836,7 +5103,12 @@ function drawLevel(){
   var box = $("levelView");
   if(lvReplay && plevel){ drawReplay(box); return; }
   var S = lvSummary(plevel);
-  var html = '<div class="vhead"><div><h1>Your level</h1><p>How well you actually play, measured from every decision you make at the Play table: not how far through the course you are. The rating is the quality of your last ' + LV_WINDOW + ' rated decisions, so it moves when you improve and when you slip. Only skills you have learned count: a decision that leans on a lesson you had not passed yet is shown, but never held against you.</p></div></div>';
+  var html = '<div class="vhead"><div><h1>Your level</h1><p>How well you actually play, not how far through the course you are.</p></div></div>';
+  var ladder = '<div class="ladder">' + LV_LEVELS.map(function(L, i){
+    var at = S.placed ? S.level.index : -1;
+    return '<div class="' + (i === at ? "cur" : i < at ? "past" : "") + '" style="--i:' + i + '" title="' + L.about + '"' + (i === at ? ' aria-current="true"' : "") + '><b>' + L.name + '</b><span>' + L.min + '+</span></div>';
+  }).join("") + '</div>';
+  var how = '<details class="howsrs"><summary>How your level is measured</summary><p class="pnote">It comes from every decision you make at the Play table, not from how far through the course you are. The rating is the quality of your last ' + LV_WINDOW + ' rated decisions, so it moves when you improve and when you slip. Only skills you have learned count: a decision that leans on a lesson you had not passed yet is shown, but never held against you.</p></details>';
   var LN = lvLearned(), nLearned = Object.keys(LN).length, nSkills = Object.keys(LV_SKILLS).length;
   var unl = Object.keys(LV_SKILLS).filter(function(id){ return !LN[id]; });
   var nextL = unl.map(lessonById).filter(Boolean).sort(function(a, b){ return LESSONS.indexOf(a) - LESSONS.indexOf(b); })[0];
@@ -4850,7 +5122,7 @@ function drawLevel(){
       '<div class="lvname">Placement</div><p class="lvabout">' + (nLearned
         ? 'Play ' + S.left + ' more ' + (S.left === 1 ? "decision" : "decisions") + ' in skills you have learned to get your first level. Every fold, call, bet and raise you make is graded against what your opponents really hold.'
         : 'You have not learned a table skill yet, so nothing you do at the table counts against you. Pass ' + (nextL ? '<a href="#/learn/' + nextL.id + '">' + nextL.title + '</a>' : "a lesson") + ' and decisions in that skill start to count. Until then, play freely: the coach still grades every decision.') + '</p>' +
-      '<div class="lvbar"><span style="width:' + (100 * S.n / LV_PLACEMENT).toFixed(0) + '%"></span></div></div></div>' + cover;
+      '<div class="lvbar"><span style="width:' + (100 * S.n / LV_PLACEMENT).toFixed(0) + '%"></span></div></div></div>' + ladder + cover;
     html += '<div class="row" id="lvPlaceRow" style="margin-bottom:18px"></div>';
   } else {
 
@@ -4861,7 +5133,7 @@ function drawLevel(){
     '<div class="lvbar"><span style="width:' + (100 * Lv.toNext).toFixed(0) + '%"></span></div>' +
     '<div class="lvcap">' + (Lv.next ? (Lv.next.min - Math.round(S.rating)) + (Lv.next.min - Math.round(S.rating) === 1 ? ' point' : ' points') + ' to ' + Lv.next.name : 'Top of the ladder') +
        ' &middot; ' + S.n + ' rated decisions &middot; EV given up ' + S.lostPer.toFixed(2) + ' bb per decision' +
-      (S.first != null ? ' &middot; you started at ' + Math.round(S.first) : "") + '</div></div></div>' + cover;
+      (S.first != null ? ' &middot; you started at ' + Math.round(S.first) : "") + '</div></div></div>' + ladder + cover;
 
   /* the rating over time, and the skills behind it */
   html += '<div class="lvgrid"><div class="panel"><div class="ph"><h3>Rating over time</h3><span>last ' + LV_WINDOW + ' decisions at each point</span></div><div class="lvchart" id="lvChart"></div></div>';
@@ -4906,7 +5178,7 @@ function drawLevel(){
           (lvReplayable(m) ? (m.sr.done ? '<span class="pmuted">Mastered</span>' : '<button type="button" class="act ghost" data-replay="' + m.id + '">Replay now</button>') + '<span class="pmuted">' + (m.sr.done ? "" : m.sr.n ? m.sr.ok + " of " + m.sr.n + " replays right &middot; " : "") + (m.sr.done ? "" : Date.now() >= m.sr.due ? "due" : "next replay in " + fmtIn(m.sr.due - Date.now())) + '</span>' : '<button type="button" class="act ghost" data-done="' + m.id + '">Mark reviewed</button>') + '</div></details>';
     }).join("") + (M.length > 8 ? '<div class="row"><button type="button" class="act ghost" id="lvMore">' + (lvAll ? "Show fewer" : "Show all " + M.length) + '</button></div>' : "") : '<p class="pnote">No mistakes or blunders logged. When you make one at the table it lands here, with what was better and the drill that trains it.</p>') + '</div>';
 
-  box.innerHTML = html + trophyPanel();
+  box.innerHTML = html + trophyPanel() + how;
   glossify(box, null);
   if($("lvPlaceRow")) $("lvPlaceRow").appendChild(btnEl(nLearned ? "Play hands" : "Learn: " + (nextL ? nextL.title : "the path"), "go", function(){ location.hash = nLearned ? "#/play" : nextL ? "#/learn/" + nextL.id : "#/learn"; }));
   if($("lvWeakRow")) $("lvWeakRow").appendChild(btnEl("Drill weak spots", "go", function(){ drillTableWeak(); }));
@@ -4941,7 +5213,7 @@ function drawLevelChart(){
   var d = pts.map(function(p, i){ return (i ? "L" : "M") + x(p.i).toFixed(1) + " " + y(p.r).toFixed(1); }).join(" ");
   var last = pts[pts.length - 1];
   box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Rating over time, from ' + Math.round(pts[0].r) + ' to ' + Math.round(last.r) + '">' + g +
-    '<path class="ln" d="' + d + '"/><line class="hx" id="lvHx" y1="' + t + '" y2="' + (H - b) + '" x1="-9" x2="-9"/>' +
+    '<path class="ar" d="' + d + ' L' + x(last.i).toFixed(1) + ' ' + (H - b) + ' L' + x(pts[0].i).toFixed(1) + ' ' + (H - b) + ' Z"/><path class="ln" d="' + d + '"/><line class="hx" id="lvHx" y1="' + t + '" y2="' + (H - b) + '" x1="-9" x2="-9"/>' +
     '<circle class="dot" id="lvDot" r="4.5" cx="' + x(last.i) + '" cy="' + y(last.r) + '"/>' +
     '<rect id="lvHit" x="' + l + '" y="0" width="' + (W - l - r) + '" height="' + H + '" fill="transparent"/></svg><div class="lvtip" id="lvTip" hidden></div>';
   var svg = box.querySelector("svg"), tip = $("lvTip");

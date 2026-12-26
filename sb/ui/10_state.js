@@ -282,6 +282,8 @@ function hubTotalXP() { return gmTotal(plog); }
 function toast(html, cls) {
   var box = $("toasts"), t = el("div", "toast " + (cls || ""), html);
   box.appendChild(t);
+  /* a run of trophies must not cover the page, and must not push out a notice such as the schedule restart */
+  var extra = box.querySelectorAll(".toast.trophy,.toast.xp,.toast.rank"); for (var i = 0; i < extra.length - 3; i++) extra[i].remove();
   setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 450); }, cls === "xp" ? 1600 : 4200);
 }
 function gmRing(frac, size) {

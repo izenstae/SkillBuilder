@@ -608,7 +608,7 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 .clock *{color:inherit !important} .tinted .kick{color:var(--ink2)}
 .fc > div.today{box-shadow:inset 0 0 0 3px var(--ink)} .fc > div.heavy{box-shadow:inset 0 0 0 3px var(--red)}
 .evt.study.on{padding:0 7px; font-size:11.5px; line-height:15px; box-shadow:inset 0 0 0 1px var(--card)} .dot.k-hockey{background:var(--ink)}
-.toast{border:0; border-radius:14px; padding:13px 18px; font-size:14px}
+.toast{border:0; border-radius:14px; padding:13px 18px; font-size:14px} .toast:is(.goal,.trophy,.rank){display:block; background:var(--inv)} .toast.trophy:not(.out){opacity:1}
 .hero .kick{font-size:14px}
 @media(max-width:760px){
   .vhead h1{font-size:33px} .subnav{gap:2px; max-width:100%} .subnav a{padding:8px 12px} .chead.flood{padding:20px 20px 18px; min-height:0; border-radius:24px} .chead.flood p{font-size:14.5px} .chead.flood .cg{font-size:200px; right:-4%} .chead.flood .cmeta{font-size:13.5px} .chead.slim .cg{font-size:140px}
@@ -24477,6 +24477,8 @@ function hubTotalXP() { return gmTotal(plog); }
 function toast(html, cls) {
   var box = $("toasts"), t = el("div", "toast " + (cls || ""), html);
   box.appendChild(t);
+  /* a run of trophies must not cover the page, and must not push out a notice such as the schedule restart */
+  var extra = box.querySelectorAll(".toast.trophy,.toast.xp,.toast.rank"); for (var i = 0; i < extra.length - 3; i++) extra[i].remove();
   setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 450); }, cls === "xp" ? 1600 : 4200);
 }
 function gmRing(frac, size) {
@@ -27233,6 +27235,8 @@ function pokerSteer(parts) {
 function drawPokerHead(parts) {
   var head = $("phead"), nav = $("pnav"); if (!head || !nav) return;
   var P = pokerRead(), lv = courseLevel("poker"), cur = parts && parts[0] || "home";
+  /* a lesson brings its own banner, as every other course's lessons do */
+  head.hidden = nav.hidden = cur === "learn" && !!parts[1];
   head.className = "chead flood" + (cur === "home" ? "" : " slim");
   head.innerHTML = '<div class="cg" aria-hidden="true">♠</div><div><div class="crumbs"><a href="#/skills">Skills</a><span>›</span>Poker</div><h1>Poker</h1><p>A nine-stage path from the rules to Bayesian exploitation, 37 drills on a spaced schedule, four CFR solver labs, a six-handed table where every decision is priced and graded, and a level measured at that table.</p><div class="cmeta"><span>Level: <b>' + esc(lv.name) + '</b></span><span>Lessons: <b>' + P.lessons + ' / ' + POKER_TOTAL_LESSONS + '</b></span><span>Due today: <b>' + P.due + '</b></span><span>XP: <b>' + P.xp.toLocaleString() + '</b></span><span>Streak: <b>' + P.streak + '</b></span></div></div>';
   nav.innerHTML = POKER_TABS.map(function (t) { return '<a href="#/poker/' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === "practice" && P.due ? ' <span class="nbadge">' + P.due + '</span>' : '') + '</a>'; }).join("");
@@ -27254,6 +27258,7 @@ window.addEventListener("message", function (e) {
   if (typeof e.data.pokerproHash === "string") {
     var h = "#/poker" + e.data.pokerproHash.replace(/^#\/?/, "/").replace(/\/$/, "");
     if (location.hash !== h) {
+      drawPokerHead(h.replace(/^#\/poker\/?/, "").split("/").filter(Boolean));   /* first, so the banner's height is settled before the scroll */
       curHash = h; try { history.replaceState(null, "", h); } catch (err) { location.hash = h; }
       /* a new page in the frame: bring its top into view, as the app's own scroll-to-top would */
       var top = pokerFrame.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
