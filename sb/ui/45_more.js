@@ -566,7 +566,7 @@ function drawSync(box) {
   box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>One private GitHub gist carries the hub, PokerPro, Math 340, Polymath, goals, tasks and grades between your Mac, iPad and iPhone. Each device merges, never overwrites, so you can work offline on any of them and they converge when they reconnect.</p></div></div>';
   var st = el("div", "sstat " + (sync.token ? sync.state : "off"));
   st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
-  box.appendChild(st);
+  box.appendChild(st); drawRemindCta(box);
   var g = el("div", "grid2");
   var tk = el("div", "panel"); tk.innerHTML = '<div class="ph"><h3>' + (sync.token ? "Token" : "Connect") + '</h3></div>';
   if (!sync.token) {
