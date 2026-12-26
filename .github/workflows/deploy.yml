@@ -43,6 +43,7 @@ jobs:
         run: |
           mkdir -p _site/poker _site/school
           cp index.html sw.js _site/
+          cp -r fonts _site/
           cp site/manifest.webmanifest site/icon.svg site/icon-180.png _site/
           cp poker/index.html poker/manifest.webmanifest poker/icon.svg poker/icon-180.png poker/sw.js _site/poker/
           cp -r school/math340 _site/school/math340
