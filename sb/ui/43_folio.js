@@ -7,7 +7,7 @@
    one, Bitcoin's price comes straight from Coinbase, which is asked for the
    price and told nothing else.
    ============================================================ */
-var FOLIO_KEY = "sb-folio-v1", FOLIO = { q: {}, btc: null, state: "" }, folioShow = false, folioFile = null, folioTried = 0, folioBusy = false, folioOpen = "";
+var FOLIO_KEY = "sb-folio-v1", FOLIO = { q: {}, btc: null, state: "" }, folioShow = false, folioFile = null, folioTried = 0, folioBusy = false, folioOpen = "", folioGroup = "";
 (function () { try { var x = JSON.parse(STORE.get(FOLIO_KEY) || "null"); if (lfObj(x)) FOLIO = { q: lfObj(x.q) ? x.q : {}, btc: lfObj(x.btc) ? x.btc : null, state: String(x.state || "") }; } catch (e) {} })();
 function folioOn() { return view === "finances" && location.hash.indexOf("#/finances/portfolio") === 0; }
 function folioBtc() { var W = newsCfg().url && WORLD.priv, q = W && W.quotes.filter(function (x) { return x.id === "btc"; })[0], c = FOLIO.btc; q = q && q.t ? { v: q.v, p: q.p, t: q.t } : null; return !q ? c : !c || q.t >= c.t ? q : c; }
@@ -28,7 +28,7 @@ async function folioFetch(force) {
     } else FOLIO.btc = null;
   } catch (e) {}
   folioBusy = false; if (JSON.stringify(FOLIO) !== was) try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {}
-  folioDraw();
+  var a = document.activeElement; if (!(a && a.tagName === "SELECT" && $("folio") && $("folio").contains(a))) folioDraw();   /* never under an open list */
 }
 /* the price now, and yesterday's for the change */
 async function folioCoinbase(now) {
@@ -36,7 +36,7 @@ async function folioCoinbase(now) {
   try { var v = await ask(""), p = null; try { p = await ask("?date=" + new Date(now - 864e5).toISOString().slice(0, 10)); } catch (e) {} var q = folioQuote({ v: v, p: p, t: now }); if (q) FOLIO.btc = q; } catch (e) {}
 }
 setInterval(function () { if (folioOn()) folioFetch(); }, 60000);
-window.addEventListener("hashchange", function () { if (location.hash.indexOf("#/finances") !== 0) folioShow = false; if (location.hash.indexOf("#/finances/portfolio") !== 0) { folioFile = null; folioOpen = ""; } });
+window.addEventListener("hashchange", function () { if (location.hash.indexOf("#/finances") !== 0) folioShow = false; if (location.hash.indexOf("#/finances/portfolio") !== 0) { folioFile = null; folioOpen = folioGroup = ""; } });
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && folioShow) { folioShow = false; if (view === "finances" && !folioOn()) lifeRedraw(); else folioDraw(); } else if (folioOn()) folioFetch(); });
 
 function folioAmt(v, sign) { return folioShow ? foMoney(v, sign) : '<span class="fhid" role="img" aria-label="amount hidden">••••</span>'; }
@@ -58,15 +58,16 @@ function folioDraw() {
   var b = btn(folioShow ? "Hide amounts" : "Show amounts", "", function () { folioShow = !folioShow; folioDraw(); }); b.id = "folioshow"; b.setAttribute("aria-pressed", folioShow); top.appendChild(b); body.appendChild(top);
   var say = []; if (V.bare) say.push(plural(V.bare, "holding") + " without a price " + (V.bare === 1 ? "is" : "are") + " not in the total."); if (V.old) say.push(plural(V.old, "holding") + " " + (V.old === 1 ? "is" : "are") + " at the price in your file.");
   if (say.length) body.appendChild(el("p", "pnote", say.join(" ") + (V.old && !newsCfg().url ? ' <a href="#/world/setup">Your news connector</a> keeps stocks and funds up to date.' : FOLIO.state === "path" ? " Your connector is an older version: update it in Cloudflare for these prices." : V.old && FOLIO.state && FOLIO.state !== "ok" ? " " + newsSay(FOLIO.state) : "")));
-  var mix = el("section", "panel fmix"); mix.innerHTML = '<div class="sech2"><h3>Your mix</h3></div><div class="fomix" aria-hidden="true">' + V.kinds.map(function (k) { return '<i class="f-' + k.id + '" style="flex-grow:' + k.part.toFixed(2) + '"></i>'; }).join("") + '</div><ul class="fkey">' + V.kinds.map(function (k) { return '<li><i class="f-' + k.id + '"></i>' + k.n + " <b>" + foPct(k.part) + "</b></li>"; }).join("") + "</ul>"; body.appendChild(mix);
+  folioWhere(body, V);
   var p = el("section", "panel"); p.style.marginTop = "18px"; p.innerHTML = '<div class="sech2"><h3>Holdings</h3><span>' + V.rows.length + "</span></div>";
   V.rows.forEach(function (r, i) {
     var row = el("div", "fhold" + (folioOpen === r.key ? " on" : "")), h = el("button", "fhead"); h.type = "button"; h.id = "fh" + i; h.setAttribute("aria-expanded", folioOpen === r.key);
-    h.innerHTML = "<span><b>" + esc(r.sym) + "</b><small>" + esc(r.name) + '</small></span><span class="fpart"><i><u class="f-' + r.kind + '" style="width:' + r.part.toFixed(1) + '%"></u></i><small>' + (r.v < 0 ? "sold short" : foPct(r.part)) + '</small></span><span class="fval"><b>' + (r.v == null ? "No price" : folioAmt(r.v)) + "</b><small>" + (r.pct != null ? folioDir(r.pct) + foPct(r.pct, true) + (dayKey(r.quote.t) === todayKey() ? " today" : ", " + worldDate(dayKey(r.quote.t))) : r.kind === "cash" ? "" : r.quote ? folioWhen(r.quote.t) : r.day ? "price from " + worldDate(r.day) : "") + "</small></span>";
+    h.innerHTML = "<span><b>" + esc(r.sym) + "</b><small>" + esc(r.name) + "</small>" + (r.kind === "cash" ? "" : '<small class="fin">' + esc(whName(r.where.to)) + "</small>") + '</span><span class="fpart"><i><u class="g-' + r.group + '" style="width:' + r.part.toFixed(1) + '%"></u></i><small>' + (r.v < 0 ? "sold short" : foPct(r.part)) + '</small></span><span class="fval"><b>' + (r.v == null ? "No price" : folioAmt(r.v)) + "</b><small>" + (r.pct != null ? folioDir(r.pct) + foPct(r.pct, true) + (dayKey(r.quote.t) === todayKey() ? " today" : ", " + worldDate(dayKey(r.quote.t))) : r.kind === "cash" ? "" : r.quote ? folioWhen(r.quote.t) : r.day ? "price from " + worldDate(r.day) : "") + "</small></span>";
     h.onclick = function () { folioOpen = folioOpen === r.key ? "" : r.key; folioDraw(); }; row.appendChild(h);
     if (folioOpen === r.key) {
       var d = el("div", "fmore"), S = r.kind === "cash" ? [] : [[r.kind === "btc" ? "Bitcoin" : "Shares", folioShow ? foQty(r.q) : folioAmt(0)], ["Price", r.quote ? foMoney(r.quote.v) : r.v != null && r.q ? foMoney(r.v / r.q) : "None yet"], ["Cost", r.cost == null || !r.cost ? "Not known" : folioAmt(r.cost)]]; if (r.gain != null) S.push([r.gain < 0 ? "Loss" : "Gain", foPct(100 * r.gain / r.cost, true)]);
       d.innerHTML = (S.length ? '<div class="stats">' + S.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("") + "</div>" : "") + '<p class="pnote">In ' + esc(r.accts.join(", ").replace(FOLIO_HAND, "what you added by hand")) + (r.quote ? ". Price from " + folioWhen(r.quote.t) : "") + ".</p>";
+      if (r.kind !== "cash" && r.kind !== "btc") d.appendChild(folioPick(r, "fw" + i));
       var hand = r.ids.filter(function (id) { return LIFE.holds[id].src === "hand"; });
       if (hand.length) { var x = btn("Remove what I added", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Sure? Click again"; return; } hand.forEach(function (id) { LIFE.holds[id] = Object.assign({}, LIFE.holds[id], { del: true, at: Date.now() }); }); lifeSave(); folioOpen = ""; lifeRedraw(); }); x.style.marginTop = "10px"; d.appendChild(x); }
       else if (r.ids.every(function (id) { return LIFE.holds[id].src === "live"; })) d.appendChild(el("p", "pnote", "It keeps itself up to date from Gemini."));
@@ -76,6 +77,38 @@ function folioDraw() {
     p.appendChild(row);
   });
   body.appendChild(p); if (at && $(at)) $(at).focus({ preventScroll: true });
+}
+
+/* ---- where it is all invested: the groups, what is in each, and the holdings behind it (sb/where.js) ---- */
+function folioWhere(body, V) {
+  var W = whView(V.rows, LIFE.sorts), p = el("section", "panel fwhere"), bar = el("div", "fomix"), pct = function (x) { return (x.items || []).some(function (i) { return i.est; }) || (x.places || []).some(function (q) { return q.items.some(function (i) { return i.est; }); }) ? "about " + foPct(x.part) : foPct(x.part); };
+  p.innerHTML = '<div class="sech2"><h3>Where you’re invested</h3></div>'; bar.setAttribute("aria-hidden", "true"); if (!W.groups.length) return;
+  var flip = function (id) { folioGroup = folioGroup === id ? "" : id; folioDraw(); };
+  W.groups.forEach(function (g) { var s = el("i", "g-" + g.id + (folioGroup && folioGroup !== g.id ? " dim" : ""), g.part >= 9 ? "<b>" + Math.round(g.part) + "%</b>" : ""); s.style.flexGrow = g.part.toFixed(2); s.title = g.n + ", " + foPct(g.part); s.onclick = function () { flip(g.id); }; bar.appendChild(s); }); p.appendChild(bar);
+  W.groups.forEach(function (g) {
+    var ask = g.id === "new", on = ask || folioGroup === g.id, row = el("div", "fgrp" + (on ? " on" : "")), h = el(ask ? "div" : "button", "fghead"); h.id = "fg-" + g.id; if (!ask) { h.type = "button"; h.setAttribute("aria-expanded", on); h.onclick = function () { flip(g.id); }; }
+    h.innerHTML = '<i class="g-' + g.id + '"></i><span><b>' + g.n + "</b><small>" + (ask ? "Say where these belong. It is remembered." : g.places.length > 1 || g.places[0].n !== g.n ? g.places.map(function (x) { return x.n; }).join(", ") : plural(g.places[0].items.length, "holding")) + '</small></span><span class="fgpart"><b>' + pct(g) + "</b>" + (folioShow ? "<small>" + foMoney(g.v) + "</small>" : "") + "</span>"; row.appendChild(h);
+    if (on) {
+      var d = el("div", "fgmore"); if (g.about) d.appendChild(el("p", "pnote", g.about));
+      g.places.forEach(function (x, n) {
+        if (ask) { x.items.forEach(function (it, m) { d.appendChild(folioPick(it.row, "fn" + m, true)); }); return; }
+        d.appendChild(el("div", "fplace", "<div><b>" + x.n + "</b><b>" + pct(x) + '</b></div><div class="fpbar"><u class="g-' + g.id + '" style="width:' + (100 * x.part / g.part).toFixed(1) + '%"></u></div><ul>' + x.items.map(function (it) { return "<li><b>" + esc(it.row.kind === "btc" ? "Bitcoin" : it.row.sym) + "</b> " + (it.est ? "about " : "") + foPct(it.part) + (folioShow ? ", " + foMoney(it.v) : "") + "</li>"; }).join("") + "</ul>"));
+      });
+      row.appendChild(d);
+    }
+    p.appendChild(row);
+  });
+  p.appendChild(el("p", "pnote fgnote", "Percentages are shares of everything here." + (W.est > .05 ? " " + (W.est > 99.95 ? "All of it" : foPct(W.est)) + " is in funds that own several of these at once. Those are split by how such funds are usually weighted, so “about” means close, not exact." : "") + " If something is in the wrong place, open it under Holdings and move it.")); body.appendChild(p);
+}
+/* where one holding belongs, to be changed. Kept by ticker, so the next file from Schwab does not undo it */
+function folioPick(r, id, bare) {
+  var mine = LIFE.sorts[r.sym], own = r.where.by === "you", s = el("select"), auto = whSort(r, {}), add = function (box, v, n) { var o = el("option", "", esc(n)); o.value = v; box.appendChild(o); };
+  if (r.where.to === "new.all") add(s, "", "Choose where it belongs"); whChoices().forEach(function (g) { var b = el("optgroup"); b.label = g[0]; g[1].forEach(function (x) { add(b, x[0], x[1]); }); s.appendChild(b); }); s.value = r.where.to === "new.all" ? "" : r.where.to;
+  s.onchange = function () { if (!s.value) return; var to = s.value; s.blur(); LIFE.sorts[r.sym] = { id: r.sym, to: to, at: Math.max(Date.now(), (mine && mine.at || 0) + 1) }; lifeSave(); toast("<b>" + esc(r.sym) + "</b> is now in " + esc(whName(to)) + ".", "goal"); folioDraw(); };
+  var w = lifeField(id, bare ? esc(r.sym) + (r.name ? " <small>" + esc(r.name) + "</small>" : "") : "Where it is invested", s); w.className = "field fpick"; if (bare) return w;
+  w.appendChild(el("p", "pnote", own ? "You chose this." : r.where.by === "ticker" ? "Known from its ticker." : r.where.by === "name" ? "Worked out from its name." : r.where.by === "kind" ? "A single company, taken to be a US one." : "Not known from its ticker or name."));
+  if (own && auto.to !== r.where.to) { var x = btn(auto.to === "new.all" ? "Undo my choice" : "Back to " + whName(auto.to), "ghost sm", function () { LIFE.sorts[r.sym] = { id: r.sym, at: Math.max(Date.now(), mine.at + 1), del: true }; lifeSave(); folioDraw(); }); w.appendChild(x); }
+  return w;
 }
 
 /* ---- the file: read here, looked over, then saved ---- */
@@ -134,6 +167,6 @@ function folioPut(kind, sym, name, q, cost) {
 function folioPrivacy(box, any) {
   var open = lifeState() === "open", p = el("section", "panel"); p.style.marginTop = "18px";
   p.innerHTML = '<div class="sech2"><h3>Who can see this</h3></div><p class="pnote">Only you. Your holdings are never part of the public site, and nothing here can sign in to Schwab, place a trade or move Bitcoin. Account numbers are dropped when the file is read. ' + (open ? (sync.token ? "Your other devices get them locked with your passphrase." : 'They stay on this device until you <a href="#/sync">turn on sync</a>, and then travel locked with your passphrase.') : 'They stay on this device. To have them on your others, <a href="#/sync">turn on sync and choose a passphrase</a>: they then travel locked.') + " A backup file you download holds them unlocked, so keep it private.</p>" + '<p class="pnote">Prices: Yahoo Finance through your connector, which can run some minutes behind, and Coinbase for Bitcoin. They are sent your tickers, never your amounts.</p>';
-  if (any) { var x = btn("Remove all holdings", "danger sm", async function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Remove them on every device? Click again"; return; } if (gemOn() && !await gemEnd()) return; var now = Date.now(); foList(LIFE.holds).forEach(function (h) { LIFE.holds[h.id] = { id: h.id, acct: h.acct, src: h.src, at: now, del: true }; }); lifeSave(); FOLIO = { q: {}, btc: null, state: "" }; try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {} lifeRedraw(); }); x.style.marginTop = "14px"; p.appendChild(x); }
+  if (any) { var x = btn("Remove all holdings", "danger sm", async function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Remove them on every device? Click again"; return; } if (gemOn() && !await gemEnd()) return; var now = Date.now(); foList(LIFE.holds).forEach(function (h) { LIFE.holds[h.id] = { id: h.id, acct: h.acct, src: h.src, at: now, del: true }; }); Object.keys(LIFE.sorts).forEach(function (k) { LIFE.sorts[k] = { id: k, at: now, del: true }; }); lifeSave(); FOLIO = { q: {}, btc: null, state: "" }; try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {} lifeRedraw(); }); x.style.marginTop = "14px"; p.appendChild(x); }
   box.appendChild(p);
 }
