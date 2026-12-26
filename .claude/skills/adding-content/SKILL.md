@@ -1,9 +1,9 @@
 ---
 name: adding-content
-description: What to do when adding content to Skill Builder — a new Math 340 chapter or homework's problem shapes, a new school course, new lessons or drills for chess, Swedish, Hebrew, Spanish or poker, or a whole new skill track. Use whenever the user hands over a lecture PDF, a homework, vocabulary, puzzles or lesson material and asks for it to go into the app, or asks to add a course, lesson, drill, flashcard or track.
+description: What to do when adding content to Ascend — a new Math 340 chapter or homework's problem shapes, a new school course, new lessons or drills for chess, Swedish, Hebrew, Spanish or poker, or a whole new skill track. Use whenever the user hands over a lecture PDF, a homework, vocabulary, puzzles or lesson material and asks for it to go into the app, or asks to add a course, lesson, drill, flashcard or track.
 ---
 
-# Adding content to Skill Builder
+# Adding content to Ascend
 
 The app is data-driven. Almost all content goes in as data files that register themselves; application code rarely changes. Work out which kind of content it is, follow that path, then run the same build-and-check routine at the end.
 
