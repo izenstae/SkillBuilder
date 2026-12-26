@@ -33,6 +33,13 @@ function finBook(X) {
   if (lifeHold || !X.B.any || X.V && X.V.bare) return; var k = X.t.slice(0, 7), was = LIFE.books[k]; if (was && was.day === X.t) return;
   LIFE.books[k] = { day: X.t, cash: fnRound(X.B.cash), inv: fnRound(X.B.inv), own: fnRound(X.B.own), owed: X.B.owed, at: Date.now() }; lifeSave();
 }
+/* card payments that were saved without a line, or looked like something else, are money between your own accounts. A line you chose is left alone */
+function finPair() {
+  if (!LIFE || lifeHold) return; var T = fnList(LIFE.txns), L = fnLines(LIFE.lines), chose = function (t) { var p = LIFE.payees[fnPayee(t.n)]; return p && !p.del && L[p.c]; }, ids = {}, k = {}; fnAccts(LIFE.accts).forEach(function (a) { k[a.id] = a.k; });
+  T.forEach(function (t) { if (!t.c && t.src === "file" && k[t.a] && fnGuess(t.n, "", t.v, k[t.a], LIFE.payees, L) === "move") { ids[t.id] = 1; } });
+  fnPairs(T.map(function (t) { return ids[t.id] ? Object.assign({}, t, { c: "move" }) : t; }), LIFE.accts).fix.forEach(function (id) { if (!chose(LIFE.txns[id])) ids[id] = 1; });
+  ids = Object.keys(ids); if (ids.length) finSaveAll("txns", ids.map(function (id) { return { id: id, c: "move" }; }));
+}
 /* a card's or a loan's next payment is a real deadline on the Tasks page, so it reaches the front page and the phone's reminders.
    Its id comes from the account and the day, and its time is the oldest there is, so one ticked on another device stays ticked */
 function finBills() {
@@ -52,6 +59,7 @@ function finPays() { return lfList(LIFE, "todos").filter(function (o) { return o
 
 /* ---- the page ---- */
 function drawFinances(box, sub, id, who) {
+  finPair();
   if (sub === "line" && (fnLines(LIFE.lines)[id] || id === FN_NONE)) { drawFinLine(box, id, who); finPrices(); return; }
   if (!FIN_PAGES.some(function (x) { return x[0] === sub; })) sub = "";
   finBills(); var X = finCtx(), any = finAny(); finBook(X);
@@ -124,15 +132,15 @@ function drawFinHome(box, X, M, sp, back, any) {
   }
   var r = el("div", "row"); r.appendChild(finLink("#/finances/entries", "Add or import entries", "go")); r.appendChild(finLink("#/finances/budget", X.G.plan ? "Budget" : "Set a budget", "ghost")); box.appendChild(r);
 }
-/* card payments leave the bank but no card's own entries are here, so what it was spent on is missing */
-function finBlind(X) { var from = fnAdd(X.t, -62), card = {}; fnAccts(LIFE.accts).forEach(function (a) { if (a.k === "card") card[a.id] = 1; }); return X.T.some(function (t) { return t.d >= from && t.v < 0 && t.c === "move" && !card[t.a] && FN_CARD.test(t.n.toLowerCase()); }) && !X.T.some(function (t) { return t.d >= from && card[t.a]; }); }
+/* a card was paid from the bank over a week ago and its own side never came, so what it was spent on is missing */
+function finBlind(X) { var from = fnAdd(X.t, -62), to = fnAdd(X.t, -7); return fnPairs(X.T, LIFE.accts).alone.some(function (t) { return t.d >= from && t.d <= to; }); }
 function finSay(a, X) {
   var r = a.r, line = r && "#/finances/line/" + r.id;
   return {
     card: ["Your cards are owed more than your bank holds", "Pay these before anything new goes on a card. Interest on a card costs more than almost anything you could earn elsewhere.", "#/finances/cash", "See the cards"],
     over: r && [esc(r.n) + " is over budget", "It has used " + finPct(100 * r.v / r.plan) + " of its month with " + plural(X.G.days - X.G.day, "day") + " to go. Take it from another line, or raise the budget if this is what it really costs.", line, "See what it was"],
     loss: ["More went out than came in", "A company can run at a loss for a while if it planned to. If this month was not planned, the largest running cost is the place to look.", "#/finances/income", "Find where"],
-    blind: ["Your card's spending is missing", "Card payments leave your bank account, but the card's own entries are not here. Bring them in to see what the money bought.", "#/finances/entries", "Add the card"],
+    blind: ["A card's spending is missing", "Your bank shows a card being paid, but that card's own entries are not here. The payment is not counted as a cost, so bring the card's entries in to see what it bought.", "#/finances/entries", "Add the card"],
     sort: [a.n === 1 ? "One entry has no line" : a.n + " entries have no line", "Pick a line for each store once. It is remembered the next time.", "#/finances/entries", "Sort them"],
     runway: ["Build the reserve first", "Your cash covers " + (a.v || 0).toFixed(1) + " months of your usual spending. Three to six is the common advice before putting more into investments.", "#/finances/cash", "See your cash"],
     pace: r && [esc(r.n) + " is running ahead", "At this pace it ends the month at " + finPct(100 * r.proj / r.plan) + " of its budget.", line, "See what it was"],
@@ -161,7 +169,7 @@ function drawFinIncome(box, X) {
   sec("need", "Essentials", A.gross, A.rev, "what it takes to run your life"); res("Gross profit", A.gross, P.gross, "left after essentials");
   sec("want", "Running costs", A.op, A.gross, "what you choose to spend"); res("Operating profit", A.op, P.op, "left from day to day");
   sec("below", "Interest, fees and taxes", A.net, A.op); res("Net income", A.net, P.net, A.net < 0 ? "you spent more than came in" : "yours to keep, save or invest", true);
-  box.appendChild(p); box.appendChild(el("p", "pnote", (P.n ? "Change is against " + finVs(S) + ". " : "") + "Charges on a card count on the day you made them. Paying the card, moving money between your accounts and moving it into investments are not costs: they are in the <a href=\"#/finances/cash\">cash flow</a>."));
+  box.appendChild(p); box.appendChild(el("p", "pnote", (P.n ? "Change is against " + finVs(S) + ". " : "") + "Charges on a card count once, on the day you made them. Paying the card from your bank, moving money between your accounts and moving it into investments are not costs: they are in the <a href=\"#/finances/cash\">cash flow</a>."));
   if (A.secs.flow.length) { var f = finPanel("Moved, not spent"); f.style.marginTop = "18px"; f.appendChild(finShares(A.secs.flow.map(function (r) { return { href: "#/finances/line/" + r.id, n: r.n, v: Math.abs(r.v), sub: r.id === "move" && Math.abs(r.v) > 1 ? "one side of these is in an account that is not here" : plural(r.k, "time") }; }).sort(function (a, b) { return b.v - a.v; }), 0, "f-btc")); box.appendChild(f); }
   box.appendChild(finLines(X));
 }
@@ -389,7 +397,7 @@ function finCheck(p) {
     if (lifeHold) { lifeSave(); return; } var id = W.acct, now = Date.now(); if (!O.list.length) { note.textContent = "There is nothing to save yet."; return; }
     if (!id) { if (!W.name.trim()) { note.textContent = "Give the account a name first."; $("fin").focus(); return; } var nm = foAcct(W.name.trim()); if (A.some(function (x) { return x.n.toLowerCase() === nm.toLowerCase(); })) { note.textContent = "You have an account with that name. Pick it above."; $("fia").focus(); return; } id = fnAcctId(LIFE.accts, nm); LIFE.accts[id] = { id: id, n: nm, k: W.kind, bal: null, at: now }; }
     K = fnTake(LIFE.txns, O, id, kind, LIFE.payees, L, now); Object.assign(LIFE.txns, K.add); var a = LIFE.accts[id]; if (O.bal != null && (a.bal == null || !(a.day > O.day))) LIFE.accts[id] = Object.assign({}, a, { bal: O.bal, day: O.day, t: now, at: now });
-    lifeSave(); finFile = null; finBills(); toast("<b>" + (K.n === 1 ? "1 entry" : K.n + " entries") + " saved.</b> You can delete the file from your downloads.", "goal"); if (fnList(K.add).some(function (t) { return !L[t.c]; })) lifeRedraw(); else go("#/finances"); window.scrollTo(0, 0);
+    lifeSave(); finFile = null; finPair(); finBills(); toast("<b>" + (K.n === 1 ? "1 entry" : K.n + " entries") + " saved.</b> You can delete the file from your downloads.", "goal"); if (fnList(K.add).some(function (t) { return !L[LIFE.txns[t.id].c]; })) lifeRedraw(); else go("#/finances"); window.scrollTo(0, 0);
   })); r.appendChild(btn("Cancel", "ghost", function () { finFile = null; lifeRedraw(); })); p.appendChild(r); p.appendChild(note);
 }
 function finPrivacy(box, any) {
@@ -402,7 +410,7 @@ function finPrivacy(box, any) {
 /* ============================================================ ELSEWHERE ============================================================ */
 /* on the front page, once there is something to show: never an amount */
 function drawFinCard(box) {
-  finBills(); var any = finAny(), line = folioLine(); if (!any && !line) return; var p = el("section", "hcard fcardh"), X = any ? finCtx() : null, say = [];
+  finPair(); finBills(); var any = finAny(), line = folioLine(); if (!any && !line) return; var p = el("section", "hcard fcardh"), X = any ? finCtx() : null, say = [];
   if (X && X.T.length) { var sp = fnSpan("m", 0, X.t), M = fnState(fnIn(X.T, sp.from, X.t), X.L); if (M.rev > 0) say.push(M.net >= 0 ? "You kept <b>" + finPct(100 * M.net / M.rev) + "</b> of what came in this month." : "You spent <b>" + finPct(100 * M.cost / M.rev) + "</b> of what came in this month."); if (X.G.plan) say.push("<b>" + finPct(100 * X.G.v / X.G.plan) + "</b> of the budget is used, on day " + X.G.day + " of " + X.G.days + "."); if (!say.length) say.push("Bring in this month's files to see where it stands."); }
   p.innerHTML = '<h3><a href="#/finances">Finances</a></h3>' + (say.length ? "<p>" + say.join(" ") + "</p>" : "") + line; box.appendChild(p);
 }

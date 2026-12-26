@@ -29,6 +29,8 @@ var FN_LINES = [
   ["invest", "Moved to investments", "flow", /schwab|robinhood|coinbase|fidelity|vanguard|e\*?trade|moneylink|gemini (trust|exchange)/], ["borrow", "Money borrowed", "flow", /loan (disb|proceeds)/], ["repay", "Debt paid back", "flow", /loan p|student ln|nelnet|navient|mohela|aidvantage/], ["move", "Between my own accounts", "flow", /transfer|payment.{0,5}thank you|auto ?pay|online payment|epay|e-?payment/]
 ];
 var FN_CARD = /credit card (bill |auto ?)?p(ay|mt)|crcardpmt|card(member)? (payment|serv)|payment to crd|american express|\bamex\b|payments and credits|payment.{0,5}thank you/;   /* paying a card */
+/* the same, on money leaving a bank account, where a bank often writes no more than who issued the card */
+var FN_CC = /credit ?(card|crd)|\bcc (e-?|auto ?)?(p[ay]*mts?|pay)|\bto crd\b|(visa|mastercard) (online|web|auto|e)[ -]?p(ay|mt|ymt)|\bgemini\b.*\bcard\b|\bgemini\b(?!.*(trust|exchange)).*(pay|pmt|pymt|ach)|\bwebbank\b|apple ?card|(capital one|discover|barclays|barclaycard|synchrony|citi)\b.*(pay|pmt|pymt)/, FN_NOT_CC = /\bgift|birthday|greeting|mortgage|\bloan|auto fin|\bfee\b|interest|purchase/;
 var FN_KINDS = [["cash", "Checking or cash"], ["save", "Savings"], ["card", "Credit card"], ["loan", "Loan"], ["invest", "Brokerage (its worth is in Portfolio)"], ["own", "Something else I own"]];
 var FN_NONE = "none";   /* the line of an entry that has none */
 
@@ -50,9 +52,10 @@ var FN_P2P = /\b(zelle|venmo|cash app|paypal|apple cash)\b/;
 function fnPayee(n) {
   var s = String(n).toLowerCase().replace(/^((pos|debit|card|purchase|checkcard|visa|recurring|ach|withdrawal|deposit|authorized on|\d\d\/\d\d)\s+)+/, "").replace(/^(sq|tst|py|sp|paypal|in)\s?\*\s?/, "").replace(/['’]/g, ""), who = FN_P2P.test(s);
   var w = s.replace(/[^\p{L}\p{N}& ]+/gu, " ").split(" ").filter(function (x) { return x && !/\d/.test(x) && !/^(the|store|inc|llc|co|com|www|usa?)$/.test(x); });
-  return w.slice(0, who ? 5 : w[1] === "of" || w[0] === "online" ? 4 : 2).join(" ") || s.trim().slice(0, 30) || "unnamed";
+  return w.slice(0, who || w[0] === "online" ? 5 : w[1] === "of" || w[0] === "payment" ? 4 : 2).join(" ") || s.trim().slice(0, 30) || "unnamed";
 }
 function fnTitle(key) { return key.replace(/(^|[ &-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }); }
+function fnPaysCard(s) { s = s.toLowerCase(); return (FN_CARD.test(s) || FN_CC.test(s)) && !FN_NOT_CC.test(s); }
 /* the line an entry most likely belongs to, or "". What you chose for that payee comes first */
 function fnGuess(n, hint, v, kind, payees, L) {
   var p = payees && payees[fnPayee(n)], s = (String(hint || "") + " | " + n).toLowerCase(), h = String(hint || "").toLowerCase(); if (p && !p.del && L[p.c]) return p.c;
@@ -60,7 +63,7 @@ function fnGuess(n, hint, v, kind, payees, L) {
   if (kind === "invest") return hit("div", s) ? "div" : /interest/.test(s) && v > 0 ? "int" : /\bfee\b|adr mgmt|margin int/.test(s) && v < 0 ? "fees" : /tax/.test(s) && v < 0 ? "tax" : "move";
   if (FN_P2P.test(s) && !/transfer to bank|cash ?out/.test(s)) return "";
   if (kind === "card" && v > 0) { if (hit("rewards", s)) return "rewards"; if (/payment|auto ?pay|thank you/.test(s)) return "move"; }
-  if (kind !== "card" && FN_CARD.test(s)) return "move";
+  if (kind !== "card" && (v < 0 ? fnPaysCard(s) : FN_CARD.test(s))) return "move";
   if (hit("repay", s) && v < 0) return "repay"; if (hit("borrow", s) && v > 0) return "borrow";
   if (v > 0 && kind !== "card") { var r = inSec(["rev"], s); if (r) return r; }
   if (hit("invest", s)) return "invest";
@@ -187,6 +190,19 @@ function fnPayday(T, L, today) {
 function fnDue(dd, from) { var p = from.split("-"); for (var i = 0; i < 2; i++) { var y = +p[0], m = +p[1] - 1 + i, k = fnKey(y, m, Math.min(dd, +fnKey(y, m + 1, 0).slice(8))); if (k >= from) return k; } return from; }
 /* was something paid on a card after its statement came? That is at least 21 days before it is due (Regulation Z), so an older payment was for the one before. A late one still counts, until the next statement */
 function fnPaid(T, a, due) { return T.some(function (t) { return t.a === a.id && t.v > 0 && t.c === "move" && t.d > fnAdd(due, -21) && t.d <= fnAdd(due, 9); }); }
+/* a card paid from the bank is in both files: money out of one, the same amount into the other, within days.
+   { fix: ids that have no line yet, or only look like an investment, and are one side of such a payment;
+     alone: payments to a card whose own side is not here, so what it bought is not either } */
+function fnPairs(T, accts) {
+  var k = {}, used = {}, O = { fix: [], alone: [] }; fnAccts(accts).forEach(function (a) { k[a.id] = a.k; }); var bank = function (t) { return k[t.a] === "cash" || k[t.a] === "save"; };
+  var out = T.filter(function (t) { return bank(t) && t.v < 0 && (!t.c || t.c === "move" || t.c === "invest" && /gemini/i.test(t.n)) && !FN_P2P.test(t.n.toLowerCase()); }).map(function (t) { return { t: t, pay: fnPaysCard(t.n) }; });
+  T.filter(function (t) { return k[t.a] === "card" && t.v > 0 && (!t.c || t.c === "move"); }).reverse().forEach(function (i) {
+    var m = out.filter(function (o) { return !used[o.t.id] && Math.abs(o.t.v + i.v) < .005 && Math.abs(fnDiff(o.t.d, i.d)) <= 6 && (i.c === "move" || o.pay); })
+      .sort(function (a, b) { var r = function (o) { return o.pay ? 0 : o.t.c === "move" ? 2 : 1; }; return r(a) - r(b) || Math.abs(fnDiff(a.t.d, i.d)) - Math.abs(fnDiff(b.t.d, i.d)) || (a.t.id < b.t.id ? -1 : 1); })[0];
+    if (!m) return; used[m.t.id] = 1; if (m.t.c !== "move") O.fix.push(m.t.id); if (i.c !== "move") O.fix.push(i.id);
+  });
+  O.alone = out.filter(function (o) { return o.pay && !used[o.t.id]; }).map(function (o) { return o.t; }); return O;
+}
 /* cash you can use: what is in the bank, less what the cards are owed, less what comes back before money next comes in
    (or in the next 30 days). { cash, card, bills, list, free, till, pay, day: the oldest balance in it }, or null without a bank balance */
 function fnFree(B, reps, pay, today) {
@@ -285,5 +301,5 @@ function fnQuick(s) { var m = /^\s*([+-]?)\s*\$?\s*(\d[\d,]*(?:\.\d{1,2})?|\.\d{
 
 if (typeof module !== "undefined") {
   if (typeof foRows === "undefined") { var foRows = require("./folio.js").foRows, foNum = require("./folio.js").foNum; }
-  module.exports = { FN_LINES: FN_LINES, fnLines: fnLines, fnClean: fnClean, fnPayee: fnPayee, fnGuess: fnGuess, fnSpan: fnSpan, fnAdd: fnAdd, fnList: fnList, fnIn: fnIn, fnState: fnState, fnMonths: fnMonths, fnWho: fnWho, fnFull: fnFull, fnUsual: fnUsual, fnBal: fnBal, fnSheet: fnSheet, fnAcctId: fnAcctId, fnBudget: fnBudget, fnRepeats: fnRepeats, fnPlan: fnPlan, fnAhead: fnAhead, fnPayday: fnPayday, fnDue: fnDue, fnPaid: fnPaid, fnFree: fnFree, fnPaste: fnPaste, FN_CARD: FN_CARD, fnNextMonth: fnNextMonth, fnRatios: fnRatios, fnAdvice: fnAdvice, fnDate: fnDate, fnOpen: fnOpen, fnRead: fnRead, fnTake: fnTake, fnQuick: fnQuick, fnRound: fnRound, fnAccts: fnAccts, FN_NONE: FN_NONE };
+  module.exports = { FN_LINES: FN_LINES, fnLines: fnLines, fnClean: fnClean, fnPayee: fnPayee, fnGuess: fnGuess, fnSpan: fnSpan, fnAdd: fnAdd, fnList: fnList, fnIn: fnIn, fnState: fnState, fnMonths: fnMonths, fnWho: fnWho, fnFull: fnFull, fnUsual: fnUsual, fnBal: fnBal, fnSheet: fnSheet, fnAcctId: fnAcctId, fnBudget: fnBudget, fnRepeats: fnRepeats, fnPlan: fnPlan, fnAhead: fnAhead, fnPayday: fnPayday, fnDue: fnDue, fnPaid: fnPaid, fnFree: fnFree, fnPaste: fnPaste, FN_CARD: FN_CARD, fnNextMonth: fnNextMonth, fnRatios: fnRatios, fnAdvice: fnAdvice, fnDate: fnDate, fnOpen: fnOpen, fnRead: fnRead, fnTake: fnTake, fnPairs: fnPairs, fnPaysCard: fnPaysCard, fnQuick: fnQuick, fnRound: fnRound, fnAccts: fnAccts, FN_NONE: FN_NONE };
 }
