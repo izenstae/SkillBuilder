@@ -303,6 +303,19 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.click("#themeBtn"); await page.waitForTimeout(150);
   ok(await pf.evaluate(() => document.documentElement.classList.contains("light")) === await page.evaluate(() => themeNow() === "light"), "the frame follows the hub's theme");
   await page.click("#themeBtn");
+  /* a poker drill keeps its hint until it is asked for, and the page stays with the question from one hand to the next */
+  await pf.evaluate(() => { location.hash = "#/practice/drill"; }); await page.waitForTimeout(300);
+  await pf.evaluate(() => { ORDER.forEach(m => { active[m] = m === "who" ? 1 : 0; }); easeWant.who = 1; next(); }); await page.waitForTimeout(100);
+  ok(await pf.evaluate(() => q.tier === 1 && !document.querySelectorAll("#help p").length && !!document.querySelector("#help .easehint")), "a guided poker question shows no hint before it is asked for");
+  ok(await pf.evaluate(() => { const h = [...document.querySelectorAll("#controls .act")].map(b => b.offsetHeight + ":" + b.offsetTop); return h.length === 3 && new Set(h).size === 1; }), "its answers line up");
+  await pf.click("#help .easehint"); ok(await pf.evaluate(() => document.querySelectorAll("#help p").length === 1), "a tap shows the hint");
+  await pf.evaluate(() => submit(q.answer)); ok(await pf.evaluate(() => q.helped === false && skills.who.lr[0] === 1), "a hint is free on the guided step");
+  const seen = sel => page.evaluate(s => { const f = document.getElementById("pframe"), r = f.contentDocument.querySelector(s).getBoundingClientRect(), t = f.getBoundingClientRect().top + r.top; return t >= 0 && t < innerHeight - 40; }, sel);
+  await page.waitForTimeout(100); ok(await seen("#reveal .confq"), "how sure were you is in view");
+  await pf.evaluate(() => pickConfidence("f")); await page.waitForTimeout(100); ok(await seen("#reveal .verdict"), "the verdict is in view");
+  const tall = await page.evaluate(() => document.getElementById("pframe").offsetHeight);
+  await pf.evaluate(() => advance()); await page.waitForTimeout(150); ok(await seen("#stage"), "the next hand's cards are in view");
+  ok(await page.evaluate(() => document.getElementById("pframe").offsetHeight) < tall, "the frame shrinks back when the answer closes");
   /* the standalone apps still load on their own */
   await page.goto(base + "poker/#/home", { waitUntil: "load" }); await page.waitForTimeout(400);
   ok((await page.textContent("body")).indexOf("PokerPro") >= 0 && await page.evaluate(() => !document.documentElement.classList.contains("embedded")), "PokerPro loads on its own, with its header");
