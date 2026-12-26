@@ -704,8 +704,8 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 .fline{display:flex; justify-content:space-between; gap:14px; margin-top:18px; padding:13px 18px; border-radius:15px; background:var(--k-poker); color:var(--o-poker); text-decoration:none; font-size:16px; font-variant-numeric:tabular-nums} .fline:hover b{text-decoration:underline}
 @media(max-width:760px){ .ftop{padding:22px 20px; gap:16px 30px} .ftop .act{margin-left:0; width:100%} .fhead{grid-template-columns:minmax(0,1fr) auto; gap:4px 12px} .fpart{grid-row:2; grid-column:1/-1} }
 /* where it is invested: a colour for each group in sb/where.js. There are too many to tell apart by colour alone, so each is also named */
-:root{--g-us:#0B6BC7; --g-intl:#F47B2B; --g-ind:#6236E8; --g-metal:#C08A00; --g-crypto:#BE2389; --g-bond:#0E8F9A; --g-re:#D4283F; --g-com:#4C8C1F; --g-mix:#8B57C9; --g-cash:#0B8449; --g-other:#5B6580} :root[data-theme="dark"]{--g-us:#2F8FE3; --g-intl:#E0752F; --g-ind:#8E6BF5; --g-metal:#B98A12; --g-crypto:#D9539F; --g-bond:#1FA3AE; --g-re:#E5566A; --g-com:#6FA83A; --g-mix:#A97BE0; --g-cash:#23A868; --g-other:#8B95B0} @media(prefers-color-scheme:dark){ :root:not([data-theme="light"]){--g-us:#2F8FE3; --g-intl:#E0752F; --g-ind:#8E6BF5; --g-metal:#B98A12; --g-crypto:#D9539F; --g-bond:#1FA3AE; --g-re:#E5566A; --g-com:#6FA83A; --g-mix:#A97BE0; --g-cash:#23A868; --g-other:#8B95B0} }
-.g-us{background:var(--g-us)} .g-intl{background:var(--g-intl)} .g-ind{background:var(--g-ind)} .g-metal{background:var(--g-metal)} .g-crypto{background:var(--g-crypto)} .g-bond{background:var(--g-bond)} .g-re{background:var(--g-re)} .g-com{background:var(--g-com)} .g-mix{background:var(--g-mix)} .g-cash{background:var(--g-cash)} .g-other{background:var(--g-other)} .g-new{background:repeating-linear-gradient(45deg, var(--g-other) 0 4px, transparent 4px 8px)}
+:root{--g-us:#0B6BC7; --g-intl:#F47B2B; --g-ind:#6236E8; --g-metal:#C08A00; --g-crypto:#BE2389; --g-bond:#0E8F9A; --g-re:#D4283F; --g-com:#4C8C1F; --g-mix:#8B57C9; --g-cash:#0B8449; --g-other:#5B6580; --g-lev:#1E2F66} :root[data-theme="dark"]{--g-us:#2F8FE3; --g-intl:#E0752F; --g-ind:#8E6BF5; --g-metal:#B98A12; --g-crypto:#D9539F; --g-bond:#1FA3AE; --g-re:#E5566A; --g-com:#6FA83A; --g-mix:#A97BE0; --g-cash:#23A868; --g-other:#8B95B0; --g-lev:#CBD5F7} @media(prefers-color-scheme:dark){ :root:not([data-theme="light"]){--g-us:#2F8FE3; --g-intl:#E0752F; --g-ind:#8E6BF5; --g-metal:#B98A12; --g-crypto:#D9539F; --g-bond:#1FA3AE; --g-re:#E5566A; --g-com:#6FA83A; --g-mix:#A97BE0; --g-cash:#23A868; --g-other:#8B95B0; --g-lev:#CBD5F7} }
+.g-us{background:var(--g-us)} .g-intl{background:var(--g-intl)} .g-ind{background:var(--g-ind)} .g-metal{background:var(--g-metal)} .g-crypto{background:var(--g-crypto)} .g-bond{background:var(--g-bond)} .g-re{background:var(--g-re)} .g-com{background:var(--g-com)} .g-mix{background:var(--g-mix)} .g-cash{background:var(--g-cash)} .g-other{background:var(--g-other)} .g-lev{background:var(--g-lev)} .g-new{background:repeating-linear-gradient(45deg, var(--g-other) 0 4px, transparent 4px 8px)}
 .fwhere .fomix{height:56px; margin-bottom:10px} .fwhere .fomix i{display:flex; align-items:center; justify-content:center; min-width:6px; overflow:hidden; cursor:pointer; transition:opacity .18s, transform .18s} .fwhere .fomix i:hover{transform:translateY(-3px)} .fwhere .fomix .dim{opacity:.35} .fwhere .fomix b{font-style:normal; font-size:15px; font-weight:800; padding:2px 7px; border-radius:8px; background:var(--card); color:var(--ink); font-variant-numeric:tabular-nums}
 .fgrp{border-top:1px solid var(--rule)} .fomix + .fgrp{border-top:0} .fghead{display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:14px; align-items:center; width:100%; min-height:62px; padding:10px 0; border:0; background:none; color:inherit; font:inherit; text-align:left} button.fghead{cursor:pointer} .fghead > i{width:16px; height:16px; border-radius:5px} .fghead b{display:block; font-size:18px; font-weight:750; line-height:1.25} .fghead small{display:block; font-size:13.5px} button.fghead:hover span:first-of-type b{text-decoration:underline; text-underline-offset:3px} .fgpart{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
 .fgmore{padding:0 0 18px 30px} .fplace{padding:8px 0} .fplace > div:first-child{display:flex; justify-content:space-between; gap:14px; font-variant-numeric:tabular-nums} .fplace > div b{font-size:16px; font-weight:700} .fpbar{height:8px; margin:6px 0; border-radius:4px; background:var(--paper2); overflow:hidden} .fpbar u{display:block; height:100%; min-width:3px; border-radius:0 4px 4px 0} .fplace ul{list-style:none; display:flex; flex-wrap:wrap; gap:4px 18px; margin:0; padding:0; font-size:14.5px; color:var(--ink2); font-variant-numeric:tabular-nums} .fplace li b{color:var(--ink)} .fgnote{margin-top:12px}
@@ -5442,14 +5442,17 @@ function foQty(q) { var s = (+q.toFixed(8)).toString(); if (/e/.test(s)) s = q.t
    A fund that is in several places at once is split between them. The splits are typical index weights, not the fund's own
    books, so whatever is counted that way is marked as an estimate (est). Nothing here asks the network anything.
    ============================================================ */
+/* A place that could be chosen once must stay here, or that choice is lost; WH_PAST are no longer offered. */
+var WH_PAST = ["crypto.own", "other.lev"];
 /* the groups, each with the places in it. A place's id is group.name */
 var WH_GROUPS = [
-  { id: "us", n: "US stocks", in: { large: "Large companies", growth: "Large companies, growth", value: "Large companies, value", div: "Dividend payers", mid: "Mid-size companies", small: "Small companies", co: "Companies you picked" } },
+  { id: "us", n: "US stocks", in: { large: "Large companies", growth: "Large companies, growth", value: "Large companies, value", div: "Dividend payers", mid: "Mid-size companies", small: "Small companies", pick: "Chosen for quality, price or steadiness", co: "Companies you picked" } },
   { id: "intl", n: "International stocks", in: { dev: "Developed markets", em: "Emerging markets", eu: "Europe", jp: "Japan", cn: "China", ind: "India", one: "Another country or region", co: "Companies you picked" } },
   { id: "ind", n: "Industry funds", about: "Funds that stay in one part of the market, mostly US companies.", in: { tech: "Technology", health: "Health care", fin: "Financials", energy: "Energy", util: "Utilities", cons: "Consumer", indu: "Industrials and defense", comm: "Media and telecoms", mat: "Materials and mining", theme: "A theme" } },
   { id: "metal", n: "Precious metals", in: { gold: "Gold", silver: "Silver", pt: "Platinum and palladium", mix: "Several metals", mine: "Mining companies" } },
   { id: "crypto", n: "Bitcoin and crypto", in: { own: "Bitcoin you own", btc: "Bitcoin funds", eth: "Ether funds", mix: "Other crypto", co: "Crypto companies" } },
-  { id: "bond", n: "Bonds", in: { bill: "Treasury bills and very short", treas: "US Treasuries", broad: "Broad US bonds", corp: "Corporate", hy: "High yield and loans", muni: "Municipal", tips: "Protected from inflation", intl: "International" } },
+  { id: "bond", n: "Bonds", in: { bill: "Treasury bills and very short", treas: "US Treasuries", broad: "Broad US bonds", corp: "Corporate", hy: "High yield and loans", muni: "Municipal", tips: "Protected from inflation", cd: "Certificates of deposit", intl: "International" } },
+  { id: "lev", n: "Leveraged funds", about: "They aim for two or three times a day’s move, or the opposite of it, so they swing your total by more than their share here.", in: { ndx: "Nasdaq-100", sp: "S&P 500", other: "Something else", inv: "Betting on a fall" } },
   { id: "re", n: "Real estate", in: { us: "US real estate", intl: "Real estate abroad" } },
   { id: "com", n: "Commodities", in: { all: "Oil, crops and other raw materials" } },
   { id: "mix", n: "Mixed funds", about: "Each holds stocks and bonds together, in shares its manager sets.", in: { date: "Target-date funds", bal: "Balanced funds" } },
@@ -5459,33 +5462,35 @@ var WH_GROUPS = [
 ];
 /* funds that are in several places. US by size: the S&P 500 is about 84% of the market and the MidCap 400 about 6% (S&P, Dec 2019; the
    same shares within the S&P 1500 held in 2026). The world: the US is 61% of VT (Oct 2026) and 65% of MSCI ACWI (Nov 2026).
-   Abroad: Taiwan, China and India alone are 20% of VXUS (Nov 2026); with the smaller ones, and Korea by MSCI's count, about 30% */
+   Abroad: Taiwan, China and India alone are 20% of VXUS (Nov 2026); with the smaller ones, and Korea by MSCI's count, about 30%.
+   Dividend funds abroad hold fewer emerging companies: 12% or so of SCHY (Dec 2026), 20% or so of VYMI (Aug 2026). Gold and silver as CEF holds them (Sep 2026) */
 var WH_US = { "us.large": .84, "us.mid": .06, "us.small": .1 }, WH_INTL = { "intl.dev": .7, "intl.em": .3 };
 function whBlend(parts) { var o = {}; parts.forEach(function (p) { Object.keys(p[1]).forEach(function (k) { o[k] = (o[k] || 0) + p[0] * p[1][k]; }); }); return o; }
 var WH_WORLD = whBlend([[.63, WH_US], [.37, WH_INTL]]), WH_BONDS = { "bond.broad": 1 };
 var WH_SPLITS = {
-  "all.us": { n: "US stocks of every size", to: WH_US }, "all.intl": { n: "Stocks abroad, developed and emerging", to: WH_INTL }, "all.world": { n: "The whole world's stocks", to: WH_WORLD },
+  "all.us": { n: "US stocks of every size", to: WH_US }, "all.sp15": { n: "US stocks, the S&P 1500", to: { "us.large": .92, "us.mid": .05, "us.small": .03 } }, "all.intl": { n: "Stocks abroad, developed and emerging", to: WH_INTL }, "all.idiv": { n: "Dividend payers abroad", to: { "intl.dev": .85, "intl.em": .15 } }, "all.world": { n: "The whole world's stocks", to: WH_WORLD },
   "all.ext": { n: "US mid-size and small companies", to: { "us.mid": .375, "us.small": .625 } },
   "all.w80": { n: "80% world stocks, 20% bonds", to: whBlend([[.8, WH_WORLD], [.2, WH_BONDS]]) }, "all.w60": { n: "60% world stocks, 40% bonds", to: whBlend([[.6, WH_WORLD], [.4, WH_BONDS]]) },
   "all.w40": { n: "40% world stocks, 60% bonds", to: whBlend([[.4, WH_WORLD], [.6, WH_BONDS]]) }, "all.w30": { n: "30% world stocks, 70% bonds", to: whBlend([[.3, WH_WORLD], [.7, WH_BONDS]]) }, "all.w20": { n: "20% world stocks, 80% bonds", to: whBlend([[.2, WH_WORLD], [.8, WH_BONDS]]) },
   "all.u60": { n: "60% US stocks, 40% bonds", to: whBlend([[.6, WH_US], [.4, WH_BONDS]]) },
-  "all.gs": { n: "Gold and silver", to: { "metal.gold": .5, "metal.silver": .5 } }
+  "all.gs": { n: "Gold and silver", to: { "metal.gold": .62, "metal.silver": .38 } }
 };
 /* widely held tickers. Mostly for those typed in by hand, which come without a name, and for names that say too little */
 var WH_KNOWN = {};
 (function () {
   var T = {
-    "us.large": "SPY VOO IVV SPLG SPYM SWPPX VFIAX FXAIX SCHX SCHK VV IWB VONE DIA RSP OEF MGC SNXFX FNILX VLCAX ESGV JEPI",
-    "us.growth": "QQQ QQQM VUG SCHG IWF VONG SPYG IVW MGK SWLGX VIGAX FSPGX ONEQ JEPQ QYLD", "us.value": "VTV SCHV IWD VONV SPYV IVE SWLVX VVIAX AVLV", "us.div": "SCHD VYM VIG DGRO HDV DVY SDY NOBL SPYD VHYAX VDIGX DGRW",
+    "us.large": "SPY VOO IVV SPLG SPYM SWPPX VFIAX FXAIX SCHX SCHK VV IWB VONE DIA RSP OEF MGC SNXFX FNILX VLCAX ESGV JEPI DYNF", "us.pick": "RSP QUAL USMV MTUM SPLV SPHQ COWZ MOAT FNDX VFMF SPHB VLUE OMFL JQUA PRF QGRO",
+    "us.growth": "QQQ QQQM VUG SCHG IWF VONG FCNTX AGTHX TRBCX FBGRX SPYG IVW MGK SWLGX VIGAX FSPGX ONEQ JEPQ QYLD", "us.value": "VTV SCHV IWD VONV SPYV IVE SWLVX VVIAX AVLV DODGX", "us.div": "SCHD VYM VIG DGRO HDV DVY SDY NOBL SPYD VHYAX VDIGX DGRW DIVB DIVO FDVV SPHD RDVY FVD FDL",
     "us.mid": "VO IJH MDY SCHM IWR SPMD IVOO VIMAX FSMDX SWMCX XMHQ", "us.small": "VB IJR IWM SCHA VTWO SPSM VBR VBK AVUV IWN IWO VIOO VSMAX FSSNX SWSSX",
-    "intl.dev": "VEA IEFA EFA SCHF SPDW IDEV SWISX FSPSX VTMGX SCHY VYMI AVDV SCHC EFV EFG VIGI", "intl.em": "VWO IEMG EEM SCHE SPEM VEMAX FPADX AVEM EMXC DFEM", "intl.eu": "VGK IEUR EZU FEZ HEDJ", "intl.jp": "EWJ DXJ BBJP", "intl.cn": "MCHI FXI KWEB ASHR GXC", "intl.ind": "INDA EPI INDY", "intl.one": "EWY EWT EWZ EWC EWW EWG EWU EWA EWL VPL ILF AAXJ",
-    "ind.tech": "VGT XLK FTEC IYW SMH SOXX SOXQ IGV CIBR HACK IXN QTEC", "ind.health": "VHT XLV FHLC IBB XBI IHI", "ind.fin": "VFH XLF FNCL KRE KBE KBWB", "ind.energy": "VDE XLE FENY XOP OIH AMLP", "ind.util": "VPU XLU FUTY", "ind.cons": "VCR XLY VDC XLP FDIS FSTA XRT", "ind.indu": "VIS XLI FIDU ITA XAR PPA PAVE", "ind.comm": "VOX XLC FCOM", "ind.mat": "VAW XLB FMAT COPX URA URNM LIT REMX", "ind.theme": "ARKK ARKG ARKW ARKQ BOTZ ICLN TAN",
-    "metal.gold": "GLD IAU GLDM SGOL IAUM BAR AAAU PHYS OUNZ", "metal.silver": "SLV SIVR PSLV", "metal.pt": "PPLT PALL SPPP", "metal.mix": "GLTR CEF DBP", "metal.mine": "GDX GDXJ RING SIL SILJ SGDM NEM AEM WPM FNV PAAS KGC AU GFI HL CDE AGI",
+    "intl.dev": "VEA IEFA EFA SCHF SPDW IDEV SWISX FSPSX VTMGX AVDV SCHC EFV EFG IQLT FNDF MOTI AVDE DFAI JIRE IVLU IMTM", "intl.em": "VWO IEMG EEM SCHE SPEM VEMAX FPADX AVEM EMXC DFEM", "intl.eu": "VGK IEUR EZU FEZ HEDJ", "intl.jp": "EWJ DXJ BBJP", "intl.cn": "MCHI FXI KWEB ASHR GXC", "intl.ind": "INDA EPI INDY", "intl.one": "EWY EWT EWZ EWC EWW EWG EWU EWA EWL VPL ILF AAXJ",
+    "ind.tech": "VGT XLK FTEC IYW SMH SOXX SOXQ IGV CIBR HACK IXN QTEC", "ind.health": "VHT XLV FHLC IBB XBI IHI", "ind.fin": "VFH XLF FNCL KRE KBE KBWB", "ind.energy": "VDE XLE FENY XOP OIH AMLP", "ind.util": "VPU XLU FUTY", "ind.cons": "VCR XLY VDC XLP FDIS FSTA XRT", "ind.indu": "VIS XLI FIDU ITA XAR PPA PAVE JETS", "ind.comm": "VOX XLC FCOM", "ind.mat": "VAW XLB FMAT COPX URA URNM LIT REMX", "ind.theme": "ARKK ARKG ARKW ARKQ BOTZ ICLN TAN",
+    "metal.gold": "GLD IAU GLDM SGOL IAUM BAR AAAU PHYS OUNZ", "metal.silver": "SLV SIVR PSLV", "metal.pt": "PPLT PALL SPPP", "metal.mix": "GLTR DBP", "all.gs": "CEF", "metal.mine": "GDX GDXJ RING SIL SILJ SGDM NEM AEM WPM FNV PAAS KGC AU GFI HL CDE AGI",
     "crypto.btc": "IBIT FBTC GBTC BTC BITB ARKB HODL BTCO EZBC BRRR BTCW BITO", "crypto.eth": "ETHA FETH ETHE ETH ETHW CETH ETHV EZET QETH", "crypto.co": "BLOK BITQ WGMI BKCH DAPP MSTR COIN MARA RIOT CLSK HUT CIFR",
     "intl.co": "SHOP SPOT ASML ENB TD RY BNS BMO CNI CP CNQ SU MELI NU CPNG",
     "bond.bill": "SGOV BIL SHV BILS TBIL USFR TFLO JPST MINT ICSH GBIL CLTL XHLF", "bond.treas": "GOVT IEF TLT SHY VGSH VGIT VGLT SCHO SCHR SCHQ EDV IEI TLH SPTL SPTI SPTS", "bond.broad": "BND AGG SCHZ VBTLX FXNAX SWAGX BSV BIV BLV SPAB IUSB FBND VCRB", "bond.corp": "LQD VCIT VCSH VCLT IGIB IGSB SPIB SCHI", "bond.hy": "HYG JNK USHY SPHY SHYG BKLN SRLN JAAA ANGL", "bond.muni": "MUB VTEB TFI SUB HYD SCMB", "bond.tips": "TIP VTIP SCHP STIP SWRSX VAIPX SPIP LTPZ", "bond.intl": "BNDX IAGG EMB VWOB EMLC",
-    "re.us": "VNQ SCHH IYR XLRE USRT FREL VGSLX", "re.intl": "VNQI RWX REET SWASX", "com.all": "DBC PDBC GSG USO BNO UNG DBA CPER BCI COMT FTGC", "mix.bal": "VWELX VWINX FBALX",
-    "all.us": "VTI ITOT SCHB SPTM IWV VTHR VTSAX FSKAX FZROX SWTSX DFAC AVUS", "all.ext": "VXF VEXAX FSMAX", "all.intl": "VXUS IXUS VEU ACWX CWI VTIAX FTIHX FZILX VFWAX", "all.world": "VT ACWI VTWAX SPGM AVGE DFAW",
+    "re.us": "VNQ SCHH IYR XLRE USRT FREL VGSLX", "re.intl": "VNQI RWX REET SWASX", "lev.ndx": "TQQQ QLD", "lev.sp": "UPRO SPXL SSO", "lev.inv": "SQQQ SPXU SPXS SDS SH PSQ QID SOXS TZA TBT", "lev.other": "SOXL TNA TECL FAS LABU UDOW TMF NVDL TSLL BITX AGQ UGL NUGT FNGU ETHU",
+    "com.all": "DBC PDBC GSG USO BNO UNG DBA CPER BCI COMT FTGC", "mix.bal": "VWELX VWINX FBALX",
+    "all.sp15": "SPTM", "all.us": "VTI ITOT SCHB IWV VTHR VTSAX FSKAX FZROX SWTSX DFAC AVUS", "all.ext": "VXF VEXAX FSMAX", "all.intl": "VXUS IXUS VEU ACWX CWI VTIAX FTIHX FZILX VFWAX", "all.idiv": "SCHY VYMI VIGI IDV DWX", "all.world": "VT ACWI VTWAX SPGM AVGE DFAW",
     "all.w80": "AOA VASGX", "all.w60": "AOR VSMGX", "all.w40": "AOM VSCGX", "all.w30": "AOK", "all.w20": "VASIX", "all.u60": "VBIAX VBINX",
     "cash.all": "SWVXX SNSXX SNVXX SNOXX SWGXX SNAXX VMFXX SPAXX FDRXX FZFXX VUSXX SPRXX"
   };
@@ -5494,14 +5499,17 @@ var WH_KNOWN = {};
 
 /* what a fund's name says it holds, or "". The order matters: a gold miners fund is not gold, and an international bond fund is bonds.
    The name of the firm goes first, since some firms are called Global or Gold */
+/* what brokers cut words down to */
+var WH_SHORT = [["EMERG|EMRG|EMRGNG", "EMERGING"], ["GLD", "GOLD"], ["SLVR|SLV", "SILVER"], ["MNRS?|MINR", "MINERS"], ["INTL|INTERNATL|INTERNTL", "INTERNATIONAL"], ["HLTH|HLTHCARE|HEALTHCR", "HEALTH"], ["TECHNOL|TECHNLGY|TECHNLGIES|TECHNOLOG", "TECHNOLOGY"], ["FINL", "FINANCIAL"], ["ENGY|ENRGY", "ENERGY"], ["DIVID|DIVD|DVD", "DIVIDEND"], ["INFL|INFLA|INFLTN", "INFLATION"], ["UST|TREASUR|TREAS|TRSY", "TREASURY"], ["SMALLCAP|SMALLCP|SM CP|SMCP|SML CP", "SMALL CAP"], ["MIDCP|MID CP", "MID CAP"], ["LARGECAP|LRGCP|LG CP", "LARGE CAP"], ["TTL|TOT", "TOTAL"], ["STK", "STOCK"], ["MKT", "MARKET"], ["MKTS", "MARKETS"], ["GRWTH|GRTH", "GROWTH"], ["VAL", "VALUE"], ["RL EST|REAL EST", "REAL ESTATE"], ["SEMICONDUCTR|SEMICNDCTR|SEMICONDUCT", "SEMICONDUCTOR"], ["COMMODTY|COMDTY", "COMMODITY"], ["CORP BD", "CORPORATE BOND"], ["S&P500", "S&P 500"]].map(function (x) { return [new RegExp(" (" + x[0] + ")(?= )", "g"), x[1]]; });
 function whWords(name) {
-  var s = " " + String(name || "").toUpperCase().replace(/U\.\s?S\.(A\.)?/g, "US").replace(/[^A-Z0-9&%]+/g, " ").replace(/\b(GLOBAL X|GOLDMAN SACHS|CREDIT SUISSE|FIRST TRUST|CAPITAL GROUP|PACIFIC FUNDS)\b/g, " ").replace(/\s+/g, " ") + " ", is = function (re) { return re.test(s); };
+  var s = " " + String(name || "").toUpperCase().replace(/U\.\s?S\.(A\.)?/g, "US").replace(/[^A-Z0-9&]+/g, " ") + " ", is = function (re) { return re.test(s); };
+  WH_SHORT.forEach(function (x) { s = s.replace(x[0], " " + x[1] + " "); }); s = s.replace(/\b(GLOBAL X|GOLDMAN SACHS|CREDIT SUISSE|FIRST TRUST|CAPITAL GROUP|PACIFIC FUNDS|US GLOBAL|ARK 21SHARES)\b/g, " ").replace(/\s+/g, " ");
   var bondy = is(/ (BONDS?|BD|BDS|TREASURY|TREASURIES|TREAS|TRSY|TIPS|FIXED INC(OME)?|MUNI(CIPALS?)?|MUN|TAX (FREE|EXEMPT)|AGGREGATE|AGG|MBS|MORTGAGE BACKED|CLO|LOANS?|DURATION|FLOATING|DEBT|CREDIT|CORP(ORATE)?|INFLATION (PROTECTED|INDEXED|LINKED)|T BILL|BILLS?|ULTRA ?SHORT (INCOME|TERM)|TOTAL RETURN) /) || is(/ HIGH (YIELD|YLD|INCOME) /) && !is(/ (DIV|DIVIDENDS?|EQUITY|STOCKS?) /);
-  if (is(/ (LEVERAGED|INVERSE|ULTRAPRO|BEAR|BULL|[23]X|DAILY (SHORT|LONG)) /) || is(/ (PROSHARES (ULTRA|SHORT)) /) && !is(/ BITCOIN STRATEGY /)) return "other.lev";
+  if (is(/ (LEVERAGED|INVERSE|ULTRAPRO|ULTRASHORT|BEAR|BULL|[23]X|DAILY (SHORT|LONG)) /) || is(/ PROSHARES (ULTRA|SHORT) /)) return is(/ (INVERSE|BEAR|ULTRASHORT|SHORT) /) ? "lev.inv" : is(/ (QQQ|NASDAQ) /) ? "lev.ndx" : is(/ S&P 500 /) && !is(/ SECTOR /) ? "lev.sp" : "lev.other";
   if (is(/ (MONEY (MARKET|MKT|FUND)|GOVERNMENT MONEY|PRIME ADVANTAGE|VALUE ADVANTAGE|CASH RESERVES?) /)) return "cash.all";
   if (is(/ (BITCOIN|ETHER|ETHEREUM|CRYPTO|CRYPTOCURRENCY|BLOCKCHAIN|DIGITAL (ASSETS?|TRANSFORMATION)|SOLANA|XRP) /)) return is(/ (MINERS?|MINING|BLOCKCHAIN|COMPANIES|INDUSTRY|INNOVATORS|EQUITY|TRANSFORMATION) /) ? "crypto.co" : is(/ BITCOIN /) && !is(/ ETHER(EUM)? /) ? "crypto.btc" : is(/ ETHER(EUM)? /) && !is(/ BITCOIN /) ? "crypto.eth" : "crypto.mix";
   if (is(/ (GOLD|SILVER|PLATINUM|PALLADIUM|PRECIOUS METALS?) /)) {
-    if (is(/ (MINERS?|MINING|MNRS|EXPLORERS|PRODUCERS|EQUITY|COMPANIES) /) || is(/ PRECIOUS METALS? /) && !is(/ (PHYSICAL|BASKET|TR|TRUST|SHARES) /)) return "metal.mine";
+    if (is(/ (MINERS?|MINING|MNRS|EXPLORERS|PRODUCERS|EQUITY|COMPANIES|SELECT GOLD) /) || is(/ PRECIOUS METALS? /) && !is(/ (PHYSICAL|BASKET|TR|TRUST|SHARES) /)) return "metal.mine";
     return is(/ GOLD /) && is(/ SILVER /) ? "all.gs" : is(/ PRECIOUS METALS? /) && !is(/ (GOLD|SILVER|PLATINUM|PALLADIUM) /) ? "metal.mix" : is(/ GOLD /) ? "metal.gold" : is(/ SILVER /) ? "metal.silver" : "metal.pt";
   }
   if (is(/ (BALANCED|ALLOCATION|LIFESTRATEGY|WELLINGTON|WELLESLEY|MULTI ASSET) /)) return "mix.bal";
@@ -5509,11 +5517,12 @@ function whWords(name) {
   if (bondy) {
     if (is(/ (INTERNATIONAL|INTL|EMERGING|GLOBAL|WORLD|FOREIGN) /) || is(/ EX US(A)? /)) return "bond.intl";
     if (is(/ (MUNI(CIPALS?)?|MUN|TAX (FREE|EXEMPT)) /)) return "bond.muni"; if (is(/ (TIPS|INFLATION) /)) return "bond.tips";
-    if (is(/ (BILLS?|ULTRA ?SHORT|0 ?1 YEAR|0 3 (MONTH|MNTH|MO)|1 3 (MONTH|MNTH|MO)|FLOATING RATE TREASURY|TREASURY FLOATING) /)) return "bond.bill";
+    if (is(/ (BILLS?|ULTRA ?SHORT|SHORT TREASURY|0 ?1 YEAR|0 3 (MONTH|MNTH|MO)|1 3 (MONTH|MNTH|MO)|FLOATING RATE TREASURY|TREASURY FLOATING) /)) return "bond.bill";
     if (is(/ (HIGH (YIELD|YLD|INCOME)|LOANS?|CLO|FALLEN ANGEL|SENIOR) /)) return "bond.hy"; if (is(/ (TREASURY|TREASURIES|TREAS|TRSY|GOVERNMENT|GOVT) /)) return "bond.treas"; if (is(/ (CORP(ORATE)?|CREDIT) /)) return "bond.corp"; return "bond.broad";
   }
   if (is(/ (REAL ESTATE|REITS?|REALTY) /)) return is(/ (INTERNATIONAL|INTL|GLOBAL|EX US|WORLD) /) ? "re.intl" : "re.us";
   if (is(/ (COMMODIT(Y|IES)|CRUDE|BRENT|OIL FUND|NATURAL GAS FUND|AGRICULTURE FUND|COPPER INDEX) /)) return "com.all";
+  if (is(/ (LITHIUM|URANIUM|RARE EARTH) /)) return "ind.mat"; if (is(/ (ROBOTICS?|ARTIFICIAL|AI) /)) return "ind.theme";
   if (is(/ (SEMICONDUCTORS?|TECH|TECHNOLOGY|SOFTWARE|CYBERSECURITY|INTERNET|CLOUD) /) && !is(/ (CHINA|CSI) /)) return "ind.tech"; if (is(/ (HEALTH|HEALTHCARE|BIOTECH|BIOTECHNOLOGY|PHARMA|PHARMACEUTICALS?|MEDICAL|GENOMICS?) /)) return "ind.health";
   if (is(/ (FINANCIALS?|BANKS?|BANKING|INSURANCE) /)) return "ind.fin"; if (is(/ (CLEAN ENERGY|SOLAR|ROBOTICS?|AI|ARTIFICIAL|INNOVATION|FINTECH|CANNABIS|WATER|GAMING|SPACE|AUTONOMOUS|DISRUPTIVE) /)) return "ind.theme";
   if (is(/ (ENERGY|OIL|GAS|MLP|PIPELINE) /)) return "ind.energy"; if (is(/ UTILIT(Y|IES) /)) return "ind.util"; if (is(/ (CONSUMER|RETAIL|STAPLES|DISCRETIONARY) /)) return "ind.cons"; if (is(/ (INDUSTRIALS?|AEROSPACE|DEFENSE|INFRASTRUCTURE|TRANSPORTATION) /)) return "ind.indu";
@@ -5522,44 +5531,53 @@ function whWords(name) {
   if (is(/ (KOREA|TAIWAN|BRAZIL|CANADA|MEXICO|GERMANY|UNITED KINGDOM|AUSTRALIA|SWITZERLAND|FRANCE|SPAIN|ITALY|VIETNAM|POLAND|ISRAEL|TURKEY|INDONESIA|SINGAPORE|HONG KONG|SOUTH AFRICA|ARGENTINA|CHILE|GREECE|LATIN AMERICA|PACIFIC|ASIA|AFRICA|FRONTIER) /)) return "intl.one";
   var out = is(/ EX (USA?|UNITED STATES) /);
   if (is(/ (DEVELOPED|EAFE) /) || is(/ WORLD EX /) && !is(/ ALL (COUNTRY )?WORLD /)) return "intl.dev";
-  if (out || is(/ TOTAL (INTERNATIONAL|INTL) /)) return "all.intl"; if (is(/ (INTERNATIONAL|INTL|FOREIGN|OVERSEAS) /)) return "intl.dev"; if (is(/ (WORLD|ACWI|GLOBAL) /)) return "all.world";
+  if (out || is(/ TOTAL (INTERNATIONAL|INTL) /)) return "all.intl"; if (is(/ (INTERNATIONAL|FOREIGN|OVERSEAS) /)) return is(/ ZERO /) ? "all.intl" : is(/ DIVIDEND /) ? "all.idiv" : "intl.dev"; if (is(/ (WORLD|ACWI|GLOBAL) /)) return "all.world";
+  if (is(/ (MOAT|QUALITY FACTOR|MOMENTUM|MIN VOL|MINIMUM VOLATILITY|LOW VOLATILITY|EQUAL WEIGHT|CASH COWS|FUNDAMENTAL|MULTIFACTOR) /) && !is(/ (SMALL|MID) /)) return "us.pick";
   if (is(/ (SMALL ?CAPS?|SMALL|SM CAP|SMALLCAP|MICRO ?CAP|RUSSELL 2000|S&P 600) /)) return "us.small"; if (is(/ EXTENDED (MARKET|MKT) /)) return "all.ext"; if (is(/ (MID ?CAPS?|MIDCAP|S&P 400) /)) return "us.mid";
-  if (is(/ (TOTAL (US )?(STOCK|STK|EQUITY|MARKET|MKT)|BROAD (MARKET|MKT)|RUSSELL 3000|S&P 1500|US EQUITY MARKET) /)) return "all.us";
+  if (is(/ (TOTAL (US )?(STOCK|STK|EQUITY|MARKET|MKT)|BROAD (MARKET|MKT)|RUSSELL 3000|S&P TOTAL|US CORE EQUITY|US EQUITY( MARKET)?) /)) return "all.us"; if (is(/ S&P (COMPOSITE )?1500 /)) return "all.sp15";
   if (is(/ (DIVIDENDS?|DIV) /)) return "us.div"; if (is(/ (GROWTH|GRWTH|GR|NASDAQ|QQQ) /)) return "us.growth"; if (is(/ (VALUE|VAL) /)) return "us.value";
   if (is(/ (S&P 500|LARGE ?CAPS?|LARGECAP|LRG CAP|LG CAP|MEGA ?CAP|DOW JONES|DJIA|500 INDEX|RUSSELL 1000|1000 INDEX|EQUITY PREMIUM INCOME) /)) return "us.large";
   return "";
 }
 function whPlace(id) { var p = String(id).split("."), g = WH_GROUPS.filter(function (x) { return x.id === p[0]; })[0]; return g && Object.prototype.hasOwnProperty.call(g.in, p[1]) && p[1] ? { g: g, n: g.in[p[1]] } : null; }
 function whKnows(id) { return typeof id === "string" && id !== "new.all" && (Object.prototype.hasOwnProperty.call(WH_SPLITS, id) || !!whPlace(id)); }
+/* a single bond, by the way Schwab names it: "UST INFL IDX 0.5%01/28INFL INDEX DUE 01/15/28". Anything with a rate and a due date that is not a
+   government's, a town's or a bank's certificate is a company's */
+function whBond(name) {
+  var w = whWords(String(name || "").replace(/([\d%])([A-Za-z])/g, "$1 $2").replace(/([A-Za-z])(\d)/g, "$1 $2")); if (/^bond\.(treas|tips|bill|muni|intl)$/.test(w)) return w; if (!/\bDUE \d\d?\/\d\d?\/\d\d/i.test(name)) return /^bond/.test(w) ? w : "";
+  return /\bCD\b|FDIC/i.test(name) ? "bond.cd" : /\b(GO|REV|MUNI?|UTX|SCH DIST|CNTY|TXBL)\b/i.test(name) ? "bond.muni" : "bond.corp";
+}
+/* a fund that a file calls a stock, as it does when it has no column for the type */
+var WH_FUND = /\b(ETF|ETN|FUND|FD|FDS|INDEX|IDX|ISHARES|SPDR|VANGUARD|PROSHARES|VANECK|DIREXION|WISDOMTREE|GRAYSCALE|BITWISE|SPROTT PHYSICAL|KRANESHARES|XTRACKERS|GLOBAL X|MINISHARES)\b|\b(GOLD|SILVER|BITCOIN|ETHEREUM)\b.*\b(TR|TRUST|SHARES)\b|^SCHWAB (US|U\.S\.|INTL|INTERNATIONAL|FUNDAMENTAL|STRATEGIC|TOTAL|S&P|SHORT|LONG|EMERGING)\b/i;
 /* where one row of foView belongs: { to: a place or a split, by: "you" | "ticker" | "name" | "kind" | "" } */
 function whSort(r, sorts) {
   var mine = (sorts || {})[r.sym], name = r.name || ""; if (r.kind === "btc") return { to: "crypto.own", by: "kind" };
   if (mine && !mine.del && whKnows(mine.to)) return { to: mine.to, by: "you" }; if (r.kind === "cash") return { to: "cash.all", by: "kind" };
   if (r.kind !== "other" && Object.prototype.hasOwnProperty.call(WH_KNOWN, r.sym)) return { to: WH_KNOWN[r.sym], by: "ticker" };
-  if (r.kind === "other") { if (/\d\d?\/\d\d?\/\d{2,4}.* [CP]$/.test(r.sym) || /^(CALL|PUT) /i.test(name)) return { to: "other.opt", by: "kind" }; var b = whWords(name); return /^bond/.test(b) ? { to: b, by: "name" } : { to: "new.all", by: "" }; }
-  if (r.kind === "stock" && !/\b(ETF|ETN|FUND|INDEX)\b/i.test(name)) return !name ? { to: "new.all", by: "" } : /\b(ADR|ADS|SPONSORED)\b/i.test(name) ? { to: "intl.co", by: "name" } : /\b(REIT|REALTY)\b/i.test(name) ? { to: "re.us", by: "name" } : /\b(GOLD|SILVER)\b.*\b(MIN|CORP|INC|LTD|PLC|RESOURCES)/i.test(name) ? { to: "metal.mine", by: "name" } : { to: "us.co", by: "kind" };
+  if (r.kind === "other") { if (/\d\d?\/\d\d?\/\d{2,4}.* [CP]$/.test(r.sym) || /^(CALL|PUT) /i.test(name)) return { to: "other.opt", by: "kind" }; var b = whBond(name); return b ? { to: b, by: "name" } : { to: "new.all", by: "" }; }
+  if (r.kind === "stock" && !WH_FUND.test(name)) return !name ? { to: "new.all", by: "" } : /\b(ADR|ADS|SPONSORED)\b/i.test(name) ? { to: "intl.co", by: "name" } : /\b(REIT|REALTY)\b/i.test(name) ? { to: "re.us", by: "name" } : /\b(GOLD|SILVER)\b.*\b(MIN|CORP|INC|LTD|PLC|RESOURCES)/i.test(name) ? { to: "metal.mine", by: "name" } : { to: "us.co", by: "kind" };
   var w = whWords(name); return w ? { to: w, by: "name" } : { to: "new.all", by: "" };
 }
 function whName(to) { if (Object.prototype.hasOwnProperty.call(WH_SPLITS, to)) return WH_SPLITS[to].n; var p = whPlace(to); if (!p) return ""; return p.g.n === p.n || Object.keys(p.g.in).length === 1 ? p.g.n : p.g.n + ": " + p.n; }
 /* everything, by group: [{ id, n, about, part, v, places: [{ id, n, part, v, items: [{ row, part, v, est }] }] }], largest first with what is not
-   sorted at the end. rows: foView's, whose `part` is a share of all that is owned. est: the share that rests on a typical split */
+   sorted at the end. A group is an estimate (est) only when a fund in it is partly in another group. rows: foView's, whose `part` is a share of all that is owned. est: the share that rests on a typical split */
 function whView(rows, sorts) {
   var by = {}, est = 0, out = [];
   rows.forEach(function (r) {
     r.where = whSort(r, sorts); var sp = WH_SPLITS[r.where.to], to = sp ? sp.to : null; if (!to) { to = {}; to[r.where.to] = 1; }
-    var ids = Object.keys(to), top = ids.slice().sort(function (a, b) { return to[b] - to[a]; })[0]; r.group = top.split(".")[0];
-    if (!(r.v > 0)) return; if (sp) est += r.part;
-    ids.forEach(function (id) { (by[id] = by[id] || []).push({ row: r, part: r.part * to[id], v: r.v * to[id], est: !!sp }); });
+    var ids = Object.keys(to), inn = {}, top = ids.slice().sort(function (a, b) { return to[b] - to[a]; })[0]; r.group = top.split(".")[0];
+    if (!(r.v > 0)) return; if (sp) est += r.part; ids.forEach(function (id) { var g = id.split(".")[0]; inn[g] = (inn[g] || 0) + to[id]; });
+    ids.forEach(function (id) { (by[id] = by[id] || []).push({ row: r, part: r.part * to[id], v: r.v * to[id], est: !!sp, out: inn[id.split(".")[0]] < .999 }); });
   });
   var sum = function (L, k) { return L.reduce(function (a, x) { return a + x[k]; }, 0); }, big = function (a, b) { return b.part - a.part; };
   WH_GROUPS.forEach(function (g) {
     var P = Object.keys(g.in).filter(function (k) { return by[g.id + "." + k]; }).map(function (k) { var L = by[g.id + "." + k].sort(big); return { id: g.id + "." + k, n: g.in[k], part: sum(L, "part"), v: sum(L, "v"), items: L }; }).sort(big);
-    if (P.length) out.push({ id: g.id, n: g.n, about: g.about || "", part: sum(P, "part"), v: sum(P, "v"), places: P });
+    if (P.length) out.push({ id: g.id, n: g.n, about: g.about || "", part: sum(P, "part"), v: sum(P, "v"), est: P.some(function (p) { return p.items.some(function (x) { return x.out; }); }), places: P });
   });
   return { groups: out.sort(function (a, b) { return (a.id === "new") - (b.id === "new") || big(a, b); }), est: est };
 }
 /* for the picker: [label, [[id, name]]] */
-function whChoices() { return [["In several places", ["all.us", "all.ext", "all.intl", "all.world", "all.w80", "all.w60", "all.w40", "all.w20", "all.u60", "all.gs"].map(function (k) { return [k, WH_SPLITS[k].n]; })]].concat(WH_GROUPS.filter(function (g) { return g.id !== "new"; }).map(function (g) { return [g.n, Object.keys(g.in).filter(function (k) { return g.id + "." + k !== "crypto.own"; }).map(function (k) { return [g.id + "." + k, g.in[k]]; })]; })); }
+function whChoices() { return [["In several places", ["all.us", "all.ext", "all.intl", "all.idiv", "all.world", "all.w80", "all.w60", "all.w40", "all.w20", "all.u60", "all.gs"].map(function (k) { return [k, WH_SPLITS[k].n]; })]].concat(WH_GROUPS.filter(function (g) { return g.id !== "new"; }).map(function (g) { return [g.n, Object.keys(g.in).filter(function (k) { return WH_PAST.indexOf(g.id + "." + k) < 0; }).map(function (k) { return [g.id + "." + k, g.in[k]]; })]; })); }
 
 /* ============================================================
    FINANCES: your money, kept the way a company keeps its books
@@ -33520,8 +33538,8 @@ function folioDraw() {
     h.innerHTML = "<span><b>" + esc(r.sym) + "</b><small>" + esc(r.name) + "</small>" + (r.kind === "cash" ? "" : '<small class="fin">' + esc(whName(r.where.to)) + "</small>") + '</span><span class="fpart"><i><u class="g-' + r.group + '" style="width:' + r.part.toFixed(1) + '%"></u></i><small>' + (r.v < 0 ? "sold short" : foPct(r.part)) + '</small></span><span class="fval"><b>' + (r.v == null ? "No price" : folioAmt(r.v)) + "</b><small>" + (r.pct != null ? folioDir(r.pct) + foPct(r.pct, true) + (dayKey(r.quote.t) === todayKey() ? " today" : ", " + worldDate(dayKey(r.quote.t))) : r.kind === "cash" ? "" : r.quote ? folioWhen(r.quote.t) : r.day ? "price from " + worldDate(r.day) : "") + "</small></span>";
     h.onclick = function () { folioOpen = folioOpen === r.key ? "" : r.key; folioDraw(); }; row.appendChild(h);
     if (folioOpen === r.key) {
-      var d = el("div", "fmore"), S = r.kind === "cash" ? [] : [[r.kind === "btc" ? "Bitcoin" : "Shares", folioShow ? foQty(r.q) : folioAmt(0)], ["Price", r.quote ? foMoney(r.quote.v) : r.v != null && r.q ? foMoney(r.v / r.q) : "None yet"], ["Cost", r.cost == null || !r.cost ? "Not known" : folioAmt(r.cost)]]; if (r.gain != null) S.push([r.gain < 0 ? "Loss" : "Gain", foPct(100 * r.gain / r.cost, true)]);
-      d.innerHTML = (S.length ? '<div class="stats">' + S.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("") + "</div>" : "") + '<p class="pnote">In ' + esc(r.accts.join(", ").replace(FOLIO_HAND, "what you added by hand")) + (r.quote ? ". Price from " + folioWhen(r.quote.t) : "") + ".</p>";
+      var bond = r.kind === "other" && /^bond/.test(r.where.to), d = el("div", "fmore"), S = r.kind === "cash" ? [] : [[r.kind === "btc" ? "Bitcoin" : bond ? "Face value" : "Shares", folioShow ? foQty(r.q) : folioAmt(0)], ["Price", r.quote ? foMoney(r.quote.v) : r.v != null && r.q ? foMoney(r.v / r.q) : "None yet"], ["Cost", r.cost == null || !r.cost ? "Not known" : folioAmt(r.cost)]]; if (bond) S.splice(1, 1); if (r.gain != null) S.push([r.gain < 0 ? "Loss" : "Gain", foPct(100 * r.gain / r.cost, true)]);
+      d.innerHTML = (S.length ? '<div class="stats">' + S.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("") + "</div>" : "") + '<p class="pnote">In ' + esc(folioIn(r)) + (r.quote ? ". Price from " + folioWhen(r.quote.t) : "") + ".</p>";
       if (r.kind !== "cash" && r.kind !== "btc") d.appendChild(folioPick(r, "fw" + i));
       var hand = r.ids.filter(function (id) { return LIFE.holds[id].src === "hand"; });
       if (hand.length) { var x = btn("Remove what I added", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Sure? Click again"; return; } hand.forEach(function (id) { LIFE.holds[id] = Object.assign({}, LIFE.holds[id], { del: true, at: Date.now() }); }); lifeSave(); folioOpen = ""; lifeRedraw(); }); x.style.marginTop = "10px"; d.appendChild(x); }
@@ -33534,9 +33552,15 @@ function folioDraw() {
   body.appendChild(p); if (at && $(at)) $(at).focus({ preventScroll: true });
 }
 
+/* the accounts one holding is in, and how much of it each has. A bond's price is for 100 dollars of it, so its worth is always the file's own */
+function folioIn(r) {
+  var n = {}; r.ids.forEach(function (id) { var h = LIFE.holds[id]; n[h.acct] = (n[h.acct] || 0) + h.q; });
+  return r.accts.map(function (a) { return a.replace(FOLIO_HAND, "what you added by hand") + (r.accts.length > 1 && r.q > 0 && n[a] > 0 ? " (" + foPct(100 * n[a] / r.q) + (folioShow && r.v != null ? ", " + foMoney(r.v * n[a] / r.q) : "") + ")" : ""); }).join(" and ");
+}
+
 /* ---- where it is all invested: the groups, what is in each, and the holdings behind it (sb/where.js) ---- */
 function folioWhere(body, V) {
-  var W = whView(V.rows, LIFE.sorts), p = el("section", "panel fwhere"), bar = el("div", "fomix"), pct = function (x) { return (x.items || []).some(function (i) { return i.est; }) || (x.places || []).some(function (q) { return q.items.some(function (i) { return i.est; }); }) ? "about " + foPct(x.part) : foPct(x.part); };
+  var W = whView(V.rows, LIFE.sorts), p = el("section", "panel fwhere"), bar = el("div", "fomix"), pct = function (x) { return (x.items ? x.items.some(function (i) { return i.est; }) : x.est) ? "about " + foPct(x.part) : foPct(x.part); };
   p.innerHTML = '<div class="sech2"><h3>Where you’re invested</h3></div>'; bar.setAttribute("aria-hidden", "true"); if (!W.groups.length) return;
   var flip = function (id) { folioGroup = folioGroup === id ? "" : id; folioDraw(); };
   W.groups.forEach(function (g) { var s = el("i", "g-" + g.id + (folioGroup && folioGroup !== g.id ? " dim" : ""), g.part >= 9 ? "<b>" + Math.round(g.part) + "%</b>" : ""); s.style.flexGrow = g.part.toFixed(2); s.title = g.n + ", " + foPct(g.part); s.onclick = function () { flip(g.id); }; bar.appendChild(s); }); p.appendChild(bar);
@@ -33558,7 +33582,7 @@ function folioWhere(body, V) {
 /* where one holding belongs, to be changed. Kept by ticker, so the next file from Schwab does not undo it */
 function folioPick(r, id, bare) {
   var mine = LIFE.sorts[r.sym], own = r.where.by === "you", s = el("select"), auto = whSort(r, {}), add = function (box, v, n) { var o = el("option", "", esc(n)); o.value = v; box.appendChild(o); };
-  if (r.where.to === "new.all") add(s, "", "Choose where it belongs"); whChoices().forEach(function (g) { var b = el("optgroup"); b.label = g[0]; g[1].forEach(function (x) { add(b, x[0], x[1]); }); s.appendChild(b); }); s.value = r.where.to === "new.all" ? "" : r.where.to;
+  if (r.where.to === "new.all") add(s, "", "Choose where it belongs"); whChoices().forEach(function (g) { var b = el("optgroup"); b.label = g[0]; g[1].forEach(function (x) { add(b, x[0], x[1]); }); s.appendChild(b); }); if (r.where.to !== "new.all" && !Array.prototype.some.call(s.options, function (o) { return o.value === r.where.to; })) s.insertBefore(new Option(whName(r.where.to), r.where.to), s.firstChild); s.value = r.where.to === "new.all" ? "" : r.where.to;
   s.onchange = function () { if (!s.value) return; var to = s.value; s.blur(); LIFE.sorts[r.sym] = { id: r.sym, to: to, at: Math.max(Date.now(), (mine && mine.at || 0) + 1) }; lifeSave(); toast("<b>" + esc(r.sym) + "</b> is now in " + esc(whName(to)) + ".", "goal"); folioDraw(); };
   var w = lifeField(id, bare ? esc(r.sym) + (r.name ? " <small>" + esc(r.name) + "</small>" : "") : "Where it is invested", s); w.className = "field fpick"; if (bare) return w;
   w.appendChild(el("p", "pnote", own ? "You chose this." : r.where.by === "ticker" ? "Known from its ticker." : r.where.by === "name" ? "Worked out from its name." : r.where.by === "kind" ? "A single company, taken to be a US one." : "Not known from its ticker or name."));

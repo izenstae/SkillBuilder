@@ -65,8 +65,8 @@ function folioDraw() {
     h.innerHTML = "<span><b>" + esc(r.sym) + "</b><small>" + esc(r.name) + "</small>" + (r.kind === "cash" ? "" : '<small class="fin">' + esc(whName(r.where.to)) + "</small>") + '</span><span class="fpart"><i><u class="g-' + r.group + '" style="width:' + r.part.toFixed(1) + '%"></u></i><small>' + (r.v < 0 ? "sold short" : foPct(r.part)) + '</small></span><span class="fval"><b>' + (r.v == null ? "No price" : folioAmt(r.v)) + "</b><small>" + (r.pct != null ? folioDir(r.pct) + foPct(r.pct, true) + (dayKey(r.quote.t) === todayKey() ? " today" : ", " + worldDate(dayKey(r.quote.t))) : r.kind === "cash" ? "" : r.quote ? folioWhen(r.quote.t) : r.day ? "price from " + worldDate(r.day) : "") + "</small></span>";
     h.onclick = function () { folioOpen = folioOpen === r.key ? "" : r.key; folioDraw(); }; row.appendChild(h);
     if (folioOpen === r.key) {
-      var d = el("div", "fmore"), S = r.kind === "cash" ? [] : [[r.kind === "btc" ? "Bitcoin" : "Shares", folioShow ? foQty(r.q) : folioAmt(0)], ["Price", r.quote ? foMoney(r.quote.v) : r.v != null && r.q ? foMoney(r.v / r.q) : "None yet"], ["Cost", r.cost == null || !r.cost ? "Not known" : folioAmt(r.cost)]]; if (r.gain != null) S.push([r.gain < 0 ? "Loss" : "Gain", foPct(100 * r.gain / r.cost, true)]);
-      d.innerHTML = (S.length ? '<div class="stats">' + S.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("") + "</div>" : "") + '<p class="pnote">In ' + esc(r.accts.join(", ").replace(FOLIO_HAND, "what you added by hand")) + (r.quote ? ". Price from " + folioWhen(r.quote.t) : "") + ".</p>";
+      var bond = r.kind === "other" && /^bond/.test(r.where.to), d = el("div", "fmore"), S = r.kind === "cash" ? [] : [[r.kind === "btc" ? "Bitcoin" : bond ? "Face value" : "Shares", folioShow ? foQty(r.q) : folioAmt(0)], ["Price", r.quote ? foMoney(r.quote.v) : r.v != null && r.q ? foMoney(r.v / r.q) : "None yet"], ["Cost", r.cost == null || !r.cost ? "Not known" : folioAmt(r.cost)]]; if (bond) S.splice(1, 1); if (r.gain != null) S.push([r.gain < 0 ? "Loss" : "Gain", foPct(100 * r.gain / r.cost, true)]);
+      d.innerHTML = (S.length ? '<div class="stats">' + S.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("") + "</div>" : "") + '<p class="pnote">In ' + esc(folioIn(r)) + (r.quote ? ". Price from " + folioWhen(r.quote.t) : "") + ".</p>";
       if (r.kind !== "cash" && r.kind !== "btc") d.appendChild(folioPick(r, "fw" + i));
       var hand = r.ids.filter(function (id) { return LIFE.holds[id].src === "hand"; });
       if (hand.length) { var x = btn("Remove what I added", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Sure? Click again"; return; } hand.forEach(function (id) { LIFE.holds[id] = Object.assign({}, LIFE.holds[id], { del: true, at: Date.now() }); }); lifeSave(); folioOpen = ""; lifeRedraw(); }); x.style.marginTop = "10px"; d.appendChild(x); }
@@ -79,9 +79,15 @@ function folioDraw() {
   body.appendChild(p); if (at && $(at)) $(at).focus({ preventScroll: true });
 }
 
+/* the accounts one holding is in, and how much of it each has. A bond's price is for 100 dollars of it, so its worth is always the file's own */
+function folioIn(r) {
+  var n = {}; r.ids.forEach(function (id) { var h = LIFE.holds[id]; n[h.acct] = (n[h.acct] || 0) + h.q; });
+  return r.accts.map(function (a) { return a.replace(FOLIO_HAND, "what you added by hand") + (r.accts.length > 1 && r.q > 0 && n[a] > 0 ? " (" + foPct(100 * n[a] / r.q) + (folioShow && r.v != null ? ", " + foMoney(r.v * n[a] / r.q) : "") + ")" : ""); }).join(" and ");
+}
+
 /* ---- where it is all invested: the groups, what is in each, and the holdings behind it (sb/where.js) ---- */
 function folioWhere(body, V) {
-  var W = whView(V.rows, LIFE.sorts), p = el("section", "panel fwhere"), bar = el("div", "fomix"), pct = function (x) { return (x.items || []).some(function (i) { return i.est; }) || (x.places || []).some(function (q) { return q.items.some(function (i) { return i.est; }); }) ? "about " + foPct(x.part) : foPct(x.part); };
+  var W = whView(V.rows, LIFE.sorts), p = el("section", "panel fwhere"), bar = el("div", "fomix"), pct = function (x) { return (x.items ? x.items.some(function (i) { return i.est; }) : x.est) ? "about " + foPct(x.part) : foPct(x.part); };
   p.innerHTML = '<div class="sech2"><h3>Where you’re invested</h3></div>'; bar.setAttribute("aria-hidden", "true"); if (!W.groups.length) return;
   var flip = function (id) { folioGroup = folioGroup === id ? "" : id; folioDraw(); };
   W.groups.forEach(function (g) { var s = el("i", "g-" + g.id + (folioGroup && folioGroup !== g.id ? " dim" : ""), g.part >= 9 ? "<b>" + Math.round(g.part) + "%</b>" : ""); s.style.flexGrow = g.part.toFixed(2); s.title = g.n + ", " + foPct(g.part); s.onclick = function () { flip(g.id); }; bar.appendChild(s); }); p.appendChild(bar);
@@ -103,7 +109,7 @@ function folioWhere(body, V) {
 /* where one holding belongs, to be changed. Kept by ticker, so the next file from Schwab does not undo it */
 function folioPick(r, id, bare) {
   var mine = LIFE.sorts[r.sym], own = r.where.by === "you", s = el("select"), auto = whSort(r, {}), add = function (box, v, n) { var o = el("option", "", esc(n)); o.value = v; box.appendChild(o); };
-  if (r.where.to === "new.all") add(s, "", "Choose where it belongs"); whChoices().forEach(function (g) { var b = el("optgroup"); b.label = g[0]; g[1].forEach(function (x) { add(b, x[0], x[1]); }); s.appendChild(b); }); s.value = r.where.to === "new.all" ? "" : r.where.to;
+  if (r.where.to === "new.all") add(s, "", "Choose where it belongs"); whChoices().forEach(function (g) { var b = el("optgroup"); b.label = g[0]; g[1].forEach(function (x) { add(b, x[0], x[1]); }); s.appendChild(b); }); if (r.where.to !== "new.all" && !Array.prototype.some.call(s.options, function (o) { return o.value === r.where.to; })) s.insertBefore(new Option(whName(r.where.to), r.where.to), s.firstChild); s.value = r.where.to === "new.all" ? "" : r.where.to;
   s.onchange = function () { if (!s.value) return; var to = s.value; s.blur(); LIFE.sorts[r.sym] = { id: r.sym, to: to, at: Math.max(Date.now(), (mine && mine.at || 0) + 1) }; lifeSave(); toast("<b>" + esc(r.sym) + "</b> is now in " + esc(whName(to)) + ".", "goal"); folioDraw(); };
   var w = lifeField(id, bare ? esc(r.sym) + (r.name ? " <small>" + esc(r.name) + "</small>" : "") : "Where it is invested", s); w.className = "field fpick"; if (bare) return w;
   w.appendChild(el("p", "pnote", own ? "You chose this." : r.where.by === "ticker" ? "Known from its ticker." : r.where.by === "name" ? "Worked out from its name." : r.where.by === "kind" ? "A single company, taken to be a US one." : "Not known from its ticker or name."));
