@@ -3115,7 +3115,10 @@ function plKeyAdd(k, n) { var d = plKeyDate(k); d.setDate(d.getDate() + n); retu
 /* every open deadline within reach and the days its work is spread over, from today:
    from its lead (a week for an exam or a paper, four days for homework) up to the day before it is due,
    or the day itself when it is due in the afternoon or evening (or all day). Each day takes a share
-   in proportion to its free time, so a packed day carries less of it. */
+   in proportion to its free time, so a packed day carries less of it.
+   plDueWorked: { deadlineId: { day: minutes ticked } }, set by the hub. What earlier days did comes off the estimate, so the work
+   is asked for once; today's own ticks do not, so today's share stays put. est: all of it, done: before today */
+var plDueWorked = {};
 function plDueAll(S, today) {
   var out = [], est = S.dueEst || {}, done = S.dueDone || {};
   plDeadlines(S, today, 22).forEach(function (d) {
@@ -3123,15 +3126,17 @@ function plDueAll(S, today) {
     var mins = est[d.id] != null ? +est[d.id] : d.est;
     var last = d.ad || d.min >= 720 ? d.key : plKeyAdd(d.key, -1);
     var first = plKeyAdd(d.key, -d.lead); if (first < today) first = today;
-    if (last < first || mins <= 0) return;
+    var did = plDueWorked[d.id] || {}, before = 0; Object.keys(did).forEach(function (k) { if (k < today) before += did[k]; });
+    var need = Math.max(0, mins - before);
+    if (last < first || mins <= 0) return;   /* with its hours done it stays on the list, asking for nothing, until it is marked finished */
     var days = [], tot = 0;
     for (var k = first; k <= last; k = plKeyAdd(k, 1)) { var f = plFreeMinutes(S, plKeyDate(k).getDay(), k); days.push({ key: k, free: f }); tot += f; }
-    var left = mins;
+    var left = need;
     days.forEach(function (x, i) {
-      var m = i === days.length - 1 ? left : Math.min(left, Math.round(mins * (tot ? x.free / tot : 1 / days.length) / 5) * 5);
+      var m = i === days.length - 1 ? left : Math.min(left, Math.round(need * (tot ? x.free / tot : 1 / days.length) / 5) * 5);
       x.min = Math.max(0, Math.min(m, x.free)); left -= x.min;
     });
-    out.push({ id: d.id, n: d.n, cal: d.cal, key: d.key, min: d.min, ad: d.ad, type: d.type, est: mins, days: days });
+    out.push({ id: d.id, n: d.n, cal: d.cal, key: d.key, min: d.min, ad: d.ad, type: d.type, est: mins, done: before, days: days });
   });
   return out;
 }
@@ -3142,7 +3147,7 @@ function plDueWork(S, dk, today) {
   if (dk < today) return [];
   var out = [];
   plDueAll(S, today).forEach(function (d) {
-    d.days.forEach(function (x, i) { if (x.key === dk && x.min > 0) out.push({ id: d.id, n: d.n, cal: d.cal, key: d.key, due: d.min, ad: d.ad, type: d.type, est: d.est, min: x.min, left: d.days.length - i }); });
+    d.days.forEach(function (x, i) { if (x.key === dk && x.min > 0) out.push({ id: d.id, n: d.n, cal: d.cal, key: d.key, due: d.min, ad: d.ad, type: d.type, est: d.est, done: d.done, min: x.min, left: d.days.length - i }); });
   });
   return out;
 }
@@ -3157,7 +3162,7 @@ var plExtra = [];   /* projects worked out from something else (the Series 63 ho
 /* the day of the week that takes the most: S.big = 0 to 6, or null for none. It gets the longest project session, school lessons
    that could go on any day, one more new lesson and half a goal more reading. Its night is as protected as any other */
 function plBig(S, wd) { return S.big != null && S.big !== "" && +S.big === wd; }
-var PL_PROJ_MIN = 45, PL_PROJ_SIT = 90, PL_PROJ_MAX = 180, PL_PROJ_SHARE = 0.6;
+var PL_PROJ_MIN = 45, PL_PROJ_LEAST = 20, PL_PROJ_SIT = 90, PL_PROJ_MAX = 180, PL_PROJ_SHARE = 0.6;
 function plProjectWeek(S, dk, today) {
   var P = (S.projects || []).concat(plExtra);
   if (!dk || !P.length) return [];
@@ -3276,7 +3281,11 @@ function plPlan(S, wd, demand, done, dayKey, opts) {
   var B = plBudget(S, wd, dayKey, opts.today, sum(fixed.filter(function (b) { return (b.kind === "homework" || b.kind === "step") && !b.done; }))), budget = B.minutes, small = S.minBlock || 8;
   /* extra practice in a course below its grade (soft): half of what school and today's study leave of the limit at most, none on a game or travel day */
   var firm = (opts.spent || 0) + sum(fixed.filter(function (b) { return !plOutside(b) && (b.marked || live(b) && !b.soft); })) + Object.keys(done).reduce(function (a, id) { return a + (demand[id] && plPriority(S, id) > 0 ? done[id] || 0 : 0); }, 0);
-  fixed = fixed.filter(function (b) { return !b.soft; }).concat(fixed.filter(function (b) { return b.soft; }));
+  /* the windows go to what has a date first, then school, then project hours, which can move to another day of the week, then the extras */
+  var turn = function (b) { return b.soft ? 4 : b.kind === "step" ? 3 : b.kind === "project" ? 2 : b.kind === "assignment" ? 0 : 1; };
+  fixed = fixed.map(function (b, i) { return [b, i]; }).sort(function (x, y) { return turn(x[0]) - turn(y[0]) || x[1] - y[1]; }).map(function (x) { return x[0]; });
+  /* a project session takes what the longest window left holds; the rest of its hours go to the days after */
+  fixed.forEach(function (b) { if (b.kind === "project") b.shrink = function (most) { if (most < PL_PROJ_LEAST) return false; b.min = Math.floor(most / 5) * 5; return true; }; });
   fixed.forEach(function (b) {
     if (!b.soft || !live(b)) return;
     var m = Math.min(b.min, Math.floor((budget - firm) / 2));
@@ -5454,7 +5463,7 @@ function hsUnionBy(a, b, keyOf, cap, timeOf) {
 var HS_PLAN_DAYS = 8;
 /* what each day planned: { p: minutes, by: { track: minutes }, at, e: an estimate made on an earlier day, t: { block ticked by hand: { s, m } } }.
    The day's own plan beats an estimate; of two, the first opening of the day, or the later estimate. Ticks are a union, as in planDone */
-var HS_PLOG_DAYS = 80;
+var HS_PLOG_DAYS = 130;   /* long enough that the hours ticked for an exam are still known if it is taken again */
 function hsMergePlanLog(a, b) {
   a = hsObj(a); b = hsObj(b);
   var out = {}, keys = {};
@@ -30441,7 +30450,7 @@ function schoolBlocks(k, name, items, sat, examDone, native) {
 function assignBlocks(S, dk, today) {
   return plDueWork(S, dk, today).map(function (d) {
     return { skill: "due:" + d.id, kind: "assignment", min: d.min, label: d.n.replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "") + " · " + dueWhen(d, today), href: "#/calendar/forecast", school: true,
-      why: (d.type === "exam" || d.type === "quiz" ? "Study for it: " : "Work on it: ") + "about " + plHours(d.est) + " in all, spread over " + plural(d.left, "day") + (d.left > 1 ? " left" : "") + " by how much free time each has. Mark it finished in Calendar › Forecast." };
+      why: (d.type === "exam" || d.type === "quiz" ? "Study for it: " : "Work on it: ") + "about " + plHours(d.est) + " in all" + (d.done ? ", " + plHours(Math.round(d.done)) + " done, the rest" : ",") + " spread over " + plural(d.left, "day") + (d.left > 1 ? " left" : "") + " by how much free time each has. Mark it finished in Calendar › Forecast." };
   });
 }
 /* a project's session for the day. Ticking it adds its minutes to the week's hours */
@@ -30452,12 +30461,12 @@ function projectBlocks(S, dk, today) {
       why: plHours(p.goal) + " this week" + (p.done ? ", " + plHours(p.done) + " done so far" : "") + ". Mark it done to add it to the week." };
   });
 }
-/* minutes ticked per project and day, for the planner */
+/* minutes ticked per project and per deadline, by day, for the planner */
 function projectWorked() {
-  var L = HUB.gstate.planLog || {}, out = {};
-  Object.keys(L).forEach(function (k) { var t = (L[k] || {}).t || {}; Object.keys(t).forEach(function (f) { var x = t[f]; if (x && x.s && x.s.indexOf("project:") === 0) { var id = x.s.slice(8), o = out[id] || (out[id] = {}); o[k] = (o[k] || 0) + (+x.m || 0); } }); });
+  var L = HUB.gstate.planLog || {}, out = {}, due = {};
+  Object.keys(L).forEach(function (k) { var t = (L[k] || {}).t || {}; Object.keys(t).forEach(function (f) { var x = t[f]; if (!x || !x.s) return; if (x.s.indexOf("due:") === 0) { var u = due[x.s.slice(4)] || (due[x.s.slice(4)] = {}); u[k] = (u[k] || 0) + (+x.m || 0); } else if (x.s.indexOf("project:") === 0) { var id = x.s.slice(8), o = out[id] || (out[id] = {}); o[k] = (o[k] || 0) + (+x.m || 0); } }); });
   var log = nfLogged(HUB.s63); if (Object.keys(log).length) { out.s63 = out.s63 || {}; Object.keys(log).forEach(function (k) { out.s63[k] = (out.s63[k] || 0) + log[k]; }); }
-  plWorked = out;
+  plWorked = out; plDueWorked = due;
   var x = nfPlan(HUB.s63, out.s63, todayKey()).project; plExtra.length = 0; if (x && HUB.plan.priority.s63 !== 0) plExtra.push(x);   /* paused in the settings: its hours too */
 }
 /* today's plan: school blocks come first and are built from the course's own list, not the generic rule. Everything is what is
@@ -30502,7 +30511,7 @@ function planMark(b) {
   var key = todayKey(), PD = HUB.gstate.planDone || (HUB.gstate.planDone = {}), m = PD[key] || (PD[key] = {});
   m[planMarkKey(b)] = !m[planMarkKey(b)];
   var L = (HUB.gstate.planLog || {})[key];   /* a block ticked by hand counts as its minutes done */
-  if (L && (b.kind === "project" || !plOutside(b))) { L.t = L.t || {}; if (m[planMarkKey(b)]) L.t[planMarkKey(b)] = { s: b.skill, m: b.min, k: didKind(b.skill, b.kind), w: Math.round((didLogged(key)[b.skill + "|" + didKind(b.skill, b.kind)] || 0) * 10) / 10 }; else delete L.t[planMarkKey(b)]; }
+  if (L && (b.kind === "project" || b.kind === "assignment" || !plOutside(b))) { L.t = L.t || {}; if (m[planMarkKey(b)]) L.t[planMarkKey(b)] = { s: b.skill, m: b.min, k: didKind(b.skill, b.kind), w: Math.round((didLogged(key)[b.skill + "|" + didKind(b.skill, b.kind)] || 0) * 10) / 10 }; else delete L.t[planMarkKey(b)]; }
   Object.keys(PD).forEach(function (k) { if (k < dayKey(Date.now() - 7 * SRS_DAY)) delete PD[k]; });
   saveSoon();
 }
@@ -33687,6 +33696,12 @@ async function feedFetch(force) {
 function feedCarry(moves) {
   var S = HUB.plan, n = 0;
   moves.forEach(function (m) { [S.dueEst, S.dueDone].forEach(function (o) { if (o && o[m[0]] != null && o[m[1]] == null) { o[m[1]] = o[m[0]]; delete o[m[0]]; n++; } }); });
+  /* the time already ticked for it goes along */
+  moves.forEach(function (m) {
+    var was = "due:" + m[0], now = "due:" + m[1], L = HUB.gstate.planLog || {}, D = HUB.gstate.planDone || {};
+    Object.keys(L).forEach(function (k) { var t = (L[k] || {}).t, x = t && t[was + ":assignment"]; if (x && !t[now + ":assignment"]) { t[now + ":assignment"] = Object.assign({}, x, { s: now }); delete t[was + ":assignment"]; n++; } });
+    Object.keys(D).forEach(function (k) { if (D[k] && D[k][was + ":assignment"]) { D[k][now + ":assignment"] = true; delete D[k][was + ":assignment"]; n++; } });
+  });
   if (n) { S.at = Date.now(); saveSoon(); }
 }
 function feedDay(k, f) { return (k === todayKey() ? "today" : plKeyDate(k).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })) + (f >= 0 ? " at " + plFmt(f) : ""); }
@@ -34050,7 +34065,7 @@ function weekPlan(now, far, lessonsToo) {   /* lessonsToo: far, but with new les
     } });
   W.key = key; W.fits = todayFits && { ok: function (id) { return P0.full.indexOf(id) < 0; }, take: function () {} }; var P0 = W.rows[0].plan; W.held = W.rows[0].plan.held.length > 0; W.late = SCHOOL_COURSES.filter(function (sc) { return schWeek[sc.id] && schWeek[sc.id].late; }).map(function (sc) { return { name: sc.code, n: schWeek[sc.id].late }; });
   /* assignment work with no free time before it is due */
-  W.work = plDueAll(S, key).map(function (d) { return { name: d.n, min: d.est - d.days.reduce(function (a, x) { return a + x.min; }, 0) }; }).filter(function (d) { return d.min >= 15; });
+  W.work = plDueAll(S, key).map(function (d) { return { name: d.n, min: d.est - d.done - d.days.reduce(function (a, x) { return a + x.min; }, 0) }; }).filter(function (d) { return d.min >= 15; });
   return W;
 }
 /* lessons and proofs a day takes, so the next day starts after them */
@@ -34161,7 +34176,7 @@ function dayDid() {
   var pk = pokerRead().plog, each = pmRecallEach(), b = pmActive(PM), per = b ? pmReadPace(PM, b.id).per : PM_PER_PAGE;
   return function (k) {
     var out = {}, log = didLogged(k, per, each, pk), t = ((HUB.gstate.planLog || {})[k] || {}).t || {}, tick = {};
-    Object.keys(t).forEach(function (f) { var x = t[f]; if (!x || !x.s) return; var id = x.s + "|" + (x.k || "o"), y = tick[id] || (tick[id] = { m: 0, w: Infinity }); y.m += +x.m || 0; y.w = Math.min(y.w, +x.w || 0); });
+    Object.keys(t).forEach(function (f) { var x = t[f]; if (!x || !x.s || x.s.indexOf("due:") === 0) return;   /* assignments are left out of both sides */ var id = x.s + "|" + (x.k || "o"), y = tick[id] || (tick[id] = { m: 0, w: Infinity }); y.m += +x.m || 0; y.w = Math.min(y.w, +x.w || 0); });
     Object.keys(tick).forEach(function (id) { log[id] = Math.max(log[id] || 0, tick[id].w + tick[id].m); });
     Object.keys(log).forEach(function (id) { var s = id.split("|")[0]; if (log[id] > 0) out[s] = (out[s] || 0) + log[id]; });
     return out;
@@ -34403,7 +34418,7 @@ function drawDeadlines(S) {
   all.forEach(function (d) {
     var fin = !!(S.dueDone || {})[d.id], P = plan[d.id], est = (S.dueEst || {})[d.id] != null ? +S.dueEst[d.id] : d.est, row = el("div");
     var spread = P ? P.days.filter(function (x) { return x.min > 0; }).map(function (x) { return (x.key === today ? "today" : PL_DAYS_SHORT[plKeyDate(x.key).getDay()]) + " " + x.min; }).join(" · ") : "";
-    row.innerHTML = '<span' + (fin ? ' style="opacity:.55"' : '') + '><span class="dot k-school"></span>' + esc(d.n.replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "")) + ' <small>' + esc(dueWhen(d, today)) + ' · ' + esc(d.cal) + (fin ? " · finished" : spread ? "<br>planned (min): " + spread : est ? "" : " · no time planned") + '</small></span>';
+    row.innerHTML = '<span' + (fin ? ' style="opacity:.55"' : '') + '><span class="dot k-school"></span>' + esc(d.n.replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "")) + ' <small>' + esc(dueWhen(d, today)) + ' · ' + esc(d.cal) + (fin ? " · finished" : P && P.done ? " · " + plHours(Math.round(P.done)) + " done" : "") + (fin ? "" : spread ? "<br>planned (min): " + spread : P && P.done ? "" : est ? "" : " · no time planned") + '</small></span>';
     var inp = el("input"); inp.type = "number"; inp.min = 0; inp.max = 40; inp.step = 0.5; inp.value = Math.round(est / 30) / 2; inp.style.width = "74px"; inp.title = "Hours of work it needs";
     inp.onchange = function () { S.dueEst = S.dueEst || {}; S.dueEst[d.id] = Math.max(0, Math.round((+inp.value || 0) * 60)); S.at = Date.now(); saveSoon(); route(); };
     var lab = el("label", "", ""); lab.style.cssText = "display:flex;align-items:center;gap:4px;font-size:12px;color:var(--dim)"; lab.appendChild(inp); lab.appendChild(document.createTextNode("h"));
@@ -34412,7 +34427,7 @@ function drawDeadlines(S) {
     list.appendChild(row);
   });
   p.appendChild(list);
-  p.appendChild(el("p", "pnote", "Each one gets a first estimate from its name (homework 1.5 h, a paper or project 4 h, a quiz 1 h, an exam 4 h of study); change the hours to what it really takes. The work is spread from a few days before (a week for papers and exams) up to the due date, more on days with more free time, and it comes out of the day before the skills get their share. Mark it finished and its time goes back to the skills."));
+  p.appendChild(el("p", "pnote", "Each one gets a first estimate from its name (homework 1.5 h, a paper or project 4 h, a quiz 1 h, an exam 4 h of study); change the hours to what it really takes. The work is spread from a few days before (a week for papers and exams) up to the due date, more on days with more free time, and it comes out of the day before the skills get their share. A day's share you tick off in the plan comes off what is left. Mark it finished and its time goes back to the skills."));
   return p;
 }
 /* calendars imported from .ics files: their events are busy time on their own dates, on top of the week above */
@@ -34806,7 +34821,27 @@ function syncLocal() { var pr = pokerRaw(); var m3 = null; try { m3 = JSON.parse
 function syncOut(life) { var x = syncLocal(); x.life = life ? lifeSnapshot(true) : null; return x; }
 /* a calendar link is a secret, so the file gets none. Restoring merges, so the links on a device stay */
 function backupData() { var x = syncLocal(); if (x.life) x.life.feeds = {}; return x; }
-function saveBackup() { var blob = new Blob([JSON.stringify(backupData(), null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ascend-backup-" + todayKey() + ".json"; a.click(); try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
+/* An iPhone or iPad app has no Downloads list, so there the share sheet saves the file. A browser never
+   says whether a download arrived, so the page names the file and where to look instead of claiming it did. */
+var backupSaid = null;
+function backupSay(cls, html) { backupSaid = { cls: cls, html: html }; var n = $("bksay"); if (n) { n.className = cls; n.innerHTML = html; } }
+function backupStamp() { try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
+function backupFile() { return new File([JSON.stringify(backupData(), null, 1)], "ascend-backup-" + todayKey() + ".json", { type: "application/json" }); }
+function backupCanShare(f) { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } }
+function backupDownload(f) {
+  var a = document.createElement("a"), url = URL.createObjectURL(f); a.href = url; a.download = f.name; a.style.display = "none";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  backupStamp(); backupSay("pnote", "<b>Backup sent to your Downloads folder</b> as <code>" + esc(f.name) + "</code> (" + Math.max(1, Math.round(f.size / 1024)) + " KB). If your browser asks, allow the download. Check the file is there before you remove an app.");
+}
+function backupShare(f) {
+  backupSay("pnote", "Choose where to keep the file, such as <b>Save to Files</b>.");
+  return navigator.share({ files: [f] }).then(function () { backupStamp(); backupSay("pnote", "<b>Backup handed over</b> as <code>" + esc(f.name) + "</code>, to the place you picked."); },
+    function (e) { if (e && e.name === "AbortError") backupSay("warn", "<b>Not saved.</b> The share sheet was closed before the file went anywhere."); else backupDownload(f); });
+}
+function saveBackup() {
+  try { var f = backupFile(); if (/^iP/.test(guessDevice()) && backupCanShare(f)) return backupShare(f); backupDownload(f); }
+  catch (e) { backupSay("warn", "<b>Not saved.</b> The backup could not be made: " + esc(e && e.message || "unknown error") + "."); }
+}
 function syncApply(merged) {
   var before = hsCanon(syncLocal());
   hubHydrate(merged.hub); saveRelease(); saveNow(); pmApplySync(merged.polymath); lifeApplySync(merged.life);
@@ -34875,8 +34910,13 @@ function drawSync(box) {
   var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">A JSON file with everything: the hub, PokerPro\'s three saved keys, the Math 340 store, Polymath, and your goals, tasks, check-ins and grades in readable form, so keep the file somewhere private. Restoring merges rather than overwrites.</p>';
   var br = el("div", "row"); br.appendChild(btn("Download backup", "ghost sm", saveBackup));
   var fi = el("input"); fi.type = "file"; fi.accept = ".json,application/json"; fi.style.display = "none"; fi.onchange = function () { var f = fi.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { try { var st = JSON.parse(rd.result); syncApply(hsMergeAll(syncLocal(), hsNorm(st))); toast("<b>Restored.</b> Merged with what was here.", "goal"); route(); } catch (e) { toast("That file could not be read.", ""); } }; rd.readAsText(f); };
-  br.appendChild(btn("Restore from file", "ghost sm", function () { fi.click(); })); br.appendChild(fi); bk.appendChild(br);
-  bk.innerHTML += '<div class="ph" style="margin-top:16px"><h3>Settings</h3></div>';
+  br.appendChild(btn("Restore from file", "ghost sm", function () { fi.click(); })); br.appendChild(fi);
+  if (!/^iP/.test(guessDevice()) && backupCanShare(new File(["{}"], "ascend-backup.json", { type: "application/json" }))) br.appendChild(btn("Share backup", "ghost sm", function () { backupShare(backupFile()); }));
+  bk.appendChild(br);
+  var last = +STORE.get("sb-backup-at") || 0, said = el("div", backupSaid ? backupSaid.cls : "pnote", backupSaid ? backupSaid.html : last ? "Last backup from this device: " + fmtAgo(last) + "." : "No backup made on this device yet.");
+  said.id = "bksay"; said.setAttribute("role", "status"); said.style.marginTop = "12px"; bk.appendChild(said);
+  /* appended, never innerHTML +=: that redraws the buttons above without their clicks */
+  var sh = el("div", "ph", "<h3>Settings</h3>"); sh.style.marginTop = "16px"; bk.appendChild(sh);
   var cf = el("div", "row"); cf.appendChild(btn("Confidence prompt: " + (HUB.gstate.conf !== false ? "on" : "off"), "ghost sm", function () { HUB.gstate.conf = HUB.gstate.conf === false; HUB.gstate.confAt = Date.now(); saveSoon(); route(); })); bk.appendChild(cf);
   bk.appendChild(el("p", "pnote", "The prompt after each answer (guessing / fairly sure / sure) builds a calibration score. Turn it off for speed."));
   var wipe = btn("Clear all hub progress", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear all hub progress"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Hub progress cleared. PokerPro, Math 340, Polymath, goals, tasks and grades keep theirs.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);

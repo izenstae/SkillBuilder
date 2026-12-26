@@ -341,6 +341,28 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     const id = feedList()[0].id; lifePut("feeds", id, { del: true, url: "" }); await feedFetch(); ck(busy() === "10" && localStorage.getItem("sb-life-v1").indexOf("SECRETLINK") < 0 && localStorage.getItem("sb-feeds-v1").indexOf("Hockey") < 0, "removed: the link and its events are gone, the import is back");
     window.fetch = real; HUB.plan = JSON.parse(plan0); news0 == null ? localStorage.removeItem(NEWS_KEY) : localStorage.setItem(NEWS_KEY, news0); saveNow(); if (bad.length) console.log("linked calendars: " + bad.join("; ")); window.__bad = bad; return !bad.length;
   }), "linked calendars: " + await page.evaluate(() => (window.__bad || []).join("; ")));
+  /* the backup, by the real buttons: the file arrives whole, the page says so, and it can be put back */
+  await go("#/sync");
+  {
+    const button = t => page.locator("#main").getByRole("button", { name: t, exact: true });
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }).catch(() => null), button("Download backup").click()]);
+    const file = dl && await dl.path(), saved = file ? fs.readFileSync(file, "utf8") : "";
+    ok(dl && /^ascend-backup-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()), "Download backup saves a file");
+    ok(saved && await page.evaluate(t => hsCanon(JSON.parse(t)) === hsCanon(JSON.parse(JSON.stringify(backupData()))), saved), "the backup holds everything");
+    ok(await page.evaluate(() => /sent to your Downloads folder/.test(document.getElementById("bksay").textContent)), "the page says where the backup went");
+    const [pick] = await Promise.all([page.waitForEvent("filechooser", { timeout: 5000 }).catch(() => null), button("Restore from file").click()]);
+    if (pick) await pick.setFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(saved || "{}") });
+    ok(pick && await page.waitForFunction(() => /Restored\./.test(document.getElementById("toasts").textContent), null, { timeout: 5000 }).then(() => true, () => false), "Restore from file reads it back");
+    ok(await page.evaluate(async () => {
+      const dev = guessDevice, had = ["share", "canShare"].map(k => Object.getOwnPropertyDescriptor(navigator, k)), says = () => document.getElementById("bksay").textContent; let got = null, fail = null;
+      const put = (k, v) => Object.defineProperty(navigator, k, { value: v, configurable: true });
+      guessDevice = () => "iPhone"; put("canShare", () => true); put("share", d => { got = d.files[0].name; return fail ? Promise.reject(fail) : Promise.resolve(); });
+      await saveBackup(); const good = /^ascend-backup-/.test(got) && /handed over/.test(says());
+      fail = new DOMException("closed", "AbortError"); await saveBackup(); const shut = /Not saved/.test(says());
+      guessDevice = dev; ["share", "canShare"].forEach((k, i) => { delete navigator[k]; if (had[i]) Object.defineProperty(navigator, k, had[i]); }); backupSaid = null;
+      return good && shut;
+    }), "an iPhone saves through the share sheet, and closing it says not saved");
+  }
   await go("#/c/math250/learn/la_ftlm"); await page.waitForTimeout(150);
   ok(await page.evaluate(() => document.querySelectorAll("#main .katex").length > 10 && !document.querySelector("#main .katex-error") && document.querySelector("#main").innerText.indexOf("\\(") < 0), "a lesson is typeset with no LaTeX left over");
   await page.click("text=Show the first line"); ok(await page.evaluate(() => document.querySelectorAll(".proof")[0].querySelectorAll("li").length === 1), "a proof opens one line at a time");
@@ -534,6 +556,16 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await go("#/home"); ok((await text()).indexOf("Next seven days:") >= 0, "Today says how the week looks");
     /* planned against done: kept at the first opening of a day, the same after study, compared from the next day */
     await page.evaluate(() => { HUB.gstate.planLog = {}; }); await go("#/calendar/week"); ok((await text()).indexOf("From today the app keeps") >= 0, "planned and done says when it starts");
+    /* an assignment's ticked share is remembered, comes off the days after it, and follows a deadline that moves */
+    ok(await page.evaluate(() => {
+      const S = HUB.plan, was = S.cals, k = todayKey(), day = n => plKeyAdd(k, n).replace(/-/g, ""), c = icsParse("BEGIN:VCALENDAR\nX-WR-CALNAME:Due\nBEGIN:VEVENT\nUID:zz\nSUMMARY:Homework 9 due\nDTSTART;VALUE=DATE:" + day(3) + "\nEND:VEVENT\nEND:VCALENDAR", "x", k);
+      c[0].k = "due"; c[0].on = true; c[0].at = Date.now(); S.cals = (was || []).concat(c); planLog(weekPlan(), Date.now());
+      const id = "zz@" + plKeyAdd(k, 3), hw = () => planBuild(Date.now(), buildDemand(), 0, null, true).blocks.find(b => b.skill === "due:" + id), b = hw(); if (!b) { S.cals = was; return false; }
+      planMark(b); projectWorked(); const m = b.min, d = plDueAll(S, plKeyAdd(k, 1)).find(x => x.id === id), left = d.days.reduce((a, x) => a + x.min, 0), stays = hw(), quiet = !Object.keys(dayDid()(k)).some(x => x.indexOf("due:") === 0);
+      feedCarry([[id, "zz@later"]]); projectWorked(); const moved = plDueWorked["zz@later"] && plDueWorked["zz@later"][k] === m && !plDueWorked[id];
+      delete HUB.gstate.planLog[k].t["due:zz@later:assignment"]; delete HUB.gstate.planDone[k]["due:zz@later:assignment"]; S.cals = was; projectWorked();
+      return d.done === m && left === 90 - m && stays.done && stays.min === m && quiet && moved;
+    }), "homework ticked today is not asked for again tomorrow");
     const pr = await page.evaluate(() => { const k = todayKey(), L = HUB.gstate.planLog, a = JSON.stringify(L[k]); planLog(weekPlan(), Date.now()); return { p: L[k].p, e: !!L[k].e, n: Object.keys(L).length, est: Object.keys(L).filter(x => L[x].e).length, same: JSON.stringify(L[k]) === a }; });
     ok(pr.p > 0 && !pr.e && pr.n === 7 && pr.est === 6 && pr.same, "a day's plan is kept once, with estimates for the six after: " + JSON.stringify(pr));
     const tk = await page.evaluate(() => { const k = todayKey(), b = planToday().blocks.filter(b => !b.done && !b.deferred)[0], was = dayDid()(k)[b.skill] || 0; planMark(b); const on = dayDid()(k)[b.skill] || 0; planMark(b); return [Math.round(on - was), b.min, Math.round((dayDid()(k)[b.skill] || 0) - was)]; }); ok(tk[0] === tk[1] && tk[2] === 0, "a ticked block counts as done, unticked it does not: " + tk);

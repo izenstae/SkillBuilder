@@ -92,7 +92,7 @@ function drawDeadlines(S) {
   all.forEach(function (d) {
     var fin = !!(S.dueDone || {})[d.id], P = plan[d.id], est = (S.dueEst || {})[d.id] != null ? +S.dueEst[d.id] : d.est, row = el("div");
     var spread = P ? P.days.filter(function (x) { return x.min > 0; }).map(function (x) { return (x.key === today ? "today" : PL_DAYS_SHORT[plKeyDate(x.key).getDay()]) + " " + x.min; }).join(" · ") : "";
-    row.innerHTML = '<span' + (fin ? ' style="opacity:.55"' : '') + '><span class="dot k-school"></span>' + esc(d.n.replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "")) + ' <small>' + esc(dueWhen(d, today)) + ' · ' + esc(d.cal) + (fin ? " · finished" : spread ? "<br>planned (min): " + spread : est ? "" : " · no time planned") + '</small></span>';
+    row.innerHTML = '<span' + (fin ? ' style="opacity:.55"' : '') + '><span class="dot k-school"></span>' + esc(d.n.replace(/\s*[-–:(]?\s*(is )?due\)?$/i, "")) + ' <small>' + esc(dueWhen(d, today)) + ' · ' + esc(d.cal) + (fin ? " · finished" : P && P.done ? " · " + plHours(Math.round(P.done)) + " done" : "") + (fin ? "" : spread ? "<br>planned (min): " + spread : P && P.done ? "" : est ? "" : " · no time planned") + '</small></span>';
     var inp = el("input"); inp.type = "number"; inp.min = 0; inp.max = 40; inp.step = 0.5; inp.value = Math.round(est / 30) / 2; inp.style.width = "74px"; inp.title = "Hours of work it needs";
     inp.onchange = function () { S.dueEst = S.dueEst || {}; S.dueEst[d.id] = Math.max(0, Math.round((+inp.value || 0) * 60)); S.at = Date.now(); saveSoon(); route(); };
     var lab = el("label", "", ""); lab.style.cssText = "display:flex;align-items:center;gap:4px;font-size:12px;color:var(--dim)"; lab.appendChild(inp); lab.appendChild(document.createTextNode("h"));
@@ -101,7 +101,7 @@ function drawDeadlines(S) {
     list.appendChild(row);
   });
   p.appendChild(list);
-  p.appendChild(el("p", "pnote", "Each one gets a first estimate from its name (homework 1.5 h, a paper or project 4 h, a quiz 1 h, an exam 4 h of study); change the hours to what it really takes. The work is spread from a few days before (a week for papers and exams) up to the due date, more on days with more free time, and it comes out of the day before the skills get their share. Mark it finished and its time goes back to the skills."));
+  p.appendChild(el("p", "pnote", "Each one gets a first estimate from its name (homework 1.5 h, a paper or project 4 h, a quiz 1 h, an exam 4 h of study); change the hours to what it really takes. The work is spread from a few days before (a week for papers and exams) up to the due date, more on days with more free time, and it comes out of the day before the skills get their share. A day's share you tick off in the plan comes off what is left. Mark it finished and its time goes back to the skills."));
   return p;
 }
 /* calendars imported from .ics files: their events are busy time on their own dates, on top of the week above */
@@ -495,7 +495,27 @@ function syncLocal() { var pr = pokerRaw(); var m3 = null; try { m3 = JSON.parse
 function syncOut(life) { var x = syncLocal(); x.life = life ? lifeSnapshot(true) : null; return x; }
 /* a calendar link is a secret, so the file gets none. Restoring merges, so the links on a device stay */
 function backupData() { var x = syncLocal(); if (x.life) x.life.feeds = {}; return x; }
-function saveBackup() { var blob = new Blob([JSON.stringify(backupData(), null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ascend-backup-" + todayKey() + ".json"; a.click(); try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
+/* An iPhone or iPad app has no Downloads list, so there the share sheet saves the file. A browser never
+   says whether a download arrived, so the page names the file and where to look instead of claiming it did. */
+var backupSaid = null;
+function backupSay(cls, html) { backupSaid = { cls: cls, html: html }; var n = $("bksay"); if (n) { n.className = cls; n.innerHTML = html; } }
+function backupStamp() { try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
+function backupFile() { return new File([JSON.stringify(backupData(), null, 1)], "ascend-backup-" + todayKey() + ".json", { type: "application/json" }); }
+function backupCanShare(f) { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } }
+function backupDownload(f) {
+  var a = document.createElement("a"), url = URL.createObjectURL(f); a.href = url; a.download = f.name; a.style.display = "none";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  backupStamp(); backupSay("pnote", "<b>Backup sent to your Downloads folder</b> as <code>" + esc(f.name) + "</code> (" + Math.max(1, Math.round(f.size / 1024)) + " KB). If your browser asks, allow the download. Check the file is there before you remove an app.");
+}
+function backupShare(f) {
+  backupSay("pnote", "Choose where to keep the file, such as <b>Save to Files</b>.");
+  return navigator.share({ files: [f] }).then(function () { backupStamp(); backupSay("pnote", "<b>Backup handed over</b> as <code>" + esc(f.name) + "</code>, to the place you picked."); },
+    function (e) { if (e && e.name === "AbortError") backupSay("warn", "<b>Not saved.</b> The share sheet was closed before the file went anywhere."); else backupDownload(f); });
+}
+function saveBackup() {
+  try { var f = backupFile(); if (/^iP/.test(guessDevice()) && backupCanShare(f)) return backupShare(f); backupDownload(f); }
+  catch (e) { backupSay("warn", "<b>Not saved.</b> The backup could not be made: " + esc(e && e.message || "unknown error") + "."); }
+}
 function syncApply(merged) {
   var before = hsCanon(syncLocal());
   hubHydrate(merged.hub); saveRelease(); saveNow(); pmApplySync(merged.polymath); lifeApplySync(merged.life);
@@ -564,8 +584,13 @@ function drawSync(box) {
   var bk = el("div", "panel"); bk.innerHTML = '<div class="ph"><h3>Backup and restore</h3></div><p class="pnote">A JSON file with everything: the hub, PokerPro\'s three saved keys, the Math 340 store, Polymath, and your goals, tasks, check-ins and grades in readable form, so keep the file somewhere private. Restoring merges rather than overwrites.</p>';
   var br = el("div", "row"); br.appendChild(btn("Download backup", "ghost sm", saveBackup));
   var fi = el("input"); fi.type = "file"; fi.accept = ".json,application/json"; fi.style.display = "none"; fi.onchange = function () { var f = fi.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { try { var st = JSON.parse(rd.result); syncApply(hsMergeAll(syncLocal(), hsNorm(st))); toast("<b>Restored.</b> Merged with what was here.", "goal"); route(); } catch (e) { toast("That file could not be read.", ""); } }; rd.readAsText(f); };
-  br.appendChild(btn("Restore from file", "ghost sm", function () { fi.click(); })); br.appendChild(fi); bk.appendChild(br);
-  bk.innerHTML += '<div class="ph" style="margin-top:16px"><h3>Settings</h3></div>';
+  br.appendChild(btn("Restore from file", "ghost sm", function () { fi.click(); })); br.appendChild(fi);
+  if (!/^iP/.test(guessDevice()) && backupCanShare(new File(["{}"], "ascend-backup.json", { type: "application/json" }))) br.appendChild(btn("Share backup", "ghost sm", function () { backupShare(backupFile()); }));
+  bk.appendChild(br);
+  var last = +STORE.get("sb-backup-at") || 0, said = el("div", backupSaid ? backupSaid.cls : "pnote", backupSaid ? backupSaid.html : last ? "Last backup from this device: " + fmtAgo(last) + "." : "No backup made on this device yet.");
+  said.id = "bksay"; said.setAttribute("role", "status"); said.style.marginTop = "12px"; bk.appendChild(said);
+  /* appended, never innerHTML +=: that redraws the buttons above without their clicks */
+  var sh = el("div", "ph", "<h3>Settings</h3>"); sh.style.marginTop = "16px"; bk.appendChild(sh);
   var cf = el("div", "row"); cf.appendChild(btn("Confidence prompt: " + (HUB.gstate.conf !== false ? "on" : "off"), "ghost sm", function () { HUB.gstate.conf = HUB.gstate.conf === false; HUB.gstate.confAt = Date.now(); saveSoon(); route(); })); bk.appendChild(cf);
   bk.appendChild(el("p", "pnote", "The prompt after each answer (guessing / fairly sure / sure) builds a calibration score. Turn it off for speed."));
   var wipe = btn("Clear all hub progress", "danger sm", function () { if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.textContent = "Sure? Click again"; setTimeout(function () { delete wipe.dataset.armed; wipe.textContent = "Clear all hub progress"; }, 3000); return; } hubHydrate({ epoch: Date.now(), gstate: { goal: HUB.gstate.goal, goalAt: Date.now(), primed: true } }); saveNow(); syncSoon(); toast("Hub progress cleared. PokerPro, Math 340, Polymath, goals, tasks and grades keep theirs.", ""); route(); }); wipe.style.marginTop = "12px"; bk.appendChild(wipe);

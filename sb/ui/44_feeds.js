@@ -57,6 +57,12 @@ async function feedFetch(force) {
 function feedCarry(moves) {
   var S = HUB.plan, n = 0;
   moves.forEach(function (m) { [S.dueEst, S.dueDone].forEach(function (o) { if (o && o[m[0]] != null && o[m[1]] == null) { o[m[1]] = o[m[0]]; delete o[m[0]]; n++; } }); });
+  /* the time already ticked for it goes along */
+  moves.forEach(function (m) {
+    var was = "due:" + m[0], now = "due:" + m[1], L = HUB.gstate.planLog || {}, D = HUB.gstate.planDone || {};
+    Object.keys(L).forEach(function (k) { var t = (L[k] || {}).t, x = t && t[was + ":assignment"]; if (x && !t[now + ":assignment"]) { t[now + ":assignment"] = Object.assign({}, x, { s: now }); delete t[was + ":assignment"]; n++; } });
+    Object.keys(D).forEach(function (k) { if (D[k] && D[k][was + ":assignment"]) { D[k][now + ":assignment"] = true; delete D[k][was + ":assignment"]; n++; } });
+  });
   if (n) { S.at = Date.now(); saveSoon(); }
 }
 function feedDay(k, f) { return (k === todayKey() ? "today" : plKeyDate(k).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })) + (f >= 0 ? " at " + plFmt(f) : ""); }

@@ -112,7 +112,7 @@ function weekPlan(now, far, lessonsToo) {   /* lessonsToo: far, but with new les
     } });
   W.key = key; W.fits = todayFits && { ok: function (id) { return P0.full.indexOf(id) < 0; }, take: function () {} }; var P0 = W.rows[0].plan; W.held = W.rows[0].plan.held.length > 0; W.late = SCHOOL_COURSES.filter(function (sc) { return schWeek[sc.id] && schWeek[sc.id].late; }).map(function (sc) { return { name: sc.code, n: schWeek[sc.id].late }; });
   /* assignment work with no free time before it is due */
-  W.work = plDueAll(S, key).map(function (d) { return { name: d.n, min: d.est - d.days.reduce(function (a, x) { return a + x.min; }, 0) }; }).filter(function (d) { return d.min >= 15; });
+  W.work = plDueAll(S, key).map(function (d) { return { name: d.n, min: d.est - d.done - d.days.reduce(function (a, x) { return a + x.min; }, 0) }; }).filter(function (d) { return d.min >= 15; });
   return W;
 }
 /* lessons and proofs a day takes, so the next day starts after them */
@@ -223,7 +223,7 @@ function dayDid() {
   var pk = pokerRead().plog, each = pmRecallEach(), b = pmActive(PM), per = b ? pmReadPace(PM, b.id).per : PM_PER_PAGE;
   return function (k) {
     var out = {}, log = didLogged(k, per, each, pk), t = ((HUB.gstate.planLog || {})[k] || {}).t || {}, tick = {};
-    Object.keys(t).forEach(function (f) { var x = t[f]; if (!x || !x.s) return; var id = x.s + "|" + (x.k || "o"), y = tick[id] || (tick[id] = { m: 0, w: Infinity }); y.m += +x.m || 0; y.w = Math.min(y.w, +x.w || 0); });
+    Object.keys(t).forEach(function (f) { var x = t[f]; if (!x || !x.s || x.s.indexOf("due:") === 0) return;   /* assignments are left out of both sides */ var id = x.s + "|" + (x.k || "o"), y = tick[id] || (tick[id] = { m: 0, w: Infinity }); y.m += +x.m || 0; y.w = Math.min(y.w, +x.w || 0); });
     Object.keys(tick).forEach(function (id) { log[id] = Math.max(log[id] || 0, tick[id].w + tick[id].m); });
     Object.keys(log).forEach(function (id) { var s = id.split("|")[0]; if (log[id] > 0) out[s] = (out[s] || 0) + log[id]; });
     return out;
