@@ -405,6 +405,7 @@ function courseLevel(cid) {
     return { name: P.lessons ? "Not yet placed" : "Beginner", about: P.lessons ? (lv ? lv.left : 20) + " more graded decisions at the table place you." : "Start with the first lesson, or take PokerPro's placement test.", index: 0, count: LV_LEVELS.length, score: 0, toNext: 0, detail: [["Lessons passed", P.lessons + " of " + POKER_TOTAL_LESSONS]] };
   }
   if (c.kind === "school") return mathLevel(c);
+  if (c.kind === "quant") { var Q = qtLevel(HUB.quant); Q.detail = Q.detail.concat([["Lessons passed", courseLessonsPassed(c) + " of " + courseLessonsTotal(c)]]); return Q; }
   if (c.kind === "lang") return langLevel(c, { skills: skills, progress: progress, plog: plog, applyScores: applyScores(cid), hours: loggedHours(cid) });
   if (c.kind === "chess") {
     var S = HUB.chess ? chlSummary(HUB.chess) : null, lessons = courseLessonsPassed(c);
