@@ -3,7 +3,7 @@
    and the course hub (path, reader, practice, level, library)
    ============================================================ */
 var view = "home", curHash = "", openLayer = {};
-var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "polymath", "library", "sync", "drill", "method", "goals", "world", "tasks", "progress", "recovery"];
+var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "polymath", "library", "sync", "drill", "method", "goals", "world", "tasks", "progress", "recovery", "reminders"];
 var ICON = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
   calendar: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -22,7 +22,7 @@ function drawNav() {
     n.dataset.built = "1";
     n.innerHTML = NAV.map(function (x) { return '<a class="navi" id="nav_' + x[0] + '" href="#/' + x[0] + '" aria-label="' + x[1] + '">' + ICON[x[2]] + '<span>' + x[1] + '</span><i class="nbadge" hidden></i></a>'; }).join("");
   }
-  var active = ["home", "calendar", "world", "goals"].indexOf(view) >= 0 ? view : ["tasks", "progress", "recovery", "sync", "method"].indexOf(view) >= 0 ? "home" : "skills", due = learnDue(), all = due.skills + due.school;
+  var active = ["home", "calendar", "world", "goals"].indexOf(view) >= 0 ? view : ["tasks", "progress", "recovery", "sync", "method", "reminders"].indexOf(view) >= 0 ? "home" : "skills", due = learnDue(), all = due.skills + due.school;
   NAV.forEach(function (x) { var a = $("nav_" + x[0]); if (active === x[0]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   var put = function (id, k, title) { var b = $("nav_" + id).querySelector(".nbadge"); b.hidden = !k; b.textContent = k; b.title = title; };
   put("skills", all, due.skills + " reviews and " + due.school + " school items due");
@@ -64,6 +64,7 @@ function route() {
     else if (view === "tasks") drawTaskPage(main);
     else if (view === "progress") drawProgress(main);
     else if (view === "recovery") drawRecovery(main);
+    else if (view === "reminders") drawReminders(main);
     else if (view === "drill") drawDrill(main);
   } catch (e) { main.innerHTML = '<div class="empty">Something went wrong drawing this page: ' + esc(e.message) + '. <a href="#/home">Back to Today</a></div>'; if (window.console) console.error(e); }
   main.querySelectorAll(".subnav [aria-current]").forEach(function (t) { var n = t.parentNode; if (n.scrollWidth > n.clientWidth) n.scrollLeft = t.offsetLeft - n.offsetLeft - (n.clientWidth - t.offsetWidth) / 2; });   /* a phone: the open tab in sight */

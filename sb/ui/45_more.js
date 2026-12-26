@@ -197,6 +197,7 @@ function drawCalSettings(box) {
   box.appendChild(drawImported(S));
   box.appendChild(drawProjects(S));
   box.appendChild(drawWhoop());
+  box.appendChild(drawRemindLink());
   var st = el("div", "panel"); st.style.marginTop = "16px"; st.innerHTML = '<div class="ph"><h3>Daily budget</h3><span>how much the planner may ask of a day</span></div>';
   var g = el("div", "grid3");
   function num(label, key, min, max, step, help) { var w = el("div", "field"); w.innerHTML = '<label class="f">' + label + '</label>'; var i = el("input"); i.type = "number"; i.min = min; i.max = max; i.step = step || 1; i.value = S[key]; i.onchange = function () { S[key] = +i.value; S.at = Date.now(); saveSoon(); }; w.appendChild(i); if (help) w.appendChild(el("div", "hint", help)); return w; }
@@ -525,7 +526,7 @@ function syncNow(why) {
       syncLogAdd(changedHere ? "pull" : changedThere ? "push" : "same", sync.last + " (" + why + ")");
     } catch (e) { sync.state = "error"; sync.msg = (e && e.message) || "sync failed"; syncLogAdd("error", sync.msg + " (" + why + ")"); }
     syncSaveCfg(); sync.busy = null; drawSyncPill(); drawSaveTag(); if (view === "sync") route();
-    if (sync.again) { sync.again = false; syncSoon(); }
+    if (sync.again) { sync.again = false; syncSoon(); } else remindSoon();
   })();
   return sync.busy;
 }

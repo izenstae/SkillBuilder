@@ -21,6 +21,7 @@ function lifeSave() {
   try { var raw = STORE.get(LIFE_KEY); if (raw) LIFE = lfMerge(JSON.parse(raw), LIFE); } catch (e) {}
   try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; drawSaveTag(); return; }
   if (lifeLock.key) { lifeReady(); if (typeof syncSoon === "function") syncSoon(); }
+  if (typeof remindSoon === "function") remindSoon();
 }
 function lifeLockSave() { try { STORE.set(LIFE_LOCK, JSON.stringify(lifeLock)); } catch (e) { saveState = "error"; drawSaveTag(); } }
 function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
@@ -130,7 +131,7 @@ function lifeTodoRow(t) {
 function drawTaskPage(box) {
   var today = todayKey(), all = lfList(LIFE, "todos"), ideas = all.filter(function (t) { return t.idea; }), open = all.filter(function (t) { return !t.done && !t.idea; }), steps = lfSteps(LIFE).filter(function (s) { return !LIFE.goals[s.g].done; });
   var due = plDueAll(HUB.plan, today).filter(function (d) { return d.key <= lfAdd(today, 14); });
-  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Tasks</div><div class="vhead"><div><h1>Tasks</h1><p>' + (open.length ? plural(open.length, "task") + " open." : "Nothing open.") + " Goal steps and what your calendar says is due are here too.</p></div></div>";
+  box.innerHTML = '<div class="crumbs"><a href="#/home">Today</a><span>›</span>Tasks</div><div class="vhead"><div><h1>Tasks</h1><p>' + (open.length ? plural(open.length, "task") + " open." : "Nothing open.") + " Goal steps and what your calendar says is due are here too. <a href=\"#/reminders\">Get deadlines on your phone</a>.</p></div></div>";
   var add = el("section", "panel"); add.appendChild(lifeAddTask()); add.firstChild.style.marginBottom = 0; box.appendChild(add);
   var g = el("div", "tcols");
   function sec(name, pick) {
