@@ -26,6 +26,10 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log
   updated = "2027-01-08 07:41:00-06"; val = "2.9"; c = await N.econ(c, get, at + 3 * 60e3, "k"); eq([pce(c)[0].out, pce(c)[0].v[0][1], pce(c)[0].per], [true, "2.9%", "November"], "then the new figure is there");
   calls = 0; c.list = c.list.filter(e => e.id === "pce"); await N.econ(c, get, at + 5 * 60e3, "k"); ok(calls === 0, "and nobody asks again");
   const none = await N.econ(null, get, at - 2 * HOUR, ""); ok(pce(none).length === 1 && !pce(none)[0].v.length, "without a key there are dates only");
+  /* late December: BLS's file still ends with the old year */
+  const DEC = Date.parse("2026-12-26T15:00:00Z"), ics = (d, name) => "BEGIN:VEVENT\nDTSTART;TZID=US-Eastern:" + d + "\nSUMMARY:" + name + "\nEND:VEVENT", bls = text => async u => { if (/bls.gov/.test(u)) return text; throw new Error("down"); }, days = c => c.list.filter(e => /^(jobs|cpi)$/.test(e.id)).map(e => e.id + " " + C.nyDay(e.at));
+  eq(days(await C.schedule(bls(ics("20261210T083000", "Consumer Price Index")), DEC, "")), ["jobs 2027-01-08", "cpi 2027-01-13"], "the coming year's dates stand in");
+  eq(days(await C.schedule(bls(ics("20270112T083000", "Consumer Price Index")), DEC, "")), ["cpi 2027-01-12"], "and step aside once the file has them");
   /* live prices */
   const fh = async u => { if (/finnhub/.test(u)) return JSON.stringify({ c: 600.5, pc: 598, t: T0 }); if (/coinbase.*ticker/.test(u)) return JSON.stringify({ price: "90000.1", time: "2027-01-05T15:00:01Z" }); if (/coinbase/.test(u)) return JSON.stringify({ open: "89000" }); if (/yahoo/.test(u)) return chart(20); throw new Error("down"); };
   const L = await N.live(null, fh, T0 * 1000, "key"); eq([L.q.spy.v, L.q.spy.live, L.q.btc.v, L.q.spx.live], [600.5, true, 90000.1, false], "funds and Bitcoin are live, index levels are not called so");

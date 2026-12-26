@@ -8,6 +8,8 @@ export const BEA_ICS = "https://www.bea.gov/news/schedule/ics/online-calendar-su
 const FRED = "https://api.stlouisfed.org/fred/", DAY = 864e5;
 /* the second day of each meeting, from federalreserve.gov/monetarypolicy/fomccalendars.htm, read Dec 2026 */
 const FOMC = ["2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-10-27", "2027-11-17"];
+/* BLS adds a year to its calendar file late, so these, from bls.gov/schedule/2027 read Dec 26, 2026, stand in until it does */
+const BLS_NEXT = { jolts: ["01-05", "02-02", "03-09", "03-30"], jobs: ["01-08", "02-05", "03-05", "04-02"], cpi: ["01-13", "02-11", "03-10", "04-13"], ppi: ["01-14", "02-12", "03-12", "04-14"], import: ["01-15", "02-17", "03-17", "04-16"], eci: ["01-29", "04-30"], product: ["02-04", "03-04"] };
 
 /* id, the agency's file it is in, its name there and at FRED, the usual hour in New York, how often (m, q, w),
    and the figures: [label, FRED series, units, how it is written]. Units: lin the level, chg the change, pch the percent change,
@@ -61,6 +63,7 @@ export function parseIcs(text, src) {
   return out;
 }
 export const fomcDates = () => FOMC.map(d => ({ id: "fomc", at: nyTime(d, "14:00") }));
+export const blsNext = () => EVENTS.flatMap(e => (BLS_NEXT[e.id] || []).map(d => ({ id: e.id, at: nyTime("2027-" + d, e.t) })));
 /* one of each a day, in the window, in order */
 export function windowed(list, now) {
   const seen = {};
@@ -75,6 +78,7 @@ export async function schedule(get, now, key, old, say) {
   }]);
   await Promise.all(parts.map(async ([name, fn]) => { try { const r = windowed(await fn(), now); if (!r.length) throw new Error("no dates"); got[name] = r; } catch (e) { if (say) say("no " + name + " calendar: " + (e && e.message)); } }));
   ["bls", "bea"].forEach(n => { if (got[n]) list.push(...got[n]); });
+  if (!got.bls && !got.fred) list.push(...blsNext());
   /* FRED fills in what the agencies' files do not cover, and stands in for a file that failed */
   (got.fred || []).forEach(e => { const src = EVENTS.find(x => x.id === e.id).src; if (!got[src]) list.push(e); });
   (old || []).forEach(e => { const src = EVENTS.find(x => x.id === e.id).src; if (!got[src] && !got.fred) list.push({ id: e.id, at: e.at }); });
