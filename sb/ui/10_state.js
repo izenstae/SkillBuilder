@@ -279,8 +279,9 @@ function gmGoalCheck() {
   gmCheckTrophies();
 }
 function hubTotalXP() { return gmTotal(plog); }
+/* the style is prefixed: a bare "goal" or "trophy" also names a page element, whose colours the message would take */
 function toast(html, cls) {
-  var box = $("toasts"), t = el("div", "toast " + (cls || ""), html);
+  var box = $("toasts"), t = el("div", "toast" + (cls ? " t-" + cls : ""), html);
   box.appendChild(t);
   setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 450); }, cls === "xp" ? 1600 : 4200);
 }
