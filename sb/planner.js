@@ -82,11 +82,14 @@ function plEarlyKeep(S, dk) {
   return function (b) { return b.f >= from || plIsGame(b) || !(b.k === "hockey" || b.k === "other" && /\b(practice|lift|film|skate|hockey)\b/i.test(b.n)); };
 }
 
-/* events from imported calendars (sb/ics.js) on a given day; none without a day or without calendars */
+/* the calendars the plan works around: the imported ones, and the linked ones the hub adds (sb/feeds.js) */
+var plFeeds = null;
+function plCals(S) { return plFeeds ? plFeeds(S.cals || []) : S.cals || []; }
+/* events from those calendars (sb/ics.js) on a given day; none without a day or without calendars */
 function plImported(S, dk) {
-  if (!dk || !S.cals || !S.cals.length) return [];
+  if (!dk || !plCals(S).length) return [];
   var day = typeof icsDay === "function" ? icsDay : typeof require === "function" ? require("./ics.js").icsDay : null;
-  return day ? day(S.cals, dk).filter(plEarlyKeep(S, dk)) : [];
+  return day ? day(plCals(S), dk).filter(plEarlyKeep(S, dk)) : [];
 }
 /* the fixed blocks of a weekday as minutes, unsorted. A block whose end is before its start crosses
    midnight (22:00-02:00): it is kept whole with t past 1440 and flagged, so callers can split it.
@@ -178,9 +181,9 @@ function plFreeMinutes(S, wd, dk) { return plFree(S, wd, dk).reduce(function (a,
 
 /* deadlines from imported calendars (sb/ics.js), n days from a day key */
 function plDeadlines(S, from, days) {
-  if (!from || !S.cals || !S.cals.length) return [];
+  if (!from || !plCals(S).length) return [];
   var due = typeof icsDue === "function" ? icsDue : typeof require === "function" ? require("./ics.js").icsDue : null;
-  return due ? due(S.cals, from, days) : [];
+  return due ? due(plCals(S), from, days) : [];
 }
 function plKeyDate(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function plKeyAdd(k, n) { var d = plKeyDate(k); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate(); }
@@ -209,7 +212,7 @@ function plDueAll(S, today) {
 }
 /* the assignment work that falls on one day: [{ id, n, cal, key, min (today's share), due (its due time), est, left (days) }] */
 function plDueWork(S, dk, today) {
-  if (!dk || !S.cals || !S.cals.length) return [];
+  if (!dk || !plCals(S).length) return [];
   today = today || dk;
   if (dk < today) return [];
   var out = [];
@@ -546,7 +549,7 @@ function plWeekLines(S) {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { plProjectWeek: plProjectWeek, plProjectWork: plProjectWork, plWorked: plWorked, plBig: plBig,
+if (typeof module !== "undefined") module.exports = { plCals: plCals, plProjectWeek: plProjectWeek, plProjectWork: plProjectWork, plWorked: plWorked, plBig: plBig,
   PL_EARLY: PL_EARLY, plEarlyOff: plEarlyOff, plWake: plWake, plNight: plNight, plIsGame: plIsGame, plGameDay: plGameDay, plReady: plReady,
   PL_DAYS: PL_DAYS, PL_DAYS_SHORT: PL_DAYS_SHORT, PL_KINDS: PL_KINDS, PL_TRACKS: PL_TRACKS, plDefault: plDefault, plPriority: plPriority, plMins: plMins, plFmt: plFmt, plFmt24: plFmt24,
   plBusy: plBusy, plBusyRaw: plBusyRaw, plSleepMins: plSleepMins, plHas: plHas, plFree: plFree, plFreeMinutes: plFreeMinutes, plBudget: plBudget, plPlan: plPlan, plPlace: plPlace, plNote: plNote, plForecast: plForecast, plWeekLines: plWeekLines,

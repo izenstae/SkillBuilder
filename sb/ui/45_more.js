@@ -7,6 +7,7 @@
 function drawCalendar(box, sub) {
   box.innerHTML = '<div class="vhead"><div><h1>Calendar</h1><p>Your week with classes and hockey, today\'s study blocks placed in the free windows, a forecast of what each day will ask, and the history of what you did.</p></div></div>';
   var nav = el("nav", "subnav"); nav.innerHTML = [["week", "This week"], ["forecast", "Forecast"], ["month", "History"], ["settings", "Week & settings"]].map(function (t) { return '<a href="#/calendar/' + t[0] + '"' + (sub === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join(""); box.appendChild(nav);
+  if (sub !== "settings") feedWarn(box);
   if (sub === "week") drawWeek(box); else if (sub === "forecast") drawForecast(box); else if (sub === "month") drawMonth(box); else drawCalSettings(box);
 }
 function drawWeek(box) {
@@ -79,13 +80,13 @@ function drawMonth(box) {
   var tot = 0, n = 0; Object.keys(plog).forEach(function (k) { if (k.indexOf(y + "-" + ("0" + (m + 1)).slice(-2)) === 0) { tot += plog[k].s; n++; } });
   box.appendChild(el("p", "pnote", "This month: " + fmtDur(tot) + " over " + plural(n, "day") + " in the hub" + (P.has ? ", plus PokerPro's own log" : "") + "."));
 }
-/* assignments and exams from the imported calendars: the estimate of each, how the planner spreads it, and finishing it */
+/* assignments and exams from the calendars: the estimate of each, how the planner spreads it, and finishing it */
 function drawDeadlines(S) {
   var p = el("div", "panel"); p.style.marginTop = "16px";
   p.innerHTML = '<div class="ph"><h3>Assignments and exams</h3><a href="#/calendar/settings">Calendars ›</a></div>';
   var today = todayKey(), all = plDeadlines(S, today, 22), plan = {}; plDueAll(S, today).forEach(function (d) { plan[d.id] = d; });
-  if (!(S.cals || []).length) { p.appendChild(el("p", "pnote", "Import your calendars in <a href='#/calendar/settings'>Week &amp; settings</a>: assignments, papers, quizzes and exams in them show up here, and the planner makes time for them before they are due.")); return p; }
-  if (!all.length) { p.appendChild(el("p", "pnote", "Nothing due in the next three weeks in your imported calendars. If your assignments are in a calendar of their own (a Canvas feed, say), set that calendar to Deadlines in Week &amp; settings.")); return p; }
+  if (!plCals(S).length) { p.appendChild(el("p", "pnote", "Link or import your calendars in <a href='#/calendar/settings'>Week &amp; settings</a>: assignments, papers, quizzes and exams in them show up here, and the planner makes time for them before they are due.")); return p; }
+  if (!all.length) { p.appendChild(el("p", "pnote", "Nothing due in the next three weeks in your calendars. If your assignments are in a calendar of their own (a Canvas feed, say), set that calendar to Deadlines in Week &amp; settings.")); return p; }
   var list = el("div", "busylist callist duelist");
   all.forEach(function (d) {
     var fin = !!(S.dueDone || {})[d.id], P = plan[d.id], est = (S.dueEst || {})[d.id] != null ? +S.dueEst[d.id] : d.est, row = el("div");
@@ -105,12 +106,12 @@ function drawDeadlines(S) {
 /* calendars imported from .ics files: their events are busy time on their own dates, on top of the week above */
 function drawImported(S) {
   var p = el("div", "panel"); p.style.marginTop = "16px";
-  p.innerHTML = '<div class="ph"><h3>Imported calendars</h3><span>.ics files from Apple, Google or Outlook</span></div><p class="pnote">Import one .ics file or several at once; a file holding several calendars becomes one entry per calendar. Their events block study time on the days they happen, repeating events included; all-day and free events do not. An event named hockey counts as hockey wherever it is, and in a calendar left as Busy each event is sorted by its name (a course code is a class, a shift is work). Assignments, papers, quizzes and exams are picked out by name and get time before they are due (see Forecast); set a calendar to Deadlines when every event in it is something due, like a Canvas feed. To refresh a calendar, import a newer export of it: one with the same name is replaced and keeps its settings.</p>';
-  var cals = S.cals || [];
+  p.innerHTML = '<div class="ph"><h3>Imported calendars</h3><span>.ics files from Apple, Google or Outlook</span></div><p class="pnote">Import one .ics file or several at once; a file holding several calendars becomes one entry per calendar. Their events block study time on the days they happen, repeating events included; all-day and free events do not. An event named hockey counts as hockey wherever it is, and in a calendar left as Busy each event is sorted by its name (a course code is a class, a shift is work). Assignments, papers, quizzes and exams are picked out by name and get time before they are due (see Forecast); set a calendar to Deadlines when every event in it is something due, like a Canvas feed. A file is a snapshot. To refresh one, import a newer export with the same name, or link the calendar above instead.</p>';
+  var cals = S.cals || [], twin = feedView(cals).twin;
   var list = el("div", "busylist callist");
   cals.forEach(function (c, i) {
     var rep = c.ev.filter(function (e) { return e.r; }).length, row = el("div");
-    row.innerHTML = '<span><span class="dot ' + (c.k === "class" ? "k-class" : /hockey|game/.test(c.k) ? "k-hockey" : c.k === "due" ? "k-school" : "k-other") + '"></span>' + esc(c.name) + ' <small>' + plural(c.ev.filter(function (e) { return !e.skip; }).length, "event") + (rep ? ", " + rep + " repeating" : "") + (c.on === false ? " · off" : "") + '</small></span>';
+    row.innerHTML = '<span><span class="dot ' + (c.k === "class" ? "k-class" : /hockey|game/.test(c.k) ? "k-hockey" : c.k === "due" ? "k-school" : "k-other") + '"></span>' + esc(c.name) + ' <small>' + plural(c.ev.filter(function (e) { return !e.skip; }).length, "event") + (rep ? ", " + rep + " repeating" : "") + (c.on === false ? " · off" : "") + (twin[i] ? " · not used while " + esc(twin[i]) + " is linked" : "") + '</small></span>';
     var kind = el("select"); kind.style.width = "auto"; ICS_KINDS.forEach(function (k) { var o = el("option", "", ICS_KIND_NAMES[k]); o.value = k; if ((c.k || "other") === k) o.selected = true; kind.appendChild(o); });
     kind.onchange = function () { c.k = kind.value; c.at = Date.now(); S.at = Date.now(); saveSoon(); route(); };
     row.appendChild(kind);
@@ -194,6 +195,7 @@ function drawCalSettings(box) {
   form.appendChild(btn("Add", "go sm", function () { if (!nm.value.trim() || !f.value || !t.value) return; var ds = { one: [curD], mwf: [1, 3, 5], tth: [2, 4], wk: [1, 2, 3, 4, 5], all: [0, 1, 2, 3, 4, 5, 6] }[days.value]; ds.forEach(function (d) { S.week[d] = S.week[d] || []; S.week[d].push({ n: nm.value.trim(), k: kind.value, f: f.value, t: t.value }); }); S.at = Date.now(); saveSoon(); route(); }));
   wk.appendChild(form);
   box.appendChild(wk);
+  box.appendChild(drawFeeds(S));
   box.appendChild(drawImported(S));
   box.appendChild(drawProjects(S));
   box.appendChild(drawWhoop());
@@ -485,7 +487,9 @@ function syncLogAdd(kind, msg) { sync.log.push({ t: Date.now(), k: kind, m: msg 
 function syncLocal() { var pr = pokerRaw(); var m3 = null; try { m3 = JSON.parse(STORE.get("math340-progress-v1") || "null"); } catch (e) {} return { v: 1, hub: hubSnapshot(), poker: pr.course, pokerGame: pr.game, pokerSim: pr.sim ? Object.assign({ at: 0 }, pr.sim) : null, math340: m3, polymath: pmSnapshot(), life: lifeSnapshot(), devices: {} }; }
 /* for the sync file. Goals and tasks are left out here unless the caller locks them before they go (lifeTo) */
 function syncOut(life) { var x = syncLocal(); if (!life) x.life = null; return x; }
-function saveBackup() { var blob = new Blob([JSON.stringify(syncLocal(), null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ascend-backup-" + todayKey() + ".json"; a.click(); try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
+/* a calendar link is a secret, so the file gets none. Restoring merges, so the links on a device stay */
+function backupData() { var x = syncLocal(); if (x.life) x.life.feeds = {}; return x; }
+function saveBackup() { var blob = new Blob([JSON.stringify(backupData(), null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ascend-backup-" + todayKey() + ".json"; a.click(); try { STORE.set("sb-backup-at", String(Date.now())); } catch (e) {} }
 function syncApply(merged) {
   var before = hsCanon(syncLocal());
   hubHydrate(merged.hub); saveRelease(); saveNow(); pmApplySync(merged.polymath); lifeApplySync(merged.life);
@@ -597,11 +601,11 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.
   gmCheckTrophies(); drawSyncPill(); drawThemeBtn();
   route();
   if (sync.token && sync.auto) syncNow("on open");
-  whoopFetch(); worldFetch(); if (lifeLock.key) lifeReady();
-  setInterval(function () { worldFetch(); }, 60 * 1000);
+  whoopFetch(); worldFetch(); feedFetch(); if (lifeLock.key) lifeReady();
+  setInterval(function () { worldFetch(); feedFetch(); }, 60 * 1000);
   setInterval(function () { if (sync.token && sync.auto && !sync.busy) syncNow("every 5 minutes"); }, 5 * 60 * 1000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); worldFetch(); } });
-  window.addEventListener("online", function () { whoopFetch(); worldFetch(true); if (sync.token && sync.auto) syncNow("back online"); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { whoopFetch(); worldFetch(); feedFetch(); } });
+  window.addEventListener("online", function () { whoopFetch(); worldFetch(true); feedFetch(); if (sync.token && sync.auto) syncNow("back online"); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sync.token && sync.auto) syncNow("back to the tab"); });
   /* another tab, or PokerPro in its frame, saved: the numbers on Today and School change; a course page mid-session is left alone (its store rereads first) */
   window.addEventListener("storage", function (e) {

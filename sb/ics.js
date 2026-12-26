@@ -43,6 +43,21 @@ function icsDate(key) { var p = key.split("-"); return new Date(+p[0], +p[1] - 1
 function icsAddDays(key, n) { var d = icsDate(key); d.setDate(d.getDate() + n); return icsKey(d); }
 function icsDaysBetween(a, b) { return Math.round((icsDate(b) - icsDate(a)) / 864e5); }
 
+/* Outlook writes Windows names for time zones */
+var ICS_ZONES = { "utc": "UTC", "gmt": "UTC", "tzone://microsoft/utc": "UTC", "coordinated universal time": "UTC", "greenwich standard time": "Atlantic/Reykjavik", "gmt standard time": "Europe/London", "eastern standard time": "America/New_York", "us eastern standard time": "America/Indiana/Indianapolis", "central standard time": "America/Chicago", "mountain standard time": "America/Denver", "us mountain standard time": "America/Phoenix", "pacific standard time": "America/Los_Angeles", "alaskan standard time": "America/Anchorage", "hawaiian standard time": "Pacific/Honolulu", "atlantic standard time": "America/Halifax", "canada central standard time": "America/Regina", "w. europe standard time": "Europe/Berlin", "romance standard time": "Europe/Paris", "central europe standard time": "Europe/Budapest", "israel standard time": "Asia/Jerusalem" };
+var icsZoneMemo = {};
+/* a formatter for a zone other than this device's; null for this device's own, or a name nobody knows, which is taken as local */
+function icsZone(tz) {
+  if (!tz) return null; if (Object.prototype.hasOwnProperty.call(icsZoneMemo, tz)) return icsZoneMemo[tz];
+  var f = null, k = tz.toLowerCase(), id = Object.prototype.hasOwnProperty.call(ICS_ZONES, k) ? ICS_ZONES[k] : tz;
+  try { if (id !== Intl.DateTimeFormat().resolvedOptions().timeZone) f = new Intl.DateTimeFormat("en-US", { timeZone: id, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }); } catch (e) {}
+  return (icsZoneMemo[tz] = f);
+}
+/* the moment a wall clock in that zone shows this time (given as if it were UTC) */
+function icsZoned(f, wall) {
+  var off = function (t) { var p = {}; f.formatToParts(new Date(t)).forEach(function (x) { p[x.type] = +x.value; }); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - t; };
+  return wall - off(wall - off(wall));
+}
 /* a DTSTART-like value as local wall time: { key: "2026-10-07", min: 540, allDay } */
 function icsWhen(prop) {
   if (!prop) return null;
@@ -50,7 +65,9 @@ function icsWhen(prop) {
   if (!m) return null;
   if (!m[4] || prop.params.VALUE === "DATE") return { key: m[1] + "-" + m[2] + "-" + m[3], min: 0, allDay: true };
   if (m[7]) { var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0))); return { key: icsKey(d), min: d.getHours() * 60 + d.getMinutes(), allDay: false }; }
-  return { key: m[1] + "-" + m[2] + "-" + m[3], min: +m[4] * 60 + +m[5], allDay: false };   /* TZID or floating: taken as local time */
+  var z = icsZone(prop.params.TZID);
+  if (z) { var w = new Date(icsZoned(z, Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]))); return { key: icsKey(w), min: w.getHours() * 60 + w.getMinutes(), allDay: false }; }
+  return { key: m[1] + "-" + m[2] + "-" + m[3], min: +m[4] * 60 + +m[5], allDay: false };   /* this device's zone, or floating */
 }
 /* minutes in an ISO duration like PT1H30M or P1D */
 function icsDur(v) {
@@ -124,11 +141,15 @@ function icsParse(text, fallbackName, today) {
       if (en) dur = icsDaysBetween(st.key, en.key) * 1440 + en.min - st.min;
       else if (P.DURATION) dur = icsDur(P.DURATION.value);
       var r = P.RRULE ? icsRule(P.RRULE.value) : null;
+      /* a weekly rule names its days where it was written: when the start falls on another day here, so do they */
+      var d0 = P.DTSTART.value.trim().replace(/^(\d{4})(\d{2})(\d{2}).*$/, "$1-$2-$3"), off = icsDaysBetween(d0, st.key);
+      if (off && r && r.FREQ === "WEEKLY" && r.BYDAY) r.BYDAY = r.BYDAY.split(",").map(function (d) { var i = ICS_WDS.indexOf(d); return i < 0 ? d : ICS_WDS[(i + off + 7) % 7]; }).join(",");
       var x = [];
       e.ex.forEach(function (L) { L.value.split(",").forEach(function (v) { var w = icsWhen({ value: v, params: L.params }); if (w) x.push(w.key); }); });
       var item = { n: icsText(P.SUMMARY ? P.SUMMARY.value : "") || "Busy", uid: P.UID ? P.UID.value : "", key: st.key, min: st.min, dur: Math.max(0, dur) };
       if (st.allDay) { item.ad = true; item.min = 0; item.dur = 1440; }   /* not busy time, but it can be a deadline */
       if (free) item.fr = true;                                         /* free: not busy time, but it can be a deadline */
+      if (/^event-assignment-/.test(item.uid)) item.du = true;          /* Canvas: an assignment, whatever its name */
       if (cancelled) item.skip = true;
       if (r) item.r = r;
       if (x.length) item.x = x;
@@ -147,6 +168,7 @@ function icsParse(text, fallbackName, today) {
 }
 
 /* ---- recurrence ---- */
+var ICS_WDS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 var ICS_WD = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 function icsByDay(r) {
   if (!r.BYDAY) return null;
@@ -256,9 +278,9 @@ function icsDueType(name, forced) {
    free or short (30 min or less, like "due 11:59pm") event named like an assignment */
 function icsIsDue(e, cal) {
   if (e.skip) return null;
-  var t = icsDueType(e.n, cal.k === "due");
+  var t = icsDueType(e.n, cal.k === "due" || e.du);
   if (!t) return null;
-  if (cal.k === "due" || t.any || e.ad || e.fr || e.dur <= 30) return t;
+  if (cal.k === "due" || e.du || t.any || e.ad || e.fr || e.dur <= 30) return t;
   return null;
 }
 /* deadlines from a day for n days: [{ id, n, cal, key, min, ad, type, est, lead }], soonest first */
