@@ -317,6 +317,13 @@ function genRFI() {
   if (!out.length) out = HAND_CLASSES.filter(function (h) { return !set[h] && ("AKQJT".indexOf(h[0]) >= 0 || h[2] === "s"); });
   var edge = inside.filter(function (h) { return !tighter[h]; });
   var hand, open;
+  /* the lower steps ask about hands well inside or well outside the chart, not the ones on its edge */
+  var plain = typeof DRILL_TIER !== "undefined" && DRILL_TIER <= 2;
+  if (plain) {
+    var button = rangeClasses(RFI.BTN), first = rangeClasses(RFI.UTG);
+    edge = inside.filter(function (h) { return first[h]; });
+    out = HAND_CLASSES.filter(function (h) { return !set[h] && !button[h]; });
+  }
   if (Math.random() < 0.5) { hand = pick(edge.length ? edge : inside); open = true; }
   else { hand = pick(out); open = false; }
   var pct = rangePct(RFI[pos]);
@@ -332,7 +339,8 @@ function genRFI() {
       hand + (open ? " is in it: raise." : " is not: fold."),
       open ? "Hands at the edge of a chart are close to break-even; the chart draws the line where raising stops beating folding."
            : pos === "BTN" ? "Even on the button, with only the blinds left to act, it loses more than folding."
-           : pos === "SB" ? "The button opens it, because it is in position after the flop; from the small blind you play every street out of position against the big blind."
+           : pos === "SB" && !plain ? "The button opens it, because it is in position after the flop; from the small blind you play every street out of position against the big blind."
+           : plain ? "It is not an open from any seat, even the button."
            : "It would be an open from a later seat, where fewer players are left to wake up with a hand and you are more often in position."
     ]
   };
@@ -565,11 +573,11 @@ function genJam() {
     "EV = " + ev.toFixed(2) + " bb compared with folding" + (ev > 0 ? ": shove." : ": fold.")
   ];
   if (asChoice) return {
-    mode: "jam", target: 25, kind: "choice", options: ["JAM", "FOLD"], answer: ev > 0 ? "JAM" : "FOLD",
+    mode: "jam", gap: Math.abs(ev), target: 25, kind: "choice", options: ["JAM", "FOLD"], answer: ev > 0 ? "JAM" : "FOLD",
     lines: lines, question: "Shove or fold?", bar: null, math: math
   };
   return {
-    mode: "jam", target: 30, kind: "number", tol: Math.max(0.15, Math.abs(ev) * 0.1), answer: ev,
+    mode: "jam", gap: Math.abs(ev), target: 30, kind: "number", tol: Math.max(0.15, Math.abs(ev) * 0.1), answer: ev,
     lines: lines, question: "EV of shoving, in big blinds, compared with folding?", bar: null, math: math
   };
 }

@@ -106,7 +106,11 @@ function skQuestion(id, ctx) {
   if (i.kind === "word") q = lgWordQ(i.item, ctx.box || 0, c.words[i.item.lesson], ctx.caps, ctx.rnd);
   else if (i.kind === "rule") q = { kind: "recall", question: "Say the rule from <b>" + i.lesson.title + "</b> out loud, then reveal it.", answer: i.text, target: 25, explain: [], rule: i.text };
   else if (i.kind === "quiz") { var qq = i.lesson.quiz[(ctx.rnd() * i.lesson.quiz.length) | 0]; q = { kind: "choice", question: qq.q, options: qq.options.slice(), answer: qq.answer, target: 20, explain: [qq.explain || ("<b>" + qq.answer + "</b>")], rtl: c.lang === "he" }; }
-  else q = i.drill.gen(ctx);
+  else {
+    /* a drill with difficulty steps: tierOf says which one this skill is on; without it the full question */
+    var tier = ctx.tierOf && i.drill.eased ? ctx.tierOf(id) : 0;
+    q = tier ? i.drill.eased(tier, ctx) : i.drill.gen(ctx);
+  }
   q.skill = id; q.course = i.course;
   if (q.target == null) q.target = i.target;
   if (q.rtl == null && c.lang === "he") q.rtl = true;

@@ -600,6 +600,17 @@ table.labTbl tr.bluff td:first-child{color:var(--bone); opacity:.85}
 .howsrs ol{margin:10px 0 0 18px} .howsrs li{margin-bottom:8px} .howsrs b{color:var(--bone)}
 .srsline{font-family:var(--sans); font-size:12.5px; color:var(--dim); margin:-4px 0 12px}
 .srsline b{color:var(--bone)} .srsline.up b{color:var(--green)} .srsline.miss b{color:var(--red)}
+/* ---- how hard a drill asks (ease_ui.js) ---- */
+.table,.tryq{--ez:var(--gold); --ez-on:#150f02; --ez-ink:var(--bone); --ez-dim:var(--faint); --ez-soft:var(--raise)}
+.ease{display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:8px 16px 2px}
+.ease button{font-family:var(--sans); font-size:14px; font-weight:650; min-height:44px; padding:14px 4px 6px; border:0; background:none; color:var(--ez-dim); cursor:pointer; position:relative; transition:color .2s}
+.ease button:before{content:""; position:absolute; left:0; right:0; top:4px; height:8px; border-radius:4px; background:var(--ez-soft); transition:background-color .3s} .ease button.in:before{background:var(--ez)}
+.ease button.on{color:var(--ez-ink)} .ease button:hover:not(:disabled){color:var(--ez-ink)} .ease button:disabled{cursor:default} .ease button:focus-visible{outline:2px solid var(--ez); outline-offset:-2px; border-radius:8px}
+.ease button.pop:before{animation:easepop .6s cubic-bezier(.3,1.7,.5,1)} @keyframes easepop{0%{transform:scaleX(0); transform-origin:left} 60%{transform:scaleY(1.9)}}
+.easehelp{margin:0 0 18px; padding:12px 16px; border-radius:4px; background:var(--ez-soft); color:var(--ez-ink); font-family:var(--sans); font-size:14px; line-height:1.45; max-width:44em} .easehelp p{margin:0} .easehelp p+p{margin-top:6px}
+.easehint{font:inherit; font-weight:650; min-height:44px; padding:6px 14px; border:0; border-radius:10px; background:var(--ez); color:var(--ez-on); cursor:pointer} .easehelp p+.easehint{margin-top:10px} .easehelp:has(> .easehint:first-child){background:none; padding:0}
+.easeline{margin:10px 0; padding:12px 16px; border-radius:4px; background:var(--ez-soft); color:var(--ez-ink)} .easeline.up{background:var(--ez); color:var(--ez-on); animation:easepopin .5s cubic-bezier(.3,1.7,.5,1)} @keyframes easepopin{from{transform:scale(.85); opacity:0}}
+@media(prefers-reduced-motion:reduce){ .ease button.pop:before,.easeline.up{animation:none} }
 .recall{font-family:var(--sans); font-size:15px; line-height:1.6; color:var(--bone); border-left:3px solid var(--gold); padding:10px 14px; margin-top:12px; background:var(--raise); border-radius:0 4px 4px 0}
 
 .savetag{font-size:11px; color:var(--dim)}
@@ -1167,11 +1178,13 @@ table.pevt{width:100%; border-collapse:collapse; font-size:13px; margin-bottom:1
       <div class="eyebrow" id="eyebrow">ready</div>
       <div class="clock" id="clock"><b>0.0</b>s</div>
     </div>
+    <div id="ease" hidden></div>
     <div class="decay"><i id="decay"></i></div>
 
     <div class="body">
       <div id="stage"></div>
       <div class="ask" id="ask"></div>
+      <div class="easehelp" id="help" hidden></div>
       <div class="row" id="controls"></div>
       <div class="hint" id="hint"></div>
     </div>
@@ -3626,6 +3639,13 @@ function genRFI() {
   if (!out.length) out = HAND_CLASSES.filter(function (h) { return !set[h] && ("AKQJT".indexOf(h[0]) >= 0 || h[2] === "s"); });
   var edge = inside.filter(function (h) { return !tighter[h]; });
   var hand, open;
+  /* the lower steps ask about hands well inside or well outside the chart, not the ones on its edge */
+  var plain = typeof DRILL_TIER !== "undefined" && DRILL_TIER <= 2;
+  if (plain) {
+    var button = rangeClasses(RFI.BTN), first = rangeClasses(RFI.UTG);
+    edge = inside.filter(function (h) { return first[h]; });
+    out = HAND_CLASSES.filter(function (h) { return !set[h] && !button[h]; });
+  }
   if (Math.random() < 0.5) { hand = pick(edge.length ? edge : inside); open = true; }
   else { hand = pick(out); open = false; }
   var pct = rangePct(RFI[pos]);
@@ -3641,7 +3661,8 @@ function genRFI() {
       hand + (open ? " is in it: raise." : " is not: fold."),
       open ? "Hands at the edge of a chart are close to break-even; the chart draws the line where raising stops beating folding."
            : pos === "BTN" ? "Even on the button, with only the blinds left to act, it loses more than folding."
-           : pos === "SB" ? "The button opens it, because it is in position after the flop; from the small blind you play every street out of position against the big blind."
+           : pos === "SB" && !plain ? "The button opens it, because it is in position after the flop; from the small blind you play every street out of position against the big blind."
+           : plain ? "It is not an open from any seat, even the button."
            : "It would be an open from a later seat, where fewer players are left to wake up with a hand and you are more often in position."
     ]
   };
@@ -3874,11 +3895,11 @@ function genJam() {
     "EV = " + ev.toFixed(2) + " bb compared with folding" + (ev > 0 ? ": shove." : ": fold.")
   ];
   if (asChoice) return {
-    mode: "jam", target: 25, kind: "choice", options: ["JAM", "FOLD"], answer: ev > 0 ? "JAM" : "FOLD",
+    mode: "jam", gap: Math.abs(ev), target: 25, kind: "choice", options: ["JAM", "FOLD"], answer: ev > 0 ? "JAM" : "FOLD",
     lines: lines, question: "Shove or fold?", bar: null, math: math
   };
   return {
-    mode: "jam", target: 30, kind: "number", tol: Math.max(0.15, Math.abs(ev) * 0.1), answer: ev,
+    mode: "jam", gap: Math.abs(ev), target: 30, kind: "number", tol: Math.max(0.15, Math.abs(ev) * 0.1), answer: ev,
     lines: lines, question: "EV of shoving, in big blinds, compared with folding?", bar: null, math: math
   };
 }
@@ -3928,6 +3949,217 @@ GENS.rules = genRules; GENS.position = genPosition; GENS.prob = genProb; GENS.ev
 GENS.rfi = genRFI; GENS.threebet = genThreeBet; GENS.spr = genSPR;
 GENS.eqr = genEQR; GENS.cbet = genCbet; GENS.geo = genGeo; GENS.multi = genMulti;
 GENS.akq = genAKQ; GENS.jam = genJam; GENS.icm = genICM;
+
+/* ============================================================
+   EASE: how hard a drill asks, separate from when it is due
+   Every chess and poker drill has four difficulties. It starts
+   Guided (help on screen, fewer choices, plain positions), and
+   each step up takes some of that away until it is the full
+   question. Three clean answers in a row step up; two misses in
+   the last three step down. The step is kept in the skill's own
+   record (lv, and lr for the recent answers at it), so it syncs
+   and backs up with the skill. A record from before this has
+   neither: its recent accuracy says where it starts.
+   ============================================================ */
+
+var EASE_NAMES = ["", "Guided", "Easy", "Medium", "Full"];
+var EASE_ABOUT = ["", "The method is on screen and the choices are narrowed.", "The method is on screen; you find the answer.", "No help unless you ask for a hint.", "The full question, at full speed."];
+var EASE_TOP = 4;
+var EASE_TIME = [1, 2.5, 1.8, 1.3, 1];      /* more time on the lower steps */
+
+function easeOf(s) {
+  if (!s) return 1;
+  if (s.lv >= 1 && s.lv <= EASE_TOP) return Math.round(s.lv);
+  var h = (s.hist || []).slice(-10), ok = h.filter(function (x) { return x >= 0; }).length;
+  if (h.length < 5) return s.box >= 4 ? 3 : s.box >= 2 ? 2 : 1;
+  var acc = ok / h.length;
+  return acc >= 0.9 ? 4 : acc >= 0.75 ? 3 : acc >= 0.5 ? 2 : 1;
+}
+function easeSet(s, lv) { s.lv = Math.max(1, Math.min(EASE_TOP, Math.round(lv) || 1)); s.lr = []; return s.lv; }
+/* one answer, asked at step `at`, which a checkpoint or a rush can hold off the skill's own step: then only a miss on something easier counts. A right answer that used a hint neither builds the run nor breaks the skill.
+   Call it before srsRecord, which adds the answer to the history a first reading uses. */
+function easeRecord(s, ok, helped, at) {
+  var from = easeOf(s), r = Array.isArray(s.lr) ? s.lr : [];
+  s.lv = from;
+  if (at && at !== from) {
+    if (at > from || ok) return { from: from, to: from };
+    easeSet(s, at); s.lr = [0];
+    return { from: from, to: at };
+  }
+  r = r.concat(ok ? (helped ? 0.5 : 1) : 0).slice(-3);
+  s.lr = r;
+  if (r.length === 3 && r.every(function (x) { return x === 1; })) { if (from < EASE_TOP) easeSet(s, from + 1); }
+  else if (r.filter(function (x) { return x === 0; }).length >= 2 && from > 1) easeSet(s, from - 1);
+  return { from: from, to: s.lv };
+}
+/* the line under an answer that moved the step; "" when it did not move */
+function easeLine(step, cap) {
+  if (!step || step.to === step.from) return "";
+  if (step.to < step.from) return "<b>Easing off to " + EASE_NAMES[step.to] + ".</b> The next ones give you more help.";
+  if (cap && step.to > cap) return "<b>Three in a row.</b> Full difficulty starts in your reviews.";
+  return "<b>Step up to " + EASE_NAMES[step.to] + ".</b> " + EASE_ABOUT[step.to];
+}
+
+/* a typed number becomes a choice of three, spaced well past the tolerance; q.pool names the wrong answers when only some numbers make sense */
+function easeNumText(x, unit, dp) {
+  var t = Math.abs(x).toFixed(dp);
+  if (unit === "$") t = "$" + Number(t).toLocaleString("en-US");
+  else if (!dp) t = Number(t).toLocaleString("en-US");
+  return (x < 0 && Number(Math.abs(x).toFixed(dp)) !== 0 ? "−" : "") + t + (unit === "%" ? "%" : "");
+}
+function easeChoices(q, rnd) {
+  rnd = rnd || Math.random;
+  var a = q.answer, whole = Math.abs(a - Math.round(a)) < 1e-9, dp = q.unit === "$" || whole || Math.abs(a) >= 100 ? 0 : Math.abs(a) < 2 && q.unit !== "%" ? 2 : 1;
+  var gap = Math.max(4 * (q.tol || 0), Math.abs(a) * 0.3, whole && !q.tol ? 1 : 0, dp === 2 ? 0.12 : dp === 1 ? 0.5 : 1);
+  /* below, around or above: the right one is not always in the middle */
+  var max = q.unit === "%" ? 100 : q.max || Infinity;
+  var at = [[-2, -1], [-1, 1], [1, 2]].filter(function (p) {
+    return p.every(function (k) { var v = a + k * gap; return (a < 0 || v >= 0) && v <= max; });
+  });
+  var p = at.length ? at[(rnd() * at.length) | 0] : [1, 2];
+  if (!at.length && max < Infinity) p = a > max / 2 ? [-1, -2] : [1, 2];
+  var wrong = p.map(function (k) { return a + k * gap; });
+  if (q.pool) { wrong = q.pool.filter(function (v) { return Math.abs(v - a) > (q.tol || 0); }); while (wrong.length > 2) wrong.splice((rnd() * wrong.length) | 0, 1); }
+  var vals = [a].concat(wrong).sort(function (x, y) { return x - y; });
+  var opts = vals.map(function (v) { return easeNumText(v, q.unit, dp); });
+  if (opts[0] === opts[1] || opts[1] === opts[2]) return q;
+  q.kind = "choice"; q.options = opts; q.answer = easeNumText(a, q.unit, dp); q.unit = "";
+  return q;
+}
+/* at most three options, the right one among them, in the order they had */
+function easeTrim(q, rnd) {
+  rnd = rnd || Math.random;
+  if (!q.options || q.options.length <= 3) return q;
+  var wrong = q.options.filter(function (o) { return o !== q.answer; });
+  while (wrong.length > 2) wrong.splice((rnd() * wrong.length) | 0, 1);
+  q.options = q.options.filter(function (o) { return o === q.answer || wrong.indexOf(o) >= 0; });
+  return q;
+}
+/* the part every drill shares. q.hints: help in order, each { x: text } or { mark: squares }; the first q.open of them start shown */
+function easeApply(q, tier, rnd) {
+  q.tier = tier; q.hints = q.hints || [];
+  q.open = tier === 1 ? q.hints.length : tier === 2 ? Math.min(1, q.hints.length) : 0;
+  if (tier === 1) { if (q.kind === "num" || q.kind === "number") easeChoices(q, rnd); else if (q.kind === "choice") easeTrim(q, rnd); }
+  else if (tier < EASE_TOP && (q.kind === "num" || q.kind === "number") && q.tol > 0.5) q.tol = q.tol * (tier === 2 ? 2 : 1.5);
+  q.target = Math.round(q.target * EASE_TIME[tier]);
+  return q;
+}
+
+/* ============================================================
+   EASIER POKER DRILLS
+   easeDrill(mode, tier) asks a drill at one of the four steps in
+   ease.js. The lower steps use round pots, half-pot and pot bets
+   and clear decisions, and show the method in words (PK_CUES).
+   Step 4 is the generator exactly as it always was.
+   ============================================================ */
+
+var PK_CUES = {
+  rules: "A minimum raise adds the size of the last raise again. For the pot, add every dollar in, blinds included. After the flop, the first live seat left of the button acts first.",
+  ladder: "Low to high: high card, one pair, two pair, three of a kind, straight, flush, full house, four of a kind, straight flush.",
+  read: "Look for five of one suit, then five in a row, then cards that share a rank.",
+  who: "Work out each player's best five cards first. If both have the same kind of hand, compare the highest cards.",
+  position: "Before the flop: UTG, HJ, CO, BTN, SB, BB. After it: SB, BB, UTG, HJ, CO, BTN. The fewer players left behind you, the more hands you can open.",
+  prob: "One card to come: about 2% per out. Two cards to come: about 4% per out. For a starting hand, count its combos out of 1,326.",
+  potodds: "Your call ÷ the pot after you call. The pot after you call is the pot + his bet + your call.",
+  outs: "One card to come: outs × 2. Two cards to come: outs × 4.",
+  allin: "The price is your call ÷ the pot after you call. Count your outs, × 2 for one card or × 4 for two, and call if that beats the price.",
+  ev: "Multiply each result by how often it happens, then add them up. For a call: equity × final pot − your call.",
+  bluff: "Folds needed = your bet ÷ (pot + your bet).",
+  implied: "Your call × (chance you miss ÷ chance you hit), minus what is already in the pot.",
+  pfeq: "Bigger pair against smaller pair: about 80%. Pair against two higher cards: about 55%. Sharing a card with the worse kicker: about 25 to 30%.",
+  rfi: "Early seats open few hands, the button opens most. Every pair and every suited ace opens from any seat.",
+  threebet: "Bluffing: your raise ÷ (your raise + the pot already there). Calling: what you add ÷ the pot after you call.",
+  spr: "Stack left after the preflop bets ÷ the pot on the flop.",
+  combos: "A pair is 6 combos, a suited hand 4, an offsuit hand 12. Cards you can see take some away.",
+  blocker: "He needs the ace and one more card of the suit. If you hold the ace, he has none. If not, count the other cards of the suit you cannot see.",
+  beat: "Go through his range one hand at a time. Before removal a pair is 6 combos and any two different ranks 16. Add up the ones ahead of you.",
+  indiff: "Bluffs in a betting range: bet ÷ (pot + 2 × bet). Calls against a bet: pot ÷ (pot + bet).",
+  alpha: "Bet ÷ (pot + 2 × bet).",
+  mdf: "Pot ÷ (pot + bet).",
+  ratio: "Value combos × bet ÷ (pot + bet).",
+  akq: "X bluffs with bet ÷ (pot + bet) of the queens. Y calls with (pot − bet) ÷ (pot + bet) of the kings.",
+  eqr: "What you really win is equity × the share you realise. Compare that with the price, or divide the price by the share.",
+  cbet: "Folds needed = bet ÷ (pot + bet). EV = folds × pot − calls × bet.",
+  geo: "One street: stack ÷ pot. Two streets: square root of (1 + 2 × stack ÷ pot), minus 1, then halve it.",
+  multi: "Work out bet ÷ (pot + 2 × bet) for each street, with the pot as 1. Then turn share + (1 − turn share) × river share.",
+  jam: "Folds × the pot already there + calls × (equity × final pot − what you add). Above zero, shove.",
+  icm: "Your chance of first is your share of the chips. Big stacks are worth less than their chip share, short stacks more.",
+  tstat: "Winrate ÷ (std deviation ÷ √(hands ÷ 100)).",
+  sample: "100 × (2 × std deviation ÷ winrate)².",
+  ror: "e to the power of −2 × winrate × bankroll ÷ std deviation².",
+  kelly: "Variance ÷ edge.",
+  bayes: "Take your own two cards out of his range first. Then the combos of that hand ÷ all the combos left.",
+  update: "(Baseline × prior strength + folds seen) ÷ (prior strength + chances seen).",
+  deviate: "He bluffs more often than the break-even rate: call. Less often: fold."
+};
+
+/* which draws are easy enough for the lower steps; a drill not listed takes any */
+var PK_PLAIN = {
+  allin: pkClear, cbet: pkClear, eqr: pkClear, deviate: pkClear,
+  bluff: function (q) { return !/equity/i.test(JSON.stringify(q.lines)); },
+  ev: function (q, tier) { return tier === 2 || q.target < 25; },
+  combos: function (q, tier) { return tier === 2 || q.target === 5; },
+  jam: function (q) { return q.gap >= 0.8; },
+  geo: function (q, tier) { return q.lines[2][1] === "river only" || (tier === 2 && q.lines[2][1] === "turn and river"); }
+};
+function pkClear(q, tier) { return q.kind !== "choice" || !q.bar || q.bar.tick == null || Math.abs(q.bar.fill - q.bar.tick) >= (tier === 1 ? 12 : 7); }
+
+var DRILL_TIER = EASE_TOP;            /* read by the generators that pick their own examples (opening ranges) */
+var PK_POTS = [20, 40, 60, 80, 100, 200], PK_FRACS = [0.5, 1];
+function easeDrill(mode, tier) {
+  if (!(tier >= 1 && tier < EASE_TOP)) { var full = GENS[mode](); full.tier = EASE_TOP; full.open = 0; full.hints = []; return full; }
+  var pots = POTS, fracs = FRACS, q = null;
+  DRILL_TIER = tier;
+  if (tier <= 2) { POTS = PK_POTS; FRACS = PK_FRACS; }
+  try {
+    for (var i = 0; i < 40; i++) { q = GENS[mode](); if (tier > 2 || !PK_PLAIN[mode] || PK_PLAIN[mode](q, tier)) break; }
+  } finally { POTS = pots; FRACS = fracs; DRILL_TIER = EASE_TOP; }
+  if (PK_CUES[mode]) q.hints = [{ x: PK_CUES[mode] }];
+  if (mode === "combos") q.pool = [3, 4, 6, 9, 12, 16];      /* the counts a hand can have */
+  return easeApply(q, tier);
+}
+
+/* ============================================================
+   EASE, ON SCREEN
+   The difficulty control over a drill (Guided, Easy, Medium, Full)
+   and the help under the question, shared by both apps. Each app
+   colours them through --ez, --ez-on and --ez-soft.
+   ============================================================ */
+var easeWant = {};                /* a step picked by hand for a drill that has no record yet */
+
+/* locked: a test, a checkpoint or a rush picks the step itself */
+function easeControl(tier, locked, pick) {
+  var d = document.createElement("div");
+  d.className = "ease" + (locked ? " locked" : ""); d.setAttribute("role", "group"); d.setAttribute("aria-label", "Difficulty");
+  for (var i = 1; i <= EASE_TOP; i++) (function (n) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = EASE_NAMES[n]; b.title = EASE_ABOUT[n]; b.disabled = !!locked; b.dataset.ease = n;
+    b.className = (n <= tier ? "in" : "") + (n === tier ? " on" : ""); b.setAttribute("aria-pressed", n === tier ? "true" : "false");
+    b.onclick = function () { if (n !== tier) pick(n); };
+    d.appendChild(b);
+  })(i);
+  return d;
+}
+/* light the control at a new step without redrawing the question */
+function easeMove(host, to) {
+  if (!host) return;
+  host.querySelectorAll(".ease button").forEach(function (b) {
+    var n = +b.dataset.ease; b.classList.toggle("in", n <= to); b.classList.toggle("on", n === to); b.classList.toggle("pop", n === to); b.setAttribute("aria-pressed", n === to ? "true" : "false");
+  });
+}
+/* the open hints, and a button for the next one. mark: draws a hint's squares; it is called for each hint as it opens */
+function easeHelp(box, q, mark) {
+  box.innerHTML = "";
+  var hs = q.hints || [], open = (q.open || 0) + (q.asked || 0);
+  hs.slice(0, open).forEach(function (h, i) { var p = document.createElement("p"); p.innerHTML = (i ? "" : "<b>Hint.</b> ") + h.x; box.appendChild(p); });
+  if (open < hs.length) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "easehint"; b.textContent = open ? "Show me where" : "Give me a hint";
+    b.onclick = function () { q.asked = (q.asked || 0) + 1; if (mark && hs[open].mark) mark(hs[open].mark); easeHelp(box, q, mark); };
+    box.appendChild(b);
+  }
+  box.hidden = !hs.length;
+}
+function easeMarks(q) { return (q.hints || []).slice(0, q.open || 0).reduce(function (a, h) { return a.concat(h.mark || []); }, []); }
 
 /* ============================================================
    HOLDEM: a six-handed no-limit hold'em table
@@ -7849,6 +8081,21 @@ function tick(){
   raf = requestAnimationFrame(tick);
 }
 
+/* ---- how hard: the drill's own step (ease.js). The placement test asks at full difficulty, a checkpoint never does ---- */
+function easeAt(mode){
+  if(cp && cp.placement) return EASE_TOP;
+  var lv = easeWant[mode] || easeOf(skills[mode]);
+  return cp ? Math.min(3, lv) : lv;
+}
+var askAgain = null;              /* a drill to ask next, after its difficulty was changed by hand */
+function setEase(n){
+  var m = q.mode, s = skills[m];
+  easeWant[m] = n; if(s){ easeSet(s, n); saveSoon(); }
+  askAgain = m;
+  if(answered && q.confPending) easeMove(document.querySelector("#drillView .table"), n);
+  else next();
+}
+
 /* ---- render a question ---- */
 function next(){
   var now = Date.now();
@@ -7861,13 +8108,15 @@ function next(){
     var stageN = lessonById(cp.id).layer;
     var pool = cp.mode !== "mixed" ? [cp.mode] : ORDER.filter(function(m){ return MODE_LAYER[m] === stageN; });
     mode = pool[(Math.random() * pool.length) | 0];
+  } else if(askAgain){
+    mode = askAgain; askAgain = null;
   } else {
     ctx = sess ? sess.ctx : freeCtx;
     srsTickRetry(ctx);
     mode = srsPick(sess ? sess.pool : ORDER.filter(function(m){ return active[m]; }), skills, now, ctx);
     ctx.last = mode;
   }
-  q = RULES[mode] ? ruleCard(mode) : GENS[mode]();
+  q = RULES[mode] ? ruleCard(mode) : easeDrill(mode, easeAt(mode));
   q.mode = mode;
   q.goal = srsGoal(q.target, skills[mode] ? skills[mode].box : 0);
 
@@ -7892,6 +8141,9 @@ function next(){
   }
 
   $("ask").textContent = q.question;
+  var ez = $("ease"); ez.innerHTML = ""; ez.hidden = !q.tier || !!(cp && cp.placement);
+  if(!ez.hidden) ez.appendChild(easeControl(q.tier, !!cp, setEase));
+  easeHelp($("help"), q);
   buildControls();
 
   t0 = performance.now();
@@ -8002,7 +8254,10 @@ function submit(raw){
     if(!(q.mode in sess.from)) sess.from[q.mode] = sk.box;
     sess.n++; if(ok) sess.ok++;
   }
-  q.res = srsRecord(sk, ok, secs, q.target, Date.now());
+  q.helped = !!q.asked;
+  if(q.tier && !(cp && cp.placement)){ if(easeWant[q.mode]) easeSet(sk, easeWant[q.mode]); q.step = easeRecord(sk, ok, q.helped, q.tier); delete easeWant[q.mode]; }
+  /* a right answer that took a hint counts as a slow one: it keeps the skill where it is */
+  q.res = srsRecord(sk, ok, q.helped ? Math.max(secs, q.goal + 1) : secs, q.target, Date.now());
   logDay(Math.min(secs, q.target * 3 + 20), 1, ok ? 1 : 0);
   q.xp = gmAnswer(q.mode, wasDue, ok, secs <= q.goal, q.kind === "recall", q.res.ev === "up" ? q.res.box : 0);
   doneAt = Date.now();
@@ -8052,6 +8307,8 @@ function srsLine(){
     d.innerHTML = "<b>Up to " + srsLevel(s) + ", box " + r.box + ".</b> Next review in " + r.days + (r.days === 1 ? " day." : " days.");
   else if(r.ev === "miss")
     d.innerHTML = "<b>" + (s.box || s.lapses ? "Down to box " + s.box : "Not yet") + ".</b> It comes back in two questions, while this is fresh.";
+  else if(r.ev === "slow" && q.helped)
+    d.innerHTML = "Right, with a <b>hint</b>. Answers without one build the run.";
   else if(r.ev === "slow")
     d.innerHTML = "Right, but over the <b>" + r.goal + "s</b> goal for this box. Only answers inside the goal build the run.";
   else if(Date.now() >= s.due)
@@ -8164,6 +8421,10 @@ function drawReveal(ok, said, secs){
   r.appendChild(v);
   if(q.conf === "s" && !ok) r.appendChild(el("div", "srsline miss", "<b>Sure, and wrong.</b> These are the errors that cost most at a table, because nothing makes you stop and check. Read the working below slowly."));
   else if(q.conf === "g" && ok) r.appendChild(el("div", "srsline", "<b>A guess that landed.</b> It counts, but it is not knowledge yet: read why it is right."));
+  if(q.step && q.step.to !== q.step.from){
+    r.appendChild(el("div", "easeline" + (q.step.to > q.step.from ? " up" : ""), easeLine(q.step, cp ? 3 : 0)));
+    if(!cp || q.step.to <= 3) easeMove(document.querySelector("#drillView .table"), q.step.to);
+  }
   r.appendChild(srsLine());
 
   if(q.bar) r.appendChild(gauge(q.bar, !!THRESHOLD_MODES[q.mode]));
@@ -10273,7 +10534,7 @@ function miniFmt(qq, x){
   return Math.abs(x) >= 100 ? Math.round(x).toLocaleString() : String(Math.round(x * 100) / 100);
 }
 function miniQ(box, mode){
-  var qq = GENS[mode]();
+  var qq = easeDrill(mode, easeOf(skills[mode]));
   box.innerHTML = '<h3 class="sech">Try one</h3><p class="trysub">Retrieval beats rereading. Answer before you look: this one is free, untimed, and not scored.</p>';
   var card = el("div", "tryq");
   if(qq.cards) card.appendChild(cardStage(qq.cards));
@@ -10284,6 +10545,7 @@ function miniQ(box, mode){
     card.appendChild(facts);
   }
   card.appendChild(el("div","ask", qq.question));
+  var help = el("div", "easehelp"); easeHelp(help, qq); card.appendChild(help);
   var ctl = el("div","row");
   var out = el("div","tryout");
   function done(ok, said){

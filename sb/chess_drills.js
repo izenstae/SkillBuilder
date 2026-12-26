@@ -15,6 +15,13 @@ function chdPick(a, rnd) { return a[(rnd() * a.length) | 0]; }
 function chdSide(s) { return s.side > 0 ? "White" : "Black"; }
 function chdPos(s, opts) { return Object.assign({ fen: chToFen(s), flip: s.side < 0 }, opts || {}); }
 
+/* the difficulty a question is asked at (src/ease.js): 1 guided to 4 full; a caller that names none gets the full question */
+function chdTier(ctx) { return (ctx && ctx.tier) || 4; }
+/* a position to read: on the lower steps one from the bank of natural games, at full difficulty one from random moves */
+function chdGame(ctx, plies, rnd) { return chdTier(ctx) < 4 && typeof chBankPosition === "function" ? chBankPosition(chdTier(ctx), rnd) : chRandomPosition(plies, rnd); }
+/* one drill asked inside another, at the same step */
+function chdSub(m, ctx) { var q = chdTier(ctx) < 4 && typeof chEaseRaw === "function" ? chEaseRaw(m, ctx) : CH_DRILLS[m].gen(ctx); q.sub = q.sub || m; return q; }
+
 /* a playable middlegame-ish position, not over, with the side to move not in a silly spot */
 function chdPosition(ctx, minPlies, maxPlies, test) {
   var rnd = chdRnd(ctx);
@@ -258,7 +265,7 @@ CH_DRILLS.chfork = { name: "Forks", target: 12, gen: function (ctx) {
     if (built) { var fb = chdSoundForks(built.s, built.forks); if (fb.length) best = { s: built.s, forks: fb }; }
   }
   if (!best) { var s2 = chFromFen("r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1"); best = { s: s2, forks: chdSoundForks(s2, chdFindForks(s2)) }; }
-  if (!best.forks.length) return CH_DRILLS.chbest.gen(ctx);
+  if (!best.forks.length) return chdSub("chbest", ctx);
   var S = best.s, F = best.forks, sans = F.map(function (f) { return chSan(S, f.m); });
   var f0 = F[0];
   return { kind: "move", question: chdSide(S) + " to move. Find the <b>knight fork</b>: one move that attacks two valuable pieces at once.", answer: sans[0], accept: sans, target: 12, board: chdPos(S), elo: 1100,
@@ -369,7 +376,7 @@ CH_DRILLS.chsquare = { name: "The square rule", target: 12, gen: function (ctx) 
     return { kind: "choice", question: "Only kings and this pawn. <b>" + (blackToMove ? "Black" : "White") + " to move.</b> Can the black king catch the pawn before it queens?", options: ["Yes, it catches it", "No, the pawn queens"], answer: catches ? "Yes, it catches it" : "No, the pawn queens", target: 12, board: { fen: chToFen(s), flip: false },
       explain: ["The pawn on " + chName(pawn) + " needs " + (Math.abs(7 - pr) - (pr === 1 ? 1 : 0)) + " moves to queen on " + chName(chSq(pf, 7)) + "; the king on " + chName(king) + " is " + Math.max(Math.abs(kf - pf), Math.abs(kr - 7)) + " king-moves from that square.", "Draw the square whose side runs from the pawn to its queening square. With the pawn to move, the king must already be inside it; with the king to move, stepping inside is enough. In numbers: king-moves to the queening square ≤ pawn-moves to queen, plus one if the king moves first. A pawn on its starting square counts as one rank further on because of the double step."] };
   }
-  return CH_DRILLS.chvalue.gen(ctx);
+  return chdSub("chvalue", ctx);
 } };
 
 /* the opposition: kings on the same file or rank with one square between, and the other side to move */
@@ -385,13 +392,13 @@ CH_DRILLS.chopp = { name: "The opposition", target: 12, gen: function (ctx) {
     return { kind: "square", question: "Kings only, <b>White to move</b>. Click the square that takes the <b>opposition</b> (kings facing, one square between).", answer: chName(opp[0].to), accept: [chName(opp[0].to)], target: 12, board: { fen: chToFen(s), flip: false },
       explain: ["<b>" + chName(opp[0].to) + "</b>: the kings face each other with one square between and Black must move, so Black must give way.", "Opposition = same file or rank, one square apart, the other side to move. In king-and-pawn endings it decides whether the king gets through. Legal king moves here: " + all.join(", ") + "."] };
   }
-  return CH_DRILLS.chsquare.gen(ctx);
+  return chdSub("chsquare", ctx);
 } };
 
 CH_DRILLS.chelo = { name: "Elo", target: 20, gen: function (ctx) {
   var rnd = chdRnd(ctx), ra = 800 + 50 * ((rnd() * 30) | 0), rb = ra + 25 * (((rnd() * 25) | 0) - 12);
   var E = 1 / (1 + Math.pow(10, (rb - ra) / 400));
-  if (rnd() < 0.5) return { kind: "num", question: "You are rated <b>" + ra + "</b>, your opponent <b>" + rb + "</b>. What is your expected score (0 to 1)? Within 0.02.", answer: Math.round(E * 100) / 100, tol: 0.02, target: 20, unit: "", explain: ["E = 1 / (1 + 10^((" + rb + " − " + ra + ") / 400)) = " + E.toFixed(3) + ".", "A 100-point gap is about 64/36; 200 points about 76/24; 400 points about 91/9."] };
+  if (rnd() < 0.5) return { kind: "num", question: "You are rated <b>" + ra + "</b>, your opponent <b>" + rb + "</b>. What is your expected score (0 to 1)? Within 0.02.", answer: Math.round(E * 100) / 100, tol: 0.02, max: 1, target: 20, unit: "", explain: ["E = 1 / (1 + 10^((" + rb + " − " + ra + ") / 400)) = " + E.toFixed(3) + ".", "A 100-point gap is about 64/36; 200 points about 76/24; 400 points about 91/9."] };
   var K = 20, S = chdPick([1, 0.5, 0], rnd), d = K * (S - E);
   return { kind: "num", question: "You are rated <b>" + ra + "</b>, your opponent <b>" + rb + "</b>, K = 20. You " + (S === 1 ? "win" : S === 0.5 ? "draw" : "lose") + ". How many rating points do you gain (negative if you lose points)? Within 1.", answer: Math.round(d * 10) / 10, tol: 1, target: 20, explain: ["Expected score E = " + E.toFixed(3) + ". Change = K × (S − E) = 20 × (" + S + " − " + E.toFixed(3) + ") = " + d.toFixed(1) + ".", "You gain more for beating a stronger player and lose less for losing to one. That is the whole system."] };
 } };
@@ -403,7 +410,7 @@ CH_DRILLS.chwp = { name: "Evals to odds", target: 15, gen: function (ctx) {
 } };
 
 CH_DRILLS.chopen = { name: "Openings", target: 10, gen: function (ctx) {
-  var rnd = chdRnd(ctx), o = chdPick(CH_OPENINGS, rnd), others = lgShuffle(CH_OPENINGS.filter(function (x) { return x !== o; }).slice(), rnd).slice(0, 3);
+  var rnd = chdRnd(ctx), book = chdTier(ctx) <= 2 ? CH_OPENINGS.slice(0, 9) : CH_OPENINGS, o = chdPick(book, rnd), others = lgShuffle(book.filter(function (x) { return x !== o; }).slice(), rnd).slice(0, 3);
   var s = chStart(); o[0].split(/\s+/).forEach(function (tok) { var san = tok.replace(/^\d+\./, ""); if (!san) return; var m = chParseSan(s, san); if (m) chMake(s, m); });
   return { kind: "choice", question: "<b>" + o[0] + "</b>. Which opening is this?", options: lgShuffle([o[1]].concat(others.map(function (x) { return x[1]; })), rnd), answer: o[1], target: 10, board: { fen: chToFen(s), flip: false }, explain: ["<b>" + o[1] + "</b>: " + o[2]] };
 } };
@@ -563,7 +570,7 @@ CH_DRILLS.chline = { name: "Pins, skewers, discoveries", target: 20, gen: functi
   /* one in four: spot the pinned piece in a game position (an exact property, no engine needed) */
   if (pick < 0.25) {
     for (var t = 0; t < 80; t++) {
-      var s = chRandomPosition(14 + ((rnd() * 40) | 0), rnd);
+      var s = chdGame(ctx, 14 + ((rnd() * 40) | 0), rnd);
       if (chStatus(s) === "checkmate" || chStatus(s) === "stalemate") continue;
       var side = rnd() < 0.5 ? 1 : -1, pins = chdPinned(s, side);
       if (!pins.length) { side = -side; pins = chdPinned(s, side); }
@@ -618,7 +625,7 @@ function chdBuildBackRank(rnd, two) {
   return null;
 }
 CH_DRILLS.chbackrank = { name: "Back-rank mates", target: 20, gen: function (ctx) {
-  var rnd = chdRnd(ctx), two = rnd() < 0.45, got = chdBuildBackRank(rnd, two) || chdBuildBackRank(rnd, false);
+  var rnd = chdRnd(ctx), two = rnd() < 0.45 && chdTier(ctx) > 2, got = chdBuildBackRank(rnd, two) || chdBuildBackRank(rnd, false);
   if (!got) { var s = chFromFen(CH_MATE1[0][0]); got = { s: s, accept: chMatingMoves(s).map(function (m) { return chSan(s, m); }), n: 1 }; }
   var S = got.s;
   return { kind: "move", question: chdSide(S) + " to move. " + (got.n === 1 ? "<b>Mate in one</b> on the back rank." : "<b>Mate in two</b>: the back rank has one defender. Play the first move."), answer: got.accept[0], accept: got.accept, target: got.n === 1 ? 12 : 30, board: chdPos(S), elo: got.n === 1 ? 1000 : 1300,
@@ -639,7 +646,8 @@ function chdBareMate(rnd, piece) {
   return null;
 }
 CH_DRILLS.chbasicmate = { name: "Basic mates", target: 20, gen: function (ctx) {
-  var rnd = chdRnd(ctx), pick = rnd(), piece = rnd() < 0.55 ? CH_Q : CH_R, nm = piece === CH_Q ? "queen" : "rook";
+  var rnd = chdRnd(ctx), pick = rnd(), piece = rnd() < 0.55 ? CH_Q : CH_R, nm = piece === CH_Q ? "queen" : "rook", plain = chdTier(ctx) <= 2;
+  if (chdTier(ctx) === 1) pick = 0.3 + 0.7 * pick;   /* the stalemate trap waits for the second step, mate in two for the third */
   if (pick < 0.3) {
     /* the stalemate trap: which of four moves leaves the lone king no move and no check? */
     for (var t = 0; t < 300; t++) {
@@ -668,19 +676,19 @@ CH_DRILLS.chbasicmate = { name: "Basic mates", target: 20, gen: function (ctx) {
   for (t = 0; t < 400; t++) {
     var s3 = chdBareMate(rnd, piece); if (!s3) continue;
     var mm = chMatingMoves(s3);
-    if (mm.length && rnd() < 0.5) return { kind: "move", question: chdSide(s3) + " to move. King and " + nm + ": <b>mate in one</b>.", answer: chSan(s3, mm[0]), accept: mm.map(function (m) { return chSan(s3, m); }), target: 12, board: chdPos(s3), elo: 900,
+    if (mm.length && (plain || rnd() < 0.5)) return { kind: "move", question: chdSide(s3) + " to move. King and " + nm + ": <b>mate in one</b>.", answer: chSan(s3, mm[0]), accept: mm.map(function (m) { return chSan(s3, m); }), target: 12, board: chdPos(s3), elo: 900,
       explain: ["<b>" + chSan(s3, mm[0]) + "</b>.", piece === CH_Q ? "The queen mates on the edge, protected by the king or from a distance with the king taking the escape squares." : "The rook checks along the edge while your king faces the enemy king (opposition): the king has nowhere to go."] };
-    if (mm.length) continue;
+    if (mm.length || plain) continue;
     var f2 = chdMate2Firsts(s3);
     if (f2.length && f2.length <= 6) return { kind: "move", question: chdSide(s3) + " to move. King and " + nm + ": <b>mate in two</b>. Play the first move.", answer: f2[0], accept: f2, target: 30, board: chdPos(s3), elo: 1150,
       explain: ["<b>" + f2[0] + "</b>" + (f2.length > 1 ? " (also " + f2.slice(1).join(", ") + ")" : "") + ".", "Often the first move is quiet: it takes the last squares away without stalemate, and the mate follows. Check that the lone king has exactly the moves you expect."] };
   }
-  return CH_DRILLS.chmate1.gen(ctx);
+  return chdSub("chmate1", ctx);
 } };
 
 /* ---- rook endings: Lucena and Philidor, every answer checked by Stockfish at depth 30 (see CH_ROOKEND) ---- */
 CH_DRILLS.chrookend = { name: "Lucena and Philidor", target: 25, gen: function (ctx) {
-  var rnd = chdRnd(ctx), e = chdPick(CH_ROOKEND, rnd), s = chFromFen(e.fen);
+  var rnd = chdRnd(ctx), T = chdTier(ctx), e = chdPick(CH_ROOKEND.filter(function (x) { return T > 2 || x.kind === "result" || (T === 2 && x.kind === "drop"); }), rnd), s = chFromFen(e.fen);
   if (e.kind === "result") return { kind: "choice", question: chdSide(s) + " to move. With best play, is this a <b>win</b> for the side with the pawn, or a <b>draw</b>?", options: ["Win", "Draw"], answer: e.answer, target: 20, board: chdPos(s, { flip: false }),
     explain: [e.answer === "Win" ? "<b>Win.</b> The attacking king stands in front of its pawn on the seventh and the defending king is cut off: the Lucena position. The rook builds a bridge on the fourth rank and the pawn queens." : "<b>Draw.</b> The defending king is in front of the pawn: the Philidor position. The rook holds the third rank, then checks from behind once the pawn advances.", "The first question in every rook ending: where is the defending king? In front of the pawn, a draw; cut off from it, usually a win."] };
   var drop = e.kind === "drop";
@@ -700,7 +708,7 @@ CH_DRILLS.chdevelop = { name: "Opening principles", target: 15, gen: function (c
   var rnd = chdRnd(ctx);
   for (var t = 0; t < 40; t++) {
     var o = chdPick(CH_OPENINGS, rnd), toks = o[0].split(/\s+/).map(function (x) { return x.replace(/^\d+\./, ""); }).filter(Boolean);
-    var n = 1 + ((rnd() * toks.length) | 0), s = chStart();
+    var n = 1 + ((rnd() * (chdTier(ctx) <= 2 ? Math.min(3, toks.length) : toks.length)) | 0), s = chStart();
     for (var i = 0; i < n; i++) { var m = chParseSan(s, toks[i]); if (m) chMake(s, m); }
     var sc = chScoreMoves(s, 3, 30000), best = sc[0].score;
     var good = sc.filter(function (x) { return chdPrincipled(s, x.move) && best - x.score <= 60; });
@@ -709,7 +717,7 @@ CH_DRILLS.chdevelop = { name: "Opening principles", target: 15, gen: function (c
     return { kind: "move", question: "After <b>" + line + "</b>, " + chdSide(s) + " to move. Play a move that follows the <b>opening principles</b>: develop a knight or bishop, move the d- or e-pawn, or castle, without losing material.", answer: good[0].san, accept: good.map(function (x) { return x.san; }), target: 15, board: chdPos(s),
       explain: ["Good here: " + good.map(function (x) { return "<b>" + x.san + "</b> (" + chdPrincipled(s, x.move) + ")"; }).join(", ") + ".", "Not now: moving a developed piece again, an early queen trip, a rim pawn. Every principled move above was checked by the engine not to drop material."] };
   }
-  return CH_DRILLS.chopen.gen(ctx);
+  return chdSub("chopen", ctx);
 } };
 
 /* ---- pawn structure: exact definitions ---- */
@@ -726,7 +734,7 @@ var CH_PAWN_DEF = {
 CH_DRILLS.chpawns = { name: "Pawn structure", target: 12, gen: function (ctx) {
   var rnd = chdRnd(ctx), kind = chdPick(["isolated", "doubled", "passed", "passed", "islands"], rnd);
   for (var t = 0; t < 200; t++) {
-    var s = chRandomPosition(20 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, nm = side > 0 ? "White" : "Black";
+    var s = chdGame(ctx, 20 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, nm = side > 0 ? "White" : "Black";
     if (chdPawns(s, side).length < 3) continue;
     if (kind === "islands") {
       var n = chdIslands(s, side);
@@ -739,7 +747,7 @@ CH_DRILLS.chpawns = { name: "Pawn structure", target: 12, gen: function (ctx) {
     return { kind: "square", question: "Click " + D[1].replace("a <b>", "a <b>") + " of <b>" + nm + "</b>.", answer: names[0], accept: names, target: 12, board: chdPos(s, { flip: false }),
       explain: [nm + "'s " + kind + " pawn" + (names.length > 1 ? "s: " : ": ") + "<b>" + names.join(", ") + "</b>.", D[2]] };
   }
-  return CH_DRILLS.chmat.gen(ctx);
+  return chdSub("chmat", ctx);
 } };
 
 /* ---- good and bad pieces: open files, outposts, good and bad bishops ---- */
@@ -761,7 +769,7 @@ CH_DRILLS.chpiece = { name: "Good and bad pieces", target: 15, gen: function (ct
   if (pick < 0.35) {
     /* rooks to the open file */
     for (var t = 0; t < 120; t++) {
-      var s = chRandomPosition(24 + ((rnd() * 50) | 0), rnd); if (chStatus(s) !== "") continue;
+      var s = chdGame(ctx, 24 + ((rnd() * 50) | 0), rnd); if (chStatus(s) !== "") continue;
       var open = chdOpenFiles(s); if (!open.length || open.length > 3) continue;
       var rooks = chLegal(s).filter(function (m) { return Math.abs(m.piece) === CH_R && open.indexOf(chFile(m.to)) >= 0 && open.indexOf(chFile(m.from)) < 0; });
       if (!rooks.length) continue;
@@ -775,7 +783,7 @@ CH_DRILLS.chpiece = { name: "Good and bad pieces", target: 15, gen: function (ct
   if (pick < 0.7) {
     /* outposts */
     for (t = 0; t < 200; t++) {
-      var s2 = chRandomPosition(16 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, op = chdOutposts(s2, side);
+      var s2 = chdGame(ctx, 16 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, op = chdOutposts(s2, side);
       if (!op.length || op.length > 6) continue;
       var nm = side > 0 ? "White" : "Black";
       return { kind: "square", question: "Click an <b>outpost</b> for " + nm + "'s knight: a square in the enemy half, defended by " + nm + "'s pawn, that no enemy pawn can ever attack.", answer: chName(op[0]), accept: op.map(chName), target: 15, board: chdPos(s2, { flip: false }),
@@ -804,7 +812,7 @@ CH_DRILLS.chpiece = { name: "Good and bad pieces", target: 15, gen: function (ct
     return { kind: "choice", question: "Is " + nm2 + "'s bishop on " + chName(bsq) + " a <b>good</b> or a <b>bad</b> bishop?", options: ["Good bishop", "Bad bishop"], answer: isBad ? "Bad bishop" : "Good bishop", target: 10, board: chdPos(s3, { flip: false }),
       explain: [on + " of " + nm2 + "'s " + P.length + " pawns stand on " + (col ? "light" : "dark") + " squares, the bishop's colour: " + (isBad ? "it is hemmed in by its own pawns, a 'tall pawn'." : "the pawns leave its diagonals open."), "Put your pawns on the opposite colour from your bishop; against a bad bishop, fix the pawns where they are."] };
   }
-  return CH_DRILLS.chpawns.gen(ctx);
+  return chdSub("chpawns", ctx);
 } };
 
 /* ---- Nimzowitsch: blockade the passed pawn, attack the chain at its base ---- */
@@ -821,7 +829,7 @@ function chdChainBases(s, side) {
 CH_DRILLS.chnimzo = { name: "Blockade and the chain", target: 12, gen: function (ctx) {
   var rnd = chdRnd(ctx), blockade = rnd() < 0.55;
   for (var t = 0; t < 200; t++) {
-    var s = chRandomPosition(20 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, nm = side > 0 ? "White" : "Black", them = side > 0 ? "Black" : "White";
+    var s = chdGame(ctx, 20 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, nm = side > 0 ? "White" : "Black", them = side > 0 ? "Black" : "White";
     if (blockade) {
       var passed = chdPassed(s, -side).filter(function (a) { var r = chRank(a) + (-side); return r >= 0 && r <= 7; });
       if (!passed.length) continue;
@@ -834,7 +842,7 @@ CH_DRILLS.chnimzo = { name: "Blockade and the chain", target: 12, gen: function 
     return { kind: "square", question: "Click the <b>base</b> of a " + them + " pawn chain: the rearmost pawn of a diagonal chain, the point " + nm + " should attack.", answer: chName(bases[0]), accept: bases.map(chName), target: 12, board: chdPos(s, { flip: false }),
       explain: [them + "'s chain base" + (bases.length > 1 ? "s" : "") + ": <b>" + bases.map(chName).join(", ") + "</b>.", "Every pawn in a chain is defended by the one diagonally behind it, except the base. Attack the base with a pawn break and the whole chain loses its support."] };
   }
-  return CH_DRILLS.chpawns.gen(ctx);
+  return chdSub("chpawns", ctx);
 } };
 
 /* ---- Silman's imbalances: what is different between the two sides ---- */
@@ -842,7 +850,7 @@ CH_DRILLS.chimbalance = { name: "Imbalances", target: 12, gen: function (ctx) {
   var rnd = chdRnd(ctx), kind = chdPick(["pair", "passed", "islands", "material"], rnd);
   var opts = ["White", "Black", "Neither"];
   for (var t = 0; t < 200; t++) {
-    var s = chRandomPosition(20 + ((rnd() * 60) | 0), rnd), w, b, ans, q, why;
+    var s = chdGame(ctx, 20 + ((rnd() * 60) | 0), rnd), w, b, ans, q, why;
     if (kind === "pair") {
       var bish = function (side) { var cs = chPieces(s).filter(function (p) { return p.kind === CH_B && p.side === side; }).map(function (p) { return (chFile(p.sq) + chRank(p.sq)) % 2; }); return cs.indexOf(0) >= 0 && cs.indexOf(1) >= 0; };
       w = bish(1); b = bish(-1); ans = w && !b ? "White" : b && !w ? "Black" : "Neither";
@@ -860,7 +868,7 @@ CH_DRILLS.chimbalance = { name: "Imbalances", target: 12, gen: function (ctx) {
     if (ans === "Neither" && rnd() < 0.7) continue;
     return { kind: "choice", question: q, options: opts, answer: ans, target: 12, board: chdPos(s, { flip: false }), explain: ["<b>" + ans + "</b>.", why] };
   }
-  return CH_DRILLS.chmat.gen(ctx);
+  return chdSub("chmat", ctx);
 } };
 
 /* ---- the blunder check: is this candidate safe, or does it lose material to a forcing reply? ---- */
@@ -883,30 +891,30 @@ CH_DRILLS.chblunder = { name: "Blunder check", target: 25, gen: function (ctx) {
     return { kind: "choice", question: chdSide(s) + " to move. You are about to play <b>" + san + "</b> (marked). Blunder check: is it <b>safe</b> (within half a pawn of the best move) or a <b>blunder</b> (losing 2.5 pawns or more)?", options: ["Safe", "Blunder"], answer: wantBad ? "Blunder" : "Safe", target: 25, board: chdPos(s, { mark: [chName(m.from), chName(m.to)] }),
       explain: [wantBad ? "<b>Blunder.</b> " + (c.reply ? "After " + san + ", <b>" + c.reply + "</b> is the punishing reply" : "It loses material") + "; the engine rates it about " + (loss / 100).toFixed(1) + " pawns worse than " + bestSan + "." : "<b>Safe.</b> " + san + " is within " + (loss / 100).toFixed(1) + " pawns of the engine's best" + (bestSan !== san ? " (" + bestSan + ")" : "") + (c.reply ? "; the main reply, " + c.reply + ", wins nothing." : "."), "Before you touch a piece: what are their checks, captures and threats after my move? Look at every piece the move leaves unguarded and every line it opens."] };
   }
-  return CH_DRILLS.chbest.gen(ctx);
+  return chdSub("chbest", ctx);
 } };
 
 /* ---- CCT: count the forcing moves ---- */
 CH_DRILLS.chcct = { name: "Checks, captures, threats", target: 20, gen: function (ctx) {
   var rnd = chdRnd(ctx), what = rnd() < 0.5 ? "checks" : "captures";
   for (var t = 0; t < 100; t++) {
-    var s = chRandomPosition(14 + ((rnd() * 50) | 0), rnd); if (chStatus(s) !== "") continue;
+    var s = chdGame(ctx, 14 + ((rnd() * 50) | 0), rnd); if (chStatus(s) !== "") continue;
     var ms = chLegal(s), hits = ms.filter(function (m) { if (what === "captures") return !!m.cap; chMake(s, m); var c = chInCheck(s); chUnmake(s); return c; });
     if (!hits.length && rnd() < 0.7) continue;
     var sans = hits.map(function (m) { return chSan(s, m); });
     return { kind: "num", question: chdSide(s) + " to move. How many legal <b>" + what + "</b> does " + chdSide(s) + " have?", answer: sans.length, tol: 0, target: 20, board: chdPos(s),
       explain: ["<b>" + sans.length + "</b>" + (sans.length ? ": " + sans.join(", ") : "") + ".", "The candidate list starts with the forcing moves: every check, every capture, then every threat, for both sides. List them all before calculating any; the move you never list is the one that loses the game."] };
   }
-  return CH_DRILLS.chmat.gen(ctx);
+  return chdSub("chmat", ctx);
 } };
 
 /* ---- mixtures for the book lessons ---- */
 CH_DRILLS.chtactics = { name: "Tactics by theme", target: 20, gen: function (ctx) {
-  var m = chdPick(["chfork", "chline", "chline", "chbackrank", "chmate1"], chdRnd(ctx)), q = CH_DRILLS[m].gen(ctx);
+  var m = chdPick(chdTier(ctx) === 1 ? ["chfork", "chbackrank", "chmate1"] : ["chfork", "chline", "chline", "chbackrank", "chmate1"], chdRnd(ctx)), q = chdSub(m, ctx);
   q.question = "<small>" + CH_DRILLS[m].name + "</small> " + q.question; return q;
 } };
 CH_DRILLS.chendgame = { name: "Endgame technique", target: 20, gen: function (ctx) {
-  var m = chdPick(["chsquare", "chopp", "chbasicmate", "chrookend", "chrookend"], chdRnd(ctx)); return CH_DRILLS[m].gen(ctx);
+  var m = chdPick(chdTier(ctx) === 1 ? ["chsquare", "chopp", "chbasicmate"] : ["chsquare", "chopp", "chbasicmate", "chrookend", "chrookend"], chdRnd(ctx)); return chdSub(m, ctx);
 } };
 
 /* ============================================================

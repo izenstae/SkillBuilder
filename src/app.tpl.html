@@ -600,6 +600,17 @@ table.labTbl tr.bluff td:first-child{color:var(--bone); opacity:.85}
 .howsrs ol{margin:10px 0 0 18px} .howsrs li{margin-bottom:8px} .howsrs b{color:var(--bone)}
 .srsline{font-family:var(--sans); font-size:12.5px; color:var(--dim); margin:-4px 0 12px}
 .srsline b{color:var(--bone)} .srsline.up b{color:var(--green)} .srsline.miss b{color:var(--red)}
+/* ---- how hard a drill asks (ease_ui.js) ---- */
+.table,.tryq{--ez:var(--gold); --ez-on:#150f02; --ez-ink:var(--bone); --ez-dim:var(--faint); --ez-soft:var(--raise)}
+.ease{display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:8px 16px 2px}
+.ease button{font-family:var(--sans); font-size:14px; font-weight:650; min-height:44px; padding:14px 4px 6px; border:0; background:none; color:var(--ez-dim); cursor:pointer; position:relative; transition:color .2s}
+.ease button:before{content:""; position:absolute; left:0; right:0; top:4px; height:8px; border-radius:4px; background:var(--ez-soft); transition:background-color .3s} .ease button.in:before{background:var(--ez)}
+.ease button.on{color:var(--ez-ink)} .ease button:hover:not(:disabled){color:var(--ez-ink)} .ease button:disabled{cursor:default} .ease button:focus-visible{outline:2px solid var(--ez); outline-offset:-2px; border-radius:8px}
+.ease button.pop:before{animation:easepop .6s cubic-bezier(.3,1.7,.5,1)} @keyframes easepop{0%{transform:scaleX(0); transform-origin:left} 60%{transform:scaleY(1.9)}}
+.easehelp{margin:0 0 18px; padding:12px 16px; border-radius:4px; background:var(--ez-soft); color:var(--ez-ink); font-family:var(--sans); font-size:14px; line-height:1.45; max-width:44em} .easehelp p{margin:0} .easehelp p+p{margin-top:6px}
+.easehint{font:inherit; font-weight:650; min-height:44px; padding:6px 14px; border:0; border-radius:10px; background:var(--ez); color:var(--ez-on); cursor:pointer} .easehelp p+.easehint{margin-top:10px} .easehelp:has(> .easehint:first-child){background:none; padding:0}
+.easeline{margin:10px 0; padding:12px 16px; border-radius:4px; background:var(--ez-soft); color:var(--ez-ink)} .easeline.up{background:var(--ez); color:var(--ez-on); animation:easepopin .5s cubic-bezier(.3,1.7,.5,1)} @keyframes easepopin{from{transform:scale(.85); opacity:0}}
+@media(prefers-reduced-motion:reduce){ .ease button.pop:before,.easeline.up{animation:none} }
 .recall{font-family:var(--sans); font-size:15px; line-height:1.6; color:var(--bone); border-left:3px solid var(--gold); padding:10px 14px; margin-top:12px; background:var(--raise); border-radius:0 4px 4px 0}
 
 .savetag{font-size:11px; color:var(--dim)}
@@ -1167,11 +1178,13 @@ table.pevt{width:100%; border-collapse:collapse; font-size:13px; margin-bottom:1
       <div class="eyebrow" id="eyebrow">ready</div>
       <div class="clock" id="clock"><b>0.0</b>s</div>
     </div>
+    <div id="ease" hidden></div>
     <div class="decay"><i id="decay"></i></div>
 
     <div class="body">
       <div id="stage"></div>
       <div class="ask" id="ask"></div>
+      <div class="easehelp" id="help" hidden></div>
       <div class="row" id="controls"></div>
       <div class="hint" id="hint"></div>
     </div>
@@ -1525,6 +1538,21 @@ function tick(){
   raf = requestAnimationFrame(tick);
 }
 
+/* ---- how hard: the drill's own step (ease.js). The placement test asks at full difficulty, a checkpoint never does ---- */
+function easeAt(mode){
+  if(cp && cp.placement) return EASE_TOP;
+  var lv = easeWant[mode] || easeOf(skills[mode]);
+  return cp ? Math.min(3, lv) : lv;
+}
+var askAgain = null;              /* a drill to ask next, after its difficulty was changed by hand */
+function setEase(n){
+  var m = q.mode, s = skills[m];
+  easeWant[m] = n; if(s){ easeSet(s, n); saveSoon(); }
+  askAgain = m;
+  if(answered && q.confPending) easeMove(document.querySelector("#drillView .table"), n);
+  else next();
+}
+
 /* ---- render a question ---- */
 function next(){
   var now = Date.now();
@@ -1537,13 +1565,15 @@ function next(){
     var stageN = lessonById(cp.id).layer;
     var pool = cp.mode !== "mixed" ? [cp.mode] : ORDER.filter(function(m){ return MODE_LAYER[m] === stageN; });
     mode = pool[(Math.random() * pool.length) | 0];
+  } else if(askAgain){
+    mode = askAgain; askAgain = null;
   } else {
     ctx = sess ? sess.ctx : freeCtx;
     srsTickRetry(ctx);
     mode = srsPick(sess ? sess.pool : ORDER.filter(function(m){ return active[m]; }), skills, now, ctx);
     ctx.last = mode;
   }
-  q = RULES[mode] ? ruleCard(mode) : GENS[mode]();
+  q = RULES[mode] ? ruleCard(mode) : easeDrill(mode, easeAt(mode));
   q.mode = mode;
   q.goal = srsGoal(q.target, skills[mode] ? skills[mode].box : 0);
 
@@ -1568,6 +1598,9 @@ function next(){
   }
 
   $("ask").textContent = q.question;
+  var ez = $("ease"); ez.innerHTML = ""; ez.hidden = !q.tier || !!(cp && cp.placement);
+  if(!ez.hidden) ez.appendChild(easeControl(q.tier, !!cp, setEase));
+  easeHelp($("help"), q);
   buildControls();
 
   t0 = performance.now();
@@ -1678,7 +1711,10 @@ function submit(raw){
     if(!(q.mode in sess.from)) sess.from[q.mode] = sk.box;
     sess.n++; if(ok) sess.ok++;
   }
-  q.res = srsRecord(sk, ok, secs, q.target, Date.now());
+  q.helped = !!q.asked;
+  if(q.tier && !(cp && cp.placement)){ if(easeWant[q.mode]) easeSet(sk, easeWant[q.mode]); q.step = easeRecord(sk, ok, q.helped, q.tier); delete easeWant[q.mode]; }
+  /* a right answer that took a hint counts as a slow one: it keeps the skill where it is */
+  q.res = srsRecord(sk, ok, q.helped ? Math.max(secs, q.goal + 1) : secs, q.target, Date.now());
   logDay(Math.min(secs, q.target * 3 + 20), 1, ok ? 1 : 0);
   q.xp = gmAnswer(q.mode, wasDue, ok, secs <= q.goal, q.kind === "recall", q.res.ev === "up" ? q.res.box : 0);
   doneAt = Date.now();
@@ -1728,6 +1764,8 @@ function srsLine(){
     d.innerHTML = "<b>Up to " + srsLevel(s) + ", box " + r.box + ".</b> Next review in " + r.days + (r.days === 1 ? " day." : " days.");
   else if(r.ev === "miss")
     d.innerHTML = "<b>" + (s.box || s.lapses ? "Down to box " + s.box : "Not yet") + ".</b> It comes back in two questions, while this is fresh.";
+  else if(r.ev === "slow" && q.helped)
+    d.innerHTML = "Right, with a <b>hint</b>. Answers without one build the run.";
   else if(r.ev === "slow")
     d.innerHTML = "Right, but over the <b>" + r.goal + "s</b> goal for this box. Only answers inside the goal build the run.";
   else if(Date.now() >= s.due)
@@ -1840,6 +1878,10 @@ function drawReveal(ok, said, secs){
   r.appendChild(v);
   if(q.conf === "s" && !ok) r.appendChild(el("div", "srsline miss", "<b>Sure, and wrong.</b> These are the errors that cost most at a table, because nothing makes you stop and check. Read the working below slowly."));
   else if(q.conf === "g" && ok) r.appendChild(el("div", "srsline", "<b>A guess that landed.</b> It counts, but it is not knowledge yet: read why it is right."));
+  if(q.step && q.step.to !== q.step.from){
+    r.appendChild(el("div", "easeline" + (q.step.to > q.step.from ? " up" : ""), easeLine(q.step, cp ? 3 : 0)));
+    if(!cp || q.step.to <= 3) easeMove(document.querySelector("#drillView .table"), q.step.to);
+  }
   r.appendChild(srsLine());
 
   if(q.bar) r.appendChild(gauge(q.bar, !!THRESHOLD_MODES[q.mode]));
@@ -3949,7 +3991,7 @@ function miniFmt(qq, x){
   return Math.abs(x) >= 100 ? Math.round(x).toLocaleString() : String(Math.round(x * 100) / 100);
 }
 function miniQ(box, mode){
-  var qq = GENS[mode]();
+  var qq = easeDrill(mode, easeOf(skills[mode]));
   box.innerHTML = '<h3 class="sech">Try one</h3><p class="trysub">Retrieval beats rereading. Answer before you look: this one is free, untimed, and not scored.</p>';
   var card = el("div", "tryq");
   if(qq.cards) card.appendChild(cardStage(qq.cards));
@@ -3960,6 +4002,7 @@ function miniQ(box, mode){
     card.appendChild(facts);
   }
   card.appendChild(el("div","ask", qq.question));
+  var help = el("div", "easehelp"); easeHelp(help, qq); card.appendChild(help);
   var ctl = el("div","row");
   var out = el("div","tryout");
   function done(ok, said){

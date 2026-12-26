@@ -68,6 +68,23 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     if (await page.evaluate(() => !!q.confPending)) { await page.evaluate(() => { document.querySelectorAll("#reveal .confq button")[1].focus(); }); await page.keyboard.press("Enter"); await page.waitForTimeout(80); ok(await page.evaluate(() => q.conf === "f" && !q.confPending), "Enter on a focused confidence button picks it"); }
   } else ok(false, "no choice question reached for the Enter check");
   await page.evaluate(() => { cp = null; sess = null; });
+  /* difficulty: a new drill opens guided, a tap changes it, a hint opens, three right step up, and a record from before keeps its schedule */
+  const drillOne = async (m) => { await page.evaluate(m => { cp = null; sess = null; freeSel.course = "chess"; freeSel.modes = { [m]: 1 }; goDrill(); }, m); await page.waitForTimeout(150); };
+  await drillOne("chbest");
+  ok(await page.evaluate(() => q.tier === 1 && !document.getElementById("ease").hidden && document.querySelector(".ease .on").textContent === "Guided" && !document.querySelector(".easehint") && document.querySelectorAll("#stage .sq.mark").length > 0), "a new drill opens guided, with its help showing");
+  await page.click('.ease button[data-ease="3"]'); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => q.tier === 3 && q.skill === "chess:chbest" && !skills["chess:chbest"] && !!document.querySelector(".easehint")), "a tap asks the same drill at Medium and makes no record by itself");
+  await page.click(".easehint"); ok(await page.evaluate(() => q.asked === 1 && document.querySelectorAll("#help p").length === 1), "a hint opens");
+  await page.evaluate(() => { submit(q.answer); if (q.confPending) pickConfidence("f"); });
+  ok(await page.evaluate(() => q.res.ev === "slow" && skills["chess:chbest"].lv === 3 && skills["chess:chbest"].run === 0), "a hinted answer is right but does not build the run");
+  await page.click('.ease button[data-ease="1"]'); await page.waitForTimeout(100);
+  for (let i = 0; i < 3; i++) { await page.evaluate(() => { submit(q.answer); if (q.confPending) pickConfidence("f"); }); if (i < 2) { await page.evaluate(() => advance()); await page.waitForTimeout(60); } }
+  ok(await page.evaluate(() => skills["chess:chbest"].lv === 2 && !!document.querySelector("#reveal .easeline.up")), "three right in a row step up to Easy");
+  const oldRec = { box: 4, due: Date.now() + 9e8, run: 1, n: 30, ok: 28, lapses: 1, last: Date.now() - 1e6, secs: 200, hist: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5] };
+  await page.evaluate(r => { skills["chess:chfork"] = Object.assign({}, r); }, oldRec); await drillOne("chfork");
+  ok(await page.evaluate(r => { const s = skills["chess:chfork"]; return q.tier === 4 && s.box === r.box && s.due === r.due && s.n === r.n; }, oldRec), "a well-known drill from before opens at full difficulty with its schedule untouched");
+  await page.evaluate(() => { delete skills["chess:chfork"]; delete skills["chess:chbest"]; });
+  await drillOne("chvalue"); ok(await page.evaluate(() => document.getElementById("ease").hidden), "a drill without steps shows no control");
   /* a vocabulary checkpoint in Hebrew */
   await go("#/c/he/learn/he_v1"); await page.click("text=Start checkpoint"); await page.waitForTimeout(200);
   for (let i = 0; i < 40; i++) { const st = await page.evaluate(() => ({ cp: !!cp, answered, done: !document.querySelector(".cpdone").hidden })); if (st.done || !st.cp) break; if (st.answered) { await page.evaluate(() => advance()); await page.waitForTimeout(60); continue; } await page.evaluate(() => submit(q.answer)); await page.waitForTimeout(60); if (await page.evaluate(() => !!(q && q.confPending))) await page.evaluate(() => pickConfidence("f")); }

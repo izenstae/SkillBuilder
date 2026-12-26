@@ -575,6 +575,18 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 .badge{font-size:19px; font-weight:800; font-stretch:112%; padding:7px 16px; border-radius:12px} .badge.ok{animation:popin .45s var(--pop)} .badge.no{animation:shake .4s} @keyframes shake{20%,60%{transform:translateX(-7px)} 40%,80%{transform:translateX(7px)}}
 .srsline.up,.srsline.miss{border:0} .srsline{border:0; border-radius:12px; padding:11px 14px} .srsline.up{background:var(--tint-green)} .srsline.miss{background:var(--tint-red)} .expl{border:0; padding:0} .cpdone{border:0; border-radius:26px; padding:48px 24px; background:var(--card); animation:rise .4s var(--out)} .cpdone h3{font-size:46px; font-weight:850; font-stretch:118%} .recall{border:0; border-radius:16px; padding:18px 20px}
 .skrow.head{border-bottom-color:var(--rule)} .mbar{height:12px} .mbar i{border-radius:3px}
+/* how hard a drill asks (src/ease_ui.js) */
+.table,.tryq,.trycard,.panel{--ez:var(--tc); --ez-on:var(--on); --ez-ink:var(--ink); --ez-dim:var(--ink3); --ez-soft:color-mix(in srgb, var(--tc) 16%, var(--card))}
+.ease{display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:10px 26px 6px}
+.ease button{font:inherit; font-size:14px; font-weight:650; min-height:44px; padding:14px 4px 6px; border:0; background:none; color:var(--ez-dim); cursor:pointer; position:relative; transition:color .2s}
+.ease button:before{content:""; position:absolute; left:0; right:0; top:4px; height:8px; border-radius:4px; background:var(--ez-soft); transition:background-color .3s} .ease button.in:before{background:var(--ez)}
+.ease button.on{color:var(--ez-ink)} .ease button:hover:not(:disabled){color:var(--ez-ink)} .ease button:disabled{cursor:default} .ease button:focus-visible{outline:2px solid var(--ez); outline-offset:-2px; border-radius:8px}
+.ease button.pop:before{animation:easepop .6s cubic-bezier(.3,1.7,.5,1)} @keyframes easepop{0%{transform:scaleX(0); transform-origin:left} 60%{transform:scaleY(1.9)}}
+.easehelp{margin:0 0 18px; padding:12px 16px; border-radius:14px; background:var(--ez-soft); color:var(--ez-ink); font-size:16px; line-height:1.45; max-width:44em} .easehelp p{margin:0} .easehelp p+p{margin-top:6px}
+.easehint{font:inherit; font-weight:650; min-height:44px; padding:6px 14px; border:0; border-radius:10px; background:var(--ez); color:var(--ez-on); cursor:pointer} .easehelp p+.easehint{margin-top:10px} .easehelp:has(> .easehint:first-child){background:none; padding:0}
+.board + .easehelp{margin-top:16px} .easeline{margin:10px 0; padding:12px 16px; border-radius:14px; background:var(--ez-soft); color:var(--ez-ink)} .easeline.up{background:var(--ez); color:var(--ez-on); animation:easepopin .5s cubic-bezier(.3,1.7,.5,1)} @keyframes easepopin{from{transform:scale(.85); opacity:0}}
+@media(prefers-reduced-motion:reduce){ .ease button.pop:before,.easeline.up{animation:none} }
+@media(max-width:620px){ .ease{padding:8px 14px 4px} }
 /* levels */
 .lvhero{border:0; border-radius:26px; padding:30px 34px; background:var(--tc); color:var(--on); gap:8px 40px} .lvrate{font-size:92px; font-weight:850; font-stretch:115%} .lvrate small{letter-spacing:0; font-size:14px; font-stretch:100%} .lvname{font-size:34px; font-weight:800} .lvhero :is(small,.lvabout,.lvcap,.up,.down,a){color:inherit} .lvhero .lvbar{height:10px; border-radius:5px; background:color-mix(in srgb, var(--on) 25%, transparent)} .lvhero .lvbar span{border-radius:5px; background:var(--on); transform-origin:left; animation:wide .8s var(--out)} @keyframes wide{from{transform:scaleX(0)}}
 .ladder > div{border:0; border-radius:12px} .ladder > div.cur{border:0; background:var(--tc); color:var(--on)} .ladder > div.cur b{color:inherit}
@@ -774,6 +786,143 @@ function srsDayStreak(log, now) {
   while (log[k]) { n++; k = srsPrevDay(k); }
   return n;
 }
+
+/* ============================================================
+   EASE: how hard a drill asks, separate from when it is due
+   Every chess and poker drill has four difficulties. It starts
+   Guided (help on screen, fewer choices, plain positions), and
+   each step up takes some of that away until it is the full
+   question. Three clean answers in a row step up; two misses in
+   the last three step down. The step is kept in the skill's own
+   record (lv, and lr for the recent answers at it), so it syncs
+   and backs up with the skill. A record from before this has
+   neither: its recent accuracy says where it starts.
+   ============================================================ */
+
+var EASE_NAMES = ["", "Guided", "Easy", "Medium", "Full"];
+var EASE_ABOUT = ["", "The method is on screen and the choices are narrowed.", "The method is on screen; you find the answer.", "No help unless you ask for a hint.", "The full question, at full speed."];
+var EASE_TOP = 4;
+var EASE_TIME = [1, 2.5, 1.8, 1.3, 1];      /* more time on the lower steps */
+
+function easeOf(s) {
+  if (!s) return 1;
+  if (s.lv >= 1 && s.lv <= EASE_TOP) return Math.round(s.lv);
+  var h = (s.hist || []).slice(-10), ok = h.filter(function (x) { return x >= 0; }).length;
+  if (h.length < 5) return s.box >= 4 ? 3 : s.box >= 2 ? 2 : 1;
+  var acc = ok / h.length;
+  return acc >= 0.9 ? 4 : acc >= 0.75 ? 3 : acc >= 0.5 ? 2 : 1;
+}
+function easeSet(s, lv) { s.lv = Math.max(1, Math.min(EASE_TOP, Math.round(lv) || 1)); s.lr = []; return s.lv; }
+/* one answer, asked at step `at`, which a checkpoint or a rush can hold off the skill's own step: then only a miss on something easier counts. A right answer that used a hint neither builds the run nor breaks the skill.
+   Call it before srsRecord, which adds the answer to the history a first reading uses. */
+function easeRecord(s, ok, helped, at) {
+  var from = easeOf(s), r = Array.isArray(s.lr) ? s.lr : [];
+  s.lv = from;
+  if (at && at !== from) {
+    if (at > from || ok) return { from: from, to: from };
+    easeSet(s, at); s.lr = [0];
+    return { from: from, to: at };
+  }
+  r = r.concat(ok ? (helped ? 0.5 : 1) : 0).slice(-3);
+  s.lr = r;
+  if (r.length === 3 && r.every(function (x) { return x === 1; })) { if (from < EASE_TOP) easeSet(s, from + 1); }
+  else if (r.filter(function (x) { return x === 0; }).length >= 2 && from > 1) easeSet(s, from - 1);
+  return { from: from, to: s.lv };
+}
+/* the line under an answer that moved the step; "" when it did not move */
+function easeLine(step, cap) {
+  if (!step || step.to === step.from) return "";
+  if (step.to < step.from) return "<b>Easing off to " + EASE_NAMES[step.to] + ".</b> The next ones give you more help.";
+  if (cap && step.to > cap) return "<b>Three in a row.</b> Full difficulty starts in your reviews.";
+  return "<b>Step up to " + EASE_NAMES[step.to] + ".</b> " + EASE_ABOUT[step.to];
+}
+
+/* a typed number becomes a choice of three, spaced well past the tolerance; q.pool names the wrong answers when only some numbers make sense */
+function easeNumText(x, unit, dp) {
+  var t = Math.abs(x).toFixed(dp);
+  if (unit === "$") t = "$" + Number(t).toLocaleString("en-US");
+  else if (!dp) t = Number(t).toLocaleString("en-US");
+  return (x < 0 && Number(Math.abs(x).toFixed(dp)) !== 0 ? "−" : "") + t + (unit === "%" ? "%" : "");
+}
+function easeChoices(q, rnd) {
+  rnd = rnd || Math.random;
+  var a = q.answer, whole = Math.abs(a - Math.round(a)) < 1e-9, dp = q.unit === "$" || whole || Math.abs(a) >= 100 ? 0 : Math.abs(a) < 2 && q.unit !== "%" ? 2 : 1;
+  var gap = Math.max(4 * (q.tol || 0), Math.abs(a) * 0.3, whole && !q.tol ? 1 : 0, dp === 2 ? 0.12 : dp === 1 ? 0.5 : 1);
+  /* below, around or above: the right one is not always in the middle */
+  var max = q.unit === "%" ? 100 : q.max || Infinity;
+  var at = [[-2, -1], [-1, 1], [1, 2]].filter(function (p) {
+    return p.every(function (k) { var v = a + k * gap; return (a < 0 || v >= 0) && v <= max; });
+  });
+  var p = at.length ? at[(rnd() * at.length) | 0] : [1, 2];
+  if (!at.length && max < Infinity) p = a > max / 2 ? [-1, -2] : [1, 2];
+  var wrong = p.map(function (k) { return a + k * gap; });
+  if (q.pool) { wrong = q.pool.filter(function (v) { return Math.abs(v - a) > (q.tol || 0); }); while (wrong.length > 2) wrong.splice((rnd() * wrong.length) | 0, 1); }
+  var vals = [a].concat(wrong).sort(function (x, y) { return x - y; });
+  var opts = vals.map(function (v) { return easeNumText(v, q.unit, dp); });
+  if (opts[0] === opts[1] || opts[1] === opts[2]) return q;
+  q.kind = "choice"; q.options = opts; q.answer = easeNumText(a, q.unit, dp); q.unit = "";
+  return q;
+}
+/* at most three options, the right one among them, in the order they had */
+function easeTrim(q, rnd) {
+  rnd = rnd || Math.random;
+  if (!q.options || q.options.length <= 3) return q;
+  var wrong = q.options.filter(function (o) { return o !== q.answer; });
+  while (wrong.length > 2) wrong.splice((rnd() * wrong.length) | 0, 1);
+  q.options = q.options.filter(function (o) { return o === q.answer || wrong.indexOf(o) >= 0; });
+  return q;
+}
+/* the part every drill shares. q.hints: help in order, each { x: text } or { mark: squares }; the first q.open of them start shown */
+function easeApply(q, tier, rnd) {
+  q.tier = tier; q.hints = q.hints || [];
+  q.open = tier === 1 ? q.hints.length : tier === 2 ? Math.min(1, q.hints.length) : 0;
+  if (tier === 1) { if (q.kind === "num" || q.kind === "number") easeChoices(q, rnd); else if (q.kind === "choice") easeTrim(q, rnd); }
+  else if (tier < EASE_TOP && (q.kind === "num" || q.kind === "number") && q.tol > 0.5) q.tol = q.tol * (tier === 2 ? 2 : 1.5);
+  q.target = Math.round(q.target * EASE_TIME[tier]);
+  return q;
+}
+
+/* ============================================================
+   EASE, ON SCREEN
+   The difficulty control over a drill (Guided, Easy, Medium, Full)
+   and the help under the question, shared by both apps. Each app
+   colours them through --ez, --ez-on and --ez-soft.
+   ============================================================ */
+var easeWant = {};                /* a step picked by hand for a drill that has no record yet */
+
+/* locked: a test, a checkpoint or a rush picks the step itself */
+function easeControl(tier, locked, pick) {
+  var d = document.createElement("div");
+  d.className = "ease" + (locked ? " locked" : ""); d.setAttribute("role", "group"); d.setAttribute("aria-label", "Difficulty");
+  for (var i = 1; i <= EASE_TOP; i++) (function (n) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = EASE_NAMES[n]; b.title = EASE_ABOUT[n]; b.disabled = !!locked; b.dataset.ease = n;
+    b.className = (n <= tier ? "in" : "") + (n === tier ? " on" : ""); b.setAttribute("aria-pressed", n === tier ? "true" : "false");
+    b.onclick = function () { if (n !== tier) pick(n); };
+    d.appendChild(b);
+  })(i);
+  return d;
+}
+/* light the control at a new step without redrawing the question */
+function easeMove(host, to) {
+  if (!host) return;
+  host.querySelectorAll(".ease button").forEach(function (b) {
+    var n = +b.dataset.ease; b.classList.toggle("in", n <= to); b.classList.toggle("on", n === to); b.classList.toggle("pop", n === to); b.setAttribute("aria-pressed", n === to ? "true" : "false");
+  });
+}
+/* the open hints, and a button for the next one. mark: draws a hint's squares; it is called for each hint as it opens */
+function easeHelp(box, q, mark) {
+  box.innerHTML = "";
+  var hs = q.hints || [], open = (q.open || 0) + (q.asked || 0);
+  hs.slice(0, open).forEach(function (h, i) { var p = document.createElement("p"); p.innerHTML = (i ? "" : "<b>Hint.</b> ") + h.x; box.appendChild(p); });
+  if (open < hs.length) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "easehint"; b.textContent = open ? "Show me where" : "Give me a hint";
+    b.onclick = function () { q.asked = (q.asked || 0) + 1; if (mark && hs[open].mark) mark(hs[open].mark); easeHelp(box, q, mark); };
+    box.appendChild(b);
+  }
+  box.hidden = !hs.length;
+}
+function easeMarks(q) { return (q.hints || []).slice(0, q.open || 0).reduce(function (a, h) { return a.concat(h.mark || []); }, []); }
 
 /* ============================================================
    GAME: XP, a daily goal, streaks, ranks and trophies
@@ -1944,7 +2093,11 @@ function skQuestion(id, ctx) {
   if (i.kind === "word") q = lgWordQ(i.item, ctx.box || 0, c.words[i.item.lesson], ctx.caps, ctx.rnd);
   else if (i.kind === "rule") q = { kind: "recall", question: "Say the rule from <b>" + i.lesson.title + "</b> out loud, then reveal it.", answer: i.text, target: 25, explain: [], rule: i.text };
   else if (i.kind === "quiz") { var qq = i.lesson.quiz[(ctx.rnd() * i.lesson.quiz.length) | 0]; q = { kind: "choice", question: qq.q, options: qq.options.slice(), answer: qq.answer, target: 20, explain: [qq.explain || ("<b>" + qq.answer + "</b>")], rtl: c.lang === "he" }; }
-  else q = i.drill.gen(ctx);
+  else {
+    /* a drill with difficulty steps: tierOf says which one this skill is on; without it the full question */
+    var tier = ctx.tierOf && i.drill.eased ? ctx.tierOf(id) : 0;
+    q = tier ? i.drill.eased(tier, ctx) : i.drill.gen(ctx);
+  }
   q.skill = id; q.course = i.course;
   if (q.target == null) q.target = i.target;
   if (q.rtl == null && c.lang === "he") q.rtl = true;
@@ -4964,6 +5117,13 @@ function chdPick(a, rnd) { return a[(rnd() * a.length) | 0]; }
 function chdSide(s) { return s.side > 0 ? "White" : "Black"; }
 function chdPos(s, opts) { return Object.assign({ fen: chToFen(s), flip: s.side < 0 }, opts || {}); }
 
+/* the difficulty a question is asked at (src/ease.js): 1 guided to 4 full; a caller that names none gets the full question */
+function chdTier(ctx) { return (ctx && ctx.tier) || 4; }
+/* a position to read: on the lower steps one from the bank of natural games, at full difficulty one from random moves */
+function chdGame(ctx, plies, rnd) { return chdTier(ctx) < 4 && typeof chBankPosition === "function" ? chBankPosition(chdTier(ctx), rnd) : chRandomPosition(plies, rnd); }
+/* one drill asked inside another, at the same step */
+function chdSub(m, ctx) { var q = chdTier(ctx) < 4 && typeof chEaseRaw === "function" ? chEaseRaw(m, ctx) : CH_DRILLS[m].gen(ctx); q.sub = q.sub || m; return q; }
+
 /* a playable middlegame-ish position, not over, with the side to move not in a silly spot */
 function chdPosition(ctx, minPlies, maxPlies, test) {
   var rnd = chdRnd(ctx);
@@ -5207,7 +5367,7 @@ CH_DRILLS.chfork = { name: "Forks", target: 12, gen: function (ctx) {
     if (built) { var fb = chdSoundForks(built.s, built.forks); if (fb.length) best = { s: built.s, forks: fb }; }
   }
   if (!best) { var s2 = chFromFen("r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1"); best = { s: s2, forks: chdSoundForks(s2, chdFindForks(s2)) }; }
-  if (!best.forks.length) return CH_DRILLS.chbest.gen(ctx);
+  if (!best.forks.length) return chdSub("chbest", ctx);
   var S = best.s, F = best.forks, sans = F.map(function (f) { return chSan(S, f.m); });
   var f0 = F[0];
   return { kind: "move", question: chdSide(S) + " to move. Find the <b>knight fork</b>: one move that attacks two valuable pieces at once.", answer: sans[0], accept: sans, target: 12, board: chdPos(S), elo: 1100,
@@ -5318,7 +5478,7 @@ CH_DRILLS.chsquare = { name: "The square rule", target: 12, gen: function (ctx) 
     return { kind: "choice", question: "Only kings and this pawn. <b>" + (blackToMove ? "Black" : "White") + " to move.</b> Can the black king catch the pawn before it queens?", options: ["Yes, it catches it", "No, the pawn queens"], answer: catches ? "Yes, it catches it" : "No, the pawn queens", target: 12, board: { fen: chToFen(s), flip: false },
       explain: ["The pawn on " + chName(pawn) + " needs " + (Math.abs(7 - pr) - (pr === 1 ? 1 : 0)) + " moves to queen on " + chName(chSq(pf, 7)) + "; the king on " + chName(king) + " is " + Math.max(Math.abs(kf - pf), Math.abs(kr - 7)) + " king-moves from that square.", "Draw the square whose side runs from the pawn to its queening square. With the pawn to move, the king must already be inside it; with the king to move, stepping inside is enough. In numbers: king-moves to the queening square ≤ pawn-moves to queen, plus one if the king moves first. A pawn on its starting square counts as one rank further on because of the double step."] };
   }
-  return CH_DRILLS.chvalue.gen(ctx);
+  return chdSub("chvalue", ctx);
 } };
 
 /* the opposition: kings on the same file or rank with one square between, and the other side to move */
@@ -5334,13 +5494,13 @@ CH_DRILLS.chopp = { name: "The opposition", target: 12, gen: function (ctx) {
     return { kind: "square", question: "Kings only, <b>White to move</b>. Click the square that takes the <b>opposition</b> (kings facing, one square between).", answer: chName(opp[0].to), accept: [chName(opp[0].to)], target: 12, board: { fen: chToFen(s), flip: false },
       explain: ["<b>" + chName(opp[0].to) + "</b>: the kings face each other with one square between and Black must move, so Black must give way.", "Opposition = same file or rank, one square apart, the other side to move. In king-and-pawn endings it decides whether the king gets through. Legal king moves here: " + all.join(", ") + "."] };
   }
-  return CH_DRILLS.chsquare.gen(ctx);
+  return chdSub("chsquare", ctx);
 } };
 
 CH_DRILLS.chelo = { name: "Elo", target: 20, gen: function (ctx) {
   var rnd = chdRnd(ctx), ra = 800 + 50 * ((rnd() * 30) | 0), rb = ra + 25 * (((rnd() * 25) | 0) - 12);
   var E = 1 / (1 + Math.pow(10, (rb - ra) / 400));
-  if (rnd() < 0.5) return { kind: "num", question: "You are rated <b>" + ra + "</b>, your opponent <b>" + rb + "</b>. What is your expected score (0 to 1)? Within 0.02.", answer: Math.round(E * 100) / 100, tol: 0.02, target: 20, unit: "", explain: ["E = 1 / (1 + 10^((" + rb + " − " + ra + ") / 400)) = " + E.toFixed(3) + ".", "A 100-point gap is about 64/36; 200 points about 76/24; 400 points about 91/9."] };
+  if (rnd() < 0.5) return { kind: "num", question: "You are rated <b>" + ra + "</b>, your opponent <b>" + rb + "</b>. What is your expected score (0 to 1)? Within 0.02.", answer: Math.round(E * 100) / 100, tol: 0.02, max: 1, target: 20, unit: "", explain: ["E = 1 / (1 + 10^((" + rb + " − " + ra + ") / 400)) = " + E.toFixed(3) + ".", "A 100-point gap is about 64/36; 200 points about 76/24; 400 points about 91/9."] };
   var K = 20, S = chdPick([1, 0.5, 0], rnd), d = K * (S - E);
   return { kind: "num", question: "You are rated <b>" + ra + "</b>, your opponent <b>" + rb + "</b>, K = 20. You " + (S === 1 ? "win" : S === 0.5 ? "draw" : "lose") + ". How many rating points do you gain (negative if you lose points)? Within 1.", answer: Math.round(d * 10) / 10, tol: 1, target: 20, explain: ["Expected score E = " + E.toFixed(3) + ". Change = K × (S − E) = 20 × (" + S + " − " + E.toFixed(3) + ") = " + d.toFixed(1) + ".", "You gain more for beating a stronger player and lose less for losing to one. That is the whole system."] };
 } };
@@ -5352,7 +5512,7 @@ CH_DRILLS.chwp = { name: "Evals to odds", target: 15, gen: function (ctx) {
 } };
 
 CH_DRILLS.chopen = { name: "Openings", target: 10, gen: function (ctx) {
-  var rnd = chdRnd(ctx), o = chdPick(CH_OPENINGS, rnd), others = lgShuffle(CH_OPENINGS.filter(function (x) { return x !== o; }).slice(), rnd).slice(0, 3);
+  var rnd = chdRnd(ctx), book = chdTier(ctx) <= 2 ? CH_OPENINGS.slice(0, 9) : CH_OPENINGS, o = chdPick(book, rnd), others = lgShuffle(book.filter(function (x) { return x !== o; }).slice(), rnd).slice(0, 3);
   var s = chStart(); o[0].split(/\s+/).forEach(function (tok) { var san = tok.replace(/^\d+\./, ""); if (!san) return; var m = chParseSan(s, san); if (m) chMake(s, m); });
   return { kind: "choice", question: "<b>" + o[0] + "</b>. Which opening is this?", options: lgShuffle([o[1]].concat(others.map(function (x) { return x[1]; })), rnd), answer: o[1], target: 10, board: { fen: chToFen(s), flip: false }, explain: ["<b>" + o[1] + "</b>: " + o[2]] };
 } };
@@ -5512,7 +5672,7 @@ CH_DRILLS.chline = { name: "Pins, skewers, discoveries", target: 20, gen: functi
   /* one in four: spot the pinned piece in a game position (an exact property, no engine needed) */
   if (pick < 0.25) {
     for (var t = 0; t < 80; t++) {
-      var s = chRandomPosition(14 + ((rnd() * 40) | 0), rnd);
+      var s = chdGame(ctx, 14 + ((rnd() * 40) | 0), rnd);
       if (chStatus(s) === "checkmate" || chStatus(s) === "stalemate") continue;
       var side = rnd() < 0.5 ? 1 : -1, pins = chdPinned(s, side);
       if (!pins.length) { side = -side; pins = chdPinned(s, side); }
@@ -5567,7 +5727,7 @@ function chdBuildBackRank(rnd, two) {
   return null;
 }
 CH_DRILLS.chbackrank = { name: "Back-rank mates", target: 20, gen: function (ctx) {
-  var rnd = chdRnd(ctx), two = rnd() < 0.45, got = chdBuildBackRank(rnd, two) || chdBuildBackRank(rnd, false);
+  var rnd = chdRnd(ctx), two = rnd() < 0.45 && chdTier(ctx) > 2, got = chdBuildBackRank(rnd, two) || chdBuildBackRank(rnd, false);
   if (!got) { var s = chFromFen(CH_MATE1[0][0]); got = { s: s, accept: chMatingMoves(s).map(function (m) { return chSan(s, m); }), n: 1 }; }
   var S = got.s;
   return { kind: "move", question: chdSide(S) + " to move. " + (got.n === 1 ? "<b>Mate in one</b> on the back rank." : "<b>Mate in two</b>: the back rank has one defender. Play the first move."), answer: got.accept[0], accept: got.accept, target: got.n === 1 ? 12 : 30, board: chdPos(S), elo: got.n === 1 ? 1000 : 1300,
@@ -5588,7 +5748,8 @@ function chdBareMate(rnd, piece) {
   return null;
 }
 CH_DRILLS.chbasicmate = { name: "Basic mates", target: 20, gen: function (ctx) {
-  var rnd = chdRnd(ctx), pick = rnd(), piece = rnd() < 0.55 ? CH_Q : CH_R, nm = piece === CH_Q ? "queen" : "rook";
+  var rnd = chdRnd(ctx), pick = rnd(), piece = rnd() < 0.55 ? CH_Q : CH_R, nm = piece === CH_Q ? "queen" : "rook", plain = chdTier(ctx) <= 2;
+  if (chdTier(ctx) === 1) pick = 0.3 + 0.7 * pick;   /* the stalemate trap waits for the second step, mate in two for the third */
   if (pick < 0.3) {
     /* the stalemate trap: which of four moves leaves the lone king no move and no check? */
     for (var t = 0; t < 300; t++) {
@@ -5617,19 +5778,19 @@ CH_DRILLS.chbasicmate = { name: "Basic mates", target: 20, gen: function (ctx) {
   for (t = 0; t < 400; t++) {
     var s3 = chdBareMate(rnd, piece); if (!s3) continue;
     var mm = chMatingMoves(s3);
-    if (mm.length && rnd() < 0.5) return { kind: "move", question: chdSide(s3) + " to move. King and " + nm + ": <b>mate in one</b>.", answer: chSan(s3, mm[0]), accept: mm.map(function (m) { return chSan(s3, m); }), target: 12, board: chdPos(s3), elo: 900,
+    if (mm.length && (plain || rnd() < 0.5)) return { kind: "move", question: chdSide(s3) + " to move. King and " + nm + ": <b>mate in one</b>.", answer: chSan(s3, mm[0]), accept: mm.map(function (m) { return chSan(s3, m); }), target: 12, board: chdPos(s3), elo: 900,
       explain: ["<b>" + chSan(s3, mm[0]) + "</b>.", piece === CH_Q ? "The queen mates on the edge, protected by the king or from a distance with the king taking the escape squares." : "The rook checks along the edge while your king faces the enemy king (opposition): the king has nowhere to go."] };
-    if (mm.length) continue;
+    if (mm.length || plain) continue;
     var f2 = chdMate2Firsts(s3);
     if (f2.length && f2.length <= 6) return { kind: "move", question: chdSide(s3) + " to move. King and " + nm + ": <b>mate in two</b>. Play the first move.", answer: f2[0], accept: f2, target: 30, board: chdPos(s3), elo: 1150,
       explain: ["<b>" + f2[0] + "</b>" + (f2.length > 1 ? " (also " + f2.slice(1).join(", ") + ")" : "") + ".", "Often the first move is quiet: it takes the last squares away without stalemate, and the mate follows. Check that the lone king has exactly the moves you expect."] };
   }
-  return CH_DRILLS.chmate1.gen(ctx);
+  return chdSub("chmate1", ctx);
 } };
 
 /* ---- rook endings: Lucena and Philidor, every answer checked by Stockfish at depth 30 (see CH_ROOKEND) ---- */
 CH_DRILLS.chrookend = { name: "Lucena and Philidor", target: 25, gen: function (ctx) {
-  var rnd = chdRnd(ctx), e = chdPick(CH_ROOKEND, rnd), s = chFromFen(e.fen);
+  var rnd = chdRnd(ctx), T = chdTier(ctx), e = chdPick(CH_ROOKEND.filter(function (x) { return T > 2 || x.kind === "result" || (T === 2 && x.kind === "drop"); }), rnd), s = chFromFen(e.fen);
   if (e.kind === "result") return { kind: "choice", question: chdSide(s) + " to move. With best play, is this a <b>win</b> for the side with the pawn, or a <b>draw</b>?", options: ["Win", "Draw"], answer: e.answer, target: 20, board: chdPos(s, { flip: false }),
     explain: [e.answer === "Win" ? "<b>Win.</b> The attacking king stands in front of its pawn on the seventh and the defending king is cut off: the Lucena position. The rook builds a bridge on the fourth rank and the pawn queens." : "<b>Draw.</b> The defending king is in front of the pawn: the Philidor position. The rook holds the third rank, then checks from behind once the pawn advances.", "The first question in every rook ending: where is the defending king? In front of the pawn, a draw; cut off from it, usually a win."] };
   var drop = e.kind === "drop";
@@ -5649,7 +5810,7 @@ CH_DRILLS.chdevelop = { name: "Opening principles", target: 15, gen: function (c
   var rnd = chdRnd(ctx);
   for (var t = 0; t < 40; t++) {
     var o = chdPick(CH_OPENINGS, rnd), toks = o[0].split(/\s+/).map(function (x) { return x.replace(/^\d+\./, ""); }).filter(Boolean);
-    var n = 1 + ((rnd() * toks.length) | 0), s = chStart();
+    var n = 1 + ((rnd() * (chdTier(ctx) <= 2 ? Math.min(3, toks.length) : toks.length)) | 0), s = chStart();
     for (var i = 0; i < n; i++) { var m = chParseSan(s, toks[i]); if (m) chMake(s, m); }
     var sc = chScoreMoves(s, 3, 30000), best = sc[0].score;
     var good = sc.filter(function (x) { return chdPrincipled(s, x.move) && best - x.score <= 60; });
@@ -5658,7 +5819,7 @@ CH_DRILLS.chdevelop = { name: "Opening principles", target: 15, gen: function (c
     return { kind: "move", question: "After <b>" + line + "</b>, " + chdSide(s) + " to move. Play a move that follows the <b>opening principles</b>: develop a knight or bishop, move the d- or e-pawn, or castle, without losing material.", answer: good[0].san, accept: good.map(function (x) { return x.san; }), target: 15, board: chdPos(s),
       explain: ["Good here: " + good.map(function (x) { return "<b>" + x.san + "</b> (" + chdPrincipled(s, x.move) + ")"; }).join(", ") + ".", "Not now: moving a developed piece again, an early queen trip, a rim pawn. Every principled move above was checked by the engine not to drop material."] };
   }
-  return CH_DRILLS.chopen.gen(ctx);
+  return chdSub("chopen", ctx);
 } };
 
 /* ---- pawn structure: exact definitions ---- */
@@ -5675,7 +5836,7 @@ var CH_PAWN_DEF = {
 CH_DRILLS.chpawns = { name: "Pawn structure", target: 12, gen: function (ctx) {
   var rnd = chdRnd(ctx), kind = chdPick(["isolated", "doubled", "passed", "passed", "islands"], rnd);
   for (var t = 0; t < 200; t++) {
-    var s = chRandomPosition(20 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, nm = side > 0 ? "White" : "Black";
+    var s = chdGame(ctx, 20 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, nm = side > 0 ? "White" : "Black";
     if (chdPawns(s, side).length < 3) continue;
     if (kind === "islands") {
       var n = chdIslands(s, side);
@@ -5688,7 +5849,7 @@ CH_DRILLS.chpawns = { name: "Pawn structure", target: 12, gen: function (ctx) {
     return { kind: "square", question: "Click " + D[1].replace("a <b>", "a <b>") + " of <b>" + nm + "</b>.", answer: names[0], accept: names, target: 12, board: chdPos(s, { flip: false }),
       explain: [nm + "'s " + kind + " pawn" + (names.length > 1 ? "s: " : ": ") + "<b>" + names.join(", ") + "</b>.", D[2]] };
   }
-  return CH_DRILLS.chmat.gen(ctx);
+  return chdSub("chmat", ctx);
 } };
 
 /* ---- good and bad pieces: open files, outposts, good and bad bishops ---- */
@@ -5710,7 +5871,7 @@ CH_DRILLS.chpiece = { name: "Good and bad pieces", target: 15, gen: function (ct
   if (pick < 0.35) {
     /* rooks to the open file */
     for (var t = 0; t < 120; t++) {
-      var s = chRandomPosition(24 + ((rnd() * 50) | 0), rnd); if (chStatus(s) !== "") continue;
+      var s = chdGame(ctx, 24 + ((rnd() * 50) | 0), rnd); if (chStatus(s) !== "") continue;
       var open = chdOpenFiles(s); if (!open.length || open.length > 3) continue;
       var rooks = chLegal(s).filter(function (m) { return Math.abs(m.piece) === CH_R && open.indexOf(chFile(m.to)) >= 0 && open.indexOf(chFile(m.from)) < 0; });
       if (!rooks.length) continue;
@@ -5724,7 +5885,7 @@ CH_DRILLS.chpiece = { name: "Good and bad pieces", target: 15, gen: function (ct
   if (pick < 0.7) {
     /* outposts */
     for (t = 0; t < 200; t++) {
-      var s2 = chRandomPosition(16 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, op = chdOutposts(s2, side);
+      var s2 = chdGame(ctx, 16 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, op = chdOutposts(s2, side);
       if (!op.length || op.length > 6) continue;
       var nm = side > 0 ? "White" : "Black";
       return { kind: "square", question: "Click an <b>outpost</b> for " + nm + "'s knight: a square in the enemy half, defended by " + nm + "'s pawn, that no enemy pawn can ever attack.", answer: chName(op[0]), accept: op.map(chName), target: 15, board: chdPos(s2, { flip: false }),
@@ -5753,7 +5914,7 @@ CH_DRILLS.chpiece = { name: "Good and bad pieces", target: 15, gen: function (ct
     return { kind: "choice", question: "Is " + nm2 + "'s bishop on " + chName(bsq) + " a <b>good</b> or a <b>bad</b> bishop?", options: ["Good bishop", "Bad bishop"], answer: isBad ? "Bad bishop" : "Good bishop", target: 10, board: chdPos(s3, { flip: false }),
       explain: [on + " of " + nm2 + "'s " + P.length + " pawns stand on " + (col ? "light" : "dark") + " squares, the bishop's colour: " + (isBad ? "it is hemmed in by its own pawns, a 'tall pawn'." : "the pawns leave its diagonals open."), "Put your pawns on the opposite colour from your bishop; against a bad bishop, fix the pawns where they are."] };
   }
-  return CH_DRILLS.chpawns.gen(ctx);
+  return chdSub("chpawns", ctx);
 } };
 
 /* ---- Nimzowitsch: blockade the passed pawn, attack the chain at its base ---- */
@@ -5770,7 +5931,7 @@ function chdChainBases(s, side) {
 CH_DRILLS.chnimzo = { name: "Blockade and the chain", target: 12, gen: function (ctx) {
   var rnd = chdRnd(ctx), blockade = rnd() < 0.55;
   for (var t = 0; t < 200; t++) {
-    var s = chRandomPosition(20 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, nm = side > 0 ? "White" : "Black", them = side > 0 ? "Black" : "White";
+    var s = chdGame(ctx, 20 + ((rnd() * 50) | 0), rnd), side = rnd() < 0.5 ? 1 : -1, nm = side > 0 ? "White" : "Black", them = side > 0 ? "Black" : "White";
     if (blockade) {
       var passed = chdPassed(s, -side).filter(function (a) { var r = chRank(a) + (-side); return r >= 0 && r <= 7; });
       if (!passed.length) continue;
@@ -5783,7 +5944,7 @@ CH_DRILLS.chnimzo = { name: "Blockade and the chain", target: 12, gen: function 
     return { kind: "square", question: "Click the <b>base</b> of a " + them + " pawn chain: the rearmost pawn of a diagonal chain, the point " + nm + " should attack.", answer: chName(bases[0]), accept: bases.map(chName), target: 12, board: chdPos(s, { flip: false }),
       explain: [them + "'s chain base" + (bases.length > 1 ? "s" : "") + ": <b>" + bases.map(chName).join(", ") + "</b>.", "Every pawn in a chain is defended by the one diagonally behind it, except the base. Attack the base with a pawn break and the whole chain loses its support."] };
   }
-  return CH_DRILLS.chpawns.gen(ctx);
+  return chdSub("chpawns", ctx);
 } };
 
 /* ---- Silman's imbalances: what is different between the two sides ---- */
@@ -5791,7 +5952,7 @@ CH_DRILLS.chimbalance = { name: "Imbalances", target: 12, gen: function (ctx) {
   var rnd = chdRnd(ctx), kind = chdPick(["pair", "passed", "islands", "material"], rnd);
   var opts = ["White", "Black", "Neither"];
   for (var t = 0; t < 200; t++) {
-    var s = chRandomPosition(20 + ((rnd() * 60) | 0), rnd), w, b, ans, q, why;
+    var s = chdGame(ctx, 20 + ((rnd() * 60) | 0), rnd), w, b, ans, q, why;
     if (kind === "pair") {
       var bish = function (side) { var cs = chPieces(s).filter(function (p) { return p.kind === CH_B && p.side === side; }).map(function (p) { return (chFile(p.sq) + chRank(p.sq)) % 2; }); return cs.indexOf(0) >= 0 && cs.indexOf(1) >= 0; };
       w = bish(1); b = bish(-1); ans = w && !b ? "White" : b && !w ? "Black" : "Neither";
@@ -5809,7 +5970,7 @@ CH_DRILLS.chimbalance = { name: "Imbalances", target: 12, gen: function (ctx) {
     if (ans === "Neither" && rnd() < 0.7) continue;
     return { kind: "choice", question: q, options: opts, answer: ans, target: 12, board: chdPos(s, { flip: false }), explain: ["<b>" + ans + "</b>.", why] };
   }
-  return CH_DRILLS.chmat.gen(ctx);
+  return chdSub("chmat", ctx);
 } };
 
 /* ---- the blunder check: is this candidate safe, or does it lose material to a forcing reply? ---- */
@@ -5832,30 +5993,30 @@ CH_DRILLS.chblunder = { name: "Blunder check", target: 25, gen: function (ctx) {
     return { kind: "choice", question: chdSide(s) + " to move. You are about to play <b>" + san + "</b> (marked). Blunder check: is it <b>safe</b> (within half a pawn of the best move) or a <b>blunder</b> (losing 2.5 pawns or more)?", options: ["Safe", "Blunder"], answer: wantBad ? "Blunder" : "Safe", target: 25, board: chdPos(s, { mark: [chName(m.from), chName(m.to)] }),
       explain: [wantBad ? "<b>Blunder.</b> " + (c.reply ? "After " + san + ", <b>" + c.reply + "</b> is the punishing reply" : "It loses material") + "; the engine rates it about " + (loss / 100).toFixed(1) + " pawns worse than " + bestSan + "." : "<b>Safe.</b> " + san + " is within " + (loss / 100).toFixed(1) + " pawns of the engine's best" + (bestSan !== san ? " (" + bestSan + ")" : "") + (c.reply ? "; the main reply, " + c.reply + ", wins nothing." : "."), "Before you touch a piece: what are their checks, captures and threats after my move? Look at every piece the move leaves unguarded and every line it opens."] };
   }
-  return CH_DRILLS.chbest.gen(ctx);
+  return chdSub("chbest", ctx);
 } };
 
 /* ---- CCT: count the forcing moves ---- */
 CH_DRILLS.chcct = { name: "Checks, captures, threats", target: 20, gen: function (ctx) {
   var rnd = chdRnd(ctx), what = rnd() < 0.5 ? "checks" : "captures";
   for (var t = 0; t < 100; t++) {
-    var s = chRandomPosition(14 + ((rnd() * 50) | 0), rnd); if (chStatus(s) !== "") continue;
+    var s = chdGame(ctx, 14 + ((rnd() * 50) | 0), rnd); if (chStatus(s) !== "") continue;
     var ms = chLegal(s), hits = ms.filter(function (m) { if (what === "captures") return !!m.cap; chMake(s, m); var c = chInCheck(s); chUnmake(s); return c; });
     if (!hits.length && rnd() < 0.7) continue;
     var sans = hits.map(function (m) { return chSan(s, m); });
     return { kind: "num", question: chdSide(s) + " to move. How many legal <b>" + what + "</b> does " + chdSide(s) + " have?", answer: sans.length, tol: 0, target: 20, board: chdPos(s),
       explain: ["<b>" + sans.length + "</b>" + (sans.length ? ": " + sans.join(", ") : "") + ".", "The candidate list starts with the forcing moves: every check, every capture, then every threat, for both sides. List them all before calculating any; the move you never list is the one that loses the game."] };
   }
-  return CH_DRILLS.chmat.gen(ctx);
+  return chdSub("chmat", ctx);
 } };
 
 /* ---- mixtures for the book lessons ---- */
 CH_DRILLS.chtactics = { name: "Tactics by theme", target: 20, gen: function (ctx) {
-  var m = chdPick(["chfork", "chline", "chline", "chbackrank", "chmate1"], chdRnd(ctx)), q = CH_DRILLS[m].gen(ctx);
+  var m = chdPick(chdTier(ctx) === 1 ? ["chfork", "chbackrank", "chmate1"] : ["chfork", "chline", "chline", "chbackrank", "chmate1"], chdRnd(ctx)), q = chdSub(m, ctx);
   q.question = "<small>" + CH_DRILLS[m].name + "</small> " + q.question; return q;
 } };
 CH_DRILLS.chendgame = { name: "Endgame technique", target: 20, gen: function (ctx) {
-  var m = chdPick(["chsquare", "chopp", "chbasicmate", "chrookend", "chrookend"], chdRnd(ctx)); return CH_DRILLS[m].gen(ctx);
+  var m = chdPick(chdTier(ctx) === 1 ? ["chsquare", "chopp", "chbasicmate"] : ["chsquare", "chopp", "chbasicmate", "chrookend", "chrookend"], chdRnd(ctx)); return chdSub(m, ctx);
 } };
 
 /* ============================================================
@@ -5955,6 +6116,423 @@ function chlPuzzle(L, elo, ok) {
   L.ph = L.ph || []; L.ph.push(L.puzzle); if (L.ph.length > 200) L.ph.shift();
   return L.puzzle;
 }
+
+/* ============================================================
+   POSITIONS FOR THE EASIER CHESS DRILLS
+   Taken from games Stockfish 10 played against itself for this app,
+   choosing among its good moves and now and then a careless one, so
+   they look like club games. Every legal move was then scored at up to
+   depth 13. k: what the position shows. f: the position. a: the moves
+   accepted. c: natural moves at least two pawns worse. pv: the line.
+     free     a capture wins material and everything else is at least two pawns worse
+     save     the opponent (by) threatens to win the piece on t; accepted: within 1.2 pawns of the best move
+     fork, tactic   one move wins material by force, everything else at least 1.5 pawns worse
+     quiet    level, nothing hanging; accepted: up to eight moves within half a pawn of the best
+     mate1, mate2   mate in one, mate in two
+   test/sb_chess_ease.test.js checks that every entry is legal.
+   ============================================================ */
+var CH_BANK = [
+  { k: "free", f: "r1bqkbnr/pp1n1Np1/2p4p/3pp3/4P3/2PP4/PP3PPP/RNBQKB1R b KQkq -", a: ["Kxf7"], c: ["dxe4","Qe7"] },
+  { k: "free", f: "3r4/rp1k1pp1/7p/3P3n/4p3/P5R1/1PP2PP1/3RK3 b - -", a: ["Nxg3"], c: ["Rxa3","Ra4"] },
+  { k: "free", f: "rnbq1rk1/ppp2ppp/4pn2/2bPN3/3P4/P1N4P/1PP2PP1/R1BQKB1R w KQ -", a: ["dxc5"], c: ["Nxf7","dxe6"] },
+  { k: "free", f: "rnbq1rk1/ppp3pp/4p2b/3pP3/3PNp2/7P/PPP2PPB/R2QKB1R b KQ -", a: ["dxe4"], c: ["Re8","Rf6"] },
+  { k: "free", f: "1qr1k2r/1b2B1pp/ppn2np1/3pp3/P7/1P2PN1P/2P1NPP1/R1Q1R1K1 b k -", a: ["Nxe7","Kxe7"], c: ["Rc7","Rf8"] },
+  { k: "free", f: "r3k1r1/pp2qp1p/2b3p1/8/5Q2/2b1P3/PPP2PPP/2KR1B1R w q -", a: ["bxc3"], c: ["Qxf7+","Bd3"] },
+  { k: "free", f: "r1bqk1nr/ppp2pp1/2nbp3/3p2p1/3P3N/2P3P1/PP2PP1P/RN1QKB1R b KQkq -", a: ["gxh4"], c: ["Rxh4","Nxd4"] },
+  { k: "free", f: "r3kb1r/2q2p2/p1n1pp2/1pNp4/3P1Q1p/P2B1P2/1PP3PP/R3K1NR b KQkq -", a: ["Qxf4"], c: ["Nxd4","Bxc5"] },
+  { k: "free", f: "r1b1kbnr/pp1p1ppp/2n5/qPp1p3/8/4P3/P1PPNPPP/RNBQKB1R w KQkq -", a: ["bxc6"], c: ["Nbc3","Nf4"] },
+  { k: "free", f: "rn2kb1r/ppq2ppp/2p1pn2/3p4/3P3P/2N5/PPb1PPB1/R1BQKN1R w KQkq -", a: ["Qxc2"], c: ["Bxd5","Nxd5"] },
+  { k: "free", f: "r2qkb1r/ppp2ppp/4pn2/1P1p1b2/1B6/2N1P2P/P1PP1PP1/R2QKBNR b KQkq -", a: ["Bxb4"], c: ["Bxh3","Bxc2"] },
+  { k: "free", f: "4n1k1/N2bBp2/7p/1p4P1/5p2/1Pn5/P1P1BP2/2KR4 w - -", a: ["Rxd7"], c: ["gxh6","Bxb5"] },
+  { k: "free", f: "5k1r/pBp4p/1pbp1p2/8/2P1P3/3R2P1/2P1K1PP/6R1 w - -", a: ["Bxc6"], c: ["Rxd6","Rf3"] },
+  { k: "free", f: "r3kb1r/Rb3p2/3p1np1/2pPq2p/8/2N3NP/1PP1BPP1/3QK2R b Kkq -", a: ["Rxa7"], c: ["Nxd5","Qxe2+"] },
+  { k: "free", f: "r2qk2r/pp3ppp/2nbb3/2pp2Nn/3P4/4P3/PPP2PPP/RNBQKB1R b KQkq -", a: ["Qxg5"], c: ["Nxd4","cxd4"] },
+  { k: "free", f: "r1b4r/pp3kp1/2P5/1n2P2p/7q/PN2n2P/PQ3PP1/2KR1B1R w - -", a: ["fxe3"], c: ["Bxb5","cxb7"] },
+  { k: "free", f: "5k2/p1p2pp1/B6p/2p5/2b5/P1P4P/2P1rPPK/3R4 b - -", a: ["Bxa6"], c: ["Rxf2","Rxc2"] },
+  { k: "free", f: "r1bq1rk1/1p1n1ppp/p3pn2/2b5/4p3/2NB3N/PPPBQPPP/R4RK1 b - -", a: ["exd3"], c: ["Bxf2+","Rb8"] },
+  { k: "free", f: "r1bqk2r/pp1nbpp1/4pnNp/2pp4/3P4/2PBP2P/PP3PP1/RNBQK2R w KQkq -", a: ["Nxh8"], c: ["dxc5","Nxe7"] },
+  { k: "free", f: "r1bqkb2/p4ppr/p1N1p3/3p3p/3P4/2P1P2P/PP1B1PP1/R2QK2R w KQq -", a: ["Nxd8"], c: ["Nxa7","Qxh5"] },
+  { k: "free", f: "3qk2r/1br3pp/pp3np1/3pn3/P7/1P2PN1P/2P1NPP1/R1Q1R1K1 w k -", a: ["Nxe5"], c: ["Rf1","Ng3"] },
+  { k: "free", f: "1k1r3r/1p1nB1p1/p1npp3/q3p3/3pP3/P1PP2N1/1P3PKP/1R1Q3R b - -", a: ["Nxe7"], c: ["dxc3","Rxh2+"] },
+  { k: "free", f: "r1b2k1r/p4ppp/p1pbn3/3p1nB1/8/2NP4/PPP1NPPP/R2KR3 b - -", a: ["Nxg5"], c: ["Bxh2","Bb4"] },
+  { k: "free", f: "1rb1kb1r/1pp2p2/p1n1pn1p/6p1/3PQP2/2P2N2/PP4PP/R1B1KN1R b KQk -", a: ["Nxe4"], c: ["gxf4","Nxd4"] },
+  { k: "free", f: "r1b2rk1/4bpp1/2p1pB1p/pP6/8/1qP4N/P3PPPP/RN2KB1R w KQ -", a: ["axb3"], c: ["Bxe7","Bxg7"] },
+  { k: "free", f: "r1bk1b1r/pp3pp1/1q5p/2ppP3/1n1NP1nP/2P5/P2NBPP1/RQB1K2R b KQ -", a: ["cxd4","Nxf2"], c: ["Nxa2","Nxe5"] },
+  { k: "free", f: "rn2kb1r/ppq2pp1/2p1p2p/3p4/3PPn1P/2N5/PPQB1PB1/R3KN1R b KQkq -", a: ["Nxg2+"], c: ["dxe4","Rh7"] },
+  { k: "free", f: "rnbqkb1r/pp3ppp/2p1pn2/3p4/2NP4/2PQ4/PP2PPPP/R1B1KBNR b KQkq -", a: ["dxc4"], c: ["Nfd7","Bc5"] },
+  { k: "free", f: "r1bqkb1r/pppppppp/7Q/8/B2P4/4P3/nPP2PPP/RNB1K1NR b KQkq -", a: ["gxh6"], c: ["Nxc1","Nc3"] },
+  { k: "free", f: "r1bqkb2/p2ppp2/3P3p/npp2Q2/6r1/P5N1/1PP1PPPP/2KR1BNR w - -", a: ["Qxg4","dxe7"], c: ["Qxc5","Qxd7+"] },
+  { k: "free", f: "4kb1r/rb3p2/3p1np1/2pP1N1p/5q2/2N4P/1PP1BPP1/3Q1RK1 b k -", a: ["Qxf5","gxf5"], c: ["Qxf2+","Bxd5"] },
+  { k: "free", f: "rn2kb1r/pp2ppp1/2p5/3pN2p/3Pq3/4P2P/PPbBBPP1/RQ3RK1 b kq -", a: ["Bxb1"], c: ["Qxg2+","Qxe3"] },
+  { k: "free", f: "rnbqkb1r/1p2nppp/p3p3/1Np5/3pP3/3B1N2/PPPP1PPP/R1BQK2R b KQkq -", a: ["axb5"], c: ["Qa5","Qd6"] },
+  { k: "free", f: "rnbq1rk1/p2p2pp/1p3n2/2ppb3/8/1P2P2N/PBP1BPPP/R2QK2R w KQ -", a: ["Bxe5"], c: ["Qxd5+","Qd4"] },
+  { k: "free", f: "rnbq1rk1/pppp1ppp/4pn2/2PQ4/2P5/5N2/PP2PPPP/RNB1KB1R b KQ -", a: ["exd5"], c: ["Nxd5","Re8"] },
+  { k: "free", f: "r4rk1/p3bppp/1pq1pn2/3p4/1BP5/1P2P2P/P1RNNPP1/3Q1RK1 w - -", a: ["Bxe7"], c: ["cxd5","Ba3"] },
+  { k: "free", f: "1r2rk2/b2R1pp1/8/1Rp1p2p/2P4P/p3PKPB/P4P2/8 w - -", a: ["Rxa7"], c: ["Rxc5","Rxf7+"] },
+  { k: "free", f: "r1b1k1nr/2p3p1/p1n5/1P2pq1p/3p3P/3P1N2/PP3PP1/RN1QKB1R w KQkq -", a: ["bxc6"], c: ["Nxe5","Nxd4"] },
+  { k: "free", f: "3rkb1r/pp4pp/2p1p3/2P2b2/4NP2/1P6/P1NP1nB1/2KR3R w k -", a: ["Nxf2"], c: ["Rxh7","Ne1"] },
+  { k: "free", f: "r1k2b2/pb3Q1r/p3p1p1/3p3p/3P4/2P1P2P/PP1B1PP1/1R3RK1 b - -", a: ["Rxf7"], c: ["Rg7","Bd6"] },
+  { k: "free", f: "r3kbr1/pp2qp1p/2b3p1/8/3Q1n2/2N5/PPP1PPPP/2KR1B1R w q -", a: ["Qxf4"], c: ["Qxa7","Na4"] },
+  { k: "free", f: "rnb1k1nr/pppq2p1/4p3/1B3pbp/8/5NP1/PPPP1P1P/R1BQK1R1 w Qkq -", a: ["Bxd7+"], c: ["Nxg5","Nd4"] },
+  { k: "free", f: "r1bqk1nr/ppp2pp1/2nbp2p/3p2B1/3P4/2P2NP1/PP2PP1P/RN1QKB1R b KQkq -", a: ["hxg5"], c: ["Bxg3","Qxg5"] },
+  { k: "free", f: "rn2kb1r/1pq2p2/p3pp2/3p4/b2P3p/P1NB1P2/1PPQ2PP/R3K1NR w KQkq -", a: ["Nxa4"], c: ["Nxd5","Bxa6"] },
+  { k: "free", f: "1rb1kb1r/1pp2p2/p1n1p2p/6N1/3P4/2P5/PP4PP/R1B1KN1R b KQk -", a: ["hxg5"], c: ["Nxd4","Bg7"] },
+  { k: "free", f: "r1b1kb1r/ppqn1ppp/2p2n2/3pP3/2P2N2/4P3/PP1N1PPP/R1BQKB1R w KQkq -", a: ["exf6"], c: ["cxd5","Nxd5"] },
+  { k: "free", f: "2bqkb1r/p2p2p1/2p1pn1p/8/2P1p3/P3P2P/5PP1/RrBQKB1R w KQk -", a: ["Rxb1"], c: ["Qxd7+","Bd2"] },
+  { k: "free", f: "rn2r1k1/pp3pp1/2b2n1p/2B1p3/7b/1P1B2P1/P1PNNP2/2KR2R1 w - -", a: ["gxh4"], c: ["Bxa7","Bd6"] },
+  { k: "free", f: "r2qkbnr/ppp2pp1/2n5/3p3p/3Pp3/2P1P2b/PP1NQPPP/RNB1KB1R w KQkq -", a: ["gxh3"], c: ["Qxh5","Nxe4"] },
+  { k: "free", f: "r3kb1r/1p3pp1/p1N1p3/1p1p3p/3PbPq1/P1B1P2P/1P4P1/3RQRK1 w kq -", a: ["hxg4"], c: ["Rf3","Na5"] },
+  { k: "free", f: "4kbr1/1pqb1p2/4p2B/2p1P2p/3nP1p1/p7/P4PPP/R2QRBK1 b - -", a: ["Bxh6"], c: ["Qxe5","Ne2+"] },
+  { k: "free", f: "r1bqkbnr/ppn1ppp1/3P3p/2p5/3P4/7N/PPP2PPP/RNBQKB1R w KQkq -", a: ["dxc7"], c: ["dxc5","Bxh6"] },
+  { k: "free", f: "r3k1nr/1p3pp1/p1p1q2p/2b1n3/3P4/P2B2Q1/1PPB1PPP/R2R2K1 w kq -", a: ["dxc5"], c: ["Bxh6","Bxa6"] },
+  { k: "free", f: "r1b1k1nr/4bp2/1qp1p2p/pp1pP3/3PNp2/P4N2/1PP2P1P/R1BQKB2 b Qkq -", a: ["dxe4"], c: ["Qxd4","Bxa3"] },
+  { k: "save", f: "r2qkb1r/ppp2ppp/5n2/3pnb2/8/2P2N1P/PP2PPP1/RNBQKB1R b KQkq -", a: ["Bd6","Nxf3+","Ng6","Qe7","Qd6","Nc4","Nfd7","Nc6","Ned7"], c: ["Bxh3","Bc5"], t: "e5", by: "f3" },
+  { k: "save", f: "r1bqk2r/ppp2ppp/2np1n2/8/3Pp3/B1PBP2P/P1P2PP1/1R1QK1NR w Kkq -", a: ["Bf1","Bb5","Bc4","Be2"], c: ["Rxb7","Bxe4"], t: "d3", by: "e4" },
+  { k: "save", f: "r1bqkb1r/pp1p1ppp/n1p1p3/8/3Pn3/2P1PN1P/PP1N1PP1/R1BQKB1R b KQkq -", a: ["f5","d5","Nf6","Nxd2","Ng5","Nd6"], c: ["Nxc3","Nxf2"], t: "e4", by: "d2" },
+  { k: "save", f: "r1bnkb1r/pppp1ppp/3q1n2/1N1Pp3/4P3/P4N2/1PP2PPP/R1BQKB1R b KQkq -", a: ["Qb6"], c: ["Nxd5","Nxe4"], t: "d6", by: "b5" },
+  { k: "save", f: "rnbqk1nr/ppp1b1p1/4p3/5p1p/4N3/5NP1/PPPP1P1P/R1BQKBR1 w Qkq f6", a: ["Nc3"], c: ["Nf6+","Bb5+"], t: "e4", by: "f5" },
+  { k: "save", f: "r1b1kb1r/pp3pp1/1qp4p/3pP3/1n1NP1nP/2P5/P1QN1PP1/R1B1KB1R w KQkq -", a: ["Qb2"], c: ["Nxc6","cxb4"], t: "c2", by: "b4" },
+  { k: "save", f: "r1b1kb1r/pppp1ppp/n3pq1n/3P4/4P3/N7/PPP2PPP/R1BQKBNR w KQkq -", a: ["Qf3","Bxh6","Nc4","Bxa6","Nb5","Nb1","Nf3","Rb1","Bd2"], c: ["dxe6","Qd2"], t: "a3", by: "f8" },
+  { k: "save", f: "1rb5/2pqkpbp/p1p4P/2Pp4/1P2p1r1/P1N1P3/2Q1RPP1/4KB1R b K -", a: ["Be5","Bh8","Bf6","Bf8"], c: ["Bxh6","Rxb4"], t: "g7", by: "h6" },
+  { k: "save", f: "r1b1kbr1/pp3pp1/n3qn1p/3pN3/3pP3/NP6/P1PB1PPP/R2QKB1R w KQq -", a: ["Bb5+"], c: ["Bxh6","exd5"], t: "e5", by: "e6" },
+  { k: "save", f: "2kr1b1r/pq6/2ppb3/5ppp/Q1nPp2N/2P1P2P/1P3PP1/RBB1K2R w KQ g6", a: ["Nxf5","Ng6"], c: ["Bxe4","Qxc4"], t: "h4", by: "g5" },
+  { k: "save", f: "rn1qkb1r/pBp2ppp/5n2/3p1b2/3Pp3/4P3/PPP2PPP/RNBQK1NR b KQkq -", a: ["Nbd7"], c: ["Be6","Bg4"], t: "a8", by: "b7" },
+  { k: "save", f: "r4k1r/pp3ppp/3p1qb1/1BbNn3/8/5P1P/PPPQ2P1/R1BK3R b - -", a: ["Qh4","Qf5","Qd8"], c: ["Bxc2+","Qxf3+"], t: "f6", by: "d5" },
+  { k: "save", f: "rn2kb1r/pp2pppp/2p3q1/3p4/3P4/4PN1P/PPbBBPP1/R2Q1RK1 w kq -", a: ["Qc1","Qe1"], c: ["Qxc2","Ba6"], t: "d1", by: "c2" },
+  { k: "save", f: "r1bqkb1r/1ppn1ppp/p2pp3/1N4P1/3P1P1P/8/PPP2P2/R2QKBNR w KQkq -", a: ["Nc3","Na3"], c: ["Nxd6+","Nxc7+"], t: "b5", by: "a6" },
+  { k: "save", f: "r3kb1r/pp3ppp/2n4n/3qpb2/3p4/N1PB1N2/PP1PQPPP/R1B1K1R1 w Qkq -", a: ["Bc4","c4","Bxf5","b4","Nb5"], c: ["Nxd4","Qxe5+"], t: "d3", by: "f5" },
+  { k: "save", f: "r1bqkb1r/p2p1ppp/p4n2/2p5/3N4/2N5/PPP2PPP/R1BQK2R w KQkq c6", a: ["Nf5","Qe2+"], c: ["Ne6","Rb1"], t: "d4", by: "c5" },
+  { k: "save", f: "rn3rk1/ppq2ppp/2p1bn2/4b1Q1/4P3/2N2N2/PPB3PP/R1B1K2R b KQ -", a: ["Nbd7","Nfd7","Bxc3+","Ng4"], c: ["Nxe4","Bxh2"], t: "e5", by: "g5" },
+  { k: "save", f: "rnb1kbnr/1ppp1ppp/pq6/1N2p3/2PP4/8/PP2PPPP/R1BQKBNR w KQkq -", a: ["Nc3"], c: ["Nxc7+","dxe5"], t: "b5", by: "a6" },
+  { k: "save", f: "r1bqkb1r/pp3ppp/3pp3/8/3Qn3/PP3N1P/1P2BPP1/R1B1K2R b KQkq -", a: ["Nf6","Nc5","f5","d5"], c: ["Nxf2","Qh4"], t: "e4", by: "d4" },
+  { k: "save", f: "2r2rk1/3N2bp/1p2p1p1/3n1p2/3P4/P3P2P/1P3PP1/R1B1R1K1 b - -", a: ["Rf7","Rfd8","Rfe8"], c: ["Bxd4","Rxc1"], t: "f8", by: "d7" },
+  { k: "save", f: "r1b1k3/pp1nq1rp/3b4/2pP1pp1/2P1pN2/1PB1P1P1/P2Q3P/R3KB1R w KQq -", a: ["Qb2","Ne6","Nh5","Ne2","Ng2"], c: ["Bxg7","Qd4"], t: "f4", by: "g5" },
+  { k: "save", f: "3r1rk1/3qbppp/2p5/pp2P2Q/1Pn4P/1RN1P1P1/P4PK1/2BR4 b - -", a: ["Qe6","Qc8","Qc7","Qa7","Qb7","Qe8"], c: ["Bxh4","Bxb4"], t: "d7", by: "d1" },
+  { k: "save", f: "r3r1k1/3R1pp1/1b5p/2p1p3/2P3BP/p3P1P1/P4PK1/1R6 b - -", a: ["Rab8","Reb8","Ba5","Ra6","Bd8"], c: ["Ba7","Rac8"], t: "b6", by: "b1" },
+  { k: "save", f: "r1bqr1k1/pp1n1ppp/2pb1n2/3pp3/Q1PP1N2/2NBP2P/PP3PP1/R1B1K2R w KQ -", a: ["Nfe2","c5","dxe5"], c: ["Nfxd5"], t: "f4", by: "e5" },
+  { k: "save", f: "r3kb1r/pp2qp1p/2b3p1/8/3Q1n2/2N5/PPP1PPPP/2KR1B1R b kq -", a: ["Nh3","Nxe2+","Nd3+"], c: ["Qxe2","Bxg2"], t: "h8", by: "d4" },
+  { k: "save", f: "1rbqkb1r/pp1n1ppp/2p1pn2/8/3Pp3/2N2NPB/PPP2P1P/R1BQ1RK1 w k -", a: ["Ng5","Nd2","Ne5","Nh4","Ne1"], c: ["Bxe6","Nxe4"], t: "f3", by: "e4" },
+  { k: "save", f: "r3r1k1/p2q1ppp/p1pp1b2/3Q4/3N4/4B2P/PRP2P1P/3K3R w - -", a: ["Qf3"], c: ["Qxf7+","Qxc6"], t: "d5", by: "c6" },
+  { k: "save", f: "r3kbr1/pp1n1pp1/n3q2p/1B1p4/3pP3/NP6/P1PB1PPP/R2QK2R w KQq -", a: ["O-O","b4","Qc1","Bc1","Nb1"], c: ["Bxh6","Bxa6"], t: "a3", by: "f8" },
+  { k: "save", f: "rnbqkb1r/ppp2pp1/4pn2/3p4/3P3p/4P1N1/PPP1BPPP/RNBQK2R w KQkq -", a: ["Nh5","Nf1"], c: ["Bb5+","Qd3"], t: "g3", by: "h4" },
+  { k: "save", f: "rnb1kb1r/pp1p1pp1/3qp2p/3n4/Q6P/2P1BN2/PP4P1/RN3BKR w kq -", a: ["Bf2","Bd4","Qe4","Qc4"], c: ["Bxh6","Bxa7"], t: "e3", by: "d5" },
+  { k: "save", f: "r1bq1k1r/p3bpNp/p2p1n2/2p5/8/2N5/PPP1QPPP/R1B1K2R w KQ -", a: ["Bh6","Nh5"], c: ["Qxe7+","Qxa6"], t: "g7", by: "f8" },
+  { k: "save", f: "r2qkb1r/ppp1pppp/8/7b/3P2P1/2Np1N1P/PP6/1RBQK2R b Kkq g3", a: ["Bg6","d2+"], c: ["Bxg4","Qxd4"], t: "h5", by: "g4" },
+  { k: "save", f: "r1bqk2r/pp1pbppp/n3p2n/2p3N1/3P4/2N1P3/PPP2PPP/R1BQKB1R w KQkq -", a: ["Nf3","Bxa6","Nge4","h4","Nh3","f4"], c: ["Nxe6","Nxh7"], t: "g5", by: "e7" },
+  { k: "save", f: "r1bqk1nr/p1pp1ppp/1p6/n7/1bBNP3/2N5/PPP2PPP/R1BQK2R w KQkq -", a: ["Bd3","Qe2","Bb5","Be2","Bb3","Qd3","Bf1","Bd5","Nb5"], c: ["Bxf7+","Qf3"], t: "c3", by: "b4" },
+  { k: "save", f: "1r2k1r1/1ppb1p2/p3pbp1/1p3q1p/3P1B1P/P1P2N2/1P3PP1/R3QRK1 w - -", a: ["Qd2","Qe3","Bxc7","Bg5","Qc1","Be5","Be3","Bg3"], c: ["Qxe6+"], t: "f4", by: "f5" },
+  { k: "save", f: "r1bqkbnr/ppp2pp1/3pn2p/4N3/4P3/N1P5/PP1PQPPP/R1B1KB1R w KQkq -", a: ["Nf3","Nd3","Nec4","Ng4"], c: ["Nc6"], t: "e5", by: "d6" },
+  { k: "save", f: "rn2kbnr/1p2ppp1/p6p/qp1p4/1P1P4/2P1PN1P/P4P2/RNBQK2R b KQkq b3", a: ["Qc7","Qb6","Qd8","Qa4"], c: ["Qxb4","Qxa2"], t: "a5", by: "b4" },
+  { k: "save", f: "rnbqk2r/ppp2ppp/4pn2/3p4/1bPP4/5N2/PP1BPPPP/RN1QKB1R b KQkq -", a: ["Bd6","Be7","Bxd2+","Qe7","a5","Qd6","Na6","Bf8","c5","Nc6"], c: ["dxc4","Ba3"], t: "b4", by: "d2" },
+  { k: "save", f: "3qk2r/1b2r1pp/pp3np1/3pN3/P7/1P2P2P/2P1NPP1/R1Q1R1K1 w k -", a: ["Nf3","Qb2","Ng4","f4","Nd3"], c: ["Nxg6","Rb1"], t: "e5", by: "e7" },
+  { k: "save", f: "rn3rk1/1pq1ppb1/2p1b1p1/p2n3p/3P4/PPR1PN1P/1B1NBPP1/3QK2R w K -", a: ["Rc2","Rc1","Rc4","Rc5","Rd3"], c: ["Rxc6","Qc1"], t: "c3", by: "d5" },
+  { k: "save", f: "5r2/7k/2b1B2P/2r5/p3PN2/8/3K2PP/R7 w - -", a: ["Bf5+","Ke3","g3"], c: ["Rxa4","Ng6"], t: "f4", by: "f8" },
+  { k: "save", f: "1r2r3/Bpk2ppp/2p1bn2/4p3/P3p3/2P3P1/2P2PBP/R3R1K1 b - -", a: ["Ra8"], c: ["Bb3","Re7"], t: "b8", by: "a7" },
+  { k: "save", f: "rnbqkb1r/ppppn1p1/4pp2/6Np/3P4/3Q4/PPP1PPPP/RNB1KB1R w KQkq -", a: ["Nf3","Nh7"], c: ["Nxe6","Qc3"], t: "g5", by: "f6" },
+  { k: "save", f: "r1bqkb1r/ppp2ppn/8/3Qn2p/5N2/N3P3/PPP2PPP/1RB1KB1R b Kkq -", a: ["Bd6","Bb4+","Qe7","Qd6","Qxd5","Qg5"], c: ["Bxa3","Rg8"], t: "e5", by: "d5" },
+  { k: "save", f: "r3k1nr/ppp1qppp/8/3P1b2/4N1n1/3Q1P2/PPP1NbPP/R1BK1B1R w kq -", a: ["N2c3","h3","Qb5+","Nf4"], c: ["Nxf2","Nd6+"], t: "e4", by: "f5" },
+  { k: "save", f: "rnbbk2r/pp1p1p1p/2pq2p1/Q6n/8/2N2N2/PP2PPPP/R1B1KB1R w KQkq -", a: ["Qa4","Qe5+","Qa3"], c: ["Qxa7","Qxh5"], t: "a5", by: "d8" },
+  { k: "save", f: "r1bqkb1r/pp2ppp1/2n2n2/1B1p3p/3N4/2N5/PPPP1PPP/R1BQK2R b KQkq -", a: ["Qb6","Qd6","Qc7","Qd7","Bd7"], c: ["Rh6","Be6"], t: "c6", by: "d4" },
+  { k: "save", f: "r1bq1rk1/pp1pb1pp/n3p2B/8/3Pp3/P1N5/1PP2PPP/R2QKB1R w KQ -", a: ["Qg4","Bc1","Be3","Bd2","Bxa6"], c: ["Nxe4","Bxg7"], t: "h6", by: "g7" },
+  { k: "save", f: "rnbqkb1r/ppp1pppp/8/3N4/3pn3/5N2/PPPP1PPP/R1BQKB1R w KQkq -", a: ["Nb4","Bc4","Nf4","d3","c4"], c: ["Nxc7+","Nxe7"], t: "d5", by: "d8" },
+  { k: "save", f: "3q3k/prp1n1b1/3pb1rp/2p1p3/4P3/P1N1BP1P/RPP3P1/3QKB1R w K -", a: ["b3","Ra1"], c: ["Bxc5","Bxh6"], t: "a2", by: "e6" },
+  { k: "save", f: "r2qkb1r/2p2pp1/p1n1b2p/1p1pP3/3Nn3/2N1P3/PPP2PPP/R1BQKB1R b KQkq -", a: ["Nxd4","Nxc3","Nxe5","Qd7"], c: ["Nxf2","Ra7"], t: "c6", by: "d4" },
+  { k: "fork", f: "rnbqk2r/ppp2ppp/4p3/3pN3/1b1PnB2/2P5/PP2PPPP/R2QKBNR w KQkq -", a: ["cxb4","Qa4+"], pv: "Qa4+ Nd7 Qxb4 c5 dxc5" },
+  { k: "fork", f: "1k1r3r/ppp1p2b/4q2P/5p2/1PP1p1P1/P7/3BQPBR/R3K3 b Q -", a: ["Qe5"], pv: "Qe5 Kf1 Qxa1+ Be1 fxg4" },
+  { k: "fork", f: "r4rk1/1b3pp1/1N3q1p/1B1pp3/3Bn1P1/P7/P1P1QP1P/1K1R2R1 w - -", a: ["Nd7"], pv: "Nd7 Qd6 Bxe5 Qxa3 Nxf8" },
+  { k: "fork", f: "1r1qkbnr/p1p1pppp/p7/3P4/3Nb3/2N5/PPPP1PPP/R1BQK2R w KQk -", a: ["Nc6"], pv: "Nc6 Qd6 f3 Bxd5 Nxb8" },
+  { k: "fork", f: "r2qk3/pppbppb1/2n3pr/3N2N1/5BP1/8/PPP1PPP1/R2QKB2 w Qq -", a: ["Nxc7+"], pv: "Nxc7+ Kf8 Nxa8 f6 Ne4" },
+  { k: "fork", f: "r4b2/p2nkpN1/1p1p4/3bp3/2PPP2r/3B4/PP3PPP/R3K2R w KQ -", a: ["Nf5+"], pv: "Nf5+ Kf6 Nxh4 Bb7 d5" },
+  { k: "fork", f: "r2qkb1r/1pp1pppp/p2p1n2/5b2/N2n4/5N1P/PPP2PP1/R1BQKB1R b KQkq -", a: ["Nxc2+"], pv: "Nxc2+ Kd2 Nxa1 Nd4 Bd7" },
+  { k: "fork", f: "r1b1kb1r/pppp1p1p/7p/6q1/B2p4/3RP3/1PP1NPPP/1NB1K2R b Kkq -", a: ["Qa5+"], pv: "Qa5+ Nbc3 dxc3 Nxc3 c6" },
+  { k: "fork", f: "1rbqk2r/pppp1ppp/2n2n2/8/1b1Np3/N1P5/PP1PPPPP/R1BQKB1R w KQk -", a: ["Nxc6"], pv: "Nxc6 dxc6 cxb4 O-O d4" },
+  { k: "fork", f: "r2qkbnr/ppp1pppp/8/3p1b2/1n1P1B2/7P/PPPNPPP1/RN1QKB1R b KQkq -", a: ["Nxc2+"], pv: "Nxc2+ Qxc2 Bxc2 Na3 e5" },
+  { k: "tactic", f: "1Q1br1k1/rBp2pp1/5n1p/p3p3/qPP4P/BR2P3/P4PP1/5K1R b - -", a: ["axb4"], pv: "axb4 Bf3 e4 Qxb4 exf3" },
+  { k: "tactic", f: "r2qk2r/pp2bpp1/2n1b2p/1p5n/3N4/P1N4P/1PPP1PP1/R1BQ1RK1 w kq -", a: ["Nxe6"], pv: "Nxe6 fxe6 Qxh5+ Kf8 Re1" },
+  { k: "tactic", f: "r1b1kb1r/pp1n1pp1/7p/2ppq2n/P4N2/2P1B3/1P2PPPP/RN1QKB1R b KQkq -", a: ["Nxf4"], pv: "Nxf4 g3 Ne6 Bh3 d4" },
+  { k: "tactic", f: "r5r1/ppk5/4pb1p/3pPpp1/P2q4/6P1/3B1P1P/3Q1RK1 w - -", a: ["Ba5+"], pv: "Ba5+ b6 Qxd4 Be7 Bb4" },
+  { k: "tactic", f: "1rr5/6p1/b1k1p2p/5p2/3PN3/2P2P1P/3B1KPb/3R3R w - f6", a: ["Nc5"], pv: "Nc5 Bc4 Rxh2 e5 Rhh1" },
+  { k: "tactic", f: "3r1qkn/1Q2n2p/5p2/p2P4/P1B2P2/1P4P1/2P5/5RK1 w - -", a: ["d6+"], pv: "d6+ Nd5 Bxd5+ Nf7 Qc7" },
+  { k: "tactic", f: "rn2kb1r/pp2ppp1/1qp5/3pPn1p/3P2b1/2N2NP1/PPP1QP1P/2K1RB1R b kq -", a: ["Nxd4"], pv: "Nxd4 Nxd4 Bxe2 Ncxe2 c5" },
+  { k: "tactic", f: "r3k2r/1p2npp1/p1p1q2p/2P1n3/8/P2B2Q1/1PPB1PPP/R2R2K1 w kq -", a: ["Re1"], pv: "Re1 f6 f4 Nf5 Bxf5" },
+  { k: "tactic", f: "r1bqkb2/1pp3p1/p1npp2B/4P2p/P3P1P1/1PP5/2P4P/R2QK2R b KQq -", a: ["Qh4+","gxh6"], pv: "Qh4+ Kd2 gxh6 Qe2 Nxe5" },
+  { k: "tactic", f: "rnbqk2r/pp1p1ppp/2p5/4P3/4n3/2b2N2/PPPB1PPP/R2QKBR1 b Qkq -", a: ["Qb6","Bxb2"], pv: "Qb6 Qe2 Qxb2 Qxe4 Qxa1+" },
+  { k: "tactic", f: "r3rqk1/ppn2p2/2pb1n1Q/4p1B1/3pP3/P1NP3P/1PP2P1N/R3K3 b Q -", a: ["Qxh6"], pv: "Qxh6 Bxh6 dxc3 bxc3 Re6" },
+  { k: "tactic", f: "r1bqkb1r/p1pn1pp1/1p1p4/3Np1N1/2PPP3/3B2Q1/PP3PPP/R3K2R w KQkq -", a: ["Ne6"], pv: "Ne6 Qh4 Nexc7+ Kd8 Qxh4+" },
+  { k: "tactic", f: "r3kb1r/pppq1ppp/4pn2/3p4/1nP5/NQ1P1P1P/PP1BPP2/1R2KB1R w Kkq -", a: ["Bxb4"], pv: "Bxb4 Bxb4+ Qxb4 b6 Bg2" },
+  { k: "tactic", f: "rnbqk1nr/ppp1b1p1/4p3/5pNp/8/5NP1/PPPP1P1P/R1BQKBR1 b Qkq -", a: ["Bxg5"], pv: "Bxg5 Nxg5 Qxg5 d4 Qe7" },
+  { k: "tactic", f: "r1bqk2r/pBp2ppp/1n1p1b2/5P2/3p4/2P3P1/PP3P1P/RNBQK2R b KQkq -", a: ["Bxb7","Qe7+"], pv: "Qe7+ Qe2 Qxe2+ Kxe2 Bxb7" },
+  { k: "tactic", f: "r3k1nr/ppp2ppp/5q2/3P1b2/6n1/2NQ1P2/PPP1NbPP/R1BK1B1R w kq -", a: ["Qb5+"], pv: "Qb5+ c6 Qxb7 Rd8 fxg4" },
+  { k: "tactic", f: "r5r1/4pk2/p1p1b3/7p/P3B3/1P1R4/1B2KP2/8 w - -", a: ["Rf3+"], pv: "Rf3+ Ke8 Bxc6+ Kd8 Bxa8" },
+  { k: "tactic", f: "r1bk3r/1pp2ppp/8/p7/1b1B4/N1n5/PP2KPPP/R5NR w - -", a: ["Bxc3"], pv: "Bxc3 Re8+ Kf1 Bd7 Nf3" },
+  { k: "tactic", f: "r1b3k1/1q2rppp/pn2p1P1/2bp1P1P/1p1N4/6Q1/PPP2PB1/K1NR3R w - -", a: ["gxh7+"], pv: "gxh7+ Kh8 f6 g6 hxg6" },
+  { k: "tactic", f: "r1b4r/1pp1qkp1/p1n1n2p/2P2p2/P1B2N1P/2P1B3/2P2PPR/R2QK3 w - -", a: ["Qh5+"], pv: "Qh5+ Kg8 Qxf5 Qf7 Bxe6" },
+  { k: "tactic", f: "r1b1k1r1/1p3pp1/4q2p/p1pB2bn/P7/2PQP1P1/1P1NP2P/R4RK1 b q -", a: ["Bxe3+"], pv: "Bxe3+ Rf2 Bxf2+ Kxf2 Qf5+" },
+  { k: "tactic", f: "r1bqk2r/pp2p1b1/2n2p2/3p2Bp/3P4/2N1P3/PP3PPP/R2QKBR1 w Qkq -", a: ["Bh4"], pv: "Bh4 Be6 Qb3 Qb6 Qxb6" },
+  { k: "tactic", f: "2r1k1r1/1p1bb2p/p3p3/3pnp2/4n3/2NBPN2/PP3PPP/3R1RK1 b - -", a: ["Nxf3+"], pv: "Nxf3+ Kh1 Nxc3 bxc3 Ne5" },
+  { k: "tactic", f: "r1bq1rk1/ppp2pp1/2n4p/3Np3/Bb1Pn3/5P2/PPP1N1PP/R1BQK2R w KQ -", a: ["Nxb4"], pv: "Nxb4 Nxb4 fxe4 c5 c3" },
+  { k: "tactic", f: "2bqkb1r/1ppp1ppp/5n2/1p2p3/r2P3Q/8/PP2PPPP/R1B1KBNR b KQk -", a: ["Rxd4"], pv: "Rxd4 Qxd4 exd4 Bd2 Ne4" },
+  { k: "tactic", f: "1rb1kb1r/ppq1p3/2p5/3p1pP1/3P1Qn1/1BP1P1P1/PP4P1/RNB2RK1 b k -", a: ["e5"], pv: "e5 Qxg4 fxg4 g6 e4" },
+  { k: "tactic", f: "rnbqk2r/ppp1bppp/4p3/3p1nN1/3P1B2/2N4P/PPP1PPP1/R2QKB1R b KQkq -", a: ["Bxg5"], pv: "Bxg5 Bxg5 Qxg5 e4 dxe4" },
+  { k: "tactic", f: "2rr2k1/1b1Nqpp1/8/1B2p1P1/3p4/P1n2P2/PBP1Q3/1K1R2R1 w - -", a: ["Bxc3"], pv: "Bxc3 Rxc3 Rxd4 Rdc8 Qxe5" },
+  { k: "tactic", f: "r1b1kbnr/pp1p1Bpp/8/2p1N3/3nPP2/2N5/PPPP2qP/R1BQK2R b KQkq -", a: ["Kd8"], pv: "Kd8 Rf1 d6 Bb3 dxe5" },
+  { k: "tactic", f: "r1bqk1nr/pp1p1ppp/2p1p3/3PP1N1/n1B2Q2/N3B3/P4PPP/5RK1 b kq -", a: ["Nh6"], pv: "Nh6 d6 Nb2 Bd4 Nxc4" },
+  { k: "tactic", f: "1k1r4/1pp4p/p4n1r/q4b2/N1P1p1p1/bPQ1P3/3PBPPP/1R2K2R b K -", a: ["Bb4"], pv: "Bb4 Qa1 Rxd2 O-O Rxe2" },
+  { k: "tactic", f: "2B2k2/5p2/1PNp2pp/8/6P1/3n4/r7/6RK w - -", a: ["b7"], pv: "b7 Rb2 b8=Q Rxb8 Nxb8" },
+  { k: "tactic", f: "3rqk2/5pp1/8/P3p2p/P3pPrP/1P2P2P/3Q1K2/3R4 w - -", a: ["Qxd8"], pv: "Qxd8 Rg6 fxe5 Rc6 b4" },
+  { k: "tactic", f: "r1b2rk1/p1q1bpp1/1pn1pn1p/8/1pPN4/3PP2P/PB2BPP1/RN1Q1RK1 w - -", a: ["Nxc6"], pv: "Nxc6 Bd6 Bf3 Bb7 Nd4" },
+  { k: "tactic", f: "r1bnqr2/p1pp1kpp/1p2pp2/8/3PP3/P1PQ2PN/P3P1BP/R1B2RK1 w - -", a: ["e5"], pv: "e5 Kg8 Bxa8 fxe5 Rxf8+" },
+  { k: "tactic", f: "r2qk2r/p2npp2/2ppb1p1/3n3p/6B1/1PB1P2P/P1PP1PP1/R2Q1RK1 b kq -", a: ["Nxc3"], pv: "Nxc3 dxc3 hxg4 hxg4 Qa5" },
+  { k: "tactic", f: "5rk1/ppp1rp2/n6B/1N2P3/3R4/6PP/PP3P1K/n7 w - -", a: ["Rg4+"], pv: "Rg4+ Kh7 Bxf8 Rxe5 Nd4" },
+  { k: "tactic", f: "r1bqkbr1/pp1npNp1/3n4/1B1p3Q/2pP4/2P1P3/PP3PPP/R1B1K2R b KQq -", a: ["Nxf7"], pv: "Nxf7 Qxd5 Qb6 O-O a6" },
+  { k: "tactic", f: "rnbq1rk1/pppp1ppp/8/2P4n/2Pp2P1/5N2/PP1BPP1P/RN2KB1R b KQ -", a: ["Nf6"], pv: "Nf6 h3 Ne4 Nxd4 Nxd2" },
+  { k: "tactic", f: "2bqkb1r/1ppp1ppp/5n2/1p2p1Q1/3r4/8/PP2PPPP/R1B1KBNR b KQk -", a: ["Bb4+"], pv: "Bb4+ Bd2 Bxd2+ Qxd2 Rxd2" },
+  { k: "tactic", f: "2kr1r2/pp1n4/2pp3p/4P3/P4ppP/1NR5/P1P1PP1P/4KBR1 w - -", a: ["e6"], pv: "e6 Rg8 exd7+ Rxd7 Rc4" },
+  { k: "tactic", f: "r4rk1/3nqppn/bp5p/p2pP3/1p1P3P/3B1N2/PP1N1PP1/RQ2K2R w KQ -", a: ["Bxh7+"], pv: "Bxh7+ Kh8 Bd3 Bxd3 Qxd3" },
+  { k: "tactic", f: "rnb1kb1r/ppp1qpp1/5n1p/4Q3/2B1N3/5N2/PPPP1PPP/R1B1K2R b KQkq -", a: ["Nxe4"], pv: "Nxe4 O-O Nd6 Re1 Qxe5" },
+  { k: "tactic", f: "r1bqkb1r/1p6/p2p2p1/2pnp3/P1B1PBpP/3P2P1/1PP2P2/R2QR1K1 b kq -", a: ["Nxf4"], pv: "Nxf4 Re3 Qf6 Qd2 Ne6" },
+  { k: "tactic", f: "rnb1kb2/1p2nr2/p4p2/4P2B/2N1q2B/1QP5/PP3PR1/4K1N1 w q -", a: ["Ne2"], pv: "Ne2 Be6 Nd6+ Kd7 Qxe6+" },
+  { k: "quiet", f: "rn2k2r/pppqbppp/4pn2/3p4/3P4/1P2P2P/P1P1NPP1/RNBQ1RK1 b kq -", a: ["Nc6","h5","c5","a5","g5","O-O","c6","Rg8"], c: ["Ba3","Qa4"] },
+  { k: "quiet", f: "rn1qk2r/p1p1bppp/1p2p3/8/3P4/2N1PQ2/PP3PPP/1RB1Kb1R b Kkq -", a: ["Bd3","c5","Nd7","Na6","O-O","Bc4"], c: ["Qxd4","Rf8"] },
+  { k: "quiet", f: "r1b1kbnr/ppqn1pp1/2p1p3/3p3p/3P4/2P1P3/PPQN1PPP/RNB1KB1R w KQkq -", a: ["b3","c4","Be2","e4","Nf3","h3","a3","a4"], c: ["Ne4","Ba6"] },
+  { k: "quiet", f: "r1bqkb1r/pppn1ppp/5n2/4p3/8/2N1P3/PPPBQPPP/R3KBNR b KQkq -", a: ["Bd6","c6","Be7","a6","Nc5","h6","Nb6","e4"], c: ["Nh5","Ne4"] },
+  { k: "quiet", f: "r1bqkb1r/pp2pppp/2n2n2/3p4/B2P4/2N5/PPP2PPP/R1BQK1NR w KQkq -", a: ["Bf4","Nf3","Nce2","Bg5","Bd2","a3","h3"], c: ["Nxd5","Qg4"] },
+  { k: "quiet", f: "rnb1kb1r/ppq1ppp1/2p4p/7n/2P1P3/5N2/PP1NQPPP/1RB1KB1R w Kkq -", a: ["b4","c5"], c: ["Ne5","Rg1"] },
+  { k: "quiet", f: "r1bqkb1r/ppp1n1p1/2n1pp1p/3p4/8/1P2PN2/P1PP1PPP/R1BQKBNR w KQkq d6", a: ["c4","Bb2","d4","c3","Bb5","a3","Ba3","Nd4"], c: ["Ba6","Bc4"] },
+  { k: "quiet", f: "r1b1kb1r/p1pqnpp1/1pn1p2p/3pP3/3P3P/2NQ4/PPP1NPP1/R1B1KB1R w KQkq -", a: ["Nf4","a3","g4","Be3","Bf4"], c: ["Nxd5","Bxh6"] },
+  { k: "quiet", f: "r1bqk2r/pp1n1ppp/2pbpn2/3p4/2PP1N2/2N1P2P/PP3PP1/R1BQKB1R b KQkq -", a: ["O-O","a5","h6","Qe7","dxc4","Bc7","a6","Rb8"], c: ["Bc5","Nc5"] },
+  { k: "quiet", f: "r1bqk2r/1p1n1ppp/p3pn2/2bp4/8/2NBP2N/PPP2PPP/R1BQ1RK1 w kq -", a: ["e4","Re1","Nf4","a4"], c: ["Bxa6","Bxh7"] },
+  { k: "quiet", f: "r1bqkb1r/pp1n1pp1/4pn1p/2pp4/3P3N/2PBP2P/PP3PP1/RNBQK2R w KQkq -", a: ["b3","O-O","Nd2","Nf3","Qe2","Qc2","a4"], c: ["Ba6","Be4"] },
+  { k: "quiet", f: "rnbqk1nr/1pp1bpp1/4p2p/p2p4/3P1N2/2N1P3/PPPB1PPP/R2QKB1R b KQkq -", a: ["Nf6","c6"], c: ["Ra6","Bc5"] },
+  { k: "quiet", f: "r3kb1r/pp2qppp/2n2n2/2pp1b2/B6P/4PN2/PPPN1PP1/R1BQR1K1 b kq -", a: ["O-O-O","Qd6"], c: ["Qxe3","Bxc2"] },
+  { k: "quiet", f: "r2qkb1r/pppbpp1p/2n3p1/1B6/2pPn3/4PN1P/PP3PP1/RNBQ1RK1 b kq -", a: ["Nd6"], c: ["Nxd4","Nxf2"] },
+  { k: "quiet", f: "rn1qkb1r/pp2pppn/2p5/3p3p/3P2bP/2P2NP1/PP1NPP2/R1BQKB1R b KQkq -", a: ["Nd7","Nf6","e6","Qc7"], c: ["Bh3","Ng5"] },
+  { k: "quiet", f: "r1bqk2r/ppp2ppp/1n1p1b2/4pP2/3P4/2P3P1/PP3PBP/RNBQK2R b KQkq d3", a: ["exd4","Bxf5","O-O"], c: ["Bh4","Nc4"] },
+  { k: "quiet", f: "r1bq1rk1/p2nbpp1/1p2pn1p/3p4/2PP4/1P3N1P/P1BN1PP1/R1BQ1RK1 b - -", a: ["Bb7","Qc7","Ba6","Rb8","dxc4","Bb4","Kh8","Bd6"], c: ["Bc5","Ba3"] },
+  { k: "quiet", f: "r1bqkb1r/pp1npppp/2p2n2/3p4/3P4/2N2NP1/PPP1PP1P/R1BQKB1R w KQkq -", a: ["Bg2","Qd3","a3","Qd2","h4","a4","Rb1","Bf4"], c: ["Nxd5","Nb5"] },
+  { k: "quiet", f: "r1bqk2r/np1pbppp/p3p3/2p5/4P3/5NP1/PPP1PPBP/R1BQ1RK1 b kq -", a: ["d6","b5","Nc6","h6","O-O","Rb8","b6","Qb6"], c: ["Bg5","Bd6"] },
+  { k: "quiet", f: "r1b1qrk1/ppp3p1/2nb1n1p/4pp2/8/P1NPPN1P/1PPBQPP1/2KR1BR1 b - -", a: ["a6","Qf7","Be6","Bd7","Rb8","g5","a5","Kh7"], c: ["Bxa3","Ng4"] },
+  { k: "quiet", f: "rnbqkb1r/1p2nppp/p3p3/2p5/3pP3/N2B1N2/PPPP1PPP/R1BQK2R w KQkq -", a: ["e5","O-O","Be2","Qe2"], c: ["Nxd4","Bxa6"] },
+  { k: "quiet", f: "r1bqk2r/1pp1bpp1/pnn1p2p/3p4/1P6/P1PP4/3NPPPP/R1BQKBNR w KQkq -", a: ["Ngf3","e3","e4","Qc2","Bb2","h3","g3"], c: ["Nc4","Qa4"] },
+  { k: "quiet", f: "r1q2rk1/pp1nbppp/4pn2/2pp4/3P4/BP2P2P/P1PNNPP1/2RQ1RK1 w - -", a: ["c4","dxc5","Re1","Bb2","Nf4","Nf3"], c: ["Bb4","Nc4"] },
+  { k: "quiet", f: "rnq1k2r/pp2ppbp/3p1np1/2p5/4P3/P1N2P2/1PPPQNPP/R1B1K2R b KQkq -", a: ["Nfd7","Nh5","h6","Nc6","O-O","h5","e6","a6"], c: ["Nxe4","Nd5"] },
+  { k: "quiet", f: "r1bqk2r/ppp2pp1/1n1b1n1p/4p3/8/P1N1P2P/1PPBQPP1/R3KBNR w KQkq -", a: ["O-O-O","g4","f4","Qf3","Nf3","e4","Nb5","Rd1"], c: ["Qg4","Nd5"] },
+  { k: "quiet", f: "r1bqkb1r/p3pppp/2p2n2/3p4/3P4/2N5/PPP2PPP/R1BQK1NR w KQkq -", a: ["Nf3","Nge2","Bf4","b3","h3","a3","Qd3","Bg5"], c: ["Nxd5","Qg4"] },
+  { k: "quiet", f: "rnb1kb1r/ppq2pp1/2p4p/4p2n/2P1P3/5NP1/PP1NQP1P/1RB1KB1R w Kkq e6", a: ["b4","Bg2","b3","a3"], c: ["Nxe5","Bh3"] },
+  { k: "quiet", f: "r1b1k2r/1pp1n1p1/p1n5/4pq1p/2Pp4/3P1N2/PP3PPP/RN1QKB1R w KQkq -", a: ["Nbd2","h4","a3","Be2"], c: ["Nxd4","Nxe5"] },
+  { k: "quiet", f: "r1b1kb1r/ppp1n1p1/2nq1p1p/3pp3/3P4/1P2PN2/P1P1NPPP/R1BQKB1R w KQkq -", a: ["c3","h3","Nc3","Nd2","Ng3","a3","a4","g3"], c: ["Nxe5","Rg1"] },
+  { k: "quiet", f: "r4k1r/ppp3pp/1n3p2/3pnq2/8/2P1P1BP/PP3PP1/1R1QKB1R b K -", a: ["Qe4"], c: ["Qxb1","Qxf2+"] },
+  { k: "quiet", f: "r3kb1r/pbpqnpp1/1pn1p2p/3pP2P/3P4/2N5/PPPQNPP1/R1B1KB1R b KQkq -", a: ["Na5"], c: ["Nxd4","Nxe5"] },
+  { k: "quiet", f: "r1bqk2r/ppp2ppp/2np1n2/8/3Pp3/B1P1P2P/P1P2PP1/1R1QKBNR b Kkq -", a: ["Na5","b6","O-O","Nd5","h5","Be6","Qe7","Ne7"], c: ["Bxh3","Nxd4"] },
+  { k: "quiet", f: "r1b1kbnr/pppq1ppp/2n5/3p4/3N3P/3BP3/PPP2PP1/RNBQK2R b KQkq -", a: ["Nf6","Ne5","Be7","Bd6","Bc5","Qd6","Nge7","Bb4+"], c: ["Ba3","Qe6"] },
+  { k: "quiet", f: "r1bqkb1r/ppp1pp1p/2n3p1/3p4/3Pn3/2P1PN1P/PP3PP1/RNBQKB1R w KQkq -", a: ["Bd3","c4","Nbd2"], c: ["Ba6","Qd2"] },
+  { k: "quiet", f: "r1bqkb1r/pppn1pp1/4pn1p/3p4/2PP4/4PN1P/PP1N1PP1/R1BQKB1R b KQkq -", a: ["c5","Be7","Rb8","b6","Bb4","dxc4","a5","a6"], c: ["Ba3"] },
+  { k: "quiet", f: "rnb1kb1r/ppp1ppp1/3q1n1p/3p4/3P1Q2/2P2N1P/PP2PPP1/RNB1KB1R w KQkq -", a: ["e3","h4","a4","g3","Na3","b3","Ne5","Qxd6"], c: ["Qxh6","Qxf6"] },
+  { k: "quiet", f: "r1bqkbnr/p2n1ppp/1pp1p3/3p4/3P4/4P2P/PPPNNPP1/R1BQKB1R w KQkq -", a: ["e4","c4","Ng3","g3"], c: ["Nc4","Ne4"] },
+  { k: "quiet", f: "r1bqkbnr/pp1n1pp1/2pp3p/4p3/3PPP2/5N2/PPP3PP/RNBQKB1R b KQkq -", a: ["exd4","Ngf6"], c: ["Nb8","Qh4+"] },
+  { k: "quiet", f: "r1b2rk1/3qbp2/p1n1p1p1/1pppP2p/5P1P/2P3P1/PPQ1PNB1/R1BR2K1 w - b6", a: ["Ne4","e4","g4","Be3","e3","b4","Rb1","b3"], c: ["Bxd5","Qxg6+"] },
+  { k: "quiet", f: "rn3rk1/pp2bpp1/2b1p2p/3n4/7P/1P1B4/PBPNNPP1/R3K1R1 w Q -", a: ["g4","a3","Rh1","Nd4","g3","Kf1","Be4","Bc4"], c: ["Bxg7","Bb5"] },
+  { k: "quiet", f: "r1bqkbnr/1p2npp1/2p1p2p/p2p4/Q2PP2B/1NN5/PPP1BPPP/R3K2R b KQkq -", a: ["Nf6","g5","b6","f6"], c: ["Ra6","Ng6"] },
+  { k: "quiet", f: "r1bqkb1r/pp1pnppp/2p3n1/8/3PP3/2NB4/PPP2PPP/R1BQK2R w KQkq -", a: ["h4","Qe2","d5","Be3","O-O"], c: ["Bf4"] },
+  { k: "quiet", f: "r2qkb1r/ppp1npp1/2n1p2p/3pPb2/3P4/2P2N2/PP3PPP/RNBQKB1R b KQkq -", a: ["a6","Ng6","g5","Qd7","Nb8","Rc8","f6"], c: ["Nxe5","Nxd4"] },
+  { k: "quiet", f: "r1bqkbnr/pp1n1pp1/2p1p3/3p3p/3P4/2P1P3/PPQN1PPP/RNB1KB1R b KQkq -", a: ["e5","Bd6","Ne7","a6","Ngf6","Qf6","c5","g6"], c: ["Ba3","Nc5"] },
+  { k: "quiet", f: "rnq1k2r/4pp2/1p1p2p1/2p1b2P/4P3/P7/1PPPQNPP/R1B2RK1 b kq -", a: ["Rxh5","Nd7","gxh5","Nc6","Qe6"], c: ["Bxh2+","Rxa3"] },
+  { k: "quiet", f: "r1b1k2r/ppp1qpp1/1n1b1n1p/4p3/8/P1N1P2P/1PPBQPP1/2KR1BNR w kq -", a: ["f4","Kb1","Nf3","Nb5","e4","g4","Qe1"], c: ["Qc4","Qg4"] },
+  { k: "quiet", f: "r1bqkb1r/p3ppp1/2p2n1p/3p4/3P4/2N5/PPP1NPPP/R1BQK2R w KQkq -", a: ["Bf4","Na4","Qd3","O-O","a4","a3","h3","Rb1"], c: ["Nxd5","Bxh6"] },
+  { k: "quiet", f: "rnb1kbnr/ppq1ppp1/2p4p/8/2P1P3/8/PP1NQPPP/1RB1KBNR b Kkq c3", a: ["e5","Nd7","a5","c5","b6","a6"], c: ["Qxh2","Bh3"] },
+  { k: "quiet", f: "r1bq1rk1/1pp1b1pp/1n2p3/p4p2/3P1B2/2P3N1/PP2QPPP/RN3RK1 b - -", a: ["Bd6","a4","Nd5","Rb8"], c: ["Qxd4","Nc4"] },
+  { k: "quiet", f: "r3kb1r/ppp1n1p1/2nqbp1p/3pp3/2PP4/1P2PN2/P3NPPP/R1BQKB1R w KQkq -", a: ["dxe5","Nc3","c5","Ng3","Rb1"], c: ["Nxe5"] },
+  { k: "quiet", f: "r1bqkb1r/p1p1npp1/1pn1p2p/3pP3/3P3P/2NQ4/PPP1NPP1/R1B1KB1R b KQkq -", a: ["Nb4","Nf5","Nb8"], c: ["Nxe5","Nxd4"] },
+  { k: "quiet", f: "r1bqk2r/pp1n1ppp/2pbpn2/3p4/2PP1N2/2N1P3/PP3PPP/R1BQKB1R w KQkq -", a: ["a3","cxd5","f3","c5","Be2","a4","Bd2","h3"], c: ["Ncxd5","Nfxd5"] },
+  { k: "quiet", f: "rnbqkb1r/p2p1pp1/1p2pn1p/8/3P4/P5NP/1PP2PP1/RNBQKB1R b KQkq -", a: ["Nc6","Bb7","Bd6","Qc7","Be7","d5","d6"], c: ["Bxa3","Ng4"] },
+  { k: "quiet", f: "r1bqk1nr/1p1n1ppp/p3p3/2bp4/8/2NBP2N/PPP2PPP/R1BQK2R w KQkq -", a: ["e4","O-O","a3","Qg4","a4","f4","Qe2","Rb1"], c: ["Nxd5","Bxa6"] },
+  { k: "quiet", f: "r1bqkb1r/pppn1pp1/3ppn1p/8/3P4/2P1PN1P/PP3PP1/RNBQKB1R w KQkq -", a: ["c4","Nbd2","Bd3","a4","Bb5","Be2","b3"], c: ["Ng5"] },
+  { k: "quiet", f: "r1bqk2r/ppp2ppp/2np1n2/8/1B1Pp3/2P1P2P/P1P1NPP1/1R1QKB1R b Kkq -", a: ["Nxb4","Be6","O-O","b6","Nd5","h6"], c: ["Nxd4","Bxh3"] },
+  { k: "quiet", f: "r1b1kbnr/pp1q1ppp/2n5/1Bpp4/7P/4PN2/PPPN1PP1/R1BQK2R b KQkq -", a: ["a6","Nf6","Be7"], c: ["Nd4","Nce7"] },
+  { k: "quiet", f: "r1bqkb1r/ppp1pp1p/2n3p1/1B1p4/3Pn3/2P1PN1P/PP3PP1/RNBQK2R b KQkq -", a: ["Bg7","e6","Qd6","Bf5","h5","Nd6","Be6","Bd7"], c: ["Nxc3","Nxf2"] },
+  { k: "quiet", f: "r1bqk2r/pppn1ppp/3p1b2/4pP2/8/2P3P1/PP1P1PBP/RNBQK2R b KQkq -", a: ["Nb6","O-O","d5","c6"], c: ["Bh4","Rf8"] },
+  { k: "quiet", f: "r1bqk2r/p2nbpp1/1p2pn1p/3p4/2PP4/1P1B1N1P/P2N1PP1/R1BQ1RK1 b kq -", a: ["Bb7","O-O","Ba6","a5","Rb8","Qc7"], c: ["Nc5","Ne4"] },
+  { k: "quiet", f: "r1bqkbnr/p2n1ppp/1pp1p3/3p4/3P4/4P1NP/PPPN1PP1/R1BQKB1R b KQkq -", a: ["Ngf6","c5","Bb7","Be7","f5"], c: ["Ba6","Bc5"] },
+  { k: "quiet", f: "r1b1kbnr/ppqnppp1/2p4p/3p4/3P3P/1QP2N2/PP2PPP1/RNB1KB1R w KQkq -", a: ["c4","e3","Nbd2","g3","Be3","a4"], c: ["Qxd5","Qxb7"] },
+  { k: "quiet", f: "r1bq1rk1/ppp3p1/2nb3p/4pp2/6n1/P1NPPN2/1PPB1PPP/R2QKBR1 w Q -", a: ["Qe2","g3","h3","Be2"], c: ["Nxe5","Nd4"] },
+  { k: "quiet", f: "r1bqk2r/pp1n1ppp/2p1pn2/3p4/1b1P4/3Q3P/PPPNPPPN/R1B1KB1R w KQkq -", a: ["c3","c4","Nf3","f4","Qg3","a3","Ng4","e3"], c: ["Qxh7","Qa6"] },
+  { k: "mate1", f: "2r3k1/5pbn/1p5p/p3p1p1/3n4/6BP/PR1NPP1P/4KB1R b - -", a: ["Rc1#"] },
+  { k: "mate1", f: "5rk1/pr3pp1/2p1p2p/2Pp4/2b5/Ppq1P2P/2P2PP1/3KR2R b - -", a: ["Qxc2#"] },
+  { k: "mate1", f: "1rbqkb1r/ppppnppp/2n5/4p2Q/2B1P3/7N/PPPP1PPP/RNB1K2R w KQk -", a: ["Qxf7#","Bxf7#"] },
+  { k: "mate1", f: "r1bqk1nr/pp1p1ppp/2p1p3/3PP1N1/n1B2Q2/N7/P4PPP/2B2RK1 w kq -", a: ["Qxf7#"] },
+  { k: "mate1", f: "r4rk1/1b1p1np1/p1q1p2p/1p3pN1/7P/4Q1b1/PP1B1P2/1R2RBK1 b - -", a: ["Qh1#"] },
+  { k: "mate1", f: "r1b1k3/1pp3p1/2n1p1pp/p2pP3/P2P2q1/2P5/1P4rR/RNB1KN2 b q -", a: ["Qe2#"] },
+  { k: "mate1", f: "rq3rk1/1p3ppp/p1pn4/3p4/1P3PQ1/2B1P2B/P4P1P/1R2K1R1 w - -", a: ["Qxg7#"] },
+  { k: "mate1", f: "1kbB3r/2p3pp/1p1p4/p1b2P2/2P5/P2P4/1P2qPPP/2RNR1K1 b - -", a: ["Qxe1#"] },
+  { k: "mate1", f: "7r/1p3ppp/3k4/pP1b4/6P1/P2R2nP/5r2/R1N3K1 b - -", a: ["Rg2#"] },
+  { k: "mate1", f: "3rk2r/1b2pp2/pq3npb/7p/1ppP1P2/2P1Q1PP/PP2R3/R3KBN1 w Qk -", a: ["Qxe7#"] },
+  { k: "mate1", f: "3b3k/1p1r3p/p1np3P/3N2p1/2PPr1p1/P1B1P3/2P1K1P1/5R1R w - -", a: ["Rf8#"] },
+  { k: "mate2", f: "1rbk3r/3p1np1/p2p4/3N2PR/3B4/1P2P3/2PK2P1/5R2 w - -", a: ["Rxh8+"] },
+  { k: "mate2", f: "3r3r/p1kb1pp1/5n2/3P2Bp/2P5/3B1P2/P5PP/1R2b1K1 w - -", a: ["Bf4+"] },
+  { k: "mate2", f: "1r3rk1/p4p2/5P2/1ppPQP1p/2P1N3/4P3/qP6/2K4R w - -", a: ["Qg3+"] },
+  { k: "mate2", f: "7r/1p3ppp/3k4/pP1b4/4n1P1/P2R3P/5r2/R1N4K b - -", a: ["Ng3+"] },
+  { k: "mate2", f: "r3k1n1/pp1n4/2pbp2r/2Np2p1/3P2q1/1P4PP/PBPP1P2/1R3RK1 b q -", a: ["Qxh3"] }
+];
+
+/* ============================================================
+   EASIER CHESS DRILLS
+   Each drill from the first tactics on, asked at one of the four
+   steps in src/ease.js. The lower steps use positions from natural
+   games (chess_bank.js) or with few pieces, ask the plainer half of
+   what the drill covers, and show help: what to look for in words,
+   then marks on the board. Step 4 is the drill exactly as it was.
+   ============================================================ */
+
+/* the same position from the other side: ranks mirrored, colours swapped, so every move and verdict carries over */
+function chMirrorFen(fen) {
+  var p = fen.split(" ");
+  var swap = function (t) { return t.replace(/[a-zA-Z]/g, function (c) { return c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase(); }); };
+  p[0] = swap(p[0].split("/").reverse().join("/"));
+  p[1] = p[1] === "w" ? "b" : "w";
+  if (p[2] && p[2] !== "-") { var c = swap(p[2]); p[2] = ["K", "Q", "k", "q"].filter(function (x) { return c.indexOf(x) >= 0; }).join(""); }
+  if (p[3] && p[3] !== "-") p[3] = chMirrorSan(p[3]);
+  return p.join(" ");
+}
+function chMirrorSan(san) { return san.replace(/[1-8]/g, function (d) { return 9 - d; }); }
+/* one entry of the bank, half the time from the other side */
+function chBankItem(kinds, rnd, test) {
+  var pool = CH_BANK.filter(function (e) { return kinds.indexOf(e.k) >= 0 && (!test || test(e)); }), e = chdPick(pool, rnd);
+  if (rnd() < 0.5) return Object.assign({}, e, { f: e.f + " 0 1" });
+  return { k: e.k, f: chMirrorFen(e.f) + " 0 1", a: e.a.map(chMirrorSan), c: (e.c || []).map(chMirrorSan), t: e.t && chMirrorSan(e.t), by: e.by && chMirrorSan(e.by), pv: e.pv && chMirrorSan(e.pv) };
+}
+/* a position to read; the first step keeps to the emptier boards */
+var CH_BANK_FEW = null;
+function chBankPosition(tier, rnd) {
+  if (!CH_BANK_FEW) CH_BANK_FEW = CH_BANK.filter(function (e) { return e.f.split(" ")[0].replace(/[^a-zA-Z]/g, "").length <= 22; });
+  var e = chdPick(tier === 1 && CH_BANK_FEW.length > 30 ? CH_BANK_FEW : CH_BANK, rnd), f = e.f + " 0 1";
+  return chFromFen(rnd() < 0.5 ? f : chMirrorFen(f));
+}
+
+var CH_CUES = {
+  chfork: "Try each knight jump. From where it lands, does it hit two of these at once: king, queen, rook?",
+  chline: "Find the enemy king, then look along its files, ranks and diagonals. What else stands on that line?",
+  chmate1: "Look only at checks. For each one: can the king step away, can anything block, can anything capture?",
+  chmate2: "Start with checks, then moves that take the king's last squares. After each, picture every reply.",
+  chbest: "Go in order: checks, then captures, then threats. What is undefended, theirs and yours?",
+  chblunder: "Picture the move played. What can they take or check now? What did your piece stop guarding?",
+  chdevelop: "Knights and bishops off the back rank, a d- or e-pawn forward, or castle. Check nothing hangs.",
+  chopen: "Look at the last move. The move that gives an opening its name is usually the final one.",
+  chbasicmate: "Two questions. Is the king attacked now? Does it have any square to go to?",
+  chsquare: "Draw a square from the pawn to its queening square. King inside it, or able to step in when it moves first: it catches the pawn.",
+  chopp: "Kings facing, exactly one square between them.",
+  chrookend: "Where is the defending king? In front of the pawn it is a draw; cut off from it, usually a win.",
+  chpawns: "Go file by file, a to h, and look only at the pawns.",
+  chpiece: "Look at the pawns first. They decide which files, squares and diagonals are open.",
+  chelo: "Expected score = 1 ÷ (1 + 10^(gap ÷ 400)), gap = their rating − yours. Points gained = 20 × (result − expected score).",
+  chwp: "Even is 50%. +1 is about 59%, +2 about 68%, +3 about 75%, +5 about 86%. Minus scores mirror them.",
+  chbackrank: "The king is shut in by its own pawns. Which rook or queen can reach the back rank?",
+  chnimzo: "A blockade is the square right in front of the pawn. A chain's base is its rearmost pawn.",
+  chimbalance: "Compare one thing at a time, White's count then Black's.",
+  chcct: "Take your pieces one at a time and count for each."
+};
+
+/* what the lower steps ask in place of the drill's own question; null passes on to the drill, which reads ctx.tier itself */
+var CH_EASY = {
+  chmate1: function (ctx, tier, rnd) {
+    if (tier === 3) return null;
+    var e = rnd() < 0.5 ? { f: chdPick(CH_MATE1, rnd) } : { f: [chBankItem(["mate1"], rnd).f, "", ""] };
+    var s = chFromFen(e.f[0]), sans = chMatingMoves(s).map(function (m) { return chSan(s, m); });
+    return { kind: "move", question: chdSide(s) + " to move. <b>Mate in one.</b>", answer: sans[0], accept: sans, target: 15, board: chdPos(s), elo: 1000,
+      explain: ["<b>" + sans[0] + "</b>" + (sans.length > 1 ? " (also " + sans.slice(1).join(", ") + ")" : "") + "." + (e.f[2] ? " " + e.f[2] : ""), "Mate in one: look at every check first. A checking move that leaves the king no square, no block and no capture is the answer."] };
+  },
+  chmate2: function (ctx, tier, rnd) {
+    if (tier === 3) return null;
+    var bank = CH_BANK.some(function (e) { return e.k === "mate2"; }) && rnd() < 0.4, it = bank ? chBankItem(["mate2"], rnd) : null, c = bank ? null : chdPick(CH_MATE2, rnd);
+    var s = chFromFen(bank ? it.f : c[0]), sans = chdMate2Firsts(s);
+    var first = bank || sans.indexOf(c[1]) < 0 ? sans[0] : c[1];
+    return { kind: "move", question: chdSide(s) + " to move. <b>Mate in two.</b> Play the first move.", answer: first, accept: sans, target: 40, board: chdPos(s), elo: 1400,
+      explain: ["<b>" + first + "</b>" + (sans.length > 1 ? " (also " + sans.filter(function (x) { return x !== first; }).join(", ") + ")" : "") + "." + (bank ? " Every reply allows mate next move." : " " + c[2]), "Mate in two: find a first move after which every reply allows mate in one. Go through all their replies, not only the obvious one."] };
+  },
+  chfork: function (ctx, tier, rnd) {
+    if (tier === 3) return null;
+    var s = null, F = [];
+    for (var t = 0; t < 12 && !F.length; t++) { var b = chdBuildFork(rnd); if (b) { s = b.s; F = chdSoundForks(s, b.forks); } }
+    if (!F.length) return null;
+    var sans = F.map(function (f) { return chSan(s, f.m); });
+    return { kind: "move", question: chdSide(s) + " to move. Find the <b>knight fork</b>: one move that attacks two valuable pieces at once.", answer: sans[0], accept: sans, target: 12, board: chdPos(s), elo: 1100,
+      explain: ["<b>" + sans[0] + "</b> attacks " + F[0].hit.map(function (p) { return "the " + CH_NAMES[Math.abs(p)]; }).join(" and ") + " at once.", "One piece moves per turn, so whatever is saved, the other is lost."] };
+  },
+  /* the best move, in the order it is learned: take what is free, save what is attacked, then find the two-move tactic */
+  chbest: function (ctx, tier, rnd) {
+    var e = tier === 3 ? chBankItem(["fork", "tactic", "free"], rnd) : chBankItem(["free", "save"], rnd), s = chFromFen(e.f), m = chParseSan(s, e.a[0]), more = e.a.length > 1 ? " (also " + e.a.slice(1, 6).join(", ") + ")" : "";
+    var base = { kind: "move", answer: e.a[0], accept: e.a, target: 30, board: chdPos(s), elo: 1300 };
+    if (e.k === "free") return Object.assign(base, {
+      question: chdSide(s) + " to move. " + (tier === 3 ? "<b>Find the best move.</b>" : "Something can be <b>taken for free</b>, or for less than it is worth. Take it."),
+      marks: [chName(m.to)], cue: "Go through your captures one by one. For each: what do you win, and can they take back?",
+      explain: ["<b>" + e.a[0] + "</b>" + more + " wins the " + CH_NAMES[Math.abs(m.cap) || CH_P] + " on " + chName(m.to) + ". Checked by Stockfish: every move not accepted is at least two pawns worse.", "Before anything clever, look for what is already hanging. At club level this decides more games than any combination."] });
+    if (e.k === "save") {
+      var piece = CH_NAMES[Math.abs(s.b[chIdx(e.t)])], by = CH_NAMES[Math.abs(s.b[chIdx(e.by)])];
+      return Object.assign(base, {
+        question: chdSide(s) + " to move. " + (tier === 1 ? "They are about to take your <b>" + piece + " on " + e.t + "</b>. Deal with it." : "They are <b>threatening to win a piece</b>. Find the threat and deal with it."),
+        marks: [e.t, e.by], cue: "Imagine you pass. What would they take? Then move it, guard it, block, or take the attacker.",
+        explain: ["The " + by + " on " + e.by + " threatens the " + piece + " on " + e.t + ". <b>" + e.a[0] + "</b>" + more + " deals with it. Checked by Stockfish: the moves not accepted are clearly worse.", "Ask what their last move threatens before you look for your own ideas."] });
+    }
+    return Object.assign(base, {
+      question: chdSide(s) + " to move. <b>Find the move that wins material.</b>", cue: "Look for one move that makes two threats, or a check that wins something next move.",
+      explain: ["<b>" + e.a[0] + "</b>" + more + (e.pv ? ". The main line: " + e.pv + "." : "."), "Checks, captures, threats, in that order. A tactic is two threats and one move to answer them."] });
+  },
+  chblunder: function (ctx, tier, rnd) {
+    var bad = rnd() < 0.5;
+    for (var t = 0; t < 40; t++) {
+      var e = chBankItem(tier === 3 ? ["quiet", "start", "save", "free", "fork"] : ["quiet", "start", "save"], rnd, function (x) { return x.c && x.c.length; }), s = chFromFen(e.f), san = chdPick(bad ? e.c : e.a, rnd), m = chParseSan(s, san);
+      if (!m) continue;
+      chMake(s, m); var r = chLegal(s).length ? chSearch(s, 3, 20000).move : null, reply = r ? chSan(s, r) : ""; chUnmake(s);
+      /* on the first two steps the punishment is one move away: they simply take something */
+      if (bad && tier <= 2 && !(r && r.cap)) continue;
+      return { kind: "choice", question: chdSide(s) + " to move. You are about to play <b>" + san + "</b> (marked). Is it <b>safe</b>, or a <b>blunder</b> that loses material?", options: ["Safe", "Blunder"], answer: bad ? "Blunder" : "Safe", target: 25, board: chdPos(s, { mark: [chName(m.from), chName(m.to)] }), sub: "chblunder",
+        explain: [bad ? "<b>Blunder.</b> " + (reply ? "They answer <b>" + reply + "</b>. " : "") + "Stockfish rates it at least two pawns worse than " + e.a[0] + "." : "<b>Safe.</b> Stockfish rates it among the best moves here.", "Before you touch a piece: what are their checks, captures and threats after my move?"] };
+    }
+    return null;
+  }
+};
+
+/* the marks the first step puts on the board, and the words that go with them */
+function chdMarksFor(q, mode, rnd) {
+  var s = q.board && chFromFen(q.board.fen);
+  if (q.marks) return { mark: q.marks, x: "The marked square" + (q.marks.length > 1 ? "s are" : " is") + " where to look." };
+  if (!s) return null;
+  if (mode === "chsquare") {
+    var pw = chdPawns(s, 1)[0], bk = chKingSq(s, -1), pf = chFile(pw), low = chRank(pw) === 1 ? 2 : chRank(pw), n = 7 - low, d = chFile(bk) < pf ? -1 : 1, out = [];
+    for (var i = 0; i <= n; i++) for (var r = low; r <= 7; r++) if (pf + d * i >= 0 && pf + d * i <= 7) out.push(chName(chSq(pf + d * i, r)));
+    return { mark: out, x: "The square is drawn for you." };
+  }
+  if (mode === "chrookend" && q.kind === "choice") { var side = chdPawns(s, 1).length ? 1 : -1; return { mark: [chName(chKingSq(s, -side))], x: "The defending king is marked." }; }
+  if (mode === "chcct") {
+    var caps = /captures/.test(q.question), from = {};
+    chLegal(s).forEach(function (m) { var hit = !!m.cap; if (!caps) { chMake(s, m); hit = chInCheck(s); chUnmake(s); } if (hit) from[chName(m.from)] = 1; });
+    return Object.keys(from).length ? { mark: Object.keys(from), x: "The marked pieces are the ones that can do it." } : { mark: [], x: "Here the count is zero." };
+  }
+  if (q.kind === "move") { var mv = chParseSan(s, q.answer); return mv ? { mark: [chName(mv.from)], x: "The marked piece is the one to move." } : null; }
+  if (q.kind === "square" && !(q.board.mark || []).length) {
+    /* the right square and two like it: the same kind of man, or for the opposition the king's other squares */
+    var at = chIdx(q.answer), like = mode === "chopp" ? chLegal(s).map(function (m) { return m.to; }) : chdSquares().filter(function (x) { return s.b[x] === s.b[at] && (s.b[at] || chRank(x) === chRank(at)); });
+    var wrong = lgShuffle(like.map(chName).filter(function (x) { return q.accept.indexOf(x) < 0; }), rnd).slice(0, 2);
+    return { mark: lgShuffle([q.answer].concat(wrong), rnd), x: wrong.length ? "It is one of the marked squares." : "It is the marked square." };
+  }
+  return null;
+}
+function chdSquares() { var out = []; for (var r = 0; r < 8; r++) for (var f = 0; f < 8; f++) out.push(chSq(f, r)); return out; }
+
+function chEaseRaw(mode, ctx) {
+  return (CH_EASY[mode] && CH_EASY[mode](ctx, chdTier(ctx), chdRnd(ctx))) || CH_DRILLS[mode].gen(ctx);
+}
+var CH_EASE_ELO = [0, 350, 250, 100, 0];
+function chEased(mode, tier, ctx) {
+  var rnd = chdRnd(ctx), q;
+  if (tier >= EASE_TOP) { q = CH_DRILLS[mode].gen(ctx); q.tier = EASE_TOP; q.hints = []; q.open = 0; return q; }
+  ctx = Object.assign({}, ctx, { tier: tier });
+  q = chEaseRaw(mode, ctx);
+  var m = q.sub || mode, cue = q.cue || CH_CUES[m], marks = chdMarksFor(q, m, rnd);
+  q.hints = (cue ? [{ x: cue }] : []).concat(marks ? [marks] : []);
+  if (q.elo) q.elo -= CH_EASE_ELO[tier];
+  return easeApply(q, tier, rnd);
+}
+Object.keys(CH_CUES).concat("chtactics", "chendgame").forEach(function (mode) { CH_DRILLS[mode].eased = function (tier, ctx) { return chEased(mode, tier, ctx); }; });
 
 /* ============================================================
    CHESS: the course
@@ -23695,8 +24273,8 @@ function drillShell(host) {
   host.appendChild(el("div", "tape", ""));
   host.appendChild(el("div", "cpbar", ""));
   var t = el("div", "table");
-  t.innerHTML = '<div class="thead"><div class="eyebrow" id="eyebrow">ready</div><div class="clock" id="clock"><b>0.0</b>s</div></div><div class="decay"><i id="decay"></i></div>' +
-    '<div class="tbody"><div id="stage"></div><div class="ask" id="ask"></div><div class="row" id="controls"></div><div class="hint" id="hint"></div></div><div class="reveal" id="reveal" hidden></div>';
+  t.innerHTML = '<div class="thead"><div class="eyebrow" id="eyebrow">ready</div><div class="clock" id="clock"><b>0.0</b>s</div></div><div id="ease" hidden></div><div class="decay"><i id="decay"></i></div>' +
+    '<div class="tbody"><div id="stage"></div><div class="ask" id="ask"></div><div class="easehelp" id="help" hidden></div><div class="row" id="controls"></div><div class="hint" id="hint"></div></div><div class="reveal" id="reveal" hidden></div>';
   host.appendChild(t);
   host.appendChild(el("div", "cpdone", "")).hidden = true;
   host.querySelector(".cpbar").hidden = true;
@@ -23712,9 +24290,25 @@ function tick() {
   raf = requestAnimationFrame(tick);
 }
 
+/* ---- how hard: the skill's own step (src/ease.js). A placement test asks at full difficulty, a checkpoint never does, a rush gives no first-step help ---- */
+function easeAt(id) {
+  if (cp && cp.placement) return EASE_TOP;
+  var lv = easeWant[id] || easeOf(skills[id]);
+  return cp ? Math.min(3, lv) : sess && sess.kind === "rush" ? Math.max(2, lv) : lv;
+}
+var askAgain = null;              /* a skill to ask next, after its difficulty was changed by hand */
+function setEase(n) {
+  var id = q.skill, s = skills[id];
+  easeWant[id] = n; if (s) { easeSet(s, n); saveSoon(); }
+  askAgain = id;
+  if (answered) { if (!q.confPending) next(); else easeMove(hostQ(".table"), n); }
+  else next();
+}
+
 /* ---- which skill next ---- */
 function pickNext() {
   var now = Date.now();
+  if (askAgain && !cp) { var again = askAgain; askAgain = null; return { id: again }; }
   if (cp && cp.seq) return { id: cp.seq[Math.min(cp.marks.length, cp.seq.length - 1)] };
   if (cp) return { cp: true };
   if (sess && sess.seq) return { id: sess.seq[Math.min(sess.n, sess.seq.length - 1)] };
@@ -23747,8 +24341,9 @@ function next() {
   var pk = pickNext();
   if (!pk) { $("ask").textContent = "Nothing to drill here yet. Pass a lesson's checkpoint first."; $("controls").innerHTML = ""; return; }
   var cid, L;
-  if (pk.cp) { var c0 = COURSES[cp.course]; L = c0.lessonById[cp.id]; q = cpQuestion(c0, L, { caps: capsFor(c0.lang), box: 0, rnd: Math.random }, cp.asked); cid = c0.id; }
-  else { var info = skInfo(pk.id), sk = skills[pk.id]; q = skQuestion(pk.id, { caps: capsFor(COURSES[info.course].lang), box: sk ? sk.box : 0 }); cid = info.course; }
+  if (pk.cp) { var c0 = COURSES[cp.course]; L = c0.lessonById[cp.id]; q = cpQuestion(c0, L, { caps: capsFor(c0.lang), box: 0, rnd: Math.random, tierOf: easeAt }, cp.asked); cid = c0.id; }
+  else { var info = skInfo(pk.id), sk = skills[pk.id]; q = skQuestion(pk.id, { caps: capsFor(COURSES[info.course].lang), box: sk ? sk.box : 0, tierOf: easeAt }); cid = info.course; }
+  if (sess && sess.kind === "rush") q.open = 0;
   q.course = cid;
   var skId = q.skill, s = skills[skId];
   q.goal = srsGoal(q.target, s ? s.box : 0);
@@ -23757,11 +24352,14 @@ function next() {
   $("eyebrow").innerHTML = esc(COURSES[cid].name) + " · " + esc(info2 ? info2.name : "") + (s ? "<small>" + srsLevel(s) + ", box " + s.box + "</small>" : "<small>new</small>");
   $("reveal").hidden = true; $("decay").style.width = "0%"; $("decay").classList.remove("over");
   var stage = $("stage"); stage.innerHTML = "";
-  if (q.board) stage.appendChild(boardWidget(q.board.fen, { flip: q.board.flip, mark: q.board.mark, coords: q.board.coords !== false, size: "", interactive: q.kind === "square" || q.kind === "move", onSquare: q.kind === "square" ? function (sq) { submit(sq); } : null, onMove: q.kind === "move" ? function (m, S) { submit(chSan(S, m)); } : null }));
+  if (q.board) stage.appendChild(boardWidget(q.board.fen, { flip: q.board.flip, mark: (q.board.mark || []).concat(easeMarks(q)), coords: q.board.coords !== false, size: "", interactive: q.kind === "square" || q.kind === "move", onSquare: q.kind === "square" ? function (sq) { submit(sq); } : null, onMove: q.kind === "move" ? function (m, S) { submit(chSan(S, m)); } : null }));
   if (q.lines) { var facts = el("dl", "facts"); q.lines.forEach(function (p) { facts.innerHTML += "<div class='fact'><dt>" + esc(p[0]) + "</dt><dd>" + esc(p[1]) + "</dd></div>"; }); stage.appendChild(facts); }
   var ask = $("ask"); ask.className = "ask" + (q.rtl && q.kind !== "text" ? " rtl" : ""); ask.innerHTML = q.question || "";
   if (q.speak) { var sb = el("button", "speakbtn", "🔊"); sb.type = "button"; sb.title = "Play again"; sb.setAttribute("aria-label", "Listen again"); sb.onclick = function () { speak(q.speak.text, q.speak.lang); }; ask.appendChild(document.createTextNode(" ")); ask.appendChild(sb); setTimeout(function () { speak(q.speak.text, q.speak.lang); }, 150); }
   if (q.flash) { var f = el("span", "flashtext" + (q.rtl ? " rtl" : ""), esc(q.flash)); ask.appendChild(f); setTimeout(function () { f.textContent = "…"; }, Math.max(2500, 120 * q.flash.length)); }
+  var ez = $("ease"); ez.innerHTML = ""; ez.hidden = !q.tier || !!(cp && cp.placement);
+  if (!ez.hidden) ez.appendChild(easeControl(q.tier, !!cp || !!(sess && sess.kind === "rush"), setEase));
+  easeHelp($("help"), q, function (sqs) { var b = stage.querySelector(".board"); if (b) b.set(q.board.fen, { mark: (q.board.mark || []).concat(sqs) }); });
   buildControls(); typeset(drillHost);
   t0 = performance.now(); cancelAnimationFrame(raf); tick();
 }
@@ -23835,7 +24433,10 @@ function submit(raw, selfGraded) {
   answered = true; cancelAnimationFrame(raf); q.graded = g;
   var ok = g.ok, cid = q.course, skId = q.skill, sk = skillOf(skId), wasDue = Date.now() >= sk.due;
   if (sess) { if (!(skId in sess.from)) sess.from[skId] = sk.box; sess.n++; if (ok) sess.ok++; }
-  q.res = srsRecord(sk, ok, secs, q.target, Date.now());
+  q.helped = !!q.asked;
+  if (q.tier && !(cp && cp.placement)) { if (easeWant[skId]) easeSet(sk, easeWant[skId]); q.step = easeRecord(sk, ok, q.helped, q.tier); delete easeWant[skId]; }
+  /* a right answer that took a hint counts as a slow one: it keeps the skill where it is */
+  q.res = srsRecord(sk, ok, q.helped ? Math.max(secs, q.goal + 1) : secs, q.target, Date.now());
   logDay(cid, Math.min(secs, q.target * 3 + 20), 1, ok ? 1 : 0);
   q.xp = cp ? 0 : gmAnswer(cid, skId, wasDue, ok, secs <= q.goal, q.kind === "recall", q.res.ev === "up" ? q.res.box : 0);
   doneAt = Date.now();
@@ -23865,6 +24466,7 @@ function srsLine() {
   var r = q.res, s = skills[q.skill], d = el("div", "srsline " + r.ev);
   if (r.ev === "up") d.innerHTML = "<b>Up to " + srsLevel(s) + ", box " + r.box + ".</b> Next review in " + r.days + (r.days === 1 ? " day." : " days.");
   else if (r.ev === "miss") d.innerHTML = "<b>" + (s.box || s.lapses ? "Down to box " + s.box : "Not yet") + ".</b> It comes back in two questions, while this is fresh.";
+  else if (r.ev === "slow" && q.helped) d.innerHTML = "Right, with a <b>hint</b>. Answers without one build the run toward the next box.";
   else if (r.ev === "slow") d.innerHTML = "Right, but over the <b>" + r.goal + "s</b> goal for this box. Only answers inside the goal build the run toward the next box.";
   else if (r.held) d.innerHTML = "Clean, <b>" + r.need + " in a row</b>. That is it for today; it comes back " + (s.due - Date.now() > 2 * SRS_DAY ? "in " + fmtIn(s.due - Date.now()) : "on its next day, " + new Date(s.due).toLocaleDateString(undefined, { weekday: "long" })) + ".";
   else if (Date.now() >= s.due) d.innerHTML = "Clean. <b>" + r.run + " of " + r.need + "</b> in a row toward the next box.";
@@ -23886,6 +24488,7 @@ function drawReveal(ok, said, secs, near) {
   if (G.slip) r.appendChild(el("div", "srsline", "<b>One typo forgiven:</b> you wrote <i>" + esc(G.slip.said) + "</i> for <b>" + esc(G.slip.right) + "</b>. In a sentence one slip passes; in a single word, spelling counts."));
   if (!ok && G.diff && G.diff.words.length) r.appendChild(el("div", "srsline miss", "Your words: " + G.diff.words.map(function (x) { return x.ok ? esc(x.w) : "<s>" + esc(x.w) + "</s>"; }).join(" ") + (G.diff.missing.length ? " &nbsp;·&nbsp; missing: <b>" + esc(G.diff.missing.join(" ")) + "</b>" : "")));
   if (!ok && G.why) r.appendChild(el("div", "srsline miss", "<b>Word order.</b> " + esc(G.why.msg) + (G.why.fix ? " &nbsp;→&nbsp; <b>" + esc(G.why.fix) + "</b>" : "")));
+  if (q.step && q.step.to !== q.step.from) { r.appendChild(el("div", "easeline" + (q.step.to > q.step.from ? " up" : ""), easeLine(q.step, cp ? 3 : 0))); if (!cp || q.step.to <= 3) easeMove(hostQ(".table"), q.step.to); }
   if (q.res) r.appendChild(srsLine());
   var ex = el("div", "expl" + (q.rtl ? " rtl" : "")); (q.explain || []).forEach(function (line) { ex.appendChild(el("p", null, line)); }); r.appendChild(ex);
   if (q.speakAfter) { var sb = btn("🔊 Hear it", "ghost sm", function () { speak(q.speakAfter.text, q.speakAfter.lang); }); sb.style.marginTop = "10px"; r.appendChild(sb); if (ok) setTimeout(function () { speak(q.speakAfter.text, q.speakAfter.lang); }, 120); }
@@ -24466,10 +25069,11 @@ function glossify(root, c, lessonId) {
 }
 function miniQ(box, c, L) {
   box.innerHTML = '<div class="ph"><h3>Try one</h3><span>free: it does not touch your schedule</span></div>';
-  var qq = cpQuestion(c, L, { caps: capsFor(c.lang), box: 2 });
+  var qq = cpQuestion(c, L, { caps: capsFor(c.lang), box: 2, tierOf: function (id) { return easeOf(skills[id]); } });
   var ask = el("div", "ask" + (qq.rtl && qq.kind !== "text" ? " rtl" : ""), qq.question); box.appendChild(ask);
   if (qq.speak) setTimeout(function () { speak(qq.speak.text, qq.speak.lang); }, 100);
-  if (qq.board) box.appendChild(boardWidget(qq.board.fen, { flip: qq.board.flip, mark: qq.board.mark, size: "sm", interactive: qq.kind === "square" || qq.kind === "move", onSquare: function (sq) { done(gradeAnswer(qq, sq).ok, sq); }, onMove: function (m, S) { done(gradeAnswer(qq, chSan(S, m)).ok, chSan(S, m)); } }));
+  if (qq.board) box.appendChild(boardWidget(qq.board.fen, { flip: qq.board.flip, mark: (qq.board.mark || []).concat(easeMarks(qq)), size: "sm", interactive: qq.kind === "square" || qq.kind === "move", onSquare: function (sq) { done(gradeAnswer(qq, sq).ok, sq); }, onMove: function (m, S) { done(gradeAnswer(qq, chSan(S, m)).ok, chSan(S, m)); } }));
+  if (qq.tier) { var help = el("div", "easehelp"); easeHelp(help, qq, function (sqs) { var b = box.querySelector(".board"); if (b) b.set(qq.board.fen, { mark: (qq.board.mark || []).concat(sqs) }); }); box.appendChild(help); }
   var ctl = el("div", "row"); box.appendChild(ctl);
   function done(ok, said) { ctl.innerHTML = ""; var v = el("div", "verdict"); v.appendChild(el("span", "badge " + (ok ? "ok" : "no"), ok ? "Correct" : "Off")); v.appendChild(el("span", "said", "Answer <b>" + esc(qq.answer) + "</b> · you said " + esc(said))); box.appendChild(v); var ex = el("div", "expl" + (qq.rtl ? " rtl" : "")); (qq.explain || []).forEach(function (l) { ex.appendChild(el("p", null, l)); }); box.appendChild(ex); if (qq.speakAfter) speak(qq.speakAfter.text, qq.speakAfter.lang); var again = btn("Another", "ghost sm", function () { miniQ(box, c, L); }); again.style.marginTop = "10px"; box.appendChild(again); typeset(box); }
   if (qq.kind === "choice") { var opts = el("div", "opts" + (qq.rtl ? " rtl" : "")); qq.options.forEach(function (o) { var ob = btn(esc(o), "", function () { done(o === qq.answer, o); }); if (qq.rtl) ob.dir = "auto"; opts.appendChild(ob); }); ctl.appendChild(opts); }
