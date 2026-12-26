@@ -361,6 +361,28 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     const id = feedList()[0].id; lifePut("feeds", id, { del: true, url: "" }); await feedFetch(); ck(busy() === "10" && localStorage.getItem("sb-life-v1").indexOf("SECRETLINK") < 0 && localStorage.getItem("sb-feeds-v1").indexOf("Hockey") < 0, "removed: the link and its events are gone, the import is back");
     window.fetch = real; HUB.plan = JSON.parse(plan0); news0 == null ? localStorage.removeItem(NEWS_KEY) : localStorage.setItem(NEWS_KEY, news0); saveNow(); if (bad.length) console.log("linked calendars: " + bad.join("; ")); window.__bad = bad; return !bad.length;
   }), "linked calendars: " + await page.evaluate(() => (window.__bad || []).join("; ")));
+  /* the backup, by the real buttons: the file arrives whole, the page says so, and it can be put back */
+  await go("#/sync");
+  {
+    const button = t => page.locator("#main").getByRole("button", { name: t, exact: true });
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }).catch(() => null), button("Download backup").click()]);
+    const file = dl && await dl.path(), saved = file ? fs.readFileSync(file, "utf8") : "";
+    ok(dl && /^ascend-backup-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()), "Download backup saves a file");
+    ok(saved && await page.evaluate(t => hsCanon(JSON.parse(t)) === hsCanon(JSON.parse(JSON.stringify(backupData()))), saved), "the backup holds everything");
+    ok(await page.evaluate(() => /sent to your Downloads folder/.test(document.getElementById("bksay").textContent)), "the page says where the backup went");
+    const [pick] = await Promise.all([page.waitForEvent("filechooser", { timeout: 5000 }).catch(() => null), button("Restore from file").click()]);
+    if (pick) await pick.setFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(saved || "{}") });
+    ok(pick && await page.waitForFunction(() => /Restored\./.test(document.getElementById("toasts").textContent), null, { timeout: 5000 }).then(() => true, () => false), "Restore from file reads it back");
+    ok(await page.evaluate(async () => {
+      const dev = guessDevice, had = ["share", "canShare"].map(k => Object.getOwnPropertyDescriptor(navigator, k)), says = () => document.getElementById("bksay").textContent; let got = null, fail = null;
+      const put = (k, v) => Object.defineProperty(navigator, k, { value: v, configurable: true });
+      guessDevice = () => "iPhone"; put("canShare", () => true); put("share", d => { got = d.files[0].name; return fail ? Promise.reject(fail) : Promise.resolve(); });
+      await saveBackup(); const good = /^ascend-backup-/.test(got) && /handed over/.test(says());
+      fail = new DOMException("closed", "AbortError"); await saveBackup(); const shut = /Not saved/.test(says());
+      guessDevice = dev; ["share", "canShare"].forEach((k, i) => { delete navigator[k]; if (had[i]) Object.defineProperty(navigator, k, had[i]); }); backupSaid = null;
+      return good && shut;
+    }), "an iPhone saves through the share sheet, and closing it says not saved");
+  }
   await go("#/c/math250/learn/la_ftlm"); await page.waitForTimeout(150);
   ok(await page.evaluate(() => document.querySelectorAll("#main .katex").length > 10 && !document.querySelector("#main .katex-error") && document.querySelector("#main").innerText.indexOf("\\(") < 0), "a lesson is typeset with no LaTeX left over");
   await page.click("text=Show the first line"); ok(await page.evaluate(() => document.querySelectorAll(".proof")[0].querySelectorAll("li").length === 1), "a proof opens one line at a time");
