@@ -487,7 +487,7 @@ function drawMethod(box, embedded) {
 /* ============================================================ SYNC, BACKUP, INSTALL, SETTINGS ============================================================ */
 var sync = { token: "", gist: "", login: "", auto: true, device: null, state: "off", msg: "", at: 0, busy: null, again: false, timer: 0, dirty: false, remote: null, log: [], last: "" };
 function syncLoadCfg() { try { var c = JSON.parse(STORE.get(SYNC_CFG_KEY) || "null"); if (c) Object.assign(sync, { token: c.token || "", gist: c.gist || "", login: c.login || "", auto: c.auto !== false, device: c.device || null, log: c.log || [], at: c.at || 0, last: c.last || "" }); } catch (e) {} if (!sync.device) sync.device = { id: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: guessDevice() }; if (sync.token) sync.state = "on"; }
-function syncSaveCfg() { try { STORE.set(SYNC_CFG_KEY, JSON.stringify({ token: sync.token, gist: sync.gist, login: sync.login, auto: sync.auto, device: sync.device, log: sync.log.slice(-40), at: sync.at, last: sync.last })); } catch (e) {} }
+function syncSaveCfg() { storeKeep(SYNC_CFG_KEY, JSON.stringify({ token: sync.token, gist: sync.gist, login: sync.login, auto: sync.auto, device: sync.device, log: sync.log.slice(-40), at: sync.at, last: sync.last })); }
 function guessDevice() { var u = navigator.userAgent || ""; return /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Android/.test(u) ? "Android" : /Macintosh/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows PC" : "Device"; }
 function syncLogAdd(kind, msg) { sync.log.push({ t: Date.now(), k: kind, m: msg }); if (sync.log.length > 40) sync.log.shift(); }
 function syncLocal() { var pr = pokerRaw(); var m3 = null; try { m3 = JSON.parse(STORE.get("math340-progress-v1") || "null"); } catch (e) {} return { v: 1, hub: hubSnapshot(), poker: pr.course, pokerGame: pr.game, pokerSim: pr.sim ? Object.assign({ at: 0 }, pr.sim) : null, math340: m3, polymath: pmSnapshot(), life: lifeSnapshot(), devices: {} }; }
@@ -533,7 +533,16 @@ async function hubFindGist(token, seed) {
   var g = await syncReq(token, "POST", "/gists", { description: "Ascend progress (synced between devices by the app)", public: false, files: files });
   return g.id;
 }
-async function hubReadGist(token, id) { var g = await syncReq(token, "GET", "/gists/" + id); var f = g.files && g.files[SYNC_FILE_HUB]; if (!f) return hsEmpty(); var text = f.content; if (f.truncated && f.raw_url) text = await (await fetch(f.raw_url, { cache: "no-store" })).text(); try { return hsNorm(JSON.parse(text)); } catch (e) { return hsEmpty(); } }
+/* A file that is there but cannot be read stops the sync. Taking it for empty would write this device's copy, which may hold
+   next to nothing, over everyone else's. GitHub sends a file above 1 MB from its own address, on a second request */
+async function hubReadGist(token, id) {
+  var g = await syncReq(token, "GET", "/gists/" + id), f = g.files && g.files[SYNC_FILE_HUB], text, x = null; if (!f) return hsEmpty();
+  text = f.content;
+  if (f.truncated) { var r = null; try { r = await fetch(f.raw_url, { cache: "no-store" }); text = r.ok ? await r.text() : ""; } catch (e) { r = null; } if (!r || !r.ok) throw syncErr("unread", "GitHub did not send the whole synced file, so nothing was changed. It will try again"); }
+  try { x = JSON.parse(text); } catch (e) {}
+  if (!hsIsObj(x)) throw syncErr("unread", "the synced file could not be read, so nothing was changed");
+  return hsNorm(x);
+}
 function hubWriteGist(token, id, st, keepalive) { var files = {}; files[SYNC_FILE_HUB] = { content: JSON.stringify(st) }; return syncReq(token, "PATCH", "/gists/" + id, { files: files }, keepalive); }
 function syncSoon() { if (!sync.token || !sync.auto) return; sync.dirty = true; clearTimeout(sync.timer); sync.timer = setTimeout(function () { syncNow("after practice"); }, 5000); }
 function syncNow(why) {
@@ -561,11 +570,12 @@ function syncNow(why) {
   return sync.busy;
 }
 function syncFlush() { if (!sync.token || !sync.auto || !sync.gist || !sync.remote || !sync.dirty) return; try { var merged = hsMergeAll(syncOut(false), sync.remote); merged.life = sync.held || lifeBox && lifeBox.out || null; if (!merged.life && lifeLock.key) return; hubWriteGist(sync.token, sync.gist, merged, true); } catch (e) {} }
+function syncInstalled() { return navigator.standalone === true || !!window.matchMedia && window.matchMedia("(display-mode: standalone)").matches; }
 function drawSyncPill() { var p = $("syncPill"); if (!p) return; p.className = "spill " + (sync.token ? sync.state : "off"); p.innerHTML = "<i></i><span>" + (!sync.token ? "Sync off" : sync.state === "busy" ? "Syncing" : sync.state === "error" ? "Sync error" : "Synced " + (sync.at ? fmtAgo(sync.at) : "")) + "</span>"; p.title = !sync.token ? "Sync is off" : sync.state === "error" ? sync.msg : "Synced " + (sync.at ? fmtAgo(sync.at) : ""); }
 function drawSync(box) {
   box.innerHTML = '<div class="vhead"><div><h1>Sync, backup and install</h1><p>One private GitHub gist carries the hub, PokerPro, Math 340, Polymath, goals, tasks and grades between your Mac, iPad and iPhone. Each device merges, never overwrites, so you can work offline on any of them and they converge when they reconnect.</p></div></div>';
   var st = el("div", "sstat " + (sync.token ? sync.state : "off"));
-  st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
+  st.innerHTML = '<div class="sdot"></div><div><b>' + (!sync.token ? "Not connected" : sync.state === "error" ? "Sync failed: " + esc(sync.msg) : sync.state === "busy" ? "Syncing…" : "Connected" + (sync.login ? " as " + esc(sync.login) : "")) + '</b><p>' + (!sync.token ? "Progress is saved on this device only. Connect a token below to sync." + (syncInstalled() ? " An icon added to the Home Screen or Dock starts empty, even if you were connected in the browser or an older icon. Enter your token here, then your passphrase below, once." : "") : (sync.last ? esc(sync.last) + ". " : "") + (sync.at ? "Last sync " + fmtAgo(sync.at) + ". " : "") + "Syncs on open, a few seconds after you answer, every five minutes while open, and when the device comes back online.") + '</p></div>';
   box.appendChild(st);
   var g = el("div", "grid2");
   var tk = el("div", "panel"); tk.innerHTML = '<div class="ph"><h3>' + (sync.token ? "Token" : "Connect") + '</h3></div>';
@@ -573,7 +583,7 @@ function drawSync(box) {
     tk.innerHTML += '<p class="pnote">Create a GitHub token with only the <b>gist</b> permission, then paste it here on each device. The app finds or creates one secret gist and talks to GitHub directly; there is no server of its own. The token lives only in this browser\'s storage.</p><p class="pnote"><a href="https://github.com/settings/tokens/new?scopes=gist&description=Skill%20Builder%20sync" target="_blank" rel="noopener">Create a token ›</a> (classic, tick <b>gist</b>; or a fine-grained token with Gists: read and write)</p>';
     var f = el("div", "row"); var inp = el("input"); inp.type = "password"; inp.placeholder = "ghp_… or github_pat_…"; inp.autocomplete = "off"; inp.autocapitalize = "off"; inp.spellcheck = false; inp.setAttribute("aria-label", "GitHub token"); inp.style.flex = "1 1 240px"; f.appendChild(inp);
     var show = el("button", "chip", "Show"); show.type = "button"; show.setAttribute("aria-pressed", "false"); show.onclick = function () { var vis = inp.type === "password"; inp.type = vis ? "text" : "password"; show.textContent = vis ? "Hide" : "Show"; show.setAttribute("aria-pressed", vis ? "true" : "false"); inp.focus(); }; f.appendChild(show);
-    f.appendChild(btn("Connect", "go", function () { var t = inp.value.trim(); if (!t) return; sync.token = t; sync.state = "on"; syncSaveCfg(); syncNow("first connect"); route(); })); tk.appendChild(f);
+    f.appendChild(btn("Connect", "go", function () { var t = inp.value.trim(); if (!t) return; sync.token = t; sync.state = "on"; syncSaveCfg(); storeAsk(); syncNow("first connect"); route(); })); tk.appendChild(f);
   } else {
     tk.innerHTML += '<p class="pnote">Token ' + esc(sync.token.slice(0, 7)) + '…' + esc(sync.token.slice(-4)) + (sync.gist ? ' · gist <a href="https://gist.github.com/' + esc(sync.gist) + '" target="_blank" rel="noopener">' + esc(sync.gist.slice(0, 7)) + '</a>' : "") + '</p>';
     var r = el("div", "row"); r.appendChild(btn("Sync now", "go sm", function () { syncNow("by hand"); })); var auto = btn(sync.auto ? "Auto-sync: on" : "Auto-sync: off", "ghost sm", function () { sync.auto = !sync.auto; syncSaveCfg(); route(); }); r.appendChild(auto); r.appendChild(btn("Disconnect this device", "danger sm", function () { sync.token = ""; sync.gist = ""; sync.login = ""; sync.state = "off"; sync.remote = null; syncSaveCfg(); route(); })); tk.appendChild(r);

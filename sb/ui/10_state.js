@@ -23,6 +23,17 @@ var STORE = (function () {
   var mem = {};
   return { kind: "none", get: function (k) { return mem[k] == null ? null : mem[k]; }, set: function (k, v) { mem[k] = v; }, del: function (k) { delete mem[k]; } };
 })();
+/* the sync token and the passphrase's key: without them this device is signed out the next time it opens. If the storage is full,
+   what can be fetched again makes room; if that is not enough, the bar under the masthead says so */
+var storeLost = false;
+function storeKeep(k, v) {
+  var was = storeLost;
+  try { STORE.set(k, v); storeLost = false; }
+  catch (e) { try { [WORLD_KEY, FEED_KEY, FOLIO_KEY].forEach(function (c) { STORE.del(c); }); STORE.set(k, v); storeLost = false; } catch (e2) { storeLost = true; } }
+  if (storeLost !== was) drawSaveTag();
+}
+/* ask the browser not to clear this site's storage by itself */
+function storeAsk() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {} }
 var HUB_KEY = "sb-hub-v1", SYNC_CFG_KEY = "sb-sync-v1";
 var POKER_KEYS = { course: "poker-course-v1", game: "poker-game-v1", sim: "poker-sim-v1" };
 
@@ -93,11 +104,11 @@ function saveSoon() {
 }
 window.addEventListener("pagehide", function () { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; saveNow(); } if (typeof syncFlush === "function") syncFlush(); });
 function drawSaveTag() {
-  var msg = saveHold ? "the saved copy on this device could not be read; nothing is being saved until you sync, restore or start fresh" : saveState === "error" ? "save failed" : saveState !== "on" ? "not saved in this window" : (typeof sync !== "undefined" && sync.token) ? (sync.state === "error" ? "saved here, sync failed" : "saved and synced") : "saved to this device";
+  var msg = storeLost ? "this device is out of storage, so it will forget your sync token or passphrase when it closes" : saveHold ? "the saved copy on this device could not be read; nothing is being saved until you sync, restore or start fresh" : saveState === "error" ? "save failed" : saveState !== "on" ? "not saved in this window" : (typeof sync !== "undefined" && sync.token) ? (sync.state === "error" ? "saved here, sync failed" : "saved and synced") : "saved to this device";
   var t = $("savetag"); if (t) t.innerHTML = "<i>" + esc(msg) + "</i>";
   /* the bar under the masthead shows on every screen, but only when something is wrong */
   var bar = $("saveBar"); if (!bar) return;
-  var bad = saveHold || saveState !== "on";
+  var bad = storeLost || saveHold || saveState !== "on";
   bar.hidden = !bad;
   if (bad) bar.innerHTML = esc(msg) + ' · <a href="#/sync">Sync, backup and install ›</a>';
 }

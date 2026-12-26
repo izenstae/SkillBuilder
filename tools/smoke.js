@@ -54,6 +54,24 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   ok(await page.evaluate(() => /Draft the cover letter/.test(document.querySelector(".tasks").textContent) && weekPlan(Date.now()).rows[0].plan.blocks.some(b => b.kind === "step")), "its step for today is a task and a block in the plan");
   await go("#/goals/checkin"); await page.fill("#ci_ok", "secret words"); await page.fill("#ci_next", "Email first"); await page.click(".lform [type=submit]"); await page.waitForTimeout(120);
   ok(await page.evaluate(() => Object.values(LIFE.days)[0].ok === "secret words" && !syncOut(false).life), "a check-in is saved, and without a passphrase nothing of it goes to the sync");
+  /* a synced file that cannot be read is never taken for an empty one and written over; a full storage keeps the token and says so if it cannot */
+  const gist = await page.evaluate(async () => {
+    const real = [window.fetch, sync.token, sync.gist, sync.login, STORE.set, STORE.del, lifeLock], bad = [], ck = (c, m) => { if (!c) bad.push(m); }, big = JSON.stringify(Object.assign(hsEmpty(), { later: "kept" }));
+    let file = {}, raw = null, wrote = []; sync.token = "t"; sync.gist = "g"; sync.login = "me";
+    window.fetch = async (u, o) => { if (/^https:\/\/raw/.test(u)) { if (!raw) throw new TypeError("Load failed"); return raw; } if (o && o.method === "PATCH") wrote.push(JSON.parse(JSON.parse(o.body).files[HS_FILE].content)); return new Response(JSON.stringify({ files: { [HS_FILE]: file } }), { status: 200 }); };
+    const cut = { content: big.slice(0, 20), truncated: true, raw_url: "https://raw.example/x" };
+    for (const [m, f, r] of [["the long file never came", cut, null], ["an error page came for it", cut, new Response("slow down", { status: 429 })], ["it is cut short", { content: big.slice(0, 20) }, null], ["it is not a store", { content: "null" }, null]]) {
+      file = f; raw = r; await syncNow("test"); ck(!wrote.length && sync.state === "error" && /nothing was changed/.test(sync.msg), m); wrote = [];
+    }
+    lifeLock = { key: null, seen: null, over: 0 }; const box = document.createElement("div"); document.body.appendChild(box); drawLock(box); box.querySelector("input").value = "a long passphrase"; await box.querySelector("form").onsubmit({ preventDefault() {} }); ck(!lifeLock.key && /Sync has to work first/.test(box.textContent), "no second passphrase while the file is unreadable"); box.remove(); lifeLock = real[6];
+    file = cut; raw = new Response(big, { status: 200 }); await syncNow("test"); ck(sync.state === "on" && wrote.length === 1 && wrote[0].later === "kept", "a long file is read whole and merged");
+    let room = false; STORE.del = () => { room = true; }; STORE.set = (k, v) => { if (!room) throw new Error("full"); real[4](k, v); };
+    syncSaveCfg(); ck(room && !storeLost && JSON.parse(STORE.get(SYNC_CFG_KEY)).token === "t", "room is made for the token");
+    STORE.set = () => { throw new Error("full"); }; syncSaveCfg(); ck(storeLost && !document.querySelector("#saveBar").hidden && /forget your sync token/.test(document.querySelector("#saveBar").textContent), "it says when the token cannot be kept");
+    window.fetch = real[0]; sync.token = real[1]; sync.gist = real[2]; sync.login = real[3]; STORE.set = real[4]; STORE.del = real[5]; clearTimeout(sync.timer); sync.state = "off"; sync.msg = ""; sync.remote = null; sync.held = null; sync.dirty = false; syncSaveCfg(); drawSyncPill(); ck(!storeLost, "and stops saying it");
+    return bad.join("; ");
+  });
+  ok(!gist, "sync never writes over a file it could not read, and keeps its token: " + gist);
   /* two devices and a stand-in for the gist: locked in the file, opened by the passphrase only, merged both ways */
   ok(await page.evaluate(async () => {
     const files = { file: null }, real = [hubReadGist, hubWriteGist, sync.token, sync.gist, sync.login]; hubReadGist = async () => hsNorm(JSON.parse(files.file || "{}")); hubWriteGist = async (t, g, st) => { files.file = JSON.stringify(st); }; sync.token = "t"; sync.gist = "g"; sync.login = "me"; const why = [], ck = (c, m) => { if (!c) why.push(m); };

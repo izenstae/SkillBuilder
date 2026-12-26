@@ -24,7 +24,7 @@ function lifeSave() {
   if (lifeLock.key) { lifeReady(); if (typeof syncSoon === "function") syncSoon(); }
   if (typeof remindSoon === "function") remindSoon();
 }
-function lifeLockSave() { try { STORE.set(LIFE_LOCK, JSON.stringify(lifeLock)); } catch (e) { saveState = "error"; drawSaveTag(); } }
+function lifeLockSave() { storeKeep(LIFE_LOCK, JSON.stringify(lifeLock)); }
 function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); linksTake(LIFE.links); LIFE.links = {}; lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
 lifeLoad();
 window.addEventListener("storage", function (e) {
@@ -272,7 +272,8 @@ function drawLock(box) {
     e.preventDefault(); if (!there && i.value.length < 10) { note.textContent = "Use at least 10 characters."; return; }
     b.disabled = true; note.textContent = "One moment.";
     try {
-      if (!there && sync.token) { await syncNow("before locking"); if (lifeState() === "locked") { lifeRedraw(); return; } }   /* another device may have locked it already */
+      if (!there && sync.token) { await syncNow("before locking"); if (lifeState() === "locked") { lifeRedraw(); return; }   /* another device may have locked it already */
+        if (sync.state === "error") { note.textContent = "Sync has to work first, to see if another device already chose one: " + sync.msg + "."; b.disabled = false; return; } }
       if (there ? await lifeUnlock(i.value) : await lifeLockNew(i.value)) { i.value = ""; i.blur(); if (sync.token) await syncNow("after the passphrase"); lifeRedraw(); return; } note.textContent = "That is not the passphrase.";
     } catch (x) { note.textContent = "This browser could not do it: " + x.message; }
     b.disabled = false;
