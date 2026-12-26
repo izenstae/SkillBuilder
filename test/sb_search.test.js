@@ -4,7 +4,7 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log
 const load = f => vm.runInContext(fs.readFileSync(path.join(__dirname, "../sb", f), "utf8").replace(/\nif \(typeof module[\s\S]*$/, ""), ctx, { filename: f });
 /* the modules the hub is built from, in the build's own order, up to the last course */
 const files = fs.readFileSync(path.join(__dirname, "../build.js"), "utf8").match(/\["lang\.js"[\s\S]*?\]/)[0].match(/[\w]+\.js/g);
-const shared = ["srs.js", "ease.js", "game.js", "level.js", "sync.js"].map(f => "../src/" + f); shared.concat(files).forEach(load);
+const shared = ["srs.js", "ease.js", "game.js", "level.js", "sync.js"].map(f => "../src/" + f); shared.concat(files, "search.js").forEach(load);
 const { fndFold, fndNear, fndWhy, fndMeanings } = ctx;
 const list = [].concat(...ctx.COURSE_ORDER.map(id => ctx.fndCourse(ctx.COURSES[id]))).map(ctx.fndPrep);
 const first = (q, l) => { const R = ctx.fndSearch(l || list, q, 0); return R.groups[0] ? R.groups[0].items[0] : {}; };

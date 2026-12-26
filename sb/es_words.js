@@ -6,9 +6,6 @@
    words at the end of a set and never reorder one.
    ============================================================ */
 
-/* the lines of a set as rows: every field trimmed, in the order they are written */
-function lgRows(text) { return text.trim().split("\n").map(function (l) { return l.split("|").map(function (x) { return x.trim(); }); }); }
-
 var ES_WORDS = [
 { id: "es_v15", title: "Little words: where and which way", sub: "A, en, con, sin, desde, hasta", gist: "The prepositions are in nearly every sentence. You have been reading them in the examples; now they go on the schedule.",
   intro: "Two joins to learn at once: a + el = al, and de + el = del. Many place words are built with de: cerca de, detrás de, encima de.", rows: lgRows(`
