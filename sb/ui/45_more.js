@@ -361,67 +361,70 @@ document.addEventListener("keydown", function (e) { if (view === "school" && sch
 window.addEventListener("beforeunload", function (e) { if (Object.keys(SCHOOL_APPS).some(function (id) { return SCHOOL_APPS[id].inProgress(); })) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ============================================================ QUANT ============================================================ */
-var qrun = null, qwait = null;
+var qrun = null, qwait = null, qstep = {};   /* qstep: the step picked for a game this visit; otherwise qtStepFor decides */
+function qtStepNow(gid) { return qstep[gid] || qtStepFor(HUB.quant, gid); }
 function qtClock(ms) { var t = Math.ceil(ms / 1000); return t >= 60 ? Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2) : String(t); }
-function drawQuant(box, gid) {
+function drawQuant(box, gid, inCourse) {
   var S = HUB.quant;
   if (!gid) {
     var lv = qtLevel(S);
-    box.innerHTML = '<div class="vhead"><div><h1>Quant games</h1><p>Timed games like the ones quant firms screen with: Zetamac\'s arithmetic at its default settings and the Optiver 80 in 8 as applicants report it, plus sequences, estimation, percentages and odds. No stakes; your score over time is the progress.</p></div></div>';
-    var hero = el("div", "hero"); hero.innerHTML = '<div class="kick">Level: ' + esc(lv.name) + '</div><h2>' + (qtPlayedToday(S, todayKey(), dayKey) ? "Played today. Another run is free." : "One game today, before the first real session") + '</h2><p>Zetamac is the one that transfers most; play the 80 in 8 once a week. A run is not counted against your study budget.</p>'; box.appendChild(hero);
+    if (!inCourse) box.innerHTML = '<div class="vhead"><div><h1>Quant games</h1><p>Timed games like the ones quant firms screen with: Zetamac\'s arithmetic at its default settings and the Optiver 80 in 8 as applicants report it, plus sequences, estimation, percentages and odds. No stakes; your score over time is the progress.</p></div></div>';
+    var hero = el("div", "hero"); hero.innerHTML = '<div class="kick">Level: ' + esc(lv.name) + '</div><h2>' + (qtPlayedToday(S, todayKey(), dayKey) ? "Played today. Another run is free." : "One game today, before the first real session") + '</h2><p>Zetamac is the one that transfers most; play the 80 in 8 once a week. Each game starts at the step that fits your last runs. A run is not counted against your study budget.</p>'; box.appendChild(hero);
     var grid = el("div", "qgrid");
-    QT_GAMES.forEach(function (G) { var hist = qtHistory(S, G.id, 5).map(function (r) { return r.score; }); var a = el("a", "qcard"); a.href = "#/quant/" + G.id; a.innerHTML = '<b>' + esc(G.name) + '</b><span>' + esc(G.blurb) + '</span><div class="qb">' + esc(G.about) + '</div><span>target ' + G.target + ' · best ' + qtBest(S, G.id) + ' · last: ' + (hist.length ? hist.join(", ") : "none yet") + '</span>'; grid.appendChild(a); });
+    QT_GAMES.forEach(function (G0) { var st = qtStepNow(G0.id), G = qtAt(G0.id, st), hist = qtHistory(S, G.id, 5, st).map(function (r) { return r.score; }); var a = el("a", "qcard"); a.href = "#/quant/" + G.id; a.innerHTML = '<b>' + esc(G.name) + ' <small class="tag">' + QT_STEP_NAMES[st] + '</small></b><span>' + esc(G.blurb) + '</span><div class="qb">' + esc(G.about) + '</div><span>target ' + G.target + ' · best ' + qtBest(S, G.id, st) + ' · last: ' + (hist.length ? hist.join(", ") : "none yet") + '</span>'; grid.appendChild(a); });
     box.appendChild(grid);
     var plan = el("div", "panel"); plan.style.marginTop = "16px"; plan.innerHTML = '<div class="ph"><h3>The plan</h3></div>' + QT_PLAN.map(function (p) { return '<p class="pnote"><b>' + esc(p.title) + '.</b> ' + esc(p.body) + '</p>'; }).join(""); box.appendChild(plan);
     var det = el("div", "panel"); det.style.marginTop = "16px"; det.innerHTML = '<div class="ph"><h3>Where you stand</h3><span>score ' + Math.round(lv.score) + ' of 100</span></div><div class="clist">' + lv.detail.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }).join("") + '</div>'; box.appendChild(det);
     return;
   }
-  var G = qtGame(gid); if (!G) { go("#/quant"); return; }
-  box.innerHTML = '<div class="crumbs"><a href="#/quant">Quant games</a><span>›</span>' + esc(G.name) + '</div>';
+  var step = qtStepNow(gid), G = qtAt(gid, step); if (!G) { go("#/quant"); return; }
+  box.innerHTML = '<div class="crumbs"><a href="#/c/quant">Quant</a><span>›</span><a href="#/c/quant/apply">Games</a><span>›</span>' + esc(G.name) + '</div>';
   var host = el("div", "panel"); box.appendChild(host);
   if (!qrun || qrun.g !== gid || qrun.over) {
     var how = G.mc ? "Press 1–4 or click an option; the next question comes straight away. " + G.count + " questions or " + qtClock(G.secs * 1000) + " minutes, whichever comes first; +1 right, −1 wrong."
       : G.noSkip ? "Type the answer; it is taken the moment it is right, no Enter. There is no skipping: keep typing until it is right."
       : "Type the answer; it is taken the moment it is right, no Enter. Press Enter to give up on a question: it shows the right answer and moves on. " + (G.id === "estimate" ? "Within " + Math.round(G.set.tol * 100) + "% counts." : G.id === "percent" ? "Answers to within half a point." : G.id === "odds" ? "Answers to within 0.6." : "Exact answers.");
     host.innerHTML = '<div class="ph"><h3>' + esc(G.name) + '</h3><span>' + esc(G.about) + ' · target ' + G.target + '</span></div><p class="pnote">' + esc(G.blurb) + ' ' + esc(how) + '</p>';
+    var sr = el("nav", "subnav"); sr.setAttribute("aria-label", "Difficulty"); [1, 2, 3, 4].forEach(function (k) { var a = el("a", "", QT_STEP_NAMES[k]); a.href = "#/quant/" + gid; if (k === step) a.setAttribute("aria-current", "page"); a.onclick = function (e) { e.preventDefault(); qstep[gid] = k; route(); }; sr.appendChild(a); }); host.appendChild(sr);
+    if (step < QT_TOP) host.appendChild(el("p", "pnote", "This step: " + esc(G.about) + "." + (step === 1 ? " The method is shown under each question." : "") + " A median of " + G.target + " over three runs moves you up. The settings described above are the Full game."));
     var r = el("div", "row"); r.appendChild(btn("Start (" + (G.secs >= 60 && G.secs % 60 === 0 && G.secs > 120 ? G.secs / 60 + " minutes" : G.secs + " seconds") + ")", "go", function () { startQuant(gid); })); host.appendChild(r);
-    var hist = qtHistory(S, gid, 60);
-    if (hist.length) { var ch = el("div", "panel"); ch.style.marginTop = "16px"; ch.innerHTML = '<div class="ph"><h3>Score over time</h3><span>' + plural(hist.length, "run") + '</span></div>'; ch.appendChild(lineChart(hist.map(function (r, i) { return { x: i, y: r.score, label: r.score + " (" + new Date(r.t).toLocaleDateString() + ")" }; }), { y0: 0 })); ch.appendChild(el("p", "pnote", "Best: " + qtBest(S, gid) + ". Target: " + G.target + ".")); box.appendChild(ch); }
+    var hist = qtHistory(S, gid, 60, step);
+    if (hist.length) { var ch = el("div", "panel"); ch.style.marginTop = "16px"; ch.innerHTML = '<div class="ph"><h3>Score over time</h3><span>' + plural(hist.length, "run") + '</span></div>'; ch.appendChild(lineChart(hist.map(function (r, i) { return { x: i, y: r.score, label: r.score + " (" + new Date(r.t).toLocaleDateString() + ")" }; }), { y0: 0 })); ch.appendChild(el("p", "pnote", "Best: " + qtBest(S, gid, step) + ". Target: " + G.target + ".")); box.appendChild(ch); }
     return;
   }
   drawQuantRun(host);
 }
 function startQuant(gid) {
-  var G = qtGame(gid);
+  var step = qtStepNow(gid), G = qtAt(gid, step);
   clearTimeout(qwait);
-  qrun = { g: gid, t0: Date.now(), end: Date.now() + G.secs * 1000, score: 0, n: 0, q: null, over: false, by: {} };
-  qrun.q = qtQuestion(gid);
+  qrun = { g: gid, step: step, t0: Date.now(), end: Date.now() + G.secs * 1000, score: 0, n: 0, q: null, over: false, by: {} };
+  qrun.q = qtQuestion(gid, qrun);
   route();
 }
 function qtAnswered(ok, shown) {
-  var G = qtGame(qrun.g), q = qrun.q;
+  var G = qtAt(qrun.g, qrun.step), q = qrun.q;
   qrun.n++; if (ok) qrun.score++; else if (G.mc) qrun.score--;
   var k = q.kind; qrun.by[k] = qrun.by[k] || [0, 0]; qrun.by[k][0]++; if (ok) qrun.by[k][1]++;
   var li = el("i", ok ? "" : "no", esc(q.q.replace(" ≈ ?", "").replace(", ?", "")) + (q.q.indexOf("?") >= 0 && q.choices ? " → " : " = ") + esc(q.show || String(Math.round(q.a * 100) / 100)) + (ok ? "" : " (you: " + esc(shown) + ")"));
   $("qlog").prepend(li); $("qscore").textContent = qrun.score;
   if (G.mc && qrun.n >= G.count) { endQuant($("qhost")); return; }
-  qrun.q = qtQuestion(qrun.g);
+  qrun.q = qtQuestion(qrun.g, qrun);
   qtShowQ();
 }
 function qtShowQ() {
-  var q = qrun.q, ask = $("qask"); ask.textContent = q.q; ask.className = "qask" + (q.q.length > 24 ? " sm" : "");
+  var q = qrun.q, ask = $("qask"); ask.textContent = q.q; ask.className = "qask" + (q.q.length > 24 ? " sm" : ""); if ($("qtip")) $("qtip").textContent = QT_TIPS[q.kind] || "";
   var inp = $("qinp"); if (inp) { inp.value = ""; inp.focus(); }
   var box = $("qopts"); if (!box) return;
   box.innerHTML = "";
   q.choices.forEach(function (c, i) { var b = el("button", "qopt", '<span>' + (i + 1) + '</span>' + esc(c)); b.type = "button"; b.onclick = function () { qtPickOpt(i); }; box.appendChild(b); });
-  $("qcount").textContent = (qrun.n + 1) + " of " + qtGame(qrun.g).count;
+  $("qcount").textContent = (qrun.n + 1) + " of " + qtAt(qrun.g, qrun.step).count;
 }
 function qtPickOpt(i) { if (!qrun || qrun.over || !qrun.q.choices || i >= qrun.q.choices.length) return; qtAnswered(qtCheck(qrun.q, i), qrun.q.choices[i]); }
 document.addEventListener("keydown", function (e) { if (!qrun || qrun.over || !qrun.q || !qrun.q.choices || !$("qopts") || e.metaKey || e.ctrlKey || e.altKey) return; var i = "1234".indexOf(e.key); if (i >= 0 && e.key.length === 1) { e.preventDefault(); qtPickOpt(i); } });
 function drawQuantRun(host) {
-  var G = qtGame(qrun.g);
+  var G = qtAt(qrun.g, qrun.step);
   host.id = "qhost";
-  host.innerHTML = '<div class="qclock" id="qclock"></div><div class="qask" id="qask"></div>' +
+  host.innerHTML = '<div class="qclock" id="qclock"></div><div class="qask" id="qask"></div>' + (qrun.step === 1 ? '<p class="pnote" id="qtip" style="text-align:center;margin:0 0 12px"></p>' : "") +
     (G.mc ? '<div class="qopts" id="qopts"></div><p class="hint" style="text-align:center"><span id="qcount"></span> · keys 1–4 · score <b id="qscore">' + qrun.score + '</b></p>'
       : '<div class="qentry"><input id="qinp" type="text" inputmode="' + (G.exact && G.id === "sprint" ? "numeric" : "decimal") + '" autocomplete="off"></div><p class="hint" style="text-align:center">' + (G.noSkip ? "No Enter needed." : "No Enter needed; Enter gives up on a question.") + ' Score <b id="qscore">' + qrun.score + '</b></p>') +
     '<div class="qlog" id="qlog"></div>';
@@ -444,13 +447,13 @@ function drawQuantRun(host) {
 function endQuant(host) {
   if (qrun.over) return;
   qrun.over = true; clearTimeout(qwait);
-  var G = qtGame(qrun.g), R = qtRecord(HUB.quant, qrun.g, qrun.score, qrun.n, Date.now()), secs = Math.min(G.secs, Math.round((Date.now() - qrun.t0) / 1000));
+  var G = qtAt(qrun.g, qrun.step), R = qtRecord(HUB.quant, qrun.g, qrun.score, qrun.n, Date.now(), qrun.step), up = qtStepFor(HUB.quant, qrun.g) > qrun.step, secs = Math.min(G.secs, Math.round((Date.now() - qrun.t0) / 1000));
   gmGain(null, Math.max(0, Math.min(15, Math.round(qrun.score / 3))), null); logDay("quant", secs, 0, 0); saveSoon();
   var right = Object.keys(qrun.by).reduce(function (t, k) { return t + qrun.by[k][1]; }, 0);
   host.innerHTML = '<div class="qres"><b>' + qrun.score + '</b><span>' + (G.mc ? right + ' right, ' + (qrun.n - right) + ' wrong of ' + qrun.n + ' answered in ' + qtClock(secs * 1000) + (secs >= 60 ? '' : 's') : 'right in ' + G.secs + ' seconds, ' + qrun.n + ' attempted') + ' · target ' + G.target + (R.newBest ? ' · <b style="font-size:14px;color:var(--gold)">new best</b>' : '') + '</span></div>' +
-    '<p class="pnote" style="text-align:center">' + (R.median != null ? "Median of the last five: " + R.median + " (target " + R.target + ")." : "Five runs set a median; " + (5 - qtHistory(HUB.quant, qrun.g, 5).length) + " more to go.") + '</p>' +
+    '<p class="pnote" style="text-align:center">' + (R.median != null ? "Median of the last five: " + R.median + " (target " + R.target + ")." : "Five runs set a median; " + (5 - qtHistory(HUB.quant, qrun.g, 5, qrun.step).length) + " more to go.") + (up ? " <b>You have the target: " + QT_STEP_NAMES[qrun.step + 1] + " is next.</b>" : "") + '</p>' +
     '<div class="stats">' + Object.keys(qrun.by).map(function (k) { return '<div class="stat"><b>' + qrun.by[k][1] + '/' + qrun.by[k][0] + '</b><span>' + esc(k) + '</span></div>'; }).join("") + '</div>';
-  var r = el("div", "row"); r.style.justifyContent = "center"; r.appendChild(btn("Again", "go", function () { startQuant(qrun.g); })); r.appendChild(btn("All games", "ghost", function () { qrun = null; go("#/quant"); })); host.appendChild(r);
+  var r = el("div", "row"); r.style.justifyContent = "center"; if (up) r.appendChild(btn("Play " + QT_STEP_NAMES[qrun.step + 1], "go", function () { qstep[qrun.g] = qrun.step + 1; startQuant(qrun.g); })); r.appendChild(btn("Again", up ? "ghost" : "go", function () { qstep[qrun.g] = qrun.step; startQuant(qrun.g); })); r.appendChild(btn("All games", "ghost", function () { qrun = null; go("#/c/quant/apply"); })); host.appendChild(r);
 }
 
 /* ============================================================ LIBRARY and METHOD ============================================================ */
