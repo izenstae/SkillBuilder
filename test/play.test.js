@@ -7,7 +7,8 @@ eval(["engine.js", "range.js", "drills.js", "drills2.js", "holdem.js", "bots.js"
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL " + m); } };
 const C = s => "23456789TJQKA".indexOf(s[0]) + 13 * "cdhs".indexOf(s[1]);
-const { cpu } = require("./steady.js");
+/* how much work an analysis is: hands ranked, which is the same on a slow machine */
+let ranked = 0; { const rank = eval7; eval7 = function (...a) { ranked++; return rank.apply(this, a); }; }
 let seed = 7; const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 
 ok(COMBOS.length === 1326, "1326 combos");
@@ -78,16 +79,16 @@ if (playHeroTurn(g)) {
 /* long sessions: the hero follows the coach, bots play, nothing breaks */
 seed = 1234;
 g = playNew("mixed", rng);
-let hands = 0, decisions = 0, errors = 0, tMax = 0, conserved = true, rangesOk = true;
+let hands = 0, decisions = 0, errors = 0, workMax = 0, conserved = true, rangesOk = true;
 for (let n = 0; n < 150; n++) {
   playDeal(g);
   let guard = 0;
   while (!g.t.hand.over && guard++ < 200) {
     try {
       if (playHeroTurn(g)) {
-        const t1 = cpu();
+        const r0 = ranked;
         const A = playAnalyze(g);
-        tMax = Math.max(tMax, cpu() - t1);
+        workMax = Math.max(workMax, ranked - r0);
         const pickBest = rng() < 0.7;
         const o = pickBest ? A.options.find(x => x.key === A.best) : A.options[(rng() * A.options.length) | 0];
         playHeroAct(g, o.type === "raise" ? { type: "raise", to: o.to } : { type: o.type });
@@ -108,7 +109,7 @@ ok(!errors, "150 hands with the coach: no errors");
 ok(conserved, "chips conserved every hand");
 ok(rangesOk, "tracked ranges never collapse to nothing");
 ok(g.session.hands === 150 && g.session.decisions === decisions, "session counts hands and decisions: " + decisions + " decisions");
-ok(tMax < 2500, "slowest analysis " + Math.round(tMax) + " ms");
+ok(workMax > 0 && workMax < 90000, "the longest analysis ranks " + workMax + " hands");
 
 /* the spot trainer deals straight into the chosen kind of decision */
 seed = 77;

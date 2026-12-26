@@ -29,8 +29,12 @@ vm.createContext = function (...a) {
   return ctx;
 };
 
-/* for the few checks about speed: processor time spent by this process in ms, which other work on the machine does not inflate */
-const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
-/* run fn with the machine's own clock, as the app has it: speed only, since what it returns can differ by machine */
-const realClock = fn => { SteadyDate.now = RealDate.now; try { return fn(); } finally { SteadyDate.now = () => START + TICK * reads++; } };
-module.exports = { rnd, cpu, realClock, SEED, START, TICK };
+/* for the checks about speed: how many times ctx[name] is called while fn runs. A slow machine takes longer over the same
+   work, so time says nothing about the app here, while a drill that has become slow does more work on every machine */
+const work = (ctx, name, fn) => {
+  const was = ctx[name]; let n = 0;
+  ctx[name] = function (...a) { n++; return was.apply(this, a); };
+  try { fn(); } finally { ctx[name] = was; }
+  return n;
+};
+module.exports = { rnd, work, SEED, START, TICK };

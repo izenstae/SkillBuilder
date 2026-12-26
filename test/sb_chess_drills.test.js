@@ -110,11 +110,11 @@ for (k = 0; k < 20; k++) {
   ok(afterFork - ctx.chEval(s2) >= 100, "fork " + q2.answer + " wins material against the best defence");
 }
 if (steady.TICK < 10) ok(forkFallback <= 4, "fork generation rarely falls back to the curated position (" + forkFallback + " of 20)");
-/* how long a question takes, on the machine's own clock and in processor time. The middle one of seven, so one unlucky position does not decide */
-function typical(id) { var r = steady.rnd(4), T = []; for (var i = 0; i < 7; i++) { var t = steady.cpu(); steady.realClock(function () { return ctx.skQuestion(id, { rnd: r, caps: {} }); }); T.push(Math.round(steady.cpu() - t)); } return T.sort(function (a, b) { return a - b; })[3]; }
+/* a question is quick to build, counted in moves the engine tries. The middle one of seven, so one unlucky position does not decide */
+function typical(id) { var r = steady.rnd(4), T = []; for (var i = 0; i < 7; i++) T.push(steady.work(ctx, "chMake", function () { ctx.skQuestion(id, { rnd: r, caps: {} }); })); return T.sort(function (a, b) { return a - b; })[3]; }
 var forkT = typical("chess:chfork"), m2T = typical("chess:chmate2");
-ok(forkT < 1500, "a fork puzzle generates in under 1.5 s (typically " + forkT + " ms)");
-ok(m2T < 1500, "a mate-in-two puzzle generates in under 1.5 s (typically " + m2T + " ms)");
+ok(forkT < 120000, "a fork puzzle is quick to build (typically " + forkT + " moves tried)");
+ok(m2T < 150000, "a mate-in-two puzzle is quick to build (typically " + m2T + " moves tried)");
 for (k = 0; k < 3; k++) { var q3 = ctx.skQuestion("chess:chmate2", { rnd: rnd, caps: {} }); var s3 = ctx.chFromFen(q3.board.fen), f3 = ctx.chdMate2Firsts(s3); ok(q3.accept.join(",") === f3.join(","), "mate in 2 accepts every forcing first move: " + q3.accept.join(",")); }
 /* every lesson that teaches a chess concept is drilled on the board: no rule-recall cards, no stage mix standing in for a drill */
 c.lessonList.forEach(function (L) {
@@ -222,6 +222,6 @@ for (var bi = 0; bi < 6 && !gb.over; bi++) { if (gb.s.side === gb.color) ctx.chH
 var accB = ctx.chAccuracy(gb); ok(gb.n >= 3 && accB.accuracy === 100 && gb.grades.Best === gb.n, "a game of only best moves scores 100 (" + (accB && accB.accuracy) + ", " + gb.grades.Best + "/" + gb.n + " Best)");
 var p0 = L.puzzle; ctx.chlPuzzle(L, 1200, true); ok(L.puzzle > p0, "puzzle rating rises on a solve"); ctx.chlPuzzle(L, 800, false); ok(L.puzzle < p0 + 60, "and falls on a miss");
 /* every engine level answers */
-for (var lv = 1; lv <= 6; lv++) { var g2 = ctx.chPlayNew(lv, -1, rnd); var tt = steady.cpu(); var mv = ctx.chEngineMove(g2); var dt = Math.round(steady.cpu() - tt); ok(mv, "engine level " + lv + " moves in " + dt + "ms"); ok(dt < 8000, "engine level " + lv + " answers within 8 s (" + dt + " ms)"); }
+for (var lv = 1; lv <= 6; lv++) { var g2 = ctx.chPlayNew(lv, -1, rnd), mv = null, tried = steady.work(ctx, "chMake", function () { mv = ctx.chEngineMove(g2); }); ok(mv, "engine level " + lv + " moves"); ok(tried < 800000, "engine level " + lv + " answers in a few seconds (" + tried + " moves tried)"); }
 console.log("chess drills: " + (n - fails) + "/" + n + " passed in " + ((Date.now() - t0) / 1000).toFixed(1) + "s");
 if (fails) process.exit(1);
