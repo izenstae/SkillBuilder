@@ -6,7 +6,7 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), PORT = +(process.env.PORT || 8765);
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf" };
 /* the hub's manifest and icons live in site/ and are copied to the root by the deploy; serve them from there */
-const { sampleWorld, sampleLife } = require("./sample.js");   /* made-up news, prices, goals and tasks */
+const { sampleWorld, sampleLife, sampleSchwab } = require("./sample.js");   /* made-up news, prices, goals and tasks */
 const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.split("?")[0]); if (u === "/world/latest.json") { s.writeHead(200, { "content-type": "application/json" }); s.end(JSON.stringify(sampleWorld(Date.now()))); return; } if (u.endsWith("/")) u += "index.html"; if (/^\/(manifest\.webmanifest|icon\.svg|icon-(180|512)\.png)$/.test(u)) u = "/site" + u; const fp = path.join(root, u); fs.readFile(fp, (e, b) => { if (e) { s.statusCode = 404; s.end("nf"); return; } s.setHeader("content-type", types[path.extname(fp)] || "application/octet-stream"); s.end(b); }); });
 (async () => {
   await new Promise(r => server.listen(PORT, r));
@@ -127,6 +127,21 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.setViewportSize({ width: 390, height: 844 });
   for (const r of ["#/home", "#/tasks", "#/goals", "#/goals/checkin", "#/world", "#/world/markets", "#/world/calendar", "#/world/setup", "#/world/n/y10", "#/world/e/pce", "#/progress", "#/recovery", "#/goals/review", "#/skills", "#/school", "#/library/all", "#/calendar/week", "#/sync"]) { await go(r); ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391), "fits a phone: " + r); }
   await page.setViewportSize({ width: 1100, height: 900 });
+  /* the portfolio: a made-up Schwab file is read, looked over and saved; amounts wait to be asked for */
+  await go("#/world/portfolio"); ok(await page.evaluate(() => !document.querySelector(".ftop") && !!document.getElementById("foliofile")), "an empty portfolio asks for the file");
+  await page.setInputFiles("#foliofile", { name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2") }); await page.waitForTimeout(100); ok(/No holdings found/.test(await text()), "another file is refused");
+  await page.setInputFiles("#foliofile", { name: "positions.csv", mimeType: "text/csv", buffer: Buffer.from(sampleSchwab()) }); await page.waitForTimeout(100);
+  ok(await page.evaluate(() => /MSFT, SCHB/.test(document.getElementById("folioimport").textContent) && document.getElementById("facct0").value === "Individual" && !foList(LIFE.holds).length), "a file is shown before anything is saved");
+  const asked = []; await page.exposeFunction("__asked", u => asked.push(u)); await page.evaluate(() => { const was = window.__fake; window.__fake = p => { window.__asked(p); return p.includes("/holdings") ? { quotes: { MSFT: { v: 505, p: 500, t: Date.now() }, SCHB: { v: 27, p: 27.5, t: Date.now() } } } : was(p); }; });
+  await page.click("#folioimport .act.go"); await page.waitForTimeout(250); await page.fill("#fbtc", "0.05"); await page.fill("#fbtcc", "3000"); await page.click(".fform .act.go"); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => { const t = document.getElementById("folio").textContent; return document.querySelectorAll(".fhold").length === 5 && /••••/.test(t) && !/\$|NaN|undefined/.test(t) && /% today/.test(t) && !/12345|987/.test(localStorage.getItem("sb-life-v1")); }), "saved, with its change today, no dollar amount on the page, and no account number kept");
+  ok(asked.some(u => /\/holdings\?s=MSFT%2CSCHB%2CSWISX$/.test(u)) && !asked.some(u => /0\.05|3000/.test(u)), "only tickers are asked about");
+  await page.click("#folioshow"); ok(await page.evaluate(() => /Worth now\$[\d,]+\.\d\d/.test(document.querySelector(".ftop").textContent)), "amounts show when asked for");
+  await page.click(".fhead"); ok(await page.evaluate(() => !!document.querySelector(".fmore .stat") && document.activeElement.className === "fhead"), "a holding opens, and the keyboard stays on it");
+  await go("#/home"); ok(await page.evaluate(() => /% today/.test(document.querySelector(".fline").textContent) && !/\$/.test(document.querySelector(".fline").textContent)), "the front page has the day's change and no amount");
+  await go("#/world/portfolio"); ok(await page.evaluate(() => !folioShow && /••••/.test(document.querySelector(".ftop").textContent)), "and amounts are hidden again on coming back");
+  ok(await page.evaluate(() => !syncOut(false).life || !JSON.stringify(syncOut(false).life).includes("MSFT")), "nothing readable goes to the sync");
+  await page.setViewportSize({ width: 390, height: 844 }); await go("#/home"); await go("#/world/portfolio"); ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391), "the portfolio fits a phone"); await page.setViewportSize({ width: 1100, height: 900 });
   await page.evaluate(() => { newsSave({ url: "" }); LIFE = lfNew(); STORE.set(LIFE_KEY, JSON.stringify(LIFE)); });
   /* every lesson of every course renders */
   const lessons = await page.evaluate(() => COURSE_ORDER.flatMap(cid => COURSES[cid].lessonList.map(L => "#/c/" + cid + "/learn/" + L.id)));

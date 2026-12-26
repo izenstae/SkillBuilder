@@ -6,7 +6,7 @@
 <title>Ascend</title>
 <meta name="description" content="The place to run your day: tasks, goals, news and markets on one front page, and Skill Builder for learning, with a calendar around your classes and hockey, spaced-repetition drills, graded practice and levels for poker, chess, Swedish, Hebrew, Spanish, quant games and your coursework.">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.workers.dev; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://*.workers.dev https://api.coinbase.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#0F1B3D" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#060B22" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -678,6 +678,15 @@ main.v-polymath a:focus-visible,main.v-polymath button:focus-visible{outline:2px
 .plan.cut > :nth-child(n+6){display:none} .planall{margin-top:12px}
 .wkday{display:grid; grid-template-columns:120px minmax(0,1fr) auto; gap:14px; padding:12px 0; border-top:1px solid var(--rule)} .wkday small{display:block; font-size:13.5px} .wkday em{font-style:normal; font-size:14px; color:var(--ink2); white-space:nowrap} @media(max-width:760px){ .wkday{grid-template-columns:92px minmax(0,1fr)} .wkday em{grid-column:2} }
 .hlr .ready{margin:0; background:var(--card); border-radius:24px; padding:18px 22px} .hlr .ready a{color:inherit}
+/* the portfolio. Its five colours are one step darker than the tracks' on a dark screen, to stay apart from each other */
+:root{--f-stock:#0B6BC7; --f-fund:#F47B2B; --f-btc:#BE2389; --f-cash:#0B8449; --f-other:#6236E8} :root[data-theme="dark"]{--f-stock:#2F8FE3; --f-fund:#E0752F; --f-btc:#D9539F; --f-cash:#23A868; --f-other:#8E6BF5} @media(prefers-color-scheme:dark){ :root:not([data-theme="light"]){--f-stock:#2F8FE3; --f-fund:#E0752F; --f-btc:#D9539F; --f-cash:#23A868; --f-other:#8E6BF5} }
+.f-stock{background:var(--f-stock)} .f-fund{background:var(--f-fund)} .f-btc{background:var(--f-btc)} .f-cash{background:var(--f-cash)} .f-other{background:var(--f-other)}
+.ftop{display:flex; flex-wrap:wrap; align-items:center; gap:18px 44px; border-radius:26px; padding:26px 30px; margin-bottom:18px; background:var(--k-poker); color:var(--o-poker)} .ftop span{font-size:14.5px; font-weight:650} .ftop > div > b{display:block; font-size:clamp(34px, 5vw, 54px); font-weight:850; font-stretch:118%; letter-spacing:-.03em; line-height:1.1; font-variant-numeric:tabular-nums} .ftop small{font-size:15px; font-weight:650; color:inherit} .ftop .act{margin-left:auto; background:var(--o-poker); color:var(--k-poker); border-color:var(--o-poker)} .ftop i{font-style:normal; font-size:.62em; vertical-align:.12em} .fhid{letter-spacing:.06em; font-size:inherit !important; font-weight:inherit !important}
+#folio > .pnote{margin:0 6px 16px} .fbar{display:flex; gap:2px; height:34px} .fbar i{min-width:4px; border-radius:4px} .fbar i:first-child{border-radius:12px 4px 4px 12px} .fbar i:last-child{border-radius:4px 12px 12px 4px} .fbar i:only-child{border-radius:12px} .fkey{list-style:none; display:flex; flex-wrap:wrap; gap:8px 24px; margin:14px 0 0; padding:0; font-size:15px; color:var(--ink2)} .fkey i{display:inline-block; width:13px; height:13px; border-radius:4px; margin-right:8px; vertical-align:-1px} .fkey b{color:var(--ink); font-variant-numeric:tabular-nums}
+.fhold{border-top:1px solid var(--rule)} .sech2 + .fhold{border-top:0} .fhead{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(128px,auto); gap:18px; align-items:center; width:100%; min-height:64px; padding:10px 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer} .fhead b{display:block; font-size:18px; font-weight:750; line-height:1.25; overflow-wrap:anywhere} .fhead small{display:block; font-size:13.5px; overflow:hidden; text-overflow:ellipsis} .fhead:hover b{text-decoration:underline; text-underline-offset:3px} .fval{text-align:right; font-variant-numeric:tabular-nums} .fpart{display:grid; grid-template-columns:minmax(0,1fr) 62px; gap:10px; align-items:center} .fpart > i{display:block; height:10px; border-radius:5px; background:var(--paper2); overflow:hidden} .fpart u{display:block; height:100%; min-width:3px; border-radius:0 5px 5px 0} .fpart small{font-variant-numeric:tabular-nums} .fup,.fdn{font-style:normal; font-size:.8em} .fhead .fup{color:var(--green)} .fhead .fdn{color:var(--red)} .fmore{padding:0 0 18px} .fmore .stat b{font-size:22px; overflow-wrap:anywhere}
+.fform{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:4px 14px; align-items:end} .fform input,.facct input{font-size:16px; min-height:46px} .fform .act{margin-bottom:14px; min-height:46px} .facct{border-top:1px solid var(--rule); padding:14px 0 4px; margin-top:12px} #folioimport .steps{margin-left:20px; line-height:1.55} #folioimport h3:focus{outline:0} .wcols > .panel .help{margin-top:6px}
+.fline{display:flex; justify-content:space-between; gap:14px; margin-top:18px; padding:13px 18px; border-radius:15px; background:var(--k-poker); color:var(--o-poker); text-decoration:none; font-size:16px; font-variant-numeric:tabular-nums} .fline:hover b{text-decoration:underline}
+@media(max-width:760px){ .ftop{padding:22px 20px; gap:16px 30px} .ftop .act{margin-left:0; width:100%} .fhead{grid-template-columns:minmax(0,1fr) auto; gap:4px 12px} .fpart{grid-row:2; grid-column:1/-1} }
 /* every page opens with a banner in the colour of its part of the app; what it leads from on the front page points here */
 .vhead{position:relative; overflow:hidden; isolation:isolate; border-radius:28px; padding:28px 34px; margin-bottom:18px; background:var(--vc); color:var(--vo)} .vhead h1{font-size:clamp(36px, 5vw, 60px); font-weight:850; font-stretch:122%; letter-spacing:-.035em; line-height:1; overflow-wrap:anywhere; text-wrap:balance} .vhead p{color:inherit; font-size:16px} .vhead :is(p a,p b){color:inherit}
 .vhead .cg{position:absolute; z-index:-1; right:3%; top:50%; transform:translateY(-54%); font-size:260px; line-height:1; font-weight:800; opacity:.18}
@@ -4431,14 +4440,15 @@ function pmSeed() {
           weeks: { "YYYY-MM-DD": { k, at } },            the Sunday reset, for the week starting that day
           links: { news | whoop: { id, url, key, at, del } },     where your connectors are. Only ever filled in the locked sync
                                                                  copy; on a device they are in the connectors' own settings
-          classes, scores, extra }                       grades: see sb/grades.js
+          classes, scores, extra,                        grades: see sb/grades.js
+          holds: { id: holding } }                       your portfolio, described in sb/folio.js
    Every record carries `at`, the time it was last edited; the newer
    one wins in a merge, and a removed record stays as a marker.
    This store leaves the device only locked with the person's
    passphrase (sb/ui/43_goals.js), or in a backup file they ask for.
    Weeks run Sunday to Saturday, like the planner's.
    ============================================================ */
-var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds", "classes", "scores", "extra"], LIFE_DONE_KEEP = 300;
+var LIFE_KEY = "sb-life-v1", LIFE_PARTS = ["goals", "steps", "todos", "cards", "quotes", "days", "weeks", "links", "feeds", "classes", "scores", "extra", "holds"], LIFE_DONE_KEEP = 300;
 var LIFE_AREAS = [["learning", "Learning", "✶"], ["career", "Career", "↗"], ["body", "Body and hockey", "◐"], ["life", "Life", "☼"]];
 var LIFE_KINDS = [["steps", "Steps I tick off"], ["course", "Lessons in a course"], ["read", "Days I reach my reading goal"], ["study", "Study minutes"]];
 /* a question kept from the news comes back after 2 days, then a week, a month and three months, like Polymath's */
@@ -4446,7 +4456,7 @@ var LIFE_GAPS = [2, 7, 30, 90];
 
 function lfObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
 function lfNum(x) { x = +x; return isFinite(x) ? x : 0; }
-function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {}, classes: {}, scores: {}, extra: {} }; }
+function lfNew() { return { v: 1, goals: {}, steps: {}, todos: {}, cards: {}, quotes: {}, days: {}, weeks: {}, links: {}, feeds: {}, classes: {}, scores: {}, extra: {}, holds: {} }; }
 function lfCanon(x) {
   if (x === null || typeof x !== "object") return JSON.stringify(x);
   if (Array.isArray(x)) return "[" + x.map(lfCanon).join(",") + "]";
@@ -4670,6 +4680,122 @@ function grMore(list) {
   });
   return out;
 }
+
+/* ============================================================
+   PORTFOLIO: what you hold, read from a Schwab positions file or typed in
+   The model, with no screen in it. Holdings live in the store in
+   sb/life.js, as holds: { id: { id, acct, sym, name, kind, q, cost, px, day, src, at, del } }
+     q the shares (dollars, for cash), cost what all of them cost or null,
+     px what one was worth in the file and day the file's day, both only
+     for a holding that came from one; src: "file" or "hand".
+   So they leave the device only locked with the passphrase, or in a
+   backup file. An account keeps its name but never its number.
+   Prices come from outside: a quote is { v, p, t }, the price, the
+   close before it and the moment it is from.
+   ============================================================ */
+var FOLIO_KINDS = [["stock", "Stocks"], ["fund", "Funds"], ["btc", "Bitcoin"], ["cash", "Cash"], ["other", "Other"]], FOLIO_HAND = "Added by hand";
+
+/* rows of a CSV file: quotes, doubled quotes, commas and line breaks inside them */
+function foRows(text) {
+  var out = [], row = [], cell = "", q = false, s = String(text).replace(/^\uFEFF/, "");
+  for (var i = 0; i < s.length; i++) {
+    var c = s[i];
+    if (q) { if (c !== '"') cell += c; else if (s[i + 1] === '"') { cell += c; i++; } else q = false; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell.trim()); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && s[i + 1] === "\n") i++; row.push(cell.trim()); out.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell.trim()); out.push(row); }
+  return out;
+}
+/* "$1,234.50", "-$3", "$-3", "(3)"; null for "--", "N/A" and "Incomplete" */
+function foNum(s) {
+  s = String(s == null ? "" : s).trim(); var neg = /^\(.*\)$/.test(s) || /[-−]/.test(s), n = s.replace(/[$,%+()\s−-]/g, "");
+  return /^(\d+\.?\d*|\.\d+)$/.test(n) ? (neg ? -1 : 1) * +n : null;
+}
+/* the name of an account without its number: "Roth IRA ...123" is "Roth IRA" */
+function foAcct(s) { return String(s).replace(/(\.{2,}|…|[xX*]{2,}-?)\s*\d+/g, "").replace(/\b\d{4,}(-\d+)*\b/g, "").replace(/\s+/g, " ").replace(/[\s-]+$/, "").trim().slice(0, 40) || "Schwab"; }
+/* a symbol the price services know, or "" */
+function foTicker(s) { s = String(s).trim().toUpperCase().replace(/[\/-]/g, "."); return /^[A-Z][A-Z0-9]{0,5}(\.[A-Z]{1,2})?$/.test(s) ? s : ""; }
+function foKind(type, sym) { return /cash|money market/i.test(type) || /^cash\b/i.test(sym) ? "cash" : /option|bond|fixed|treasur|\bcd\b|certificate/i.test(type) ? "other" : /etf|fund/i.test(type) ? "fund" : /equity|stock|adr/i.test(type) ? "stock" : foTicker(sym) ? "stock" : "other"; }
+/* a positions file from Schwab, for one account or all of them. Columns are found by name, since Schwab moves them around.
+   { day, accounts: [{ name, rows, sum, total }] }, or { err } */
+function foParse(text) {
+  var R = foRows(text), col = null, cur = null, name = "", day = "", accounts = [], used = {};
+  var at = function (H, re) { for (var i = 0; i < H.length; i++) if (re.test(H[i])) return i; return -1; };
+  R.forEach(function (r) {
+    var full = r.filter(Boolean), first = r[0] || ""; if (!full.length) return;
+    var t = /^positions for (.*?) as of (.*)$/i.exec(first), d;
+    if (t) {
+      if ((d = /(\d{4})[\/-](\d\d?)[\/-](\d\d?)/.exec(t[2]))) day = d[1] + "-" + ("0" + d[2]).slice(-2) + "-" + ("0" + d[3]).slice(-2);
+      else if ((d = /(\d\d?)\/(\d\d?)\/(\d{4})/.exec(t[2]))) day = d[3] + "-" + ("0" + d[1]).slice(-2) + "-" + ("0" + d[2]).slice(-2);
+      name = /^account /i.test(t[1]) ? t[1].slice(8) : ""; col = cur = null; return;
+    }
+    if (/^symbol$/i.test(first)) {
+      col = { d: at(r, /^description/i), q: at(r, /^(qty|quantity)/i), px: at(r, /^price$/i), mv: at(r, /^(mkt val|market value)/i), c: at(r, /^cost basis/i), k: at(r, /^(security|asset) type/i) };
+      if (col.q < 0 || col.mv < 0 && col.px < 0) { col = null; return; }
+      var n = foAcct(name), base = n, i = 2; while (used[n]) n = base + " " + i++; used[n] = 1;
+      cur = { name: n, rows: [], sum: 0, total: null }; accounts.push(cur); return;
+    }
+    if (full.length === 1) { name = full[0]; col = cur = null; return; }   /* the next account's title */
+    if (!cur) return;
+    var get = function (k) { return col[k] < 0 ? "" : r[col[k]] || ""; }, mv = foNum(get("mv")), q = foNum(get("q")), px = foNum(get("px"));
+    if (/^(account|positions?|grand)? ?totals?$/i.test(first)) { cur.total = mv; return; }
+    var kind = foKind(get("k"), first); if (mv == null && q != null && px != null) mv = q * px;
+    if (kind === "cash" && (q == null || !foTicker(first))) { if (!mv) return; cur.rows.push({ sym: "Cash", name: "", kind: "cash", q: mv, px: 1, cost: null }); cur.sum += mv; return; }
+    if (!first || !q || mv == null) return;
+    var had = cur.rows.filter(function (x) { return x.sym === (foTicker(first) || first); })[0], cost = foNum(get("c")); cur.sum += mv;
+    if (had) { had.px = (had.px * had.q + mv) / (had.q + q || 1); had.q += q; had.cost = had.cost == null || cost == null ? null : had.cost + cost; return; }
+    /* what one is worth by the file's own total: an option is for 100 shares, and a bond is priced per 100 dollars */
+    cur.rows.push({ sym: foTicker(first) || first.slice(0, 60), name: get("d").slice(0, 80), kind: px && Math.abs(mv / (q * px) - 1) > .02 && kind !== "cash" ? "other" : kind, q: q, px: mv / q, cost: cost });
+  });
+  accounts = accounts.filter(function (a) { return a.rows.length; });
+  return accounts.length ? { day: day, accounts: accounts } : { err: "none" };
+}
+function foId(acct, kind, sym) { return acct + "|" + (kind === "btc" ? "bitcoin" : sym); }   /* BTC is also a fund's ticker */
+/* the records to save for a file: what is in it, and a marker for what that account no longer holds. An account not in the file is left alone */
+function foTake(holds, got, now) {
+  var out = {};
+  got.accounts.forEach(function (a) {
+    Object.keys(holds).forEach(function (id) { var h = holds[id]; if (h.src === "file" && h.acct === a.name && !h.del) out[id] = { id: id, acct: h.acct, src: "file", at: now, del: true }; });
+    a.rows.forEach(function (r) { var id = foId(a.name, r.kind, r.sym); out[id] = { id: id, acct: a.name, sym: r.sym, name: r.name, kind: r.kind, q: r.q, cost: r.cost, px: r.px, day: got.day, src: "file", at: now }; });
+  });
+  return out;
+}
+function foList(holds) { return Object.keys(holds || {}).map(function (k) { return holds[k]; }).filter(function (h) { return !h.del && typeof h.q === "number" && isFinite(h.q) && typeof h.sym === "string"; }); }
+/* the tickers to ask prices for */
+function foAsk(holds) { var s = {}; foList(holds).forEach(function (h) { if (h.kind === "stock" || h.kind === "fund") { var t = foTicker(h.sym); if (t) s[t] = 1; } }); return Object.keys(s).sort(); }
+/* everything the page shows. quotes: by ticker; btc: its quote or null; isToday(ms).
+   The same thing held in two accounts is one row. A holding without a quote is worth what the file said; one with neither is
+   counted in `bare` and left out of the total. The day's change is today's only; when nothing has traded today, the last day's */
+function foView(holds, quotes, btc, isToday) {
+  var by = {}, V = { rows: [], total: 0, bare: 0, old: 0, day: null, gain: null, kinds: [] };
+  foList(holds).forEach(function (h) {
+    var k = h.kind === "btc" ? "btc" : h.kind + "|" + h.sym, r = by[k], q = h.kind === "btc" ? btc : h.kind === "stock" || h.kind === "fund" ? quotes[foTicker(h.sym)] : null;
+    if (!q || !(q.v > 0)) q = null;
+    if (!r) { r = by[k] = { key: k, sym: h.kind === "btc" ? "Bitcoin" : h.sym, name: h.kind === "btc" ? "" : h.name || "", kind: h.kind, q: 0, v: 0, cost: 0, quote: q, day: "", ids: [], accts: [] }; V.rows.push(r); }
+    r.q += h.q; r.ids.push(h.id); if (r.accts.indexOf(h.acct) < 0) r.accts.push(h.acct); if (!r.name && h.name && h.kind !== "btc") r.name = h.name;
+    var one = q ? q.v : h.px; r.v = r.v == null || one == null ? null : r.v + h.q * one; if (!q && h.day && (!r.day || h.day < r.day)) r.day = h.day;
+    r.cost = r.cost == null || h.cost == null ? null : r.cost + h.cost;
+  });
+  var gv = 0, gc = 0, gn = 0, could = 0, live = V.rows.filter(function (r) { return r.quote && r.quote.p > 0; }), today = live.filter(function (r) { return isToday(r.quote.t); }), use = today.length ? today : live;
+  V.rows.forEach(function (r) {
+    if (r.v == null) { V.bare++; return; } V.total += r.v; if (r.kind !== "cash") { could++; if (!r.quote) V.old++; }
+    r.pct = r.quote && r.quote.p > 0 ? 100 * (r.quote.v / r.quote.p - 1) : null;
+    r.gain = r.cost > 0 && r.kind !== "cash" ? r.v - r.cost : null; if (r.gain != null) { gv += r.v; gc += r.cost; gn++; }
+  });
+  if (use.length) { var ch = use.reduce(function (a, r) { return a + r.q * (r.quote.v - r.quote.p); }, 0), was = V.total - ch; V.day = { v: ch, pct: was > 0 ? 100 * ch / was : null, today: !!today.length, t: Math.max.apply(null, use.map(function (r) { return r.quote.t; })), all: use.length === V.rows.filter(function (r) { return r.kind !== "cash"; }).length }; }
+  if (gn) V.gain = { v: gv - gc, pct: 100 * (gv / gc - 1), all: gn === could + V.bare };
+  var up = V.rows.reduce(function (a, r) { return a + Math.max(0, r.v || 0); }, 0);
+  V.rows.forEach(function (r) { r.part = up && r.v > 0 ? 100 * r.v / up : 0; });
+  V.rows.sort(function (a, b) { return (b.v || 0) - (a.v || 0) || (a.key < b.key ? -1 : 1); });
+  V.kinds = FOLIO_KINDS.map(function (k) { return { id: k[0], n: k[1], part: V.rows.reduce(function (a, r) { return a + (r.kind === k[0] ? r.part : 0); }, 0) }; }).filter(function (k) { return k.part > 0; });
+  return V;
+}
+function foMoney(v, sign) { var s = Math.abs(v).toFixed(2).split("."); s[0] = s[0].replace(/\B(?=(\d{3})+$)/g, ","); var z = +Math.abs(v).toFixed(2) === 0; return (v < 0 && !z ? "−" : sign && !z ? "+" : "") + "$" + s.join("."); }
+function foPct(x, sign) { var a = Math.abs(x), t = a.toFixed(1); if (sign && t === "0.0") return "0.0%"; return (sign ? x < 0 ? "−" : "+" : "") + (!sign && a > 0 && t === "0.0" ? "under 0.1" : t) + "%"; }
+function foQty(q) { var s = (+q.toFixed(8)).toString(); if (/e/.test(s)) s = q.toFixed(8).replace(/0+$/, ""); s = s.replace("-", "−").split("."); s[0] = s[0].replace(/\B(?=(\d{3})+$)/g, ","); return s.join("."); }
 
 /* ============================================================
    NEWS: the numbers and headlines of the day, and what they teach
@@ -30682,6 +30808,145 @@ function startTimedSet(c, modes) {
 }
 
 /* ============================================================
+   UI 4f: the portfolio, at #/world/portfolio. The rules are in sb/folio.js.
+   Dollar amounts and share counts are left out of the page until they
+   are asked for, and go again on leaving it or switching away. Percentages
+   always show. The last prices are kept in FOLIO_KEY, in this browser only.
+   Only tickers are sent anywhere, and only to your own connector. Without
+   one, Bitcoin's price comes straight from Coinbase, which is asked for the
+   price and told nothing else.
+   ============================================================ */
+var FOLIO_KEY = "sb-folio-v1", FOLIO = { q: {}, btc: null, state: "" }, folioShow = false, folioFile = null, folioTried = 0, folioBusy = false, folioOpen = "";
+(function () { try { var x = JSON.parse(STORE.get(FOLIO_KEY) || "null"); if (lfObj(x)) FOLIO = { q: lfObj(x.q) ? x.q : {}, btc: lfObj(x.btc) ? x.btc : null, state: String(x.state || "") }; } catch (e) {} })();
+function folioOn() { return view === "world" && location.hash.indexOf("#/world/portfolio") === 0; }
+function folioBtc() { var W = newsCfg().url && WORLD.priv, q = W && W.quotes.filter(function (x) { return x.id === "btc"; })[0], c = FOLIO.btc; q = q && q.t ? { v: q.v, p: q.p, t: q.t } : null; return !q ? c : !c || q.t >= c.t ? q : c; }
+function folioView() { return foView(LIFE.holds, FOLIO.q, folioBtc(), function (t) { return dayKey(t) === todayKey(); }); }
+function folioQuote(q) { return lfObj(q) && q.v > 0 && isFinite(q.v) && q.t > 0 ? { v: +q.v, p: q.p > 0 ? +q.p : null, t: +q.t } : null; }
+async function folioFetch(force) {
+  var now = Date.now(), L = foList(LIFE.holds); if (folioBusy || !L.length || !/^https?:$/.test(location.protocol) || document.visibilityState !== "visible" || !force && now - folioTried < 55000) return;
+  folioBusy = true; folioTried = now; var ask = foAsk(LIFE.holds), c = newsCfg(), was = JSON.stringify(FOLIO);
+  try {
+    if (c.url && c.key && ask.length) {
+      var st = "ok", got = {};
+      for (var i = 0; i < ask.length; i += 40) { var g = await newsGet("/holdings?s=" + encodeURIComponent(ask.slice(i, i + 40).join(","))); if (g.j && lfObj(g.j.quotes)) Object.assign(got, g.j.quotes); else st = g.err || "bad"; }
+      FOLIO.state = st; Object.keys(got).forEach(function (k) { var q = folioQuote(got[k]); if (q) FOLIO.q[k] = q; });
+    }
+    Object.keys(FOLIO.q).forEach(function (k) { if (ask.indexOf(k) < 0) delete FOLIO.q[k]; });
+    if (L.some(function (h) { return h.kind === "btc"; })) {
+      if (!c.url || !WORLD.priv) await folioCoinbase(now); else worldFetch();
+    } else FOLIO.btc = null;
+  } catch (e) {}
+  folioBusy = false; if (JSON.stringify(FOLIO) !== was) try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {}
+  folioDraw();
+}
+/* the price now, and yesterday's for the change */
+async function folioCoinbase(now) {
+  var ask = async function (q) { var r = await fetch("https://api.coinbase.com/v2/prices/BTC-USD/spot" + q, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }), j = await r.json(); return +j.data.amount; };
+  try { var v = await ask(""), p = null; try { p = await ask("?date=" + new Date(now - 864e5).toISOString().slice(0, 10)); } catch (e) {} var q = folioQuote({ v: v, p: p, t: now }); if (q) FOLIO.btc = q; } catch (e) {}
+}
+setInterval(function () { if (folioOn()) folioFetch(); }, 60000);
+window.addEventListener("hashchange", function () { if (location.hash.indexOf("#/world/portfolio") !== 0) { folioShow = false; folioFile = null; folioOpen = ""; } });
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && folioShow) { folioShow = false; folioDraw(); } else if (folioOn()) folioFetch(); });
+
+function folioAmt(v, sign) { return folioShow ? foMoney(v, sign) : '<span class="fhid" role="img" aria-label="amount hidden">••••</span>'; }
+function folioDir(x) { return x > 0.0499 ? '<i class="fup" aria-hidden="true">▲</i> ' : x < -0.0499 ? '<i class="fdn" aria-hidden="true">▼</i> ' : ""; }
+function folioWhen(t) { return dayKey(t) === todayKey() ? worldTime(t) : worldDate(dayKey(t)); }
+/* on the front page, once there is something to show: the day's change, never an amount */
+function folioLine() { var V = folioView(); if (!V.rows.length) return ""; return '<a class="fline" href="#/world/portfolio"><b>Your portfolio</b><span>' + (V.day && V.day.pct != null ? folioDir(V.day.pct) + foPct(V.day.pct, true) + (V.day.today ? " today" : " on " + worldDate(dayKey(V.day.t))) : "Open") + "</span></a>"; }
+
+function drawFolio(box) {
+  var body = el("div"), L = foList(LIFE.holds); body.id = "folio"; box.appendChild(body); folioDraw();
+  var g = el("div", "wcols"); g.style.marginTop = "18px"; if (!L.length) g.classList.add("fnew"); folioImport(g); folioHand(g); box.appendChild(g); folioPrivacy(box, L.length); folioFetch();
+}
+/* the part that prices change; the forms below it stay as they are */
+function folioDraw() {
+  var body = $("folio"); if (!body || !folioOn()) return; var V = folioView(), at = document.activeElement && body.contains(document.activeElement) && document.activeElement.id; body.innerHTML = "";
+  if (!V.rows.length) return;
+  var top = el("section", "ftop"); top.setAttribute("aria-label", "What it is worth");
+  top.innerHTML = "<div><span>Worth now</span><b>" + folioAmt(V.total) + "</b><small>" + (V.day ? folioDir(V.day.pct) + (V.day.pct == null ? "" : foPct(V.day.pct, true) + " ") + (V.day.today ? "today" : "on " + worldDate(dayKey(V.day.t))) + (folioShow ? ", " + foMoney(V.day.v, true) : "") : "No price change to show yet") + "</small></div>" + (V.gain ? "<div><span>" + (V.gain.all ? "Since you bought" : "Since you bought, where the cost is known") + "</span><b>" + folioDir(V.gain.pct) + foPct(V.gain.pct, true) + "</b><small>" + folioAmt(V.gain.v, true) + (V.gain.v < 0 ? " loss" : " gain") + "</small></div>" : "");
+  var b = btn(folioShow ? "Hide amounts" : "Show amounts", "", function () { folioShow = !folioShow; folioDraw(); }); b.id = "folioshow"; b.setAttribute("aria-pressed", folioShow); top.appendChild(b); body.appendChild(top);
+  var say = []; if (V.bare) say.push(plural(V.bare, "holding") + " without a price " + (V.bare === 1 ? "is" : "are") + " not in the total."); if (V.old) say.push(plural(V.old, "holding") + " " + (V.old === 1 ? "is" : "are") + " at the price in your file.");
+  if (say.length) body.appendChild(el("p", "pnote", say.join(" ") + (V.old && !newsCfg().url ? ' <a href="#/world/setup">Your news connector</a> keeps stocks and funds up to date.' : FOLIO.state === "path" ? " Your connector is an older version: update it in Cloudflare for these prices." : V.old && FOLIO.state && FOLIO.state !== "ok" ? " " + newsSay(FOLIO.state) : "")));
+  var mix = el("section", "panel fmix"); mix.innerHTML = '<div class="sech2"><h3>Your mix</h3></div><div class="fbar" aria-hidden="true">' + V.kinds.map(function (k) { return '<i class="f-' + k.id + '" style="flex-grow:' + k.part.toFixed(2) + '"></i>'; }).join("") + '</div><ul class="fkey">' + V.kinds.map(function (k) { return '<li><i class="f-' + k.id + '"></i>' + k.n + " <b>" + foPct(k.part) + "</b></li>"; }).join("") + "</ul>"; body.appendChild(mix);
+  var p = el("section", "panel"); p.style.marginTop = "18px"; p.innerHTML = '<div class="sech2"><h3>Holdings</h3><span>' + V.rows.length + "</span></div>";
+  V.rows.forEach(function (r, i) {
+    var row = el("div", "fhold" + (folioOpen === r.key ? " on" : "")), h = el("button", "fhead"); h.type = "button"; h.id = "fh" + i; h.setAttribute("aria-expanded", folioOpen === r.key);
+    h.innerHTML = "<span><b>" + esc(r.sym) + "</b><small>" + esc(r.name) + '</small></span><span class="fpart"><i><u class="f-' + r.kind + '" style="width:' + r.part.toFixed(1) + '%"></u></i><small>' + (r.v < 0 ? "sold short" : foPct(r.part)) + '</small></span><span class="fval"><b>' + (r.v == null ? "No price" : folioAmt(r.v)) + "</b><small>" + (r.pct != null ? folioDir(r.pct) + foPct(r.pct, true) + (dayKey(r.quote.t) === todayKey() ? " today" : ", " + worldDate(dayKey(r.quote.t))) : r.kind === "cash" ? "" : r.quote ? folioWhen(r.quote.t) : r.day ? "price from " + worldDate(r.day) : "") + "</small></span>";
+    h.onclick = function () { folioOpen = folioOpen === r.key ? "" : r.key; folioDraw(); }; row.appendChild(h);
+    if (folioOpen === r.key) {
+      var d = el("div", "fmore"), S = r.kind === "cash" ? [] : [[r.kind === "btc" ? "Bitcoin" : "Shares", folioShow ? foQty(r.q) : folioAmt(0)], ["Price", r.quote ? foMoney(r.quote.v) : r.v != null && r.q ? foMoney(r.v / r.q) : "None yet"], ["Cost", r.cost == null || !r.cost ? "Not known" : folioAmt(r.cost)]]; if (r.gain != null) S.push([r.gain < 0 ? "Loss" : "Gain", foPct(100 * r.gain / r.cost, true)]);
+      d.innerHTML = (S.length ? '<div class="stats">' + S.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("") + "</div>" : "") + '<p class="pnote">In ' + esc(r.accts.join(", ").replace(FOLIO_HAND, "what you added by hand")) + (r.quote ? ". Price from " + folioWhen(r.quote.t) : "") + ".</p>";
+      var hand = r.ids.filter(function (id) { return LIFE.holds[id].src === "hand"; });
+      if (hand.length) { var x = btn("Remove what I added", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Sure? Click again"; return; } hand.forEach(function (id) { LIFE.holds[id] = Object.assign({}, LIFE.holds[id], { del: true, at: Date.now() }); }); lifeSave(); folioOpen = ""; lifeRedraw(); }); x.style.marginTop = "10px"; d.appendChild(x); }
+      else d.appendChild(el("p", "pnote", "It came from your Schwab file. Import a newer one to change it."));
+      row.appendChild(d);
+    }
+    p.appendChild(row);
+  });
+  body.appendChild(p); if (at && $(at)) $(at).focus({ preventScroll: true });
+}
+
+/* ---- the file: read here, looked over, then saved ---- */
+function folioImport(box) {
+  var p = el("section", "panel"), had = foList(LIFE.holds).some(function (h) { return h.src === "file"; }); p.id = "folioimport"; p.innerHTML = '<div class="sech2"><h3>' + (had ? "Update from Schwab" : "Bring in your Schwab holdings") + "</h3></div>"; box.appendChild(p);
+  if (folioFile) { folioCheck(p); return; }
+  p.appendChild(el("ol", "steps", "<li>On schwab.com, open Accounts, then Positions.</li><li>Press Export, at the top right, and keep the CSV file.</li><li>Choose that file here. It is read on this device and is not uploaded.</li>"));
+  var i = el("input"), note = el("p", "pnote"), r = el("div", "row"); i.type = "file"; i.accept = ".csv,text/csv,text/plain"; i.hidden = true; i.id = "foliofile"; note.setAttribute("role", "status"); r.style.marginTop = "14px";
+  i.onchange = function () {
+    var f = i.files[0]; if (!f) return; if (f.size > 3e6) { note.textContent = "That file is too large to be a positions file."; return; }
+    f.text().then(function (t) { var g = foParse(t); i.value = ""; if (g.err) { note.textContent = "No holdings found in that file. Use the CSV from Schwab's Positions page, not the history or a statement."; return; } folioFile = g; folioSwap(); }, function () { note.textContent = "That file could not be read."; });
+  };
+  r.appendChild(btn("Choose the file", "go", function () { i.click(); })); r.appendChild(i); p.appendChild(r); p.appendChild(note);
+}
+function folioSwap() { var old = $("folioimport"); if (!old) return; var t = el("div"); folioImport(t); old.replaceWith(t.firstChild); var h = document.querySelector("#folioimport h3"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+function folioCheck(p) {
+  var g = folioFile, names = [], held = foList(LIFE.holds).filter(function (h) { return h.src === "file"; });
+  if (g.day) p.appendChild(el("p", "pnote", "From " + plKeyDate(g.day).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) + ". Look it over, then save."));
+  g.accounts.forEach(function (a, n) {
+    var was = held.filter(function (h) { return h.acct === a.name; }), has = {}, now = {}, d = el("div", "facct"), i = lifeInput("Account name", a.name, 40); a.rows.forEach(function (r) { now[r.sym] = 1; }); was.forEach(function (h) { has[h.sym] = 1; });
+    var add = a.rows.filter(function (r) { return !has[r.sym]; }), gone = was.filter(function (h) { return !now[h.sym]; }), off = a.total != null && Math.abs(a.sum - a.total) > Math.max(1, Math.abs(a.total) * .005), older = was.some(function (h) { return g.day && h.day > g.day; });
+    d.appendChild(lifeField("facct" + n, "Account", i)); names.push(i);
+    i.onchange = function () { var v = foAcct(i.value); if (g.accounts.some(function (b) { return b !== a && b.name === v; })) { toast("Another account in this file has that name.", ""); i.value = a.name; return; } if (v !== a.name) { a.name = v; folioSwap(); } };
+    d.appendChild(el("p", "pnote", "<b>" + plural(a.rows.length, "holding") + ":</b> " + esc(a.rows.map(function (r) { return r.sym; }).join(", ")) + "."));
+    if (was.length && (add.length || gone.length)) d.appendChild(el("p", "pnote", (add.length ? "New: " + esc(add.map(function (r) { return r.sym; }).join(", ")) + ". " : "") + (gone.length ? "No longer there: " + esc(gone.map(function (h) { return h.sym; }).join(", ")) + "." : "")));
+    if (off) d.appendChild(el("p", "pnote", "<b>Check this one.</b> What was read does not add up to the total in the file, so something may be missing."));
+    if (older) d.appendChild(el("p", "pnote", "<b>This file is older</b> than what you have saved for this account."));
+    p.appendChild(d);
+  });
+  var r = el("div", "row"); r.style.marginTop = "14px";
+  r.appendChild(btn("Save holdings", "go", function () {
+    if (lifeHold) { lifeSave(); return; } names.forEach(function (i) { if (document.activeElement === i) i.blur(); });
+    if (folioFile !== g) return; Object.assign(LIFE.holds, foTake(LIFE.holds, g, Date.now())); lifeSave(); folioFile = null; folioTried = 0; toast("<b>Saved.</b> You can delete the file from your downloads.", "goal"); lifeRedraw(); window.scrollTo(0, 0);
+  }));
+  r.appendChild(btn("Cancel", "ghost", function () { folioFile = null; folioSwap(); })); p.appendChild(r);
+}
+
+/* ---- Bitcoin, and anything held elsewhere ---- */
+function folioHand(box) {
+  var p = el("section", "panel"), btc = LIFE.holds[foId(FOLIO_HAND, "btc")], has = btc && !btc.del, f = el("form", "fform"), num = function (ph) { var i = lifeInput(ph, "", 24); i.inputMode = "decimal"; return i; };
+  var q = num(has ? "New amount" : "0.05"), c = num("Optional"), note = el("p", "pnote"), b = btn(has ? "Update Bitcoin" : "Add Bitcoin", "go", null); b.type = "submit"; note.setAttribute("role", "status");
+  p.innerHTML = '<div class="sech2"><h3>Bitcoin</h3></div>'; f.appendChild(lifeField("fbtc", "How much you have, in BTC", q)); f.appendChild(lifeField("fbtcc", "What it cost in all, in dollars", c)); f.appendChild(b); p.appendChild(f); p.appendChild(note);
+  f.onsubmit = function (e) {
+    e.preventDefault(); var n = foNum(q.value), k = foNum(c.value); if (!(n > 0)) { note.textContent = "Enter the amount as a number, such as 0.05."; q.focus(); return; } if (n > 21e6) { note.textContent = "That is more Bitcoin than will ever exist. Enter BTC, not dollars or satoshis."; q.focus(); return; } if (c.value.trim() && !(k > 0)) { note.textContent = "Enter the cost as a number, or leave it empty."; c.focus(); return; }
+    folioPut("btc", "BTC", "Bitcoin", n, k == null && has ? btc.cost : k); 
+  };
+  var d = el("details", "help"), s = el("summary", "", "Add another stock or fund by hand"), f2 = el("form", "fform"), t = lifeInput("VTI", "", 10), q2 = num("10"), c2 = num("Optional"), n2 = el("p", "pnote"), b2 = btn("Add", "go", null); b2.type = "submit"; n2.setAttribute("role", "status"); t.autocapitalize = "characters"; t.spellcheck = false; d.appendChild(s);
+  f2.appendChild(lifeField("ftick", "Ticker", t)); f2.appendChild(lifeField("fqty", "Shares", q2)); f2.appendChild(lifeField("fcost", "What they cost in all, in dollars", c2)); f2.appendChild(b2); d.appendChild(f2); d.appendChild(n2); p.appendChild(d);
+  f2.onsubmit = function (e) { e.preventDefault(); var y = foTicker(t.value), n = foNum(q2.value), k = foNum(c2.value); if (!y) { n2.textContent = "Enter a US ticker, such as VTI or BRK.B."; t.focus(); return; } if (!(n > 0)) { n2.textContent = "Enter how many shares, as a number."; q2.focus(); return; } if (c2.value.trim() && !(k > 0)) { n2.textContent = "Enter the cost as a number, or leave it empty."; c2.focus(); return; } folioPut("stock", y, "", n, k); };
+  box.appendChild(p);
+}
+function folioPut(kind, sym, name, q, cost) {
+  var id = foId(FOLIO_HAND, kind, sym); LIFE.holds[id] = { id: id, acct: FOLIO_HAND, sym: sym, name: name, kind: kind, q: q, cost: cost, src: "hand", at: Date.now() }; lifeSave(); folioTried = 0;
+  toast("<b>Saved:</b> " + esc(kind === "btc" ? "Bitcoin" : sym) + ".", "goal"); if (document.activeElement) document.activeElement.blur(); lifeRedraw(); window.scrollTo(0, 0);
+}
+function folioPrivacy(box, any) {
+  var open = lifeState() === "open", p = el("section", "panel"); p.style.marginTop = "18px";
+  p.innerHTML = '<div class="sech2"><h3>Who can see this</h3></div><p class="pnote">Only you. Your holdings are never part of the public site, and nothing here can sign in to Schwab or place a trade. Account numbers are dropped when the file is read. ' + (open ? (sync.token ? "Your other devices get them locked with your passphrase." : 'They stay on this device until you <a href="#/sync">turn on sync</a>, and then travel locked with your passphrase.') : 'They stay on this device. To have them on your others, <a href="#/sync">turn on sync and choose a passphrase</a>: they then travel locked.') + " A backup file you download holds them unlocked, so keep it private.</p>" + '<p class="pnote">Prices: Yahoo Finance through your connector, which can run some minutes behind, and Coinbase for Bitcoin. They are sent your tickers, never your amounts.</p>';
+  if (any) { var x = btn("Remove all holdings", "danger sm", function () { if (!x.dataset.armed) { x.dataset.armed = "1"; x.textContent = "Remove them on every device? Click again"; return; } var now = Date.now(); foList(LIFE.holds).forEach(function (h) { LIFE.holds[h.id] = { id: h.id, acct: h.acct, src: h.src, at: now, del: true }; }); lifeSave(); FOLIO = { q: {}, btc: null, state: "" }; try { STORE.set(FOLIO_KEY, JSON.stringify(FOLIO)); } catch (e) {} lifeRedraw(); }); x.style.marginTop = "14px"; p.appendChild(x); }
+  box.appendChild(p);
+}
+
+/* ============================================================
    UI 4c: goals, tasks, ideas, the evening check-in and the Sunday
    reset, at #/goals/<page> and #/tasks. The rules live in sb/life.js;
    this file draws them and saves what changes.
@@ -30943,9 +31208,9 @@ function lifeState() { var k = lifeLock.key, s = lifeLock.seen; return s && s.at
 function drawLock(box) {
   var p = el("section", "panel"), st = lifeState(), f = el("form", "row lockf"), i = el("input"), note = el("p", "pnote"), there = st === "locked", b = btn(there ? "Unlock" : "Lock and sync", "go", null); p.id = "lifelock"; p.style.marginTop = "18px"; note.setAttribute("role", "status");
   p.innerHTML = '<div class="sech2"><h3>Private when it syncs</h3></div>'; box.appendChild(p);
-  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins, grades and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
-  if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks, check-ins and grades stay on this device.")); return; }
-  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins, grades and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks, check-ins and grades stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
+  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins, grades, your portfolio and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
+  if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks, check-ins, grades and your portfolio stay on this device.")); return; }
+  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins, grades, portfolio and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks, check-ins, grades and your portfolio stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
   i.type = "password"; i.autocomplete = there ? "current-password" : "new-password"; i.placeholder = "Passphrase"; i.setAttribute("aria-label", "Passphrase for goals and tasks"); b.type = "submit"; f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
   if (there) { var o = btn("I lost it", "ghost sm", function () { if (!o.dataset.armed) { o.dataset.armed = "1"; o.textContent = "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }); p.appendChild(o); }
   f.onsubmit = async function (e) {
@@ -32028,7 +32293,7 @@ function worldAge(W) { return wdLate(W, Date.now()) ? "Saved copy from " + fmtAg
 /* ---- on the front page ---- */
 function drawHomeMarkets(box) {
   var W = worldNow(); if (!W) return; var s = el("section", "mband"); s.setAttribute("aria-label", "Markets");
-  s.innerHTML = '<div class="sech2"><h3><a href="#/world/markets">Markets</a></h3><span>' + worldAge(W) + '</span></div><div class="wnums">' + worldNums(W, 6).map(function (q) { return worldNum(q); }).join("") + "</div>"; box.appendChild(s);
+  s.innerHTML = '<div class="sech2"><h3><a href="#/world/markets">Markets</a></h3><span>' + worldAge(W) + '</span></div><div class="wnums">' + worldNums(W, 6).map(function (q) { return worldNum(q); }).join("") + "</div>" + folioLine(); box.appendChild(s);
 }
 /* the economic calendar: today's releases, each with its hour and then its figures; on a day without any, the next one */
 function worldEvents(W, from, to) { return W ? W.cal.filter(function (e) { var k = dayKey(e.at); return k >= from && k <= to; }) : []; }
@@ -32130,9 +32395,10 @@ function drawWorld(box, sub, id) {
   var W = worldNow(), c = newsCfg(), mk = sub === "markets";
   if (sub === "n" && WORLD_SERIES[id]) { drawNumber(box, W, id); worldFetch(); return; }
   if (sub === "e" && WORLD_EVENTS[id]) { drawEvent(box, W, id); worldFetch(); return; }
-  var ec = sub === "calendar", at = mk ? "/markets" : ec ? "/calendar" : "";
-  box.innerHTML = '<div class="vhead"><div><h1>' + (mk ? "Markets" : ec ? "Economic calendar" : "News") + "</h1><p>" + (W ? worldAge(W) + ". " + (mk ? "Open a number for its past and what it means." : ec ? "Each release changes from its hour to its figures once they are out." : "Stories open on their own site.") : "") + "</p></div></div>";
-  var nav = el("nav", "subnav"); nav.setAttribute("aria-label", "News and markets"); nav.innerHTML = [["", "News"], ["/markets", "Markets"], ["/calendar", "Economic calendar"], ["/setup", "Sources"]].map(function (t) { return '<a href="#/world' + t[0] + '"' + (t[0] === at ? ' aria-current="page"' : "") + ">" + t[1] + "</a>"; }).join(""); box.appendChild(nav);
+  var ec = sub === "calendar", pf = sub === "portfolio", at = mk ? "/markets" : ec ? "/calendar" : pf ? "/portfolio" : "";
+  box.innerHTML = '<div class="vhead"><div><h1>' + (mk ? "Markets" : ec ? "Economic calendar" : pf ? "Portfolio" : "News") + "</h1><p>" + (pf ? "What you hold, at the latest prices. Amounts stay hidden until you ask for them." : W ? worldAge(W) + ". " + (mk ? "Open a number for its past and what it means." : ec ? "Each release changes from its hour to its figures once they are out." : "Stories open on their own site.") : "") + "</p></div></div>";
+  var nav = el("nav", "subnav"); nav.setAttribute("aria-label", "News and markets"); nav.innerHTML = [["", "News"], ["/markets", "Markets"], ["/portfolio", "Portfolio"], ["/calendar", "Economic calendar"], ["/setup", "Sources"]].map(function (t) { return '<a href="#/world' + t[0] + '"' + (t[0] === at ? ' aria-current="page"' : "") + ">" + t[1] + "</a>"; }).join(""); box.appendChild(nav);
+  if (pf) { drawFolio(box); worldFetch(); return; }
   if (!W) box.appendChild(el("div", "empty", "Nothing has arrived on this device yet. It loads the next time you are online, and stays here for when you are not."));
   else if (ec) drawEcon(box, W);
   else if (mk) {

@@ -25,4 +25,10 @@ function sampleLife(now) {
     steps: by(past.concat([S("s1", "g2", "Draft the cover letter", 45, D(0)), S("s2", "g2", "Ask Sam for a reference", 15, D(2)), S("s3", "g4", "Plan three dinners", 15, D(0), D(0))])),
     todos: by([T("t1", "Return the library books", D(0)), T("t2", "Book the dentist", ""), T("t3", "Buy a gift for Mom", D(2)), T("t4", "Pay the phone bill", D(0), D(0))]), days };
 }
-module.exports = { sampleWorld, sampleLife };
+/* a positions file the way Schwab writes one */
+function sampleSchwab() {
+  const row = a => a.map(x => '"' + x + '"').join(","), r = (s, d, q, p, c, k) => row([s, d, q, "$" + p.toFixed(2), "$" + (q * p).toFixed(2), c == null ? "Incomplete" : "$" + c.toFixed(2), k]);
+  return [row(["Positions for account Individual ...987 as of 04:10 PM ET, 2026/12/24"]), "", row(["Symbol", "Description", "Qty (Quantity)", "Price", "Mkt Val (Market Value)", "Cost Basis", "Security Type"]),
+    r("MSFT", "MICROSOFT CORP", 8, 500, 3100, "Equity"), r("SCHB", "SCHWAB US BROAD MARKET ETF", 220, 27.5, 5200, "ETFs & Closed End Funds"), r("SWISX", "SCHWAB INTERNATIONAL INDEX", 70.25, 26.4, null, "Mutual Fund"), row(["Cash & Cash Investments", "--", "--", "--", "$640.18", "--", "Cash and Money Market"]), row(["Account Total", "--", "--", "--", "$" + (4000 + 6050 + 70.25 * 26.4 + 640.18).toFixed(2), "--", "--"])].join("\r\n");
+}
+module.exports = { sampleWorld, sampleLife, sampleSchwab };
