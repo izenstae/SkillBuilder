@@ -11,6 +11,7 @@ function drawApply(box, c, arg) {
     return;
   }
   if (c.kind === "school") { drawMathApply(box, c, arg); return; }
+  if (c.kind === "quant") { drawQuant(box, null, true); return; }
   if (c.kind !== "lang") { box.appendChild(el("div", "empty", "Nothing to apply here yet.")); return; }
   var sub = arg || "conv";
   var nav2 = el("nav", "subnav"); nav2.innerHTML = c.apply.map(function (a) { return '<a href="#/c/' + c.id + '/apply/' + a.id + '"' + (sub === a.id ? ' aria-current="page"' : '') + '>' + esc(a.label) + '</a>'; }).join(""); box.appendChild(nav2);
