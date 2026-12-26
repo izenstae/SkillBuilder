@@ -267,6 +267,8 @@ function pokerSteer(parts) {
 function drawPokerHead(parts) {
   var head = $("phead"), nav = $("pnav"); if (!head || !nav) return;
   var P = pokerRead(), lv = courseLevel("poker"), cur = parts && parts[0] || "home";
+  /* a lesson brings its own banner, as every other course's lessons do */
+  head.hidden = nav.hidden = cur === "learn" && !!parts[1];
   head.className = "chead flood" + (cur === "home" ? "" : " slim");
   head.innerHTML = '<div class="cg" aria-hidden="true">♠</div><div><div class="crumbs"><a href="#/skills">Skills</a><span>›</span>Poker</div><h1>Poker</h1><p>A nine-stage path from the rules to Bayesian exploitation, 37 drills on a spaced schedule, four CFR solver labs, a six-handed table where every decision is priced and graded, and a level measured at that table.</p><div class="cmeta"><span>Level: <b>' + esc(lv.name) + '</b></span><span>Lessons: <b>' + P.lessons + ' / ' + POKER_TOTAL_LESSONS + '</b></span><span>Due today: <b>' + P.due + '</b></span><span>XP: <b>' + P.xp.toLocaleString() + '</b></span><span>Streak: <b>' + P.streak + '</b></span></div></div>';
   nav.innerHTML = POKER_TABS.map(function (t) { return '<a href="#/poker/' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === "practice" && P.due ? ' <span class="nbadge">' + P.due + '</span>' : '') + '</a>'; }).join("");
@@ -288,6 +290,7 @@ window.addEventListener("message", function (e) {
   if (typeof e.data.pokerproHash === "string") {
     var h = "#/poker" + e.data.pokerproHash.replace(/^#\/?/, "/").replace(/\/$/, "");
     if (location.hash !== h) {
+      drawPokerHead(h.replace(/^#\/poker\/?/, "").split("/").filter(Boolean));   /* first, so the banner's height is settled before the scroll */
       curHash = h; try { history.replaceState(null, "", h); } catch (err) { location.hash = h; }
       /* a new page in the frame: bring its top into view, as the app's own scroll-to-top would */
       var top = pokerFrame.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
