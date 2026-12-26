@@ -4,8 +4,8 @@ A small private service that brings your WHOOP numbers into Ascend's Health page
 
 The app has these steps with the values filled in: Health › Connection.
 
-1. **WHOOP:** sign in at <https://developer-dashboard.whoop.com>, make a team if asked, and create an app. Tick `read:recovery`, `read:sleep`, `read:cycles`, `read:workout`, and `offline` if it is listed. For the redirect URL put `https://izenstae.github.io/SkillBuilder/` for now. Keep the client ID and secret open.
-2. **Cloudflare:** [deploy the connector](https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/whoop). Paste in the client ID, the client secret, and the key the app shows you.
+1. **WHOOP:** sign in at <https://developer-dashboard.whoop.com>, make a team if asked, and create an app. Tick `read:recovery`, `read:sleep`, `read:cycles`, `read:workout`, and `offline` if it is listed. For the redirect URL put `https://izenstae.github.io/Ascend/` for now. Keep the client ID and secret open.
+2. **Cloudflare:** [deploy the connector](https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/Ascend/tree/main/whoop). Paste in the client ID, the client secret, and the key the app shows you.
 3. **App:** paste the connector's address, which ends in `.workers.dev`. The app then shows the real redirect URL.
 4. **WHOOP again:** replace the redirect URL with that one and save.
 5. **App:** choose Sign in to WHOOP.
@@ -14,7 +14,7 @@ The app has these steps with the values filled in: Health › Connection.
 
 Recovery and sleep hours keep arriving. For the rest: let the connector update (a connector linked to this repository does so by itself, any other has to be deployed again), tick `read:cycles` and `read:workout` in the WHOOP app, then choose Sign in to WHOOP under Health › Connection.
 
-## If you connected the whole SkillBuilder repository instead
+## If you connected the whole Ascend repository instead
 
 In the Worker's Settings, under Build, set the root directory to `whoop`, leave the build command empty and keep the deploy command `npx wrangler deploy`. Add the three values under Variables and Secrets, each with the type Secret (plain text ones are removed by the next deploy). Then run the build again.
 

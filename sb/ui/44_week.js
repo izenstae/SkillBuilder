@@ -291,7 +291,7 @@ function windingDown(plan, now) { var d = new Date(now), m = d.getHours() * 60 +
 
 /* ---- WHOOP, through the connector in whoop/ (a Cloudflare Worker of your own) ----
    { url, key, state, at, day, slept, need }: kept in this browser, out of the backup file. Only url and key can sync, locked (linksOut) */
-var WHOOP_KEY = "sb-whoop-v1", WHOOP_DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/whoop";
+var WHOOP_KEY = "sb-whoop-v1", WHOOP_DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/Ascend/tree/main/whoop";
 var whoopBusy = false;
 function whoopCfg() { var c = null; try { c = JSON.parse(STORE.get(WHOOP_KEY) || "null"); } catch (e) {} return c && typeof c === "object" ? c : {}; }
 function whoopSave(o) { var c = Object.assign(whoopCfg(), o); STORE.set(WHOOP_KEY, JSON.stringify(c)); return c; }
@@ -341,7 +341,7 @@ function drawWhoop() {
     p.appendChild(el("p", "pnote", "WHOOP only signs in through a private service, so this uses a small one in your own free Cloudflare account. Until then, type the score in on Today.")); p.appendChild(linkAsk());
     var ol = el("ol", "steps");
     ol.appendChild(el("li", "", "In the " + out(["https://developer-dashboard.whoop.com", "WHOOP developer dashboard"]) + ", create an app and tick read:recovery, read:sleep, read:cycles and read:workout. For the redirect URL use this page for now:"));
-    ol.lastChild.appendChild(copy(/^https?:$/.test(location.protocol) ? location.origin + location.pathname : "https://izenstae.github.io/SkillBuilder/", "Copy address"));
+    ol.lastChild.appendChild(copy(/^https?:$/.test(location.protocol) ? location.origin + location.pathname : "https://izenstae.github.io/Ascend/", "Copy address"));
     ol.appendChild(el("li", "", out([WHOOP_DEPLOY, "Deploy the connector"]) + " to Cloudflare. It asks for the client ID and secret from step 1, and for this key as APP_KEY:"));
     ol.lastChild.appendChild(copy(whoopKey(), "Copy key"));
     ol.appendChild(el("li", "", "Enter the connector's address, which ends in .workers.dev."));

@@ -48,14 +48,14 @@ const R = require("../sb/remind.js"), P = require("../sb/planner.js"), W = requi
     const ikm = await h(sh, b(dev.auth), Buffer.concat([E("WebPush: info\0"), b(UA), as]), 32), p = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: await h(ikm, salt, E("Content-Encoding: nonce\0"), 12) }, await crypto.subtle.importKey("raw", await h(ikm, salt, E("Content-Encoding: aes128gcm\0"), 16), "AES-GCM", false, ["decrypt"]), u.slice(86)));
     let z = p.length - 1; while (!p[z]) z--; return new TextDecoder().decode(p.slice(0, z));
   }
-  const secret = R.rmNote({ id: "eve:" + K, title: "Tomorrow: Essay ö 🏒", body: "x", go: "#/tasks" }, "https://izenstae.github.io/SkillBuilder/"), box = await R.rmLock(dev, secret), short = await R.rmLock(dev, "a");
+  const secret = R.rmNote({ id: "eve:" + K, title: "Tomorrow: Essay ö 🏒", body: "x", go: "#/tasks" }, "https://izenstae.github.io/Ascend/"), box = await R.rmLock(dev, secret), short = await R.rmLock(dev, "a");
   eq(await open(box), secret, "a device opens what was locked for it"); ok(box.length === short.length && box.length < 4000, "every message is the same size, under the push services' limit");
-  const J = JSON.parse(secret); eq([J.web_push, J.notification.navigate], [8030, "https://izenstae.github.io/SkillBuilder/#/tasks"], "in the form iOS shows by itself");
+  const J = JSON.parse(secret); eq([J.web_push, J.notification.navigate], [8030, "https://izenstae.github.io/Ascend/#/tasks"], "in the form iOS shows by itself");
 
   /* the sender */
   const N = await import("../news/src/index.js"), KEY = "k".repeat(32), mem = {}; let alarm = 0, sent = [], status = 201, clock = Date.parse("2027-01-18T12:00:00Z");
   const real = globalThis.fetch, now = Date.now; Date.now = () => clock; globalThis.fetch = async (u, o) => { sent.push([u, o]); return new Response(null, { status: typeof status === "function" ? status(u) : status }); };
-  const storage = { get: async k => structuredClone(mem[k]), put: async o => { Object.assign(mem, structuredClone(o)); }, setAlarm: async t => { alarm = t; }, deleteAlarm: async () => { alarm = 0; } }, env = { APP_URL: "https://izenstae.github.io/SkillBuilder/", APP_KEY: KEY };
+  const storage = { get: async k => structuredClone(mem[k]), put: async o => { Object.assign(mem, structuredClone(o)); }, setAlarm: async t => { alarm = t; }, deleteAlarm: async () => { alarm = 0; } }, env = { APP_URL: "https://izenstae.github.io/Ascend/", APP_KEY: KEY };
   let St = new N.Store({ storage }, env); const call = async (m, p, body, k) => { const r = await St.fetch(new Request("https://x.workers.dev" + p, { method: m, headers: { authorization: "Bearer " + (k || KEY) }, body: body && JSON.stringify(body) })); return { s: r.status, j: await r.json() }; };
   eq([(await call("GET", "/push", null, "wrong")).s, (await call("POST", "/push/plan", {}, "wrong")).s], [401, 401], "nobody without the key");
   const pub = (await call("GET", "/push")).j.key; eq([b(pub).length, (await call("GET", "/push")).j.key === pub], [65, true], "it makes its own signing key, once");

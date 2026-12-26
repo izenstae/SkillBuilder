@@ -2,7 +2,7 @@
 
 The place to run your day. One front page for tasks, goals, a line to get you going, the markets, the economic calendar and the news. Behind it is **Skill Builder**: poker, chess, languages, quant games and coursework, planned around classes, hockey and sleep. It is one web page with no server, it works offline on a Mac, iPad and iPhone, and it syncs between them.
 
-**Open it:** <https://izenstae.github.io/SkillBuilder/>
+**Open it:** <https://izenstae.github.io/Ascend/> (the old address, `/SkillBuilder/`, forwards here from the `izenstae.github.io` repository)
 
 ![The front page: quote, tasks, goals, markets and the economic calendar](docs/img/home.webp)
 

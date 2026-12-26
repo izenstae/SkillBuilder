@@ -4,7 +4,7 @@ let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log("  FAIL " + m); } }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + " (got " + JSON.stringify(a) + ", want " + JSON.stringify(b) + ")");
 (async () => {
   const { Store } = await import(pathToFileURL(path.join(__dirname, "../whoop/src/index.js")).href);
-  const KEY = "k".repeat(32), env = { APP_URL: "https://izenstae.github.io/SkillBuilder/", APP_KEY: KEY, WHOOP_CLIENT_ID: "cid", WHOOP_CLIENT_SECRET: "shh" };
+  const KEY = "k".repeat(32), env = { APP_URL: "https://izenstae.github.io/Ascend/", APP_KEY: KEY, WHOOP_CLIENT_ID: "cid", WHOOP_CLIENT_SECRET: "shh" };
   const make = (e) => { const m = new Map(); const s = new Store({ storage: { get: async k => structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async k => m.delete(k) } }, e || env); s.m = m; return s; };
   const call = (s, method, p, key) => s.fetch(new Request("https://c.example.workers.dev" + p, { method, headers: key ? { authorization: "Bearer " + key } : {} }));
   /* the stand-in: a refresh token works once */
@@ -38,7 +38,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log("  FAIL " + m); } }, 
 
   let g = await signIn(s); eq(g.state.length, 8, "a state of eight characters"); eq(g.st.searchParams.get("scope"), "read:recovery read:sleep read:cycles read:workout offline", "asks for the health numbers, and not for the profile");
   eq((await call(s, "GET", "/callback?code=good&state=zzzzzzzz")).status, 400, "a sign-in this app did not start is refused"); ok(!s.m.has("tokens"), "and stores nothing");
-  r = await call(s, "GET", "/callback?code=good&state=" + g.state); eq([r.status, r.headers.get("location")], [302, "https://izenstae.github.io/SkillBuilder/#/health/setup"], "the right one returns to the app");
+  r = await call(s, "GET", "/callback?code=good&state=" + g.state); eq([r.status, r.headers.get("location")], [302, "https://izenstae.github.io/Ascend/#/health/setup"], "the right one returns to the app");
   eq((await call(s, "GET", "/callback?code=good&state=" + g.state)).status, 400, "and works once");
   s = make(); g = await signIn(s); s.m.get("state").until = 0; eq((await call(s, "GET", "/callback?code=good&state=" + g.state)).status, 400, "an old sign-in has expired");
   s = make(); g = await signIn(s); eq((await call(s, "GET", "/callback?code=bad&state=" + g.state)).status, 502, "a refused code says so");
