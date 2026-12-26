@@ -10,21 +10,22 @@
 var LIFE = null, lifeHold = false, lifeSkip = 0, LIFE_LOCK = "sb-life-lock-v1", lifeLock = { key: null, seen: null, over: 0 };   /* key: { s, raw }; seen: the lock on the synced copy; over: a lock to replace */
 function lifeLoad() {
   var raw = null; lifeHold = false;
-  try { raw = STORE.get(LIFE_KEY); LIFE = raw ? lfNorm(JSON.parse(raw)) : lfNew(); }
+  try { raw = STORE.get(LIFE_KEY); LIFE = raw ? lfNorm(JSON.parse(raw)) : lfNew(); LIFE.links = {}; }
   catch (e) { try { STORE.set(LIFE_KEY + ".corrupt", raw); } catch (e2) {} LIFE = lfNew(); lifeHold = true; }   /* never write over a copy that could not be read */
   try { var p = JSON.parse(STORE.get(LIFE_LOCK) || "null"); if (p) lifeLock = { key: p.key || null, seen: p.seen || null, over: p.over || 0 }; } catch (e) {}
 }
-function lifeSnapshot() { return LIFE && !lifeHold ? JSON.parse(JSON.stringify(LIFE)) : null; }
+/* links: with the connectors' addresses and keys, only for a copy that is about to be locked. A backup file gets none */
+function lifeSnapshot(links) { if (!LIFE || lifeHold) return null; var x = JSON.parse(JSON.stringify(LIFE)); x.links = links ? linksOut() : {}; return x; }
 /* another tab may have saved since this one loaded: merge with what is stored rather than overwrite it */
 function lifeSave() {
   if (lifeHold) { toast("<b>Not saved.</b> The saved goals on this device could not be read. Sync or restore a backup first.", ""); return; }
-  try { var raw = STORE.get(LIFE_KEY); if (raw) LIFE = lfMerge(JSON.parse(raw), LIFE); } catch (e) {}
+  try { var raw = STORE.get(LIFE_KEY); if (raw) LIFE = lfMerge(JSON.parse(raw), LIFE); LIFE.links = {}; } catch (e) {}
   try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; drawSaveTag(); return; }
   if (lifeLock.key) { lifeReady(); if (typeof syncSoon === "function") syncSoon(); }
   if (typeof remindSoon === "function") remindSoon();
 }
 function lifeLockSave() { try { STORE.set(LIFE_LOCK, JSON.stringify(lifeLock)); } catch (e) { saveState = "error"; drawSaveTag(); } }
-function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
+function lifeApplySync(x) { if (!x) return; LIFE = lfNorm(x); linksTake(LIFE.links); LIFE.links = {}; lifeHold = false; try { STORE.set(LIFE_KEY, JSON.stringify(LIFE)); } catch (e) { saveState = "error"; } }
 lifeLoad();
 window.addEventListener("storage", function (e) {
   if (!e.newValue) return;
@@ -32,7 +33,7 @@ window.addEventListener("storage", function (e) {
   if ((view === "home" || view === "goals" || view === "tasks") && !lifeEditing()) lifeRedraw();
 });
 /* someone is typing: a sync that lands now must not redraw the form away */
-function lifeEditing() { var a = document.activeElement; return (view === "goals" || view === "home" || view === "world" || view === "tasks" || view === "sync") && !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox" && (view === "goals" || !!a.value); }
+function lifeEditing() { var a = document.activeElement; return (view === "goals" || view === "home" || view === "world" || view === "tasks" || view === "sync" || view === "calendar") && !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox" && (view === "goals" || !!a.value); }
 function lifeRedraw(focus) { if (view === "home") homeRedraw(); else { var y = window.scrollY; route(); window.scrollTo(0, y); } var f = focus && $(focus); if (f) f.focus({ preventScroll: true }); }
 function lifeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function lifePut(part, id, o) { LIFE[part][id] = Object.assign({ id: id }, LIFE[part][id], o, { at: Date.now() }); lifeSave(); return LIFE[part][id]; }
@@ -259,9 +260,9 @@ function lifeState() { var k = lifeLock.key, s = lifeLock.seen; return s && s.at
 function drawLock(box) {
   var p = el("section", "panel"), st = lifeState(), f = el("form", "row lockf"), i = el("input"), note = el("p", "pnote"), there = st === "locked", b = btn(there ? "Unlock" : "Lock and sync", "go", null); p.id = "lifelock"; p.style.marginTop = "18px"; note.setAttribute("role", "status");
   p.innerHTML = '<div class="sech2"><h3>Private when it syncs</h3></div>'; box.appendChild(p);
-  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks and check-ins are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
+  if (st === "open") { p.appendChild(el("p", "pnote", "Goals, tasks, check-ins and your news and WHOOP connections are locked with your passphrase before they leave this device, so the sync file shows only scrambled text. Enter the same passphrase once on each device and the rest connects by itself. Anyone with both your sync token and your passphrase could do the same, so keep them private." + (sync.token ? "" : ' <a href="#/sync">Turn on sync</a> to use it.'))); return; }
   if (!window.crypto || !crypto.subtle) { p.appendChild(el("p", "pnote", "This browser cannot lock them, so goals, tasks and check-ins stay on this device.")); return; }
-  p.appendChild(el("p", "pnote", there ? "Your goals, tasks and check-ins from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks and check-ins stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
+  p.appendChild(el("p", "pnote", there ? "Your goals, tasks, check-ins and connections from another device are here, locked. Enter the passphrase you chose there. Until then, what you add here stays on this device." : "Goals, tasks and check-ins stay on this device until you choose a passphrase of at least 10 characters. Then they sync, locked, and so do your news and WHOOP connections, so you set those up only once. Keep it somewhere safe: a lost passphrase cannot be recovered, only replaced from a device that still has your goals."));
   i.type = "password"; i.autocomplete = there ? "current-password" : "new-password"; i.placeholder = "Passphrase"; i.setAttribute("aria-label", "Passphrase for goals and tasks"); b.type = "submit"; f.appendChild(i); f.appendChild(b); p.appendChild(f); p.appendChild(note);
   if (there) { var o = btn("I lost it", "ghost sm", function () { if (!o.dataset.armed) { o.dataset.armed = "1"; o.textContent = "Replace the synced copy with this device's?"; return; } lifeLock.over = lifeLock.seen.at; lifeLock.key = null; lifeLockSave(); lifeRedraw(); }); p.appendChild(o); }
   f.onsubmit = async function (e) {
@@ -290,7 +291,7 @@ async function lifeUnlock(pass) {
 }
 /* what the sync file holds: { v, lock: { at, salt, check }, box: { iv, x } }. Kept ready, because a page that is closing cannot wait for the lock */
 var lifeBox = null;
-async function lifeReady() { var L = lifeSnapshot(), k = lifeLock.key; if (!L || !k) return null; var c = lfCanon(L), b = await lifeSeal(k.raw, "life", JSON.stringify(L)); if (lifeLock.key === k) lifeBox = { c: c, out: { v: 1, lock: k.lock, box: b } }; return { v: 1, lock: k.lock, box: b }; }
+async function lifeReady() { var L = lifeSnapshot(true), k = lifeLock.key; if (!L || !k) return null; var c = lfCanon(L), b = await lifeSeal(k.raw, "life", JSON.stringify(L)); if (lifeLock.key === k) lifeBox = { c: c, out: { v: 1, lock: k.lock, box: b } }; return { v: 1, lock: k.lock, box: b }; }
 /* open the synced copy: { life } when it can be read, { held: true } when it stays as it is */
 async function lifeFrom(x) {
   if (!x || !x.box || !x.lock) return { life: null };
@@ -301,6 +302,36 @@ async function lifeFrom(x) {
 }
 /* and what goes back: the same box when nothing changed, so that two devices do not take turns rewriting it */
 async function lifeTo(x, op, merged) { if (op.held || !lifeLock.key) return x || null; if (op.life && lfCanon(op.life) === lfCanon(merged)) return x; var out = await lifeReady(); if (out) { lifeLock.seen = out.lock; lifeLockSave(); } return out || x || null; }
+
+/* ---- the news and WHOOP connections, inside the locked copy, so that a new device needs only the sync token and the passphrase ----
+   A connector's settings hold what this device uses ({ url, key }, `set`: when it was entered) and `shared`, the synced record as last
+   seen. Only a connection that has worked here is shared. The later one wins; one from before there was a stamp counts as the oldest */
+var LINKS = { news: { get: function () { return newsCfg(); }, put: function (o) { newsSave(o); }, ok: ["ok"] }, whoop: { get: function () { return whoopCfg(); }, put: function (o) { whoopSave(o); }, ok: ["ok", "wait", "signin"] } };
+function linksOut() {
+  var out = {};
+  Object.keys(LINKS).forEach(function (id) { var c = LINKS[id].get(), s = c.shared, at = c.set || 1; if (c.url && c.key && LINKS[id].ok.indexOf(c.state) >= 0 && (!s || at > s.at)) s = { id: id, url: c.url, key: c.key, at: at }; if (s) out[id] = s; });
+  return out;
+}
+/* what the merge settled on. A connection entered here since then stays, and is shared once it has worked */
+function linksTake(got) {
+  Object.keys(LINKS).forEach(function (id) {
+    var r = got && got[id], L = LINKS[id], c = L.get(); if (!r || !r.del && (whoopUrl(r.url) !== r.url || typeof r.key !== "string" || r.key.length < 20)) return;
+    if (lfCanon(c.shared) !== lfCanon(r)) L.put({ shared: r });
+    if (c.url ? r.at < (c.set || 1) : r.del) return;
+    if (r.del) linkDrop(id);
+    else if (c.url !== r.url || c.key !== r.key) { L.put({ url: r.url, key: r.key, set: r.at, state: "", at: 0, day: "" }); if (id === "news") { worldTried = 0; setTimeout(function () { worldFetch(true); }, 0); } else setTimeout(function () { whoopFetch(); }, 0); }
+    else if (c.set !== r.at) L.put({ set: r.at });
+  });
+}
+/* a connection entered by hand: later than any that came before it */
+function linkStamp(id) { return Math.max(Date.now(), ((LINKS[id].get().shared || {}).at || 0) + 1); }
+function linkSoon() { if (lifeLock.key) { lifeReady(); syncSoon(); } }
+function linkDrop(id) { LINKS[id].put(id === "news" ? { url: "", state: "", set: 0 } : { url: "", state: "", set: 0, day: "", slept: null, need: null }); if (id === "news") { WORLD.priv = null; worldSaveNow(); } }
+/* disconnected by hand: on every device, if it was shared */
+function linkEnd(id) { var s = LINKS[id].get().shared, at = linkStamp(id); linkDrop(id); if (s) { LINKS[id].put({ shared: { id: id, at: at, del: 1 } }); linkSoon(); } }
+/* under each connector's settings */
+function linkSay(what) { return (lifeState() === "open" ? "The address and the key also go to your other devices, locked with your passphrase" + (sync.token ? "" : ', once you <a href="#/sync">turn on sync</a>') + "." : 'The address and the key stay in this browser. With sync and a passphrase, both on the <a href="#/sync">Sync page</a>, your other devices connect by themselves.') + " " + what; }
+function linkAsk() { return el("p", "pnote", '<b>Already set up on another device?</b> On the <a href="#/sync">Sync page</a>, ' + (sync.token ? "" : "connect with the same token and ") + (lifeState() === "open" ? "press Sync now" : "enter the same passphrase") + ". It then connects by itself."); }
 
 /* ============================================================ THE SUNDAY RESET ============================================================ */
 function drawReset(box) {

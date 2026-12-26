@@ -302,7 +302,7 @@ function nightLine(plan) {
 function windingDown(plan, now) { var d = new Date(now), m = d.getHours() * 60 + d.getMinutes(); return HUB.plan.rest !== 0 && !!plan.night && m >= plan.night.end; }
 
 /* ---- WHOOP, through the connector in whoop/ (a Cloudflare Worker of your own) ----
-   { url, key, state, at, day, slept, need }: kept in this browser, out of the sync and the backup file */
+   { url, key, state, at, day, slept, need }: kept in this browser, out of the backup file. Only url and key can sync, locked (linksOut) */
 var WHOOP_KEY = "sb-whoop-v1", WHOOP_DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/izenstae/SkillBuilder/tree/main/whoop";
 var whoopBusy = false;
 function whoopCfg() { var c = null; try { c = JSON.parse(STORE.get(WHOOP_KEY) || "null"); } catch (e) {} return c && typeof c === "object" ? c : {}; }
@@ -324,11 +324,12 @@ async function whoopFetch(force) {
   if (!c.url || !c.key || whoopBusy || (c.state === "off" && !force) || (!force && (c.day === key || now - (c.at || 0) < 5 * 60000 && now >= (c.at || 0)))) return;
   whoopBusy = true;
   var j = await whoopCall("GET", "/day"); whoopBusy = false;
-  if (whoopCfg().url !== c.url) return;   /* disconnected meanwhile */
+  if (whoopCfg().url !== c.url || whoopCfg().key !== c.key) return;   /* disconnected meanwhile */
   var got = j.day === todayKey() && typeof j.recovery === "number" && j.recovery >= 0 && j.recovery <= 100, h = function (x) { return typeof x === "number" && isFinite(x) ? x : null; };
   /* the nights go into this browser's own record, for the Recovery page */
   if (got) { var hist = c.hist && typeof c.hist === "object" ? c.hist : {}; hist[j.day] = [h(j.slept), h(j.need)]; Object.keys(hist).sort().slice(0, -30).forEach(function (k) { delete hist[k]; }); whoopSave({ state: "ok", at: now, day: j.day, slept: h(j.slept), need: h(j.need), hist: hist }); }
   else whoopSave({ state: j.error === "wait" ? "whoop" : j.error || "wait", at: now });
+  if (LINKS.whoop.ok.indexOf(c.state) < 0 && LINKS.whoop.ok.indexOf(whoopCfg().state) >= 0) linkSoon();
   if (got && plReady[j.day] == null) readySet(j.day, Math.round(j.recovery));
   if (document.activeElement && /^(readyin|whoopurl|whoopkey)$/.test(document.activeElement.id) && document.activeElement.value) return;   /* mid-typing */
   if (view === "home" && lifeEditing()) return;
@@ -349,20 +350,20 @@ function drawWhoop() {
   var field = function (id, label, val, ph) { var w = el("div", "field"); w.innerHTML = '<label class="f" for="' + id + '">' + label + '</label><input id="' + id + '" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + ph + '">'; w.querySelector("input").value = val; return w; };
   if (!c.url || c.state === "off") {
     if (STORE.kind !== "local") { p.appendChild(el("p", "pnote", "This browser is not saving anything, so WHOOP cannot stay connected here.")); return p; }
-    p.appendChild(el("p", "pnote", "WHOOP only signs in through a private service, so this uses a small one in your own free Cloudflare account. Until then, type the score in on Today."));
+    p.appendChild(el("p", "pnote", "WHOOP only signs in through a private service, so this uses a small one in your own free Cloudflare account. Until then, type the score in on Today.")); p.appendChild(linkAsk());
     var ol = el("ol", "steps");
     ol.appendChild(el("li", "", "In the " + out(["https://developer-dashboard.whoop.com", "WHOOP developer dashboard"]) + ", create an app with read:recovery and read:sleep. For the redirect URL use this page for now:"));
     ol.lastChild.appendChild(copy("https://izenstae.github.io/SkillBuilder/", "Copy address"));
     ol.appendChild(el("li", "", out([WHOOP_DEPLOY, "Deploy the connector"]) + " to Cloudflare. It asks for the client ID and secret from step 1, and for this key as APP_KEY:"));
     ol.lastChild.appendChild(copy(whoopKey(), "Copy key"));
-    ol.appendChild(el("li", "", "Enter the connector's address, which ends in .workers.dev. On a second device, enter the key from the first one too."));
+    ol.appendChild(el("li", "", "Enter the connector's address, which ends in .workers.dev."));
     p.appendChild(ol);
     var g = el("div", "grid2"), a = field("whoopurl", "Connector address", c.url || "", "skill-builder-whoop.you.workers.dev"), k = field("whoopkey", "Key", whoopKey(), ""); g.appendChild(a); g.appendChild(k); p.appendChild(g);
     var r = el("div", "row"); r.appendChild(btn("Save", "go sm", function () {
       var u = whoopUrl(a.querySelector("input").value), key = k.querySelector("input").value.trim();
       if (!u) { note.textContent = "That address should end in .workers.dev."; return; }
       if (key.length < 20) { note.textContent = "The key is too short. Copy the whole key."; return; }
-      whoopSave({ url: u, key: key, state: "new", at: 0, day: "" }); whoopFetch(true);
+      whoopSave({ url: u, key: key, state: "new", at: 0, day: "", set: linkStamp("whoop") }); whoopFetch(true);
     })); p.appendChild(r);
   } else {
     p.appendChild(el("p", "", (c.state === "signin" ? "Not signed in yet." : whoopSay(c)) + (c.state === "ok" && c.at ? " Last score " + fmtAgo(c.at) + "." : "")));
@@ -374,10 +375,10 @@ function drawWhoop() {
     var end = btn("Disconnect WHOOP", "danger sm", async function () {
       if (!end.dataset.armed) { end.dataset.armed = "1"; end.textContent = "Every device? Click again"; return; }
       var j = await whoopCall("POST", "/disconnect"); if (j.error) { note.textContent = whoopSay({ state: j.error }) + " Nothing was disconnected. You can also remove the app's access in the WHOOP app."; return; }
-      whoopSave({ url: "", state: "", day: "", slept: null, need: null }); route();
+      linkEnd("whoop"); route();
     }); q.appendChild(end); p.appendChild(q);
   }
   p.appendChild(note);
-  p.appendChild(el("p", "pnote", "The address, the key and your scores stay in this browser, out of the sync and the backup file."));
+  p.appendChild(el("p", "pnote", linkSay("Your scores stay in this browser, and none of it is in the backup file.")));
   return p;
 }
