@@ -33,7 +33,7 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   await page.goto(base + "#/home", { waitUntil: "load" });
   await page.waitForTimeout(300);
   ok((await text()).indexOf("Today") >= 0 || (await text()).indexOf("plan") >= 0, "home draws");
-  const routes = ["#/calendar/week", "#/calendar/forecast", "#/calendar/month", "#/calendar/settings", "#/skills", "#/school", "#/quant",
+  const routes = ["#/calendar/week", "#/calendar/forecast", "#/calendar/month", "#/calendar/settings", "#/skills", "#/school", "#/quant", "#/c/quant", "#/c/quant/practice", "#/c/quant/level", "#/c/quant/library", "#/c/quant/learn/qf_bayes",
     "#/school/math340", "#/school/math340/flashcards", "#/school/math340/practice", "#/school/math340/exam", "#/school/math340/reference", "#/school/math340/schedule", "#/school/math340/progress", "#/library/all", "#/library/glossary", "#/library/reading", "#/library/method", "#/sync", "#/method",
     "#/c/chess", "#/c/chess/practice", "#/c/chess/apply", "#/c/chess/apply/rush", "#/c/chess/level", "#/c/chess/library", "#/c/chess/library/glossary", "#/c/chess/library/reading",
     "#/c/sv", "#/c/sv/practice", "#/c/sv/apply", "#/c/sv/apply/listen", "#/c/sv/apply/write", "#/c/sv/apply/log", "#/c/sv/level", "#/c/sv/library",
@@ -165,7 +165,10 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
   for (let i = 0; i < 14; i++) { const st = await page.evaluate(() => ({ cp: !!cp, answered, done: !document.querySelector(".cpdone").hidden })); if (st.done || !st.cp) break; if (st.answered) { await page.evaluate(() => advance()); await page.waitForTimeout(60); continue; } await page.evaluate(() => submit(q.answer)); await page.waitForTimeout(60); if (await page.evaluate(() => !!(q && q.confPending))) await page.evaluate(() => pickConfidence("s")); }
   ok(await page.evaluate(() => !!progress["es:es_sounds"] && !!progress["es:es_stress"]), "placement passed stage 0 of Spanish");
   /* the quant game runs: Zetamac takes a right answer as it is typed, no Enter */
-  await go("#/quant/sprint"); await page.click("text=Start");
+  await go("#/c/quant/apply"); ok((await text()).indexOf("Guided") >= 0, "a game never played starts at the Guided step");
+  await go("#/quant/sprint"); await page.click("text=Start"); await page.waitForTimeout(100);
+  ok(await page.evaluate(() => qrun.step === 1 && document.getElementById("qtip").textContent.length > 5), "the Guided step shows the method");
+  await page.evaluate(() => { qrun = null; qstep.sprint = 4; qstep.optiver = 4; route(); }); await page.click("text=Start");
   await page.waitForTimeout(100);
   await page.evaluate(() => { for (let i = 0; i < 5; i++) { const inp = document.getElementById("qinp"); inp.value = String(qrun.q.a); inp.dispatchEvent(new Event("input")); } qrun.end = Date.now() - 1; });
   await page.waitForTimeout(300);
@@ -486,6 +489,26 @@ const server = http.createServer((q, s) => { let u = decodeURIComponent(q.url.sp
     await ph.clock.setFixedTime(new Date(2027, 0, 15, 9, 0)); day.body = { day: "2027-01-14", recovery: 12 }; await ph.evaluate(() => whoopFetch()); await ph.waitForTimeout(200); ok(await ph.evaluate(() => plReady[todayKey()] == null) && /not scored last night yet/.test(await hero()) && !!(await ph.$("#readyin")), "yesterday's score is not used for today");
     await ph.evaluate(() => { location.hash = "#/calendar/settings"; }); await ph.waitForSelector("#whoop"); await press("Disconnect WHOOP"); await press("Every device? Click again"); ok(!!(await ph.$("#whoopurl")), "and it disconnects");
     await ph.close(); }
+  /* reminders, on a phone, with the connector and the phone's push service played by the test */
+  { const c3 = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1" }), kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), pubk = Buffer.from(await crypto.subtle.exportKey("raw", kp.publicKey)).toString("base64url");
+    await steady(c3); await c3.addInitScript(k => { window.__home = sessionStorage.home === "1"; Object.defineProperty(navigator, "standalone", { get: () => window.__home }); const S = { endpoint: "https://web.push.apple.com/x", options: {}, toJSON: () => ({ endpoint: "https://web.push.apple.com/x", keys: { p256dh: k, auth: "BTBZMqHH6r4Tts7J_aSIgg" } }), unsubscribe: async () => true }; ServiceWorkerContainer.prototype.getRegistration = async () => ({ pushManager: { getSubscription: async () => null, subscribe: async o => { window.__sub = o; return S; } } }); Object.defineProperty(Notification, "permission", { get: () => window.__perm || "default" }); }, pubk);
+    const p3 = await c3.newPage(), cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST" }; p3.on("pageerror", e => errors.push("reminders: " + e.message));
+    let old = true, devs = [], plans = [], tests = 0;
+    await c3.route("https://r.me.workers.dev/**", r => { const q = r.request(), u = new URL(q.url()).pathname, J = (j, s) => r.fulfill({ status: s || 200, headers: cors, json: j }); if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors }); if (!/^\/push/.test(u)) return J({ error: "sources" }, 502); if (old) return J({ error: "path" }, 404);
+      if (u === "/push") return J({ key: pubk, devices: devs, at: 0, full: false, left: 0, until: 0 }); const b = JSON.parse(q.postData()); if (u === "/push/on") { devs = [{ id: "dev1", name: b.name, p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth, last: 0, err: 0 }]; return J({ id: "dev1" }); } if (u === "/push/off") devs = []; if (u === "/push/plan") plans.push(b); if (u === "/push/test") tests++; return J({ ok: true }); });
+    const t3 = () => p3.textContent("#main"), tap = async n => { await p3.click("#main button:text-is('" + n + "')"); await p3.waitForTimeout(900); };
+    await p3.goto(base + "#/reminders"); await p3.waitForTimeout(400); ok(/Set up the connector/.test(await t3()) && /Time to wind down/.test(await t3()), "without a connector, reminders say what is missing and what is coming");
+    await p3.evaluate(() => { newsSave({ url: "https://r.me.workers.dev", key: "k".repeat(32) }); lifePut("todos", "essay", { text: "Secret essay", due: lfAdd(todayKey(), 2), by: true, done: "" }); RM.asked = 0; route(); }); await p3.waitForTimeout(400); ok(/from before reminders existed/.test(await t3()), "an older connector is named as one");
+    old = false; await tap("Try again"); ok(/Add to Home Screen/.test(await t3()) && !/Turn on for this/.test(await t3()), "an iPhone in Safari is told to add the app first");
+    await p3.evaluate(() => { sessionStorage.home = "1"; }); await p3.reload(); await p3.waitForTimeout(700); await tap("Turn on for this iPhone");
+    ok(/Reminders are on/.test(await t3()) && await p3.evaluate(k => rmB64(window.__sub.applicationServerKey) === k && window.__sub.userVisibleOnly, pubk), "on the Home Screen one tap turns them on");
+    const sent = JSON.stringify(plans[plans.length - 1] || {}); ok(/"eve:/.test(sent) && plans[plans.length - 1].items.every(i => i.to.dev1.length > 500) && !/essay/i.test(sent), "the plan goes out with its words locked");
+    await tap("Send a test"); ok(tests === 1 && /Sent\./.test(await t3()), "a test can be sent");
+    let had = plans.length; await p3.click("#rm_bed"); await p3.waitForTimeout(3200); ok(plans.length === had + 1 && !/"bed:/.test(JSON.stringify(plans[had])) && await p3.evaluate(() => HUB.plan.remind.bed === false && document.activeElement.id === "rm_bed"), "a kind switched off is out of the next plan");
+    had = plans.length; await p3.evaluate(() => remindSend()); await p3.waitForTimeout(300); ok(plans.length === had, "nothing new, nothing sent");
+    await p3.evaluate(() => { sync.token = "t"; sync.at = 0; lifePut("todos", "late", { text: "x", due: lfAdd(todayKey(), 4), by: true, done: "" }); return remindSend(); }); ok(plans.length === had, "a device that has not synced yet does not replace the plan"); await p3.evaluate(() => { sync.token = ""; });
+    ok(await p3.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "the page fits a phone"); await p3.evaluate(() => { window.__perm = "denied"; }); await tap("Turn off here"); ok(/are blocked/.test(await t3()) && !devs.length, "it turns off, and a blocked phone is told where to allow it");
+    await c3.close(); }
   ok(cspHits.length === 0, "no Content-Security-Policy violations: " + cspHits.slice(0, 3).join(" | "));
   console.log("smoke: " + (n - fails) + "/" + n + " passed" + (errors.length ? "\n" + errors.join("\n") : ""));
   /* months of overdue reviews, saved before the restart: the schedule starts today, once, and nothing earned is lost */

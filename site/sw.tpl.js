@@ -16,6 +16,20 @@ self.addEventListener("activate", function (e) {
     return Promise.all(keys.filter(function (k) { return k !== CACHE && k.indexOf("skillbuilder-") === 0; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
+/* a reminder (sb/remind.js). iOS 18.4 and later shows it without asking this file; other browsers come through here.
+   Something must always be shown, or Safari takes the permission away */
+self.addEventListener("push", function (e) {
+  var n = {}; try { n = e.data.json().notification || {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(n.title || "Ascend", { body: n.body || "Open Ascend to see what is next.", tag: n.tag || "ascend", icon: "./icon-512.png?v=2", data: { url: n.navigate || "./#/home" } }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close(); var url = new URL((e.notification.data || {}).url || "./#/home", self.registration.scope).href;
+  if (url.indexOf(self.registration.scope) !== 0) url = self.registration.scope;
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then(function (L) {
+    var c = L.filter(function (x) { return x.url.indexOf(self.registration.scope) === 0; })[0]; if (!c) return self.clients.openWindow(url);
+    return c.focus().then(function (w) { return (w || c).navigate(url); }).catch(function () { return self.clients.openWindow(url); });
+  }));
+});
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;   /* sync (api.github.com) and fonts go straight to the network */

@@ -3,7 +3,7 @@
    and the course hub (path, reader, practice, level, library)
    ============================================================ */
 var view = "home", curHash = "", openLayer = {};
-var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "polymath", "library", "sync", "drill", "method", "goals", "world", "tasks", "progress", "recovery"];
+var VIEWS = ["home", "calendar", "skills", "c", "poker", "school", "quant", "polymath", "library", "sync", "drill", "method", "goals", "world", "tasks", "progress", "recovery", "reminders"];
 var ICON = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
   calendar: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -22,7 +22,7 @@ function drawNav() {
     n.dataset.built = "1";
     n.innerHTML = NAV.map(function (x) { return '<a class="navi" id="nav_' + x[0] + '" href="#/' + x[0] + '" aria-label="' + x[1] + '">' + ICON[x[2]] + '<span>' + x[1] + '</span><i class="nbadge" hidden></i></a>'; }).join("");
   }
-  var active = ["home", "calendar", "world", "goals"].indexOf(view) >= 0 ? view : ["tasks", "progress", "recovery", "sync", "method"].indexOf(view) >= 0 ? "home" : "skills", due = learnDue(), all = due.skills + due.school;
+  var active = ["home", "calendar", "world", "goals"].indexOf(view) >= 0 ? view : ["tasks", "progress", "recovery", "sync", "method", "reminders"].indexOf(view) >= 0 ? "home" : "skills", due = learnDue(), all = due.skills + due.school;
   NAV.forEach(function (x) { var a = $("nav_" + x[0]); if (active === x[0]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   var put = function (id, k, title) { var b = $("nav_" + id).querySelector(".nbadge"); b.hidden = !k; b.textContent = k; b.title = title; };
   put("skills", all, due.skills + " reviews and " + due.school + " school items due");
@@ -64,6 +64,7 @@ function route() {
     else if (view === "tasks") drawTaskPage(main);
     else if (view === "progress") drawProgress(main);
     else if (view === "recovery") drawRecovery(main);
+    else if (view === "reminders") drawReminders(main);
     else if (view === "drill") drawDrill(main);
   } catch (e) { main.innerHTML = '<div class="empty">Something went wrong drawing this page: ' + esc(e.message) + '. <a href="#/home">Back to Today</a></div>'; if (window.console) console.error(e); }
   main.querySelectorAll(".subnav [aria-current]").forEach(function (t) { var n = t.parentNode; if (n.scrollWidth > n.clientWidth) n.scrollLeft = t.offsetLeft - n.offsetLeft - (n.clientWidth - t.offsetWidth) / 2; });   /* a phone: the open tab in sight */
@@ -115,8 +116,7 @@ function drawSkills(box) {
   }
   var P = pokerRead();
   card("poker", "♠", "Poker", "Playing optimally: the maths from pot odds to CFR solvers, a graded table.", courseLevel("poker"), [P.lessons + " of " + POKER_TOTAL_LESSONS + " lessons", P.due + " due", P.auto + " skills automatic"], TRACK_COLOR.poker, "#/poker", P.due);
-  hubSkills().forEach(function (cid) { var c = COURSES[cid], d = dueIds(cid).length; card(cid, c.glyph, c.name, c.tagline, courseLevel(cid), [courseLessonsPassed(c) + " of " + courseLessonsTotal(c) + " lessons", d + " due", courseSkillIds(cid).filter(function (id) { return skills[id].box >= 6; }).length + " automatic"], c.color, "#/c/" + cid, d); });
-  var ql = qtLevel(HUB.quant); card("quant", "Σ", "Quant games", "Zetamac arithmetic, the Optiver 80 in 8, sequences, estimation, percentages and odds. No stakes.", ql, [plural((HUB.quant.runs || []).length, "run"), "Zetamac best " + qtBest(HUB.quant, "sprint")], TRACK_COLOR.quant, "#/quant", 0);
+  hubSkills().forEach(function (cid) { var c = COURSES[cid], d = dueIds(cid).length; card(cid, c.glyph, c.name, c.tagline, courseLevel(cid), [courseLessonsPassed(c) + " of " + courseLessonsTotal(c) + " lessons", d + " due", courseSkillIds(cid).filter(function (id) { return skills[id].box >= 6; }).length + " automatic"].concat(cid === "quant" ? ["Zetamac best " + qtBest(HUB.quant, "sprint")] : []), c.color, "#/c/" + cid, d); });
   var pmc = pmCardData(); card("polymath", pmc.glyph, "Polymath", "Real depth in two distant fields, a sample of many others, and the notes that connect them.", { name: "Reading: " + pmc.lv, count: 10, index: Math.floor(10 * Math.min(1, pmc.bar)) - 1, plain: true }, [pmc.meta, plural(pmQueue(PM).length, "book") + " queued"], pmc.color, "#/polymath", pmc.due);
   box.appendChild(grid);
   var T = sbTrophies(trophySummary()), got = T.filter(function (t) { return t.got; });
@@ -133,7 +133,7 @@ function drawCourse(box, cid, tab, arg) {
   var head = el("div", "chead flood" + (tab === "learn" ? "" : " slim"));
   head.innerHTML = '<div class="cg" aria-hidden="true">' + c.glyph + '</div><div><div class="crumbs">' + homeCrumb(c) + '<span>›</span>' + esc(c.name) + '</div><h1>' + esc(c.name) + '</h1><p>' + esc(c.blurb) + '</p><div class="cmeta"><span>Level: <b>' + esc(lv.name) + '</b></span><span>Lessons: <b>' + courseLessonsPassed(c) + ' / ' + courseLessonsTotal(c) + '</b></span><span>Due today: <b>' + due + '</b></span><span>XP: <b>' + xpOf(plog, cid).toLocaleString() + '</b> · ' + esc(rankIn(c.ranks, xpOf(plog, cid)).name) + '</span></div></div>';
   box.appendChild(head);
-  var tabs = [["learn", "Learn"], ["practice", "Practice"], ["apply", "Apply"], ["level", "Level"], ["library", "Library"]];
+  var tabs = [["learn", "Learn"], ["practice", "Practice"], ["apply", c.kind === "quant" ? "Games" : "Apply"], ["level", "Level"], ["library", "Library"]];
   if (c.classes) tabs.splice(1, 0, ["syllabus", "Syllabus"]);
   var nav = el("nav", "subnav"); nav.innerHTML = tabs.map(function (t) { return '<a href="#/c/' + cid + '/' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === "practice" && due ? ' <span class="nbadge">' + due + '</span>' : '') + '</a>'; }).join("");
   box.appendChild(nav);
@@ -347,13 +347,13 @@ function drawPractice(box, c, sub) {
 function drawLevel(box, c) {
   var lv = courseLevel(c.id);
   var hero = el("div", "lvhero");
-  hero.innerHTML = '<div class="lvrate">' + (lv.score ? Math.round(lv.score) : "–") + '<small>' + (c.kind === "lang" ? "CEFR score" : c.kind === "school" ? "of 100" : "rating") + '</small></div><div><div class="lvname">' + esc(lv.name) + '</div><div class="lvabout">' + esc(lv.about) + '</div><div class="lvbar"><span style="width:' + Math.round(100 * Math.max(0, Math.min(1, lv.toNext))) + '%"></span></div><div class="lvcap">' + (lv.next ? Math.round(100 * lv.toNext) + "% of the way to " + esc(lv.next.name) : "the top level") + '</div></div>';
+  hero.innerHTML = '<div class="lvrate">' + (lv.score ? Math.round(lv.score) : "–") + '<small>' + (c.kind === "lang" ? "CEFR score" : c.kind === "school" || c.kind === "quant" ? "of 100" : "rating") + '</small></div><div><div class="lvname">' + esc(lv.name) + '</div><div class="lvabout">' + esc(lv.about) + '</div><div class="lvbar"><span style="width:' + Math.round(100 * Math.max(0, Math.min(1, lv.toNext))) + '%"></span></div><div class="lvcap">' + (lv.next ? Math.round(100 * lv.toNext) + "% of the way to " + esc(lv.next.name) : "the top level") + '</div></div>';
   box.appendChild(hero);
   var g = el("div", "grid2");
   var d = el("div", "panel"); d.innerHTML = '<div class="ph"><h3>What the level is made of</h3></div><div class="clist">' + lv.detail.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b>" + esc(String(x[1])) + "</b></div>"; }).join("") + '</div>' +
-    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and ' + (c.boards ? "proofs given cleanly at the whiteboard" : "your best timed set") + ' 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : "");
+    (c.kind === "lang" ? '<p class="pnote">Vocabulary (log-scaled toward every word in the course known, then automatic), grammar lessons passed, applied skill (conversation, reading, listening, writing), and hours of study and logged immersion against the FSI estimate of ' + (c.need || 700) + ' hours. A1 at 10, A2 at 25, B1 at 42, B2 at 60, C1 at 78, C2 at 92.</p>' : c.kind === "school" ? '<p class="pnote">Lessons passed count 40, problem types you still get right after three spaced reviews 35, and ' + (c.boards ? "proofs given cleanly at the whiteboard" : "your best timed set") + ' 25. It measures work done here; it is not a predicted grade.</p>' : c.kind === "chess" ? '<p class="pnote">The rating is the engine\'s grade of your last 100 moves in Play (quality 0–1 per move, pulled toward the middle while there are few). The tactics rating moves like Elo on every drill answer: mate in one ≈ 1000–1100, forks ≈ 1100, best move ≈ 1300, mate in two ≈ 1400.</p>' : c.kind === "quant" ? '<p class="pnote">Each game counts one sixth: your median of the last five runs against its target. A run at Guided is worth up to 25% of the game, Easy 45%, Medium 70% and Full all of it. The lessons are counted beside it, not in it.</p>' : "");
   g.appendChild(d);
-  var lad = el("div", "panel"); var L = c.kind === "lang" ? LG_CEFR : c.kind === "chess" ? CHL_LEVELS : c.kind === "school" ? c.stages.map(function (S) { return { name: S.title, about: S.blurb }; }) : [];
+  var lad = el("div", "panel"); var L = c.kind === "lang" ? LG_CEFR : c.kind === "chess" ? CHL_LEVELS : c.kind === "school" ? c.stages.map(function (S) { return { name: S.title, about: S.blurb }; }) : c.kind === "quant" ? QT_LEVELS.map(function (x) { return { name: x.name, about: "from " + x.min + " of 100" }; }) : [];
   lad.innerHTML = '<div class="ph"><h3>The ladder</h3></div><div class="ladder">' + L.map(function (x, i) { return '<div class="' + (i === lv.index ? "cur" : i < lv.index ? "done" : "") + '"><b>' + esc(x.name) + '</b><span>' + esc(x.about) + '</span></div>'; }).join("") + '</div>';
   g.appendChild(lad); box.appendChild(g);
   if (c.kind === "lang") drawImmersionLog(box, c);

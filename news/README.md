@@ -16,4 +16,10 @@ The app shows these steps under News, Sources.
 
 On another device, enter the same address and `APP_KEY`. Never put a key in this repository.
 
+## Reminders on your phone
+
+The same connector sends Ascend's reminders: deadlines, wind-down time and big economic releases. There is nothing more to set up in Cloudflare. In the app, open Reminders and turn them on; on an iPhone or iPad that has to be the app on the Home Screen, with iOS 16.4 or later.
+
+The app locks each reminder for your device before it comes here, so the connector holds only times, the kind of reminder and scrambled text, and Apple's push service cannot read it either. It never sends more in a day than the limit you set. It has the next two weeks; opening Ascend adds the days after.
+
 How fresh it is: live prices are at most ten seconds old when the app asks, and it asks every 15 seconds while they are on screen. A release is checked every minute in the two hours after its time, and shows as soon as FRED has it. Headlines refresh every half hour. Index levels come from Yahoo Finance, which has no official free service: they can run some minutes behind, and the app does not call them live.

@@ -8,12 +8,14 @@
    GET /live    (key) the prices of this moment, at most ten seconds old
    GET /day?id=spy  (key) one price through its last trading day
    POST /calendar  (key) a linked calendar's file (calendar.js)
+   /push...     (key) reminders on your phone, in push.js
 
    Two free keys of your own switch on the rest: FINNHUB_KEY for US prices in real time, FRED_KEY for the figures in the
    economic calendar. Without them, prices are Yahoo's, which can lag, and the calendar has dates only.
    One Durable Object keeps the last good copy. A source that fails keeps what it last gave, with its own older date. */
 import { calendar } from "./calendar.js";
 import { schedule, figures, shown, nyDay } from "./econ.js";
+import { Push } from "./push.js";
 
 const DJ = "https://feeds.content.dowjones.io/public/rss/";
 export const FEEDS = [
@@ -101,17 +103,19 @@ async function load(url) {
   return r.text();
 }
 export class Store {
-  constructor(ctx, env) { this.db = ctx.storage; this.env = env; this.run = this.ask = this.now = null; }
+  constructor(ctx, env) { this.db = ctx.storage; this.env = env; this.run = this.ask = this.now = null; this.push = new Push(ctx.storage, env); }
+  alarm() { return this.push.tick(Date.now()); }
   async fetch(req) {
     const url = new URL(req.url), route = req.method + " " + url.pathname;
     const head = { "cache-control": "no-store", "access-control-allow-origin": new URL(this.env.APP_URL).origin, "vary": "Origin", "x-content-type-options": "nosniff" };
     const json = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { ...head, "content-type": "application/json" } });
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...head, "access-control-allow-methods": "GET", "access-control-allow-headers": "authorization", "access-control-max-age": "86400" } });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...head, "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "authorization, content-type", "access-control-max-age": "86400" } });
     if (route === "GET /") return new Response("The Ascend news connector is running.\n", { headers: { ...head, "content-type": "text/plain; charset=utf-8" } });
     const key = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
     if (!this.env.APP_KEY || this.env.APP_KEY.length < 20) return json({ error: "setup" }, 500);
     if (!(await same(key, this.env.APP_KEY))) return json({ error: "key" }, 401);
     if (route === "POST /calendar") return calendar(req, head, json);
+    if (/^\/push(\/|$)/.test(url.pathname)) return this.push.fetch(route, req, json);
     if (route === "GET /live") {
       if (!this.now || Date.now() - this.now.at >= LIVE) { this.ask = this.ask || live(this.now, load, Date.now(), this.env.FINNHUB_KEY).then(n => { this.now = n; }).finally(() => { this.ask = null; }); await this.ask; }
       return json({ at: this.now.at, quotes: Object.values(this.now.q) });
