@@ -266,6 +266,23 @@ eq(P.plFree(I, 1).map(function (w) { return hm(w.f) + "-" + hm(w.t); }).join(), 
 eq(hm(P.plFree(I, 6)[0].f), "05:30", "a day without training starts on waking");
 I.week[2] = [{ n: "Game vs Tigers", k: "hockey", f: "15:00", t: "18:00" }]; ok(P.plBudget(I, 2).light && P.plBudget(I, 2).minutes > 60, "a game day has no limit either, and still nothing new");
 I.season = false; eq(P.plBudget(I, 1).minutes, 40, "off, the limits are back");
+/* early mornings between two dates */
+var W5 = withSleep(); W5.wake = "04:45"; W5.early = Object.assign({}, P.PL_EARLY);
+[1, 2, 3, 4, 5].forEach(function (d) { W5.week[d] = [{ n: "Practice", k: "hockey", f: "06:00", t: "07:30" }, { n: "MATH 340", k: "class", f: "09:50", t: "11:00" }]; });
+eq(nights(W5, 1, "2026-12-28"), "07:00 21:45 22:30 0 false", "over the break: up at 7, bed at 22:30");
+eq(P.plBusy(W5, 1, "2026-12-28").map(function (b) { return b.n; }).join(), "MATH 340", "and no early practice, the class stays");
+ok(P.plHas(W5, 1, "hockey") && P.plBudget(W5, 1, "2026-12-28").why !== "hockey day", "nor a hockey day");
+eq(nights(W5, 0, "2027-01-03"), "07:00 19:30 20:15 0 false", "the night before January 4 is the first early bedtime");
+eq(nights(W5, 1, "2027-01-04"), "04:45 19:30 20:15 0 false", "January 4 is the first early morning");
+ok(P.plHas(W5, 1, "hockey", "2027-01-04"), "with practice on");
+eq(nights(W5, 6, "2027-02-13"), "04:45 21:45 22:30 0 false", "the last game day is the last early morning");
+eq(nights(W5, 1, "2027-02-15"), "07:00 21:45 22:30 0 false", "after the last game mornings are normal");
+ok(!P.plHas(W5, 1, "hockey", "2027-02-15"), "and early practice is over");
+W5.week[1].push({ n: "Bus to Duluth", k: "hockey", f: "05:30", t: "09:00" }, { n: "Skills", k: "hockey", f: "16:00", t: "17:00" });
+eq(P.plBusy(W5, 1, "2026-12-28").map(function (b) { return b.n; }).join(), "Bus to Duluth,MATH 340,Skills", "a trip and afternoon hockey are never dropped");
+W5.week[1] = []; W5.cals = [{ name: "Team", k: "other", at: 1, ev: [{ n: "Lift", uid: "l", key: "2026-12-01", min: 345, dur: 60, r: { FREQ: "WEEKLY", BYDAY: "MO" } }] }];
+ok(!P.plBusy(W5, 1, "2026-12-28").length && P.plBusy(W5, 1, "2027-01-04").length === 1, "an imported early lift follows the same dates");
+W5.early.from = W5.early.to = ""; eq(P.plNight(W5, 1, "2026-12-28").start, 285, "blank dates: early all year");
 /* every mix of late nights and early mornings keeps its order */
 var badN = 0; for (var e1 = 0; e1 < 30; e1++) for (var m1 = 0; m1 < 14; m1++) { var Q = withSleep(), en = 1200 + e1 * 15; Q.week[1] = [{ n: "x", k: "hockey", f: "18:00", t: hm(en % 1440) }]; Q.week[2] = [{ n: "y", k: "class", f: hm(300 + m1 * 30), t: hm(360 + m1 * 30) }]; [1, 2, 3].forEach(function (d) { var x = P.plNight(Q, d); if (!(x.start >= 420 && x.bed <= 1380 && x.end === x.bed - 45 && x.short >= 0 && x.short < 8.6) || P.plFree(Q, d).some(function (w) { return w.f < x.start || w.t > x.end; })) badN++; }); }
 eq(badN, 0, "nights stay in order for 420 pairs of evening and morning");

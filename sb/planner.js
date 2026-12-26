@@ -70,26 +70,39 @@ function plFmt(m) {
 }
 function plFmt24(m) { var h = Math.floor(m / 60), mm = m % 60; return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm; }
 
+/* early mornings run between two dates: S.early = { from, to, wake }, day keys, both included, either left blank for no limit.
+   Outside them the day starts at `wake` at the earliest, and hockey before that hour (practice, lift, film; not a game or a trip) is not on.
+   Without S.early, or without a day, every week is the same */
+var PL_EARLY = { from: "2027-01-04", to: "2027-02-13", wake: "07:00" };   /* the first practice after the break to the last scheduled game */
+function plEarlyOff(S, dk) { var e = S.early; return !!(e && dk && (e.from && dk < e.from || e.to && dk > e.to)); }
+function plWake(S, dk) { var w = plMins(S.wake); return plEarlyOff(S, dk) ? Math.max(w, plMins(S.early.wake || PL_EARLY.wake)) : w; }
+function plEarlyKeep(S, dk) {
+  if (!plEarlyOff(S, dk)) return function () { return true; };
+  var from = plMins(S.early.wake || PL_EARLY.wake);
+  return function (b) { return b.f >= from || plIsGame(b) || !(b.k === "hockey" || b.k === "other" && /\b(practice|lift|film|skate|hockey)\b/i.test(b.n)); };
+}
+
 /* events from imported calendars (sb/ics.js) on a given day; none without a day or without calendars */
 function plImported(S, dk) {
   if (!dk || !S.cals || !S.cals.length) return [];
   var day = typeof icsDay === "function" ? icsDay : typeof require === "function" ? require("./ics.js").icsDay : null;
-  return day ? day(S.cals, dk) : [];
+  return day ? day(S.cals, dk).filter(plEarlyKeep(S, dk)) : [];
 }
 /* the fixed blocks of a weekday as minutes, unsorted. A block whose end is before its start crosses
-   midnight (22:00-02:00): it is kept whole with t past 1440 and flagged, so callers can split it. */
-function plBusyRaw(S, wd) {
+   midnight (22:00-02:00): it is kept whole with t past 1440 and flagged, so callers can split it.
+   With a day key, early hockey is left out when early mornings are off that day. */
+function plBusyRaw(S, wd, dk) {
   return ((S.week && S.week[wd]) || []).map(function (b) {
     var f = plMins(b.f), t = plMins(b.t), cross = t < f;
     return { n: b.n || PL_KINDS[b.k] || "Busy", k: b.k || "other", f: f, t: cross ? t + 1440 : t, cross: cross };
-  }).filter(function (b) { return b.t > b.f; });
+  }).filter(function (b) { return b.t > b.f; }).filter(plEarlyKeep(S, dk));
 }
 /* the fixed blocks of a weekday, sorted, clipped to the day: a midnight-crossing block is
    both its evening part (until 24:00) and its early-morning part (from 00:00).
    With a day key ("2026-10-07") also that date's imported events (already clipped to the day). */
 function plBusy(S, wd, dk) {
   var out = [];
-  plBusyRaw(S, wd).forEach(function (b) {
+  plBusyRaw(S, wd, dk).forEach(function (b) {
     if (!b.cross) { out.push({ n: b.n, k: b.k, f: b.f, t: b.t }); return; }
     out.push({ n: b.n, k: b.k, f: b.f, t: 1440 });
     if (b.t > 1440) out.push({ n: b.n, k: b.k, f: 0, t: b.t - 1440 });
@@ -119,21 +132,21 @@ function plGameDay(S, wd, dk) { return plBusy(S, wd, dk).some(plIsGame); }
    { start: nothing planned before, bed, end: nothing planned after, short: hours missing from the night before (0 = a full one), late: that night ran late } */
 var PL_UP = 45;
 function plNight(S, wd, dk) {
-  var wake = plMins(S.wake), latest = plSleepMins(S), need = (S.rest == null ? 8.5 : +S.rest || 0) * 60, wind = S.wind == null ? 45 : Math.max(0, +S.wind || 0);
+  var wake = plWake(S, dk), latest = plSleepMins(S), need = (S.rest == null ? 8.5 : +S.rest || 0) * 60, wind = S.wind == null ? 45 : Math.max(0, +S.wind || 0);
   if (!need) return { start: wake, bed: latest, end: latest, short: 0, late: false };
   function list(o) { return plBusy(S, (wd + o + 7) % 7, dk ? plKeyAdd(dk, o) : null); }
   function first(L) { return L.reduce(function (a, b) { return b.f >= 180 ? Math.min(a, b.f) : a; }, Infinity); }
-  function up(L) { return Math.min(wake, first(L) - PL_UP); }
+  function up(L, o) { return Math.min(plWake(S, dk ? plKeyAdd(dk, o) : null), first(L) - PL_UP); }
   function last(o, L, next) {   /* when the evening's last commitment ends, past midnight if it does */
     var t = L.reduce(function (a, b) { return b.f >= 180 ? Math.max(a, b.t) : a; }, 0);
-    plBusyRaw(S, (wd + o + 7) % 7).forEach(function (b) { t = Math.max(t, b.t); });
+    plBusyRaw(S, (wd + o + 7) % 7, dk ? plKeyAdd(dk, o) : null).forEach(function (b) { t = Math.max(t, b.t); });
     if (t >= 1440) plImported(S, dk ? plKeyAdd(dk, o + 1) : null).forEach(function (b) { if (b.f === 0) t = Math.max(t, 1440 + b.t); });
     return t;
   }
-  function bedOn(next) { return Math.min(latest, up(next) + 1440 - need); }
-  var A = list(-1), D = list(0), N = list(1), planned = bedOn(D), went = Math.max(planned, last(-1, A) + (S.buffer || 0) + wind) - 1440;
+  function bedOn(next, o) { return Math.min(latest, up(next, o) + 1440 - need); }
+  var A = list(-1), D = list(0), N = list(1), planned = bedOn(D, 0), went = Math.max(planned, last(-1, A) + (S.buffer || 0) + wind) - 1440;
   var must = first(D) - PL_UP, full = went + need, start = Math.max(wake, Math.min(full, Math.max(wake, must)));
-  var short = full - Math.min(Math.max(full, up(D)), must), bed = bedOn(N);
+  var short = full - Math.min(Math.max(full, up(D, 0)), must), bed = bedOn(N, 1);
   return { start: Math.round(start), bed: Math.round(bed), end: Math.round(bed - wind), short: short >= 30 ? Math.round(short / 6) / 10 : 0, late: went + 1440 > planned };
 }
 
@@ -143,7 +156,7 @@ function plFree(S, wd, dk) {
   var nt = plNight(S, wd, dk), wake = nt.start, sleep = nt.end, buf = S.buffer || 0;
   var busy = [];
   function after(b) { return b.k === "hockey" || b.k === "game" ? Math.max(buf, S.rest === 0 ? 0 : S.recover == null ? 45 : +S.recover || 0) : buf; }
-  plBusyRaw(S, wd).forEach(function (b) {
+  plBusyRaw(S, wd, dk).forEach(function (b) {
     busy.push({ f: b.f, t: b.t, a: after(b) });                                  /* whole, running past midnight if it does */
     if (b.cross && b.t > 1440) busy.push({ f: 0, t: b.t - 1440, a: after(b) });  /* and its early-morning part on this day */
   });
@@ -534,7 +547,7 @@ function plWeekLines(S) {
 }
 
 if (typeof module !== "undefined") module.exports = { plProjectWeek: plProjectWeek, plProjectWork: plProjectWork, plWorked: plWorked, plBig: plBig,
-  plNight: plNight, plIsGame: plIsGame, plGameDay: plGameDay, plReady: plReady,
+  PL_EARLY: PL_EARLY, plEarlyOff: plEarlyOff, plWake: plWake, plNight: plNight, plIsGame: plIsGame, plGameDay: plGameDay, plReady: plReady,
   PL_DAYS: PL_DAYS, PL_DAYS_SHORT: PL_DAYS_SHORT, PL_KINDS: PL_KINDS, PL_TRACKS: PL_TRACKS, plDefault: plDefault, plPriority: plPriority, plMins: plMins, plFmt: plFmt, plFmt24: plFmt24,
   plBusy: plBusy, plBusyRaw: plBusyRaw, plSleepMins: plSleepMins, plHas: plHas, plFree: plFree, plFreeMinutes: plFreeMinutes, plBudget: plBudget, plPlan: plPlan, plPlace: plPlace, plNote: plNote, plForecast: plForecast, plWeekLines: plWeekLines,
   plBusyMinutes: plBusyMinutes, plDueAll: plDueAll, plDueWork: plDueWork, plKeyAdd: plKeyAdd, plKeyDate: plKeyDate, plHours: plHours
